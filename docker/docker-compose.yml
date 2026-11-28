@@ -661,7 +661,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - 2112:2112
+      - 127.0.0.1:2112:2112
     expose:
       - "1935"
       - "8080"
