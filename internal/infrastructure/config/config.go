@@ -1,3 +1,4 @@
+
 // Open-sourced by BaoLT
 
 // Configuration management for the game server.
@@ -117,6 +118,20 @@ func Load() (*Config, error) {
 	v.SetEnvPrefix("MCGAME")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
+
+	// Explicitly bind Redis environment variables.
+	if err := v.BindEnv("redis.host", "MCGAME_REDIS_HOST"); err != nil {
+		return nil, err
+	}
+	if err := v.BindEnv("redis.port", "MCGAME_REDIS_PORT"); err != nil {
+		return nil, err
+	}
+	if err := v.BindEnv("redis.password", "MCGAME_REDIS_PASSWORD"); err != nil {
+		return nil, err
+	}
+	if err := v.BindEnv("redis.db", "MCGAME_REDIS_DB"); err != nil {
+		return nil, err
+	}
 
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
