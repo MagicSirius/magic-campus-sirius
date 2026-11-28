@@ -22,7 +22,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 		"getRepeatSysMsg",
 		"getHeadline",
 		"closeAuction",
-		"getCharStateClient",
 		"fixFlyState",
 		"addMail",
 		"getMail",
