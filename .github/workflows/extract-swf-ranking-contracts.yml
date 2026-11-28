@@ -1,0 +1,138 @@
+name: Extract SWF ranking contracts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swf-contract-extraction
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download and validate original SWF
+        env:
+          SWF_URL: ${{ secrets.MAGIC_CAMPUS_SWF_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SWF_URL:-}" ]; then
+            echo 'Configure the MAGIC_CAMPUS_SWF_URL repository secret with a direct HTTPS download URL.' >&2
+            exit 1
+          fi
+          case "$SWF_URL" in https://*) ;; *) echo 'Only HTTPS download URLs are accepted.' >&2; exit 1 ;; esac
+          mkdir -p work
+          curl --fail --location --silent --show-error --retry 3 --max-time 900 \
+            --max-filesize 524288000 "$SWF_URL" -o work/original.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('work/original.swf')
+          with p.open('rb') as f:
+              header = f.read(3)
+          if header not in (b'FWS', b'CWS', b'ZWS'):
+              raise SystemExit('Downloaded file is not a recognized SWF (expected FWS/CWS/ZWS).')
+          print(f'SWF validated; size={p.stat().st_size} bytes; signature={header.decode()}')
+          PY
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          mkdir -p work/ffdec
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          if [ -z "$FFDEC_JAR" ]; then echo 'ffdec.jar not found in release archive.' >&2; exit 1; fi
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export ActionScript sources
+        run: |
+          set -euo pipefail
+          mkdir -p work/export
+          java -Xmx4g -jar "$FFDEC_JAR" -export script work/export work/original.swf
+          test "$(find work/export -type f | wc -l)" -gt 0
+
+      - name: Extract only ranking-related source excerpts
+        run: |
+          set -euo pipefail
+          mkdir -p filtered-report
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path('work/export')
+          patterns = re.compile(
+              r'getNineBossRankByClient|getGuildWarRank|getNineBossAward|'
+              r'initNineFloorPanel|attachThisFloorBoss|NineBoss|GuildWar|Guildwar|'
+              r'totalTime|winNum|rankObj|crossServer|localRank|bossRank|warRank',
+              re.IGNORECASE,
+          )
+          files = sorted(p for p in root.rglob('*') if p.is_file() and p.suffix.lower() in {'.as', '.txt', '.xml'})
+          report = [
+              '# SWF — trechos ActionScript relacionados a rankings',
+              '',
+              'Extração automática do SWF original. O binário não é incluído neste artefato.',
+              'Os trechos são evidência para inspeção; nomes de campos não são tratados como regras confirmadas sem contexto.',
+              '',
+          ]
+          matched_files = 0
+          total_blocks = 0
+          for path in files:
+              try:
+                  lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+              except OSError:
+                  continue
+              hits = [i for i, line in enumerate(lines) if patterns.search(line)]
+              if not hits:
+                  continue
+              matched_files += 1
+              report += [f'## {path.relative_to(root)}', '']
+              intervals = []
+              for i in hits:
+                  a, b = max(0, i - 35), min(len(lines), i + 36)
+                  if intervals and a <= intervals[-1][1] + 2:
+                      intervals[-1] = (intervals[-1][0], max(intervals[-1][1], b))
+                  else:
+                      intervals.append((a, b))
+              for a, b in intervals:
+                  total_blocks += 1
+                  report += [f'### Linhas {a + 1}-{b}', '```actionscript']
+                  report += [f'{n + 1}: {lines[n]}' for n in range(a, b)]
+                  report += ['```', '']
+                  if total_blocks >= 300:
+                      break
+              if total_blocks >= 300:
+                  report += ['_Limite de 300 blocos atingido._', '']
+                  break
+          report += ['', f'Arquivos exportados analisados: {len(files)}', f'Arquivos com correspondências: {matched_files}', f'Blocos extraídos: {total_blocks}', '']
+          if matched_files == 0:
+              report += ['Nenhuma correspondência encontrada. O SWF pode usar nomes diferentes, código ofuscado ou outro fluxo de ranking.']
+          Path('filtered-report/report.md').write_text('\n'.join(report), encoding='utf-8')
+          print(f'Generated report: {matched_files} files, {total_blocks} excerpts')
+          PY
+
+      - name: Remove downloaded binary and full export
+        if: always()
+        run: rm -rf work/original.swf work/ffdec.zip work/ffdec work/export
+
+      - name: Upload filtered report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: swf-ranking-contract-excerpts
+          path: filtered-report/report.md
+          if-no-files-found: error
+          retention-days: 7
