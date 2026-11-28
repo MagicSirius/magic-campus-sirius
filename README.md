@@ -1,6 +1,6 @@
 # MCGame Server
 
-`mcgame` is a server that you can use to run the backend of a Flash MMO client on your own machine. It's written in Go 1.23, and runs as a Docker Compose stack.
+`mcgame` is a server that you can use to run the backend of a Flash MMO client on your own machine. It's written in Go 1.26, and runs as a Docker Compose stack.
 
 The server speaks RTMPE v6 (HMAC-SHA256 + DH + RC4) with AMF0 over the wire, so an unmodified Flash client can connect to it. Game state is stored in a [Supabase](https://supabase.com) Postgres database and cached in Redis. An admin dashboard is included.
 
@@ -16,7 +16,7 @@ It runs as a monolith by default. It can also run as a `main` server (auth + reg
 - [Docker](https://docs.docker.com/get-docker/) with the Compose v2 plugin
 - GNU Make on macOS and Linux (on Windows use the Go tool below)
 - [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), used to apply the migrations to the compose database
-- To build and test the server on the host: Go 1.23
+- To build and test the server on the host: Go 1.26
 - To open the client: the Flash Player projector in [`docs/flashplayer/`](./docs/flashplayer/) (Windows or macOS)
 
 #### Windows: no `make` needed
