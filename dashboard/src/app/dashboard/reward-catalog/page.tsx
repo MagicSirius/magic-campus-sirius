@@ -98,7 +98,7 @@ export default function RewardCatalogPage() {
 
     return <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h1 className="text-2xl font-semibold">Catálogo de recompensas</h1><p className="text-sm text-muted-foreground">Monte conjuntos usando os itens cadastrados no jogo, sem alterar o catálogo original.</p></div>
+            <div><h1 className="text-2xl font-semibold">Catálogo de recompensas</h1><p className="text-sm text-muted-foreground">Monte conjuntos com itens do jogo sem alterar os dados originais. Habilitar aqui apenas salva a configuração; cada sistema ainda precisa ser integrado ao servidor.</p></div>
             <Button variant="outline" onClick={() => void loadSets()} disabled={loading}><RefreshCcw className="mr-2 h-4 w-4" />Atualizar</Button>
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,1fr)]">
@@ -118,9 +118,9 @@ export default function RewardCatalogPage() {
             </Card>
             <Card><CardHeader><CardTitle>Conjuntos cadastrados</CardTitle><CardDescription>Configurações administrativas armazenadas no banco.</CardDescription></CardHeader><CardContent className="space-y-3">
                 {sets.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum conjunto cadastrado.</p> : sets.map(set => <div key={set.id} className="space-y-3 rounded-lg border p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{set.name}</p><p className="text-xs text-muted-foreground">{systems.find(s => s.value === set.system_key)?.label || set.system_key} · {set.entries?.length || 0} recompensa(s)</p></div><Badge variant={set.enabled ? "default" : "secondary"}>{set.enabled ? "Ativo" : "Desativado"}</Badge></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{set.name}</p><p className="text-xs text-muted-foreground">{systems.find(s => s.value === set.system_key)?.label || set.system_key} · {set.entries?.length || 0} recompensa(s)</p></div><Badge variant={set.enabled ? "default" : "secondary"}>{set.enabled ? "Habilitado (sem efeito no jogo)" : "Desativado"}</Badge></div>
                     <p className="text-sm text-muted-foreground">{set.description}</p>
-                    <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => editSet(set)}>Editar</Button><Button size="sm" variant="outline" onClick={() => void toggleSet(set)}>{set.enabled ? "Desativar" : "Ativar"}</Button><Button size="sm" variant="destructive" onClick={() => void deleteSet(set.id)}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button></div>
+                    <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => editSet(set)}>Editar</Button><Button size="sm" variant="outline" onClick={() => void toggleSet(set)}>{set.enabled ? "Desabilitar" : "Habilitar configuração"}</Button><Button size="sm" variant="destructive" onClick={() => void deleteSet(set.id)}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button></div>
                 </div>)}
             </CardContent></Card>
         </div>
