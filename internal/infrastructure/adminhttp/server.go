@@ -5,9 +5,11 @@ package adminhttp
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -180,10 +182,10 @@ func NewServer(
 
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/admin/players/sessions", s.handlePlayerSessions)
-	mux.HandleFunc("/api/admin/players/send-item", s.handlePlayerSendItem)
-	mux.HandleFunc("/api/admin/players/action", s.handlePlayerAction)
-	mux.HandleFunc("/api/admin/activities/broadcast", s.handleActivityBroadcast)
+	mux.HandleFunc("/api/admin/players/sessions", s.withAdminAuth(s.handlePlayerSessions))
+	mux.HandleFunc("/api/admin/players/send-item", s.withAdminAuth(s.handlePlayerSendItem))
+	mux.HandleFunc("/api/admin/players/action", s.withAdminAuth(s.handlePlayerAction))
+	mux.HandleFunc("/api/admin/activities/broadcast", s.withAdminAuth(s.handleActivityBroadcast))
 	mux.HandleFunc("/health", s.handleHealth)
 
 	s.server = &http.Server{
@@ -199,6 +201,35 @@ func (s *Server) Start() error {
 	}
 
 	return err
+}
+
+func (s *Server) withAdminAuth(next http.HandlerFunc) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        expected := strings.TrimSpace(s.config.Secret)
+        if expected == "" {
+            s.writeJSON(w, http.StatusServiceUnavailable, adminErrorResponse{
+                OK: false, Message: "admin API secret is not configured",
+            })
+            return
+        }
+
+        provided := strings.TrimSpace(r.Header.Get("X-Admin-Secret"))
+        if provided == "" {
+            authorization := strings.TrimSpace(r.Header.Get("Authorization"))
+            if len(authorization) >= 7 && strings.EqualFold(authorization[:7], "Bearer ") {
+                provided = strings.TrimSpace(authorization[7:])
+            }
+        }
+
+        if provided == "" || subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
+            s.writeJSON(w, http.StatusUnauthorized, adminErrorResponse{
+                OK: false, Message: "admin authentication required",
+            })
+            return
+        }
+
+        next(w, r)
+    }
 }
 
 func (s *Server) Stop() {
