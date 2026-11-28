@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { HTTP_STATUS } from "@/constants/http-status"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
 
 type GroupName = "server" | "tuning" | "gm"
 
@@ -78,6 +79,14 @@ export async function GET(
     _request: NextRequest,
     { params }: { params: Promise<{ group: string }> }
 ) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     const { group: groupParam } = await params
     let group: GroupName
     try {
@@ -100,6 +109,14 @@ export async function PATCH(
     request: NextRequest,
     { params }: { params: Promise<{ group: string }> }
 ) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     const { group: groupParam } = await params
     let group: GroupName
     try {
@@ -177,6 +194,14 @@ export async function DELETE(
     request: NextRequest,
     { params }: { params: Promise<{ group: string }> }
 ) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     const { group: groupParam } = await params
     let group: GroupName
     try {
