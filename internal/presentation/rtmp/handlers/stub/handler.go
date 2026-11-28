@@ -29,7 +29,6 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 		"auctionSearch",
 		"submitAddict",
 		"callGm",
-		"shopClosePanel",
 		"getLimitTimeShop",
 		"product",
 		"uc",
