@@ -29,6 +29,12 @@ The Compose configuration fell back to the literal value `admin` for both the da
 
 **Correction:** Compose now requires `ADMIN_DASHBOARD_SECRET` to be set. `make game setup` generates a 32-byte random hex secret and writes it to the private `docker/.env` file. The setup script preserves `ADMIN_ALLOWED_EMAILS` when regenerating the environment.
 
+### 5. Internal game-server admin HTTP API did not validate its shared secret
+
+The Go admin HTTP server registered player-session, item-delivery, player-action, and activity-broadcast handlers directly. The dashboard already sent both `Authorization: Bearer` and `X-Admin-Secret`, but the server did not validate either header.
+
+**Correction:** these four internal routes now pass through constant-time shared-secret validation. A missing server secret fails closed with HTTP 503; missing or incorrect request credentials receive HTTP 401. The health endpoint remains available without admin credentials. Focused Go tests cover the missing, incorrect, and valid secret cases.
+
 ### 5. Redis and metrics were published on all host interfaces
 
 Redis had no password and was published on host port 6379. The Prometheus metrics listener was published on host port 2112.
