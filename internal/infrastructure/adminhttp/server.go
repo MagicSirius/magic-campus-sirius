@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -187,6 +188,10 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/admin/players/action", s.withAdminAuth(s.handlePlayerAction))
 	mux.HandleFunc("/api/admin/activities/broadcast", s.withAdminAuth(s.handleActivityBroadcast))
 	mux.HandleFunc("/health", s.handleHealth)
+
+	// Public game client assets (SWF, XML, images, and supporting files).
+	// The frontend directory is copied into /app/frontend by the Dockerfile.
+	mux.Handle("/", http.FileServer(http.Dir("/app/frontend")))
 
 	s.server = &http.Server{
 		Addr:    s.config.Address(),
