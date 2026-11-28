@@ -1,0 +1,100 @@
+name: Inspect SWF loading images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/export
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export embedded SWF images
+        run: |
+          set -euo pipefail
+          java -Xmx2g -jar "$FFDEC_JAR" -export image work/export frontend/s/sv/GameLoaders.swf
+          test "$(find work/export -type f | wc -l)" -gt 0
+
+      - name: Build contact sheet and metadata
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          import json, math
+
+          root = Path("work/export")
+          files = []
+          for p in sorted(root.rglob("*")):
+              if not p.is_file():
+                  continue
+              try:
+                  im = Image.open(p)
+                  im.load()
+                  files.append((p, im.copy().convert("RGBA")))
+              except Exception:
+                  continue
+          if not files:
+              raise SystemExit("FFDec did not export any readable image assets.")
+
+          cell_w, cell_h, label_h = 240, 160, 30
+          cols = 4
+          rows = math.ceil(len(files) / cols)
+          sheet = Image.new("RGB", (cols * cell_w, rows * (cell_h + label_h)), "#252525")
+          draw = ImageDraw.Draw(sheet)
+          records = []
+          for i, (path, im) in enumerate(files):
+              x = (i % cols) * cell_w
+              y = (i // cols) * (cell_h + label_h)
+              thumb = im.copy()
+              thumb.thumbnail((cell_w - 12, cell_h - 12))
+              tile = Image.new("RGBA", (cell_w, cell_h), "#444444")
+              tile.alpha_composite(thumb, ((cell_w-thumb.width)//2, (cell_h-thumb.height)//2))
+              sheet.paste(tile.convert("RGB"), (x, y))
+              label = f"{path.name} | {im.width}x{im.height}"
+              draw.text((x + 5, y + cell_h + 5), label[:38], fill="white")
+              records.append({"file": str(path.relative_to(root)), "width": im.width, "height": im.height})
+          out = Path("filtered-report")
+          out.mkdir(exist_ok=True)
+          sheet.save(out / "loading-images-contact-sheet.jpg", quality=88)
+          (out / "images.json").write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"Exported {len(files)} image assets.")
+          PY
+
+      - name: Remove SWF extraction workspace
+        if: always()
+        run: rm -rf work
+
+      - name: Upload contact sheet and image index
+        uses: actions/upload-artifact@v4
+        with:
+          name: gameloaders-image-inventory
+          path: |
+            filtered-report/loading-images-contact-sheet.jpg
+            filtered-report/images.json
+          if-no-files-found: error
+          retention-days: 7
