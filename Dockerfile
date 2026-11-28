@@ -34,6 +34,9 @@ COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 # Copy binary from builder
 COPY --from=builder /gameserver /app/gameserver
 
+# Serve the game client and its static assets over HTTP.
+COPY --from=builder /app/frontend /app/frontend
+
 # Expose RTMP port
 EXPOSE 1935
 
