@@ -1,22 +1,34 @@
+import { createClient } from "@/lib/supabase/server"
 import {
-    DEFAULT_ADMIN_USER,
     type AdminSession,
     getAdminSecret,
+    getAdminDisplayName,
+    isAdminUser,
 } from "@/lib/admin-auth"
 
-function buildOpenSession(): AdminSession {
-    return {
-        secret: getAdminSecret(),
-        user: DEFAULT_ADMIN_USER,
+async function buildVerifiedSession(): Promise<AdminSession | null> {
+    const secret = getAdminSecret()
+    if (!secret) return null
+
+    try {
+        const supabase = await createClient()
+        const { data: { user }, error } = await supabase.auth.getUser()
+        if (error || !isAdminUser(user)) return null
+        return {
+            secret,
+            user: getAdminDisplayName(user.email || user.id),
+        }
+    } catch {
+        return null
     }
 }
 
-export async function readAdminSessionFromCookies(): Promise<AdminSession> {
-    return buildOpenSession()
+export async function readAdminSessionFromCookies(): Promise<AdminSession | null> {
+    return buildVerifiedSession()
 }
 
 export async function readAdminSessionFromRequest(
     _request?: unknown
-): Promise<AdminSession> {
-    return buildOpenSession()
+): Promise<AdminSession | null> {
+    return buildVerifiedSession()
 }
