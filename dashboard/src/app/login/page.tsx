@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { AdminLoginForm } from "@/components/admin-login-form"
 import { APP_ROUTES } from "@/lib/routes"
 import { createClient } from "@/lib/supabase/server"
+import { isAdminUser } from "@/lib/admin-auth"
 
 async function hasValidSession(): Promise<boolean> {
     const cookieStore = await cookies()
@@ -18,7 +19,7 @@ async function hasValidSession(): Promise<boolean> {
     const {
         data: { user },
     } = await supabase.auth.getUser()
-    return Boolean(user)
+    return isAdminUser(user)
 }
 
 export default async function LoginPage() {
