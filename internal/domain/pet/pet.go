@@ -203,11 +203,13 @@ func (p *Pet) RecalculateStats() {
 	attInt := creatureDataFloat(p.CreatureData, "attIntelligence") + levelBonus
 	attEng := creatureDataFloat(p.CreatureData, "attEnergy") + levelBonus
 
-	aptStr := creatureDataFloat(p.CreatureData, "aptStrength")
-	aptAgi := creatureDataFloat(p.CreatureData, "aptAgility")
-	aptStam := creatureDataFloat(p.CreatureData, "aptStamina")
-	aptInt := creatureDataFloat(p.CreatureData, "aptIntelligence")
-	aptEng := creatureDataFloat(p.CreatureData, "aptEnergy")
+	// Older pet records may not contain aptitude fields inside CreatureData.
+	// In that case, use the aptitude columns already persisted on the Pet entity.
+	aptStr := creatureDataFloatOr(p.CreatureData, "aptStrength", p.AptStrength)
+	aptAgi := creatureDataFloatOr(p.CreatureData, "aptAgility", p.AptAgility)
+	aptStam := creatureDataFloatOr(p.CreatureData, "aptStamina", p.AptStamina)
+	aptInt := creatureDataFloatOr(p.CreatureData, "aptIntelligence", p.AptIntelligence)
+	aptEng := creatureDataFloatOr(p.CreatureData, "aptEnergy", p.AptEnergy)
 
 	profile := stats.Profile{
 		SeedHP:          20,
@@ -728,6 +730,15 @@ func (p *Pet) ToDetailDTO() map[string]interface{} {
 	dto["cultivation"] = p.GetCultivation()
 
 	return dto
+}
+
+func creatureDataFloatOr(data map[string]interface{}, key string, fallback int) float64 {
+	if data != nil {
+		if _, exists := data[key]; exists {
+			return creatureDataFloat(data, key)
+		}
+	}
+	return float64(fallback)
 }
 
 func creatureDataFloat(data map[string]interface{}, key string) float64 {
