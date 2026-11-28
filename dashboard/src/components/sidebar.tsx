@@ -14,6 +14,7 @@ import {
     Package,
     PackageOpen,
     Settings,
+    Gift,
     Shield,
     Swords,
     Users,
@@ -50,6 +51,11 @@ const navItems: NavItem[] = [
     {
         title: "Gift Codes",
         href: "/dashboard/gift-codes",
+        icon: Gift,
+    },
+    {
+        title: "Reward Catalog",
+        href: "/dashboard/reward-catalog",
         icon: Gift,
     },
     {
