@@ -13,7 +13,7 @@ async function buildVerifiedSession(): Promise<AdminSession | null> {
     try {
         const supabase = await createClient()
         const { data: { user }, error } = await supabase.auth.getUser()
-        if (error || !isAdminUser(user)) return null
+        if (error || !user || !isAdminUser(user)) return null
         return {
             secret,
             user: getAdminDisplayName(user.email || user.id),
