@@ -1,0 +1,76 @@
+name: Build Sirius loading SWF preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_character_id:
+        description: "FFDec image character ID (1.jpg exported as character ID 1)"
+        required: true
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  replace-loading-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/output
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Prepare replacement image
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          source = Image.open("frontend/s/sv/magic-campus-sirius-loading.jpg").convert("RGB")
+          # Match the embedded bitmap's exact 900x570 dimensions without stretching.
+          replacement = ImageOps.fit(source, (900, 570), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+          replacement.save("work/output/replacement.jpg", "JPEG", quality=94, optimize=True)
+          PY
+
+      - name: Replace image in a separate SWF copy
+        env:
+          IMAGE_CHARACTER_ID: ${{ inputs.image_character_id }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$IMAGE_CHARACTER_ID" =~ ^[0-9]+$ ]]; then
+            echo "Image character ID must be numeric." >&2
+            exit 1
+          fi
+          java -Xmx2g -jar "$FFDEC_JAR" -replace \
+            frontend/s/sv/GameLoaders.swf \
+            work/output/GameLoaders-Sirius-preview.swf \
+            "$IMAGE_CHARACTER_ID" work/output/replacement.jpg
+          test -s work/output/GameLoaders-Sirius-preview.swf
+          java -Xmx2g -jar "$FFDEC_JAR" -export image work/verify \
+            work/output/GameLoaders-Sirius-preview.swf
+          test "$(find work/verify -type f | wc -l)" -gt 0
+
+      - name: Upload modified SWF preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameLoaders-Sirius-preview
+          path: work/output/GameLoaders-Sirius-preview.swf
+          if-no-files-found: error
+          retention-days: 7
