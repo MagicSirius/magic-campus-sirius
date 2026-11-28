@@ -58,7 +58,7 @@ setup() {
 	fi
 	carried=""
 	if [ -f "$env_file" ]; then
-		carried=$(grep -E '^(GOOGLE_ENABLED|GOOGLE_CLIENT_ID|GOOGLE_SECRET)=' "$env_file" || true)
+		carried=$(grep -E '^(GOOGLE_ENABLED|GOOGLE_CLIENT_ID|GOOGLE_SECRET|ADMIN_ALLOWED_EMAILS)=' "$env_file" || true)
 	fi
 	cp "$dir/.env.example" "$env_file"
 	chmod 600 "$env_file"
