@@ -44,7 +44,7 @@ go build -o bin/game.exe ./cmd/game
 
 Commands chain (`bin\game down up`) and `-y` answers the questions, like `CONFIRM=1`. Prefer `make` on Windows anyway? Run it from WSL (`wsl --install`, then `sudo apt install -y make`) or Git Bash (`choco install make`), with the repository inside the WSL filesystem.
 
-These ports must be free: `8000` (Supabase API gateway), `54322` (direct Postgres, `127.0.0.1` only), `54323` (Studio and MCP, `127.0.0.1` only), `6379` (Redis), `1935` (RTMP edge), `8888` (nginx edge, assets), `3000` (admin dashboard), `2112` (metrics).
+These ports must be free: `8000` (Supabase API gateway), `54322` (direct Postgres, `127.0.0.1` only), `54323` (Studio and MCP, `127.0.0.1` only), `6379` (Redis, `127.0.0.1` only), `1935` (RTMP edge), `8888` (nginx edge, assets), `3000` (admin dashboard), `2112` (metrics, `127.0.0.1` only).
 
 ### Initial install
 
@@ -52,6 +52,7 @@ Clone the repository, then run from the repository root:
 
 ```bash
 make game setup   # one-time: writes docker/.env with fresh secrets
+# Edit docker/.env and set ADMIN_ALLOWED_EMAILS to your Supabase administrator email.
 make game up      # database, migrations (+ seeds on a fresh database), then every service
 ```
 
