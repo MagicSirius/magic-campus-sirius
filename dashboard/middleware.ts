@@ -7,11 +7,19 @@ export async function middleware(request: NextRequest) {
     const pathname = request.nextUrl.pathname
     const isDashboard = pathname.startsWith("/dashboard")
     const isLogin = pathname === "/login"
+    const isApi = pathname.startsWith("/api/")
 
-    if (!isDashboard && !isLogin) return NextResponse.next()
+    if (!isDashboard && !isLogin && !isApi) return NextResponse.next()
 
     const { user, supabaseResponse } = await updateSession(request)
     const authorized = isAdminUser(user)
+
+    if (isApi && !authorized) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: 401 }
+        )
+    }
 
     if (isDashboard && !authorized) {
         const loginURL = new URL("/login", request.url)
