@@ -28,6 +28,7 @@ func TestBindPetPersistsBoundState(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 					"isBind":   0,
@@ -72,6 +73,7 @@ func TestDeletePetSkillConsumesItemAndClearsSlot(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 					"isBind":   0,
@@ -130,8 +132,8 @@ func TestDeletePetSkillConsumesItemAndClearsSlot(t *testing.T) {
 	if skillID := petSkillSlotValue(storedPet, 1); skillID != 0 {
 		t.Fatalf("stored skill1 = %d, want 0", skillID)
 	}
-	if finalHP, ok := storedPet.Property["finalHp"].(int); !ok || finalHP != 120 {
-		t.Fatalf("stored finalHp = %#v, want 120", storedPet.Property["finalHp"])
+	if finalHP, ok := storedPet.Property["finalHp"].(int); !ok || finalHP != 20 {
+		t.Fatalf("stored finalHp = %#v, want 20", storedPet.Property["finalHp"])
 	}
 
 	storedItem := itemRepo.items[133507520]
@@ -155,6 +157,7 @@ func TestDeletePetSkillRequiresBoundPet(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 					"isBind":   0,

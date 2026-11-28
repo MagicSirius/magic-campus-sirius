@@ -126,6 +126,7 @@ func TestLearnSkillFromBookUsesItemInstanceAndAppliesBuff(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 				},
@@ -166,11 +167,11 @@ func TestLearnSkillFromBookUsesItemInstanceAndAppliesBuff(t *testing.T) {
 	if petSkillSlotValue(storedPet, 1) != 5527 {
 		t.Fatalf("stored skill1 = %d, want 5527", petSkillSlotValue(storedPet, 1))
 	}
-	if storedPet.MaxHP != 146 {
-		t.Fatalf("stored MaxHP = %d, want 146", storedPet.MaxHP)
+	if storedPet.MaxHP != 24 {
+		t.Fatalf("stored MaxHP = %d, want 24", storedPet.MaxHP)
 	}
-	if finalHP, ok := storedPet.Property["finalHp"].(int); !ok || finalHP != 146 {
-		t.Fatalf("stored finalHp = %v, want 146", storedPet.Property["finalHp"])
+	if finalHP, ok := storedPet.Property["finalHp"].(int); !ok || finalHP != 24 {
+		t.Fatalf("stored finalHp = %v, want 24", storedPet.Property["finalHp"])
 	}
 
 	storedItem := itemRepo.items[9001]
@@ -194,6 +195,7 @@ func TestLearnSkillFromBookRejectsDuplicateSkillFamily(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 				},
@@ -249,6 +251,7 @@ func TestLearnSkillFromBookRejectsInvalidBookTemplate(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 				},
@@ -300,6 +303,7 @@ func TestLearnSkillFromBookRejectsWhenNoOpenSkillSlot(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1001,
 					"classIds": 3,
 					"qLevel":   3,
 				},
@@ -367,6 +371,7 @@ func TestLearnSkillFromBookRejectsMismatchedPetClassID(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1002,
 					"classIds": 2,
 					"qLevel":   3,
 				},
@@ -418,6 +423,7 @@ func TestLearnSkillFromBookAllowsUniversalPetSkill(t *testing.T) {
 				AptEnergy:       10,
 				GrowRate:        1,
 				CreatureData: map[string]interface{}{
+					"id": 1002,
 					"classIds": 2,
 					"qLevel":   3,
 				},
