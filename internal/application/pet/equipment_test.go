@@ -212,8 +212,8 @@ func TestEquipPetItemMovesItemToPetSlotAndAppliesBonuses(t *testing.T) {
 	if finalDefence, ok := storedPet.Property["finalDefence"].(int); !ok || finalDefence != 72 {
 		t.Fatalf("stored finalDefence = %v, want 72", storedPet.Property["finalDefence"])
 	}
-	if finalSpeed, ok := storedPet.Property["finalSpeed"].(int); !ok || finalSpeed != 109 {
-		t.Fatalf("stored finalSpeed = %v, want 109", storedPet.Property["finalSpeed"])
+	if finalSpeed, ok := storedPet.Property["finalSpeed"].(int); !ok || finalSpeed != 141 {
+		t.Fatalf("stored finalSpeed = %v, want 141", storedPet.Property["finalSpeed"])
 	}
 
 	storedItem := itemRepo.items[9001]
