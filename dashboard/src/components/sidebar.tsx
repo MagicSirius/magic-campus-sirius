@@ -14,7 +14,6 @@ import {
     Package,
     PackageOpen,
     Settings,
-    Gift,
     Shield,
     Swords,
     Users,
