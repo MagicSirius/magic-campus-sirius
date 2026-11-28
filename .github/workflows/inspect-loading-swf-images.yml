@@ -80,6 +80,11 @@ jobs:
               records.append({"file": str(path.relative_to(root)), "width": im.width, "height": im.height})
           out = Path("filtered-report")
           out.mkdir(exist_ok=True)
+          # Include only the single source image needed for the loading-screen replacement.
+          target = next((p for p, im in files if p.name.lower() == "1.jpg"), None)
+          if target is None:
+              raise SystemExit("Expected loading image 1.jpg was not exported.")
+          (out / "original-loading-image.jpg").write_bytes(target.read_bytes())
           sheet.save(out / "loading-images-contact-sheet.jpg", quality=88)
           (out / "images.json").write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
           print(f"Exported {len(files)} image assets.")
@@ -96,5 +101,6 @@ jobs:
           path: |
             filtered-report/loading-images-contact-sheet.jpg
             filtered-report/images.json
+            filtered-report/original-loading-image.jpg
           if-no-files-found: error
           retention-days: 7
