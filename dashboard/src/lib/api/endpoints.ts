@@ -41,6 +41,7 @@ export const DASHBOARD_API_ENDPOINTS = {
     boxItemAwards: "/box-items/awards",
     boxItemAwardOptions: "/box-items/award-options",
     items: "/items",
+    rewardCatalog: "/reward-catalog",
     itemDetail: (itemId: number, tableId?: number) =>
         `/items/${itemId}${tableId ? `?tableId=${tableId}` : ""}`,
     sceneItems: "/scene-items",
