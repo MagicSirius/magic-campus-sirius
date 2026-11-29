@@ -1219,7 +1219,7 @@ func (s *Service) applyItemEffect(ctx context.Context, uctx *UseContext, char *c
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
-	if expansion := &slotExpansionEffectHandler{}; expansion.CanHandle(tpl) {
+	if expansion := (&slotExpansionEffectHandler{}); expansion.CanHandle(tpl) {
 		return expansion.Apply(ctx, uctx, char, it, tpl)
 	}
 
