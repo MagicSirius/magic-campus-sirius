@@ -16,8 +16,18 @@
     // Keep the original public launch URL: ?user=SESSION_TOKEN&isExpand=true
     // Populated only after the backend confirms that the URL token is still valid.
     window.siriusLoginInfo = null;
-    function getLoginInfo() { return window.siriusLoginInfo; }
-    function getTgInfo() { return null; }
+    // Ruffle's ExternalInterface resolves callbacks on the page's window.
+    // Assign explicitly so the callbacks are present before the SWF is loaded.
+    window.getLoginInfo = function () {
+      if (!window.siriusLoginInfo) return null;
+      return {
+        user: String(window.siriusLoginInfo.user || ''),
+        pass: String(window.siriusLoginInfo.pass || ''),
+        time: String(window.siriusLoginInfo.time || ''),
+        by_session: String(window.siriusLoginInfo.by_session || '')
+      };
+    };
+    window.getTgInfo = function () { return null; }
 
     window.RufflePlayer = window.RufflePlayer || {};
     window.RufflePlayer.config = {
@@ -25,7 +35,8 @@
       unmuteOverlay: 'hidden',
       warnOnUnsupportedContent: true,
       logLevel: 'warn',
-      allowNetworking: 'all'
+      allowNetworking: 'all',
+      allowScriptAccess: true
     };
   </script>
   <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
