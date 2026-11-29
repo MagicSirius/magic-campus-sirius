@@ -298,3 +298,16 @@ func TestBossDailyFinishByCard_InvalidBossID(t *testing.T) {
 		t.Fatal("expected error for invalid boss ID")
 	}
 }
+
+func TestRollbackBossDailyBattleRestoresPreBattleState(t *testing.T) {
+	char := newTestChar(1)
+	char.BossDaily = map[string]interface{}{"d":"3|13|1","n":2,"now":int64(123),"data":map[string]interface{}{"2204":map[string]interface{}{"d":"3|13|1","n":1}},"dfd":map[string]interface{}{}}
+	repo := newPremiumTestCharacterRepo(char)
+	svc := NewBossDailyService(repo, zap.NewNop())
+	previous := map[string]interface{}{"d":"3|13|1","n":1,"now":int64(100),"data":map[string]interface{}{"2204":map[string]interface{}{"d":"3|13|1","n":0}},"dfd":map[string]interface{}{}}
+	if err := svc.RollbackBossDailyBattle(context.Background(),1,previous); err != nil { t.Fatal(err) }
+	updated,_ := repo.FindByID(context.Background(),1)
+	if updated.BossDaily["n"].(int) != 1 { t.Fatalf("used count = %v, want 1",updated.BossDaily["n"]) }
+	entry:=updated.BossDaily["data"].(map[string]interface{})["2204"].(map[string]interface{})
+	if entry["n"].(int) != 0 { t.Fatalf("per-boss count = %v, want 0",entry["n"]) }
+}
