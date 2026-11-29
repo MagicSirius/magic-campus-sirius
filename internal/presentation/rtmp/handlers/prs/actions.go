@@ -139,6 +139,11 @@ func (h *Handler) ExchangeChip(ctx *rtmp.RPCContext, args []interface{}) (interf
 		h.logger.Warn("exchangePRSChip failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	if panel, err := h.service.GetPanel(ctx.Context, charID); err == nil {
+		h.push(ctx, "updatePRSPanel", panel)
+	} else {
+		h.logger.Warn("failed to refresh PRS currencies after crystal exchange", zap.Int64("char_id", charID), zap.Error(err))
+	}
 	h.push(ctx, "updatePRSChipBag", state.ChipBagWire())
 	if reward != nil {
 		h.push(ctx, "onGetPRSChip", map[string]interface{}{"t": reward.TableID, "id": reward.ID, "num": reward.Num})
