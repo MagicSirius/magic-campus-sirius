@@ -193,6 +193,32 @@ func TestAddSoulTreeLvl_ProgressesAndCaps(t *testing.T) {
 	}
 }
 
+func TestAddSoulTreeLvl_FollowsNextID(t *testing.T) {
+	char := &domainchar.Character{ID: 1, RealSoulStone: 1000}
+	svc, charRepo := newTestService(t, char)
+	raw := []json.RawMessage{
+		json.RawMessage(`{"id":1,"cost_stone":100,"next_id":7,"level":1}`),
+		json.RawMessage(`{"id":7,"cost_stone":250,"next_id":0,"level":2}`),
+	}
+	if err := svc.gameData.GetCache().LoadTable(models.TablePrsTree, raw); err != nil {
+		t.Fatalf("LoadTable(TBL_PRS_TREE): %v", err)
+	}
+	ctx := context.Background()
+	if _, err := svc.AddSoulTreeLvl(ctx, 1); err != nil {
+		t.Fatalf("first tree level: %v", err)
+	}
+	data, err := svc.AddSoulTreeLvl(ctx, 1)
+	if err != nil {
+		t.Fatalf("second tree level via next_id: %v", err)
+	}
+	if data["tid"] != "7" {
+		t.Fatalf("tid = %v, want next_id 7", data["tid"])
+	}
+	if charRepo.chars[1].RealSoulStone != 650 {
+		t.Fatalf("remaining stones = %d, want 650", charRepo.chars[1].RealSoulStone)
+	}
+}
+
 func TestAddSoulTreeLvl_InsufficientStone(t *testing.T) {
 	svc, _ := newTestService(t, &domainchar.Character{ID: 1, RealSoulStone: 50})
 	if _, err := svc.AddSoulTreeLvl(context.Background(), 1); !errors.Is(err, ErrInsufficientStone) {
