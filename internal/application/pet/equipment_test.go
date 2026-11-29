@@ -372,6 +372,9 @@ func TestUnequipPetItemMovesBackToBagAndClearsEquipmentBonus(t *testing.T) {
 	if result.Move.FromSID != 1001 || result.Move.ToSID != 2101 {
 		t.Fatalf("UnequipPetItem() move = %#v, want from 1001 to 2101", result.Move)
 	}
+	if itemRepo.batchCalls != 1 || len(itemRepo.lastMoves) != 1 {
+		t.Fatalf("atomic item batches = %d with %d moves, want one batch with one move", itemRepo.batchCalls, len(itemRepo.lastMoves))
+	}
 
 	storedPet := petRepo.pets[2484410]
 	if got := storedPet.EquipmentItemID(1); got != 0 {
