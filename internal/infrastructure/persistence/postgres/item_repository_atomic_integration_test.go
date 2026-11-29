@@ -34,6 +34,7 @@ func TestItemRepositoryMoveItems_RollsBackAllMovesOnFailure(t *testing.T) {
 		"create schema player",
 		`create table player.character_items (
 			id bigint primary key,
+			character_id bigint not null,
 			slot_type integer not null,
 			slot_index integer not null,
 			updated_at timestamptz not null
@@ -48,7 +49,7 @@ func TestItemRepositoryMoveItems_RollsBackAllMovesOnFailure(t *testing.T) {
 			)
 			select exists(select 1 from upd);
 		$$`,
-		"insert into player.character_items values (7001, 0, 4, now()), (7002, 1, 2, now())",
+		"insert into player.character_items values (7001, 9001, 0, 4, now()), (7002, 9001, 1, 2, now())",
 	}
 	for _, statement := range setup {
 		if _, err := pool.Exec(ctx, statement); err != nil {
