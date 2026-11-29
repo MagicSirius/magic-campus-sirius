@@ -23,10 +23,10 @@ import (
 	"fmt"
 	"time"
 
+	"mcgame-server/internal/application/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
-	domainfeature "mcgame-server/internal/application/activity"
-	"mcgame-server/internal/domain/statfeature"
+	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
