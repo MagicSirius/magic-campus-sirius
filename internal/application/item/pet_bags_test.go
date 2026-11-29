@@ -601,7 +601,7 @@ func TestUseItem_VerifiedSinglePetBagsGrantExactTemplateAndQuality(t *testing.T)
 	}
 	for _, tc := range cases {
 		loadItemTemplate(t, manager, models.ItemTemplateTemplate{
-			ID: tc.bagID, Name: "Verified pet bag", Type: 550, UseType: 1, Description: tc.description,
+			ID: int64(tc.bagID), Name: "Verified pet bag", Type: 550, UseType: 1, Description: tc.description,
 		})
 		loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: int64(tc.petID), Name: tc.petName, GrowBase: 0.8})
 	}
