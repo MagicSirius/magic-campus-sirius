@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	appactivity "mcgame-server/internal/application/activity"
 	appauth "mcgame-server/internal/application/auth"
@@ -122,6 +123,7 @@ type Server struct {
 	relationshipStore     RelationshipStore
 	activityService       *appactivity.StartedActivityService
 	authService           *appauth.Service
+	staffRoleDB           *pgxpool.Pool
 	server                *http.Server
 }
 
@@ -198,6 +200,8 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/register", s.handleRegister)
 	mux.HandleFunc("/api/login", s.handleLogin)
 	mux.HandleFunc("/api/session/validate", s.handleValidateSession)
+	mux.HandleFunc("/api/account/me", s.handlePortalMe)
+	mux.HandleFunc("/api/admin/staff/roles", s.handleStaffRoles)
 
 	// Public game client assets (SWF, XML, images, and supporting files).
 	// The frontend directory is copied into /app/frontend by the Dockerfile.
