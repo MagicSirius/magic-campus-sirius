@@ -109,7 +109,15 @@ func (h *questItemEffectHandler) tryAutoContractPets(ctx context.Context, char *
 		var contracted []*domainpet.Pet
 		var contractErr error
 		if choice.Quality > 0 {
-			contracted, contractErr = petService.ContractPetsWithAwardQuality(ctx, char.ID, []int{choice.ID}, choice.Quality)
+			if fractionalContractor, ok := petService.(interface {
+				ContractPetsWithAwardQuality(context.Context, int64, []int, float64) ([]*domainpet.Pet, error)
+			}); ok {
+				contracted, contractErr = fractionalContractor.ContractPetsWithAwardQuality(ctx, char.ID, []int{choice.ID}, choice.Quality)
+			} else if scaled := choice.Quality * 10; scaled == float64(int(scaled+0.5)) {
+				contracted, contractErr = petService.ContractPetsWithQuality(ctx, char.ID, []int{choice.ID}, int(scaled+0.5))
+			} else {
+				contractErr = fmt.Errorf("pet service does not support fractional grow rate %.2f", choice.Quality)
+			}
 		} else {
 			contracted, contractErr = petService.ContractPets(ctx, char.ID, []int{choice.ID})
 		}
