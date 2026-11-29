@@ -49,6 +49,7 @@ func (h *Handler) GetVipShopCharConfig(ctx *rtmp.RPCContext, args []interface{})
 
 	if result.SyncGold {
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": result.Gold})
+		h.pushPMExperience(ctx, charID)
 	}
 
 	return vipShopConfigPayload(result), nil
@@ -124,6 +125,9 @@ func (h *Handler) BuyVipShopItem(ctx *rtmp.RPCContext, args []interface{}) (inte
 		currencyKey := getCurrencyKey(result.Purchase.CurrencyType)
 		if currencyKey != "" {
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currencyKey: result.Purchase.NewMoney})
+		}
+		if result.Purchase.CurrencyType == 4 {
+			h.pushPMExperience(ctx, charID)
 		}
 	}
 
