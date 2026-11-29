@@ -310,8 +310,13 @@ func buildItemTestHandlerWithRepo(t *testing.T, char *domainchar.Character, item
 	if err != nil {
 		t.Fatalf("marshal equipment template: %v", err)
 	}
-	if err := manager.GetCache().LoadTable(models.TableEquiptTemplate, []json.RawMessage{equipmentRaw}); err != nil {
-		t.Fatalf("load equipment template: %v", err)
+	flyerTpl := models.EquiptTemplateTemplate{ID: 2002, Position: 14, ResCode: 1414, WavCode: 1415}
+	flyerRaw, err := json.Marshal(flyerTpl)
+	if err != nil {
+		t.Fatalf("marshal flyer template: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableEquiptTemplate, []json.RawMessage{equipmentRaw, flyerRaw}); err != nil {
+		t.Fatalf("load equipment templates: %v", err)
 	}
 
 	itemService.SetGameDataManager(manager)
@@ -334,6 +339,38 @@ func buildItemTestHandlerWithRepo(t *testing.T, char *domainchar.Character, item
 	}
 
 	return handler, ctx
+}
+
+func TestItemHandler_UnequipFlyer_SendsAppearanceOffCallback(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
+	flyer := &domainitem.Item{
+		ID: 300, CharacterID: 1, TemplateID: 2002,
+		ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeBag,
+		SlotIndex: 0, StackCount: 1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, flyer)
+	transport := &itemCaptureTransport{}
+	ctx.Connection.SetTransport(transport)
+
+	handler.sendUnequipAppearanceCallbacks(ctx, char, flyer)
+
+	if len(transport.commands) != 1 {
+		t.Fatalf("callback count = %d, want 1; commands=%#v", len(transport.commands), transport.commands)
+	}
+	callback := transport.commands[0]
+	if callback.method != "onFlyerOff" {
+		t.Fatalf("callback method = %q, want onFlyerOff", callback.method)
+	}
+	if len(callback.args) != 1 {
+		t.Fatalf("callback args = %#v, want one payload", callback.args)
+	}
+	payload, ok := callback.args[0].(map[string]interface{})
+	if !ok {
+		t.Fatalf("callback payload type = %T, want map", callback.args[0])
+	}
+	if got := payload["cid"]; got != char.ID {
+		t.Fatalf("callback cid = %#v, want %d", got, char.ID)
+	}
 }
 
 func TestItemHandler_CheckEquipEdit_AcceptsModeProbe(t *testing.T) {
