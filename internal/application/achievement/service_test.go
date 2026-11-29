@@ -195,6 +195,131 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	}
 }
 
+func TestMonsterKilledDoesNotPrematurelyUnlockMultiBossAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 5005, Type: 501, Enable: 1, Name: "Cuộc Chiến Tử Vong"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 201, Aid: 5005, Type: 0, Name: "Tà Thần"}),
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 202, Aid: 5005, Type: 0, Name: "Tử Thần"}),
+	}
+	creatureRows := []json.RawMessage{
+		mustAchievementJSON(t, models.CreatureTemplate{ID: 9001, Name: "Tà Thần"}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+	if err := manager.GetCache().LoadTable("TBL_CREATURE", creatureRows); err != nil {
+		t.Fatalf("load creature table: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	if err := service.OnMonsterKilled(context.Background(), 99, 9001, 1); err != nil {
+		t.Fatalf("OnMonsterKilled() error = %v", err)
+	}
+	if len(repo.rows) != 0 {
+		t.Fatalf("progress after defeating only one required boss = %#v, want no premature unlock", repo.rows)
+	}
+}
+
+func TestLevelUpUnlocksReachedLevelMilestone(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1001, Award: 10, Type: 101, Enable: 1, Name: "Sơ Nhập Giang Hồ", Description: "Cấp độ người chơi đạt cấp 10"}),
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1002, Award: 20, Type: 101, Enable: 1, Name: "Tài Năng Xuất Hiện", Description: "Cấp độ người chơi đạt cấp 50"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 1, Aid: 1001, Type: 4}),
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 2, Aid: 1002, Type: 4}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil {
+		t.Fatalf("OnLevelUp() error = %v", err)
+	}
+	if len(repo.rows) != 2 {
+		t.Fatalf("persisted level progress rows = %d, want 2", len(repo.rows))
+	}
+	var level10, level50 *domainachievement.Progress
+	for _, row := range repo.rows {
+		switch row.AchievementID {
+		case 1001:
+			level10 = row
+		case 1002:
+			level50 = row
+		}
+	}
+	if level10 == nil || !level10.IsCompleted || level10.Progress != 10 {
+		t.Fatalf("level 10 progress = %#v, want completed at 10", level10)
+	}
+	if level50 == nil || level50.IsCompleted || level50.Progress != 10 || level50.Target != 50 {
+		t.Fatalf("level 50 progress = %#v, want 10/50 incomplete", level50)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Sơ Nhập Giang Hồ" {
+		t.Fatalf("level unlock notifications = %#v", notifier.payloads)
+	}
+}
+
+func TestBattleEndedTracksVictoryAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 4001, Award: 5, Type: 401, Enable: 1, Name: "Thắng Lợi"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 151, Aid: 4001, Type: 26, Name: "Số lần thắng lợi", Num: 2}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnBattleEnded(context.Background(), 99, 3, false); err != nil {
+		t.Fatalf("arena loss OnBattleEnded() error = %v", err)
+	}
+	if err := service.OnBattleEnded(context.Background(), 99, 1, true); err != nil {
+		t.Fatalf("non-arena win OnBattleEnded() error = %v", err)
+	}
+	if len(repo.rows) != 0 {
+		t.Fatalf("progress after loss/non-arena win = %d rows, want 0", len(repo.rows))
+	}
+	for i := 0; i < 2; i++ {
+		if err := service.OnBattleEnded(context.Background(), 99, 3, true); err != nil {
+			t.Fatalf("arena win %d OnBattleEnded() error = %v", i+1, err)
+		}
+	}
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 {
+		t.Fatalf("persisted victory progress = %#v, want completed progress 2", repo.rows)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Thắng Lợi" {
+		t.Fatalf("victory unlock notifications = %#v", notifier.payloads)
+	}
+}
+
 func TestMonsterKilledUnlocksMatchingBossAchievement(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{

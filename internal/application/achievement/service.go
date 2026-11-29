@@ -6,6 +6,7 @@ package achievement
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 
 	appevents "mcgame-server/internal/application/events"
 	domainachievement "mcgame-server/internal/domain/achievement"
+	domaincombat "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
@@ -154,6 +156,147 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 	return result, nil
 }
 
+var levelRequirementPattern = regexp.MustCompile(`(?i)cấp\s*(\d+)`)
+
+// OnLevelUp tracks the character-level milestones in achievement type 101.
+// The original catalogue stores the threshold in the Vietnamese description,
+// while the linked requirement row (type 4) intentionally has no numeric value.
+func (s *Service) OnLevelUp(ctx context.Context, charID int64, oldLevel, newLevel int) error {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || newLevel <= oldLevel {
+		return nil
+	}
+
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+
+	rows, err := s.repo.GetProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	existingByID := make(map[int64]*domainachievement.Progress, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			existingByID[row.AchievementID] = row
+		}
+	}
+
+	now := time.Now().UTC()
+	for _, template := range s.gameDataManager.GetAllAchievements() {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 101 {
+			continue
+		}
+		if len(s.requirementsFor(template.ID)) == 0 {
+			continue
+		}
+		match := levelRequirementPattern.FindStringSubmatch(template.Description)
+		if len(match) != 2 {
+			continue
+		}
+		target, parseErr := strconv.Atoi(match[1])
+		if parseErr != nil || target <= 0 {
+			continue
+		}
+
+		current := existingByID[template.ID]
+		if current != nil && current.IsCompleted {
+			continue
+		}
+		next := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: newLevel, Target: target,
+		}
+		if current != nil {
+			next.ID = current.ID
+			next.IsClaimed = current.IsClaimed
+			next.ClaimedAt = current.ClaimedAt
+			next.CompletedAt = current.CompletedAt
+			if current.Progress > next.Progress {
+				next.Progress = current.Progress
+			}
+		}
+		unlocked := next.Progress >= target
+		if unlocked {
+			next.Progress = target
+			next.IsCompleted = true
+			next.CompletedAt = &now
+		}
+		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+			return fmt.Errorf("update level achievement %d at level %d: %w", template.ID, newLevel, err)
+		}
+		if unlocked {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+	return nil
+}
+
+// OnBattleEnded tracks the catalogue's cumulative battle victories
+// (achievement type 401, requirement type 26).
+func (s *Service) OnBattleEnded(ctx context.Context, charID int64, battleType int, won bool) error {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || !won || battleType != int(domaincombat.BattleTypeArena) {
+		return nil
+	}
+
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+
+	rows, err := s.repo.GetProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	existingByID := make(map[int64]*domainachievement.Progress, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			existingByID[row.AchievementID] = row
+		}
+	}
+
+	now := time.Now().UTC()
+	for _, template := range s.gameDataManager.GetAllAchievements() {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 401 {
+			continue
+		}
+		target := 0
+		for _, requirement := range s.requirementsFor(template.ID) {
+			if requirement != nil && int(requirement.Type) == 26 &&
+				strings.EqualFold(strings.TrimSpace(requirement.Name), "Số lần thắng lợi") &&
+				int(requirement.Num) > target {
+				target = int(requirement.Num)
+			}
+		}
+		if target <= 0 {
+			continue
+		}
+
+		current := existingByID[template.ID]
+		if current != nil && current.IsCompleted {
+			continue
+		}
+		next := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: 1, Target: target,
+		}
+		if current != nil {
+			next.ID = current.ID
+			next.Progress = current.Progress + 1
+			next.IsClaimed = current.IsClaimed
+			next.ClaimedAt = current.ClaimedAt
+			next.CompletedAt = current.CompletedAt
+		}
+		unlocked := next.Progress >= target
+		if unlocked {
+			next.Progress = target
+			next.IsCompleted = true
+			next.CompletedAt = &now
+		}
+		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+			return fmt.Errorf("update battle achievement %d after battle type %d: %w", template.ID, battleType, err)
+		}
+		if unlocked {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+	return nil
+}
+
 // OnMonsterKilled completes boss-kill achievements whose requirement names the
 // defeated creature (catalogue type 501, requirement type 0).
 func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64, count int) error {
@@ -184,22 +327,22 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 		if template == nil || int(template.Enable) != 1 || int(template.Type) != 501 {
 			continue
 		}
-		matches := false
-		target := 1
+		namedRequirements := make([]*models.AchievementRequireTemplate, 0, 1)
 		for _, requirement := range s.requirementsFor(template.ID) {
-			if requirement == nil || int(requirement.Type) != 0 || strings.TrimSpace(requirement.Name) == "" {
-				continue
-			}
-			if strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
-				matches = true
-				if int(requirement.Num) > 0 {
-					target = int(requirement.Num)
-				}
-				break
+			if requirement != nil && int(requirement.Type) == 0 && strings.TrimSpace(requirement.Name) != "" {
+				namedRequirements = append(namedRequirements, requirement)
 			}
 		}
-		if !matches {
+		// A scalar progress row cannot remember which member of a multi-boss
+		// requirement set was defeated. Skip those achievements rather than
+		// incorrectly unlocking them after killing only one of several bosses.
+		if len(namedRequirements) != 1 ||
+			!strings.EqualFold(strings.TrimSpace(namedRequirements[0].Name), strings.TrimSpace(creature.Name)) {
 			continue
+		}
+		target := 1
+		if int(namedRequirements[0].Num) > 0 {
+			target = int(namedRequirements[0].Num)
 		}
 
 		current := existingByID[template.ID]

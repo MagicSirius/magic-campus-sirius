@@ -404,6 +404,9 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	}
 	characterID, _ = strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if h.eventBus != nil {
+		h.eventBus.EmitBattleEnded(ctx.Context, characterID, int(battle.BattleType), result.WinnerSide == combatdomain.SidePlayer)
+	}
 	if h.eventBus != nil && result.WinnerSide == combatdomain.SidePlayer &&
 		(battle.BattleType == combatdomain.BattleTypePVE || battle.BattleType == combatdomain.BattleTypeBoss) {
 		seenCreatures := make(map[int64]bool)
