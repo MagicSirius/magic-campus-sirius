@@ -194,6 +194,14 @@ func TestAddSoulTreeLvl_ProgressesAndCaps(t *testing.T) {
 	}
 }
 
+func TestGetPanelRejectsCharactersBelowLevel50(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Level: 49}
+	svc, _ := newTestService(t, char)
+	if _, err := svc.GetPanel(context.Background(), 1); !errors.Is(err, ErrLevelRequirement) {
+		t.Fatalf("below level 50: want ErrLevelRequirement, got %v", err)
+	}
+}
+
 func TestGetPanelIncludesLiveSoulCurrencyBalances(t *testing.T) {
 	char := &domainchar.Character{ID: 1, Gold: 999, RealSoulStone: 230, RealSoulCrystal: 1480, RealSoulWater: 4}
 	svc, _ := newTestService(t, char)
