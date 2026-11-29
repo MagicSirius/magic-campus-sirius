@@ -16,6 +16,8 @@ import (
 	domaincharacter "mcgame-server/internal/domain/character"
 	domaincombat "mcgame-server/internal/domain/combat"
 	domainpet "mcgame-server/internal/domain/pet"
+	appquest "mcgame-server/internal/application/quest"
+	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -1617,5 +1619,87 @@ func TestCalculateCreatureStats_LevelMultiplier_HighLevelBossHP(t *testing.T) {
 	}
 	if tRada.Life <= tMehdi.Life {
 		t.Fatalf("Rada HP (%d) should exceed Mehdi HP (%d) — same att but higher level", tRada.Life, tMehdi.Life)
+	}
+}
+
+
+type combatQuestProgressRepo struct {
+	progress map[int64]*domainquest.QuestProgress
+}
+
+func (r *combatQuestProgressRepo) Save(_ context.Context, p *domainquest.QuestProgress) error {
+	if r.progress == nil { r.progress = make(map[int64]*domainquest.QuestProgress) }
+	copyP := *p
+	copyP.Objectives = append([]domainquest.Objective(nil), p.Objectives...)
+	r.progress[p.ID] = &copyP
+	return nil
+}
+func (r *combatQuestProgressRepo) FindByID(_ context.Context, id int64) (*domainquest.QuestProgress, error) {
+	p, ok := r.progress[id]; if !ok { return nil, pkgerrors.ErrNotFound }
+	copyP := *p; copyP.Objectives = append([]domainquest.Objective(nil), p.Objectives...); return &copyP, nil
+}
+func (r *combatQuestProgressRepo) FindByCharacterAndQuest(_ context.Context, characterID int64, questID int) (*domainquest.QuestProgress, error) {
+	for _, p := range r.progress { if p.CharacterID == characterID && p.QuestID == questID { copyP := *p; copyP.Objectives = append([]domainquest.Objective(nil), p.Objectives...); return &copyP, nil } }
+	return nil, pkgerrors.ErrNotFound
+}
+func (r *combatQuestProgressRepo) FindActiveByCharacter(_ context.Context, characterID int64) ([]*domainquest.QuestProgress, error) {
+	out := make([]*domainquest.QuestProgress, 0)
+	for _, p := range r.progress { if p.CharacterID == characterID && p.Status == domainquest.QuestStatusActive { copyP := *p; copyP.Objectives = append([]domainquest.Objective(nil), p.Objectives...); out = append(out, &copyP) } }
+	return out, nil
+}
+func (r *combatQuestProgressRepo) FindCompletedByCharacter(context.Context, int64) ([]*domainquest.QuestProgress, error) { return nil, nil }
+func (r *combatQuestProgressRepo) FindAllByCharacter(context.Context, int64) ([]*domainquest.QuestProgress, error) { return nil, nil }
+func (r *combatQuestProgressRepo) Update(ctx context.Context, p *domainquest.QuestProgress) error { return r.Save(ctx, p) }
+func (r *combatQuestProgressRepo) Delete(_ context.Context, id int64) error { delete(r.progress, id); return nil }
+func (r *combatQuestProgressRepo) RecordHistory(context.Context, *domainquest.QuestHistory) error { return nil }
+func (r *combatQuestProgressRepo) GetCompletedQuestIDs(context.Context, int64) ([]int, error) { return nil, nil }
+
+func TestEndBattle_CreditsBossKillsToEveryCharacterAndOnlyOnce(t *testing.T) {
+	ctx := context.Background()
+	questRepo := &combatQuestProgressRepo{progress: make(map[int64]*domainquest.QuestProgress)}
+	for _, characterID := range []int64{1, 2} {
+		p := &domainquest.QuestProgress{
+			ID: characterID, CharacterID: characterID, QuestID: 500,
+			Status: domainquest.QuestStatusActive,
+			Objectives: []domainquest.Objective{
+				{Type: domainquest.ObjectiveKillMonster, Target: 157, Current: 0, Required: 2},
+				{Type: domainquest.ObjectiveKillMonster, Target: 158, Current: 0, Required: 1},
+			},
+		}
+		if err := questRepo.Save(ctx, p); err != nil { t.Fatalf("save quest progress: %v", err) }
+	}
+
+	service := NewService(newTestBattleRepo(), &testBattleLogRepo{}, nil, &testCharacterRepo{}, nil, nil, zap.NewNop())
+	service.SetQuestService(appquest.NewService(questRepo, zap.NewNop()))
+
+	battle := domaincombat.NewBattle(domaincombat.BattleTypePVE, 3)
+	playerOne := domaincombat.NewParticipant("1", "Player One", domaincombat.SidePlayer, true)
+	playerOne.EntityType, playerOne.EntityID = domaincombat.ParticipantTypeCharacter, 1
+	battle.AddParticipant(playerOne)
+	// A fallen party member still participated in the successful boss encounter.
+	playerTwo := domaincombat.NewParticipant("2", "Player Two", domaincombat.SidePlayer, true)
+	playerTwo.EntityType, playerTwo.EntityID, playerTwo.IsAlive = domaincombat.ParticipantTypeCharacter, 2, false
+	battle.AddParticipant(playerTwo)
+
+	boss := domaincombat.NewParticipant("boss_157", "Kê Vương", domaincombat.SideEnemy, true)
+	boss.EntityType, boss.EntityID, boss.IsAlive = domaincombat.ParticipantTypeCreature, 157, false
+	battle.AddParticipant(boss)
+	livingEnemy := domaincombat.NewParticipant("creature_158", "Unkilled Creature", domaincombat.SideEnemy, true)
+	livingEnemy.EntityType, livingEnemy.EntityID, livingEnemy.IsAlive = domaincombat.ParticipantTypeCreature, 158, true
+	battle.AddParticipant(livingEnemy)
+
+	service.EndBattle(ctx, battle, domaincombat.SidePlayer)
+	// A repeated cleanup call must not grant a second kill for the same battle.
+	service.EndBattle(ctx, battle, domaincombat.SidePlayer)
+
+	for _, characterID := range []int64{1, 2} {
+		stored, err := questRepo.FindByCharacterAndQuest(ctx, characterID, 500)
+		if err != nil { t.Fatalf("load character %d quest: %v", characterID, err) }
+		if got := stored.Objectives[0].Current; got != 1 {
+			t.Fatalf("character %d boss kill progress = %d, want exactly 1", characterID, got)
+		}
+		if got := stored.Objectives[1].Current; got != 0 {
+			t.Fatalf("character %d living creature progress = %d, want 0", characterID, got)
+		}
 	}
 }
