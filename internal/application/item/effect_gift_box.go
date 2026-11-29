@@ -18,19 +18,25 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-var descriptionQualityPattern = regexp.MustCompile(`(?i)(?:phẩm\s+chất|pham\s+chat)\s+(\d+(?:[.,]\d+)?)`)
+var descriptionQualityPatterns = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)(?:phẩm\\s+chất|pham\\s+chat)(?:\\s+cam)?\\s+(\\d+(?:[.,]\\d+)?)`),
+	regexp.MustCompile(`(?i)\\bpet\\s+(\\d+(?:[.,]\\d+)?)`),
+	regexp.MustCompile(`(?i)\\bcam\\s+(\\d+(?:[.,]\\d+)?)`),
+}
 
 func parseDescriptionQuality(description string) float64 {
-	m := descriptionQualityPattern.FindStringSubmatch(description)
-	if len(m) < 2 {
-		return 0
+	for _, pattern := range descriptionQualityPatterns {
+		m := pattern.FindStringSubmatch(description)
+		if len(m) < 2 {
+			continue
+		}
+		s := strings.ReplaceAll(m[1], ",", ".")
+		f, err := strconv.ParseFloat(s, 64)
+		if err == nil && f > 0 && f <= 25 {
+			return f
+		}
 	}
-	s := strings.ReplaceAll(m[1], ",", ".")
-	f, err := strconv.ParseFloat(s, 64)
-	if err != nil || f <= 0 || f > 25 {
-		return 0
-	}
-	return f
+	return 0
 }
 
 type giftBoxEffectHandler struct {
