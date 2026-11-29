@@ -358,7 +358,7 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	var starInstanceResponse interface{}
-	if battle.BattleType == combatdomain.BattleTypeStarInstance && characterID != 0 && h.starInstanceService != nil {
+	if battle.BattleType == combatdomain.BattleTypeStarInstance && characterID != 0 && h.starInstanceService != nil && battle.TryMarkStarInstanceResultProcessed(characterID) {
 		deaths := 0
 		for _, p := range battle.Participants {
 			if p.Side == combatdomain.SidePlayer && p.CurrentHP <= 0 {

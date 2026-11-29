@@ -3,8 +3,8 @@
 // Star instance application service for Tinh Giới Thập Nhị Cung (12x12 zodiac PvE grid).
 // Manages daily attempt tracking, lifetime score grid, gold purchases for extra attempts,
 // and battle result processing. State persisted under character_feature_states
-// with feature_key='star_instance'. Party support: each member spends one attempt and
-// earns full starPnt on win.
+// with feature_key='star_instance'. Party support: each member reserves one attempt at entry; losses and escapes refund it,
+// while victories consume it and award full starPnt.
 package starinstance
 
 import (
@@ -279,6 +279,9 @@ func (s *Service) OnBattleEnd(ctx context.Context, charID int64, sid, level, dea
 			}
 		}
 		newStarPnt = char.StarPnt
+	} else if state.DailyUsed > 0 {
+		// The attempt is reserved when the player enters. Refund it on defeat or escape.
+		state.DailyUsed--
 	}
 
 	if err := s.saveState(ctx, charID, state); err != nil {

@@ -603,6 +603,7 @@ type Battle struct {
 	LogID                    int64
 	WarMapSid                int
 	WarMapLevel              int
+	StarInstanceProcessed    map[int64]bool
 	BattleFieldID            string
 	PendingCommands          map[string]*BattleCommand
 	ProcessedActors          map[string]bool
@@ -813,6 +814,24 @@ func (b *Battle) AddAction(action *BattleAction) {
 	action.Round = b.CurrentRound
 	action.Timestamp = time.Now()
 	b.Actions = append(b.Actions, action)
+}
+
+// TryMarkStarInstanceResultProcessed prevents duplicate attempt refunds or rewards
+// when each party member acknowledges the same battle result more than once.
+func (b *Battle) TryMarkStarInstanceResultProcessed(characterID int64) bool {
+	if characterID <= 0 {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.StarInstanceProcessed == nil {
+		b.StarInstanceProcessed = make(map[int64]bool)
+	}
+	if b.StarInstanceProcessed[characterID] {
+		return false
+	}
+	b.StarInstanceProcessed[characterID] = true
+	return true
 }
 
 func (b *Battle) End(result *BattleResult) {
