@@ -118,6 +118,7 @@ func (s *BossDailyService) ValidateBossDailyBattle(ctx context.Context, characte
 	previousState := state.ToMap()
 
 	currentDay := bossDailyCycleDay(now)
+	currentDay := bossDailyCycleDay(now)
 	if state.IsNewDay(currentDay) {
 		state.Reset(currentDay, now.UnixMilli())
 	}
