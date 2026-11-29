@@ -16,12 +16,28 @@ import (
 )
 
 type achievementTestRepo struct {
-	rows       []*domainachievement.Progress
-	claimedIDs []int64
+	rows            []*domainachievement.Progress
+	requirementRows []*domainachievement.RequirementProgress
+	claimedIDs      []int64
 }
 
 func (r *achievementTestRepo) GetProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.Progress, error) {
 	return r.rows, nil
+}
+
+func (r *achievementTestRepo) GetRequirementProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RequirementProgress, error) {
+	return r.requirementRows, nil
+}
+
+func (r *achievementTestRepo) UpsertRequirementProgress(ctx context.Context, progress *domainachievement.RequirementProgress) (*domainachievement.RequirementProgress, error) {
+	for i, row := range r.requirementRows {
+		if row != nil && row.RequirementID == progress.RequirementID {
+			r.requirementRows[i] = progress
+			return progress, nil
+		}
+	}
+	r.requirementRows = append(r.requirementRows, progress)
+	return progress, nil
 }
 
 func (r *achievementTestRepo) UpsertProgress(ctx context.Context, progress *domainachievement.Progress) (*domainachievement.Progress, error) {
@@ -195,7 +211,7 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	}
 }
 
-func TestMonsterKilledDoesNotPrematurelyUnlockMultiBossAchievement(t *testing.T) {
+func TestMonsterKilledTracksEachRequirementBeforeUnlockingMultiBossAchievement(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{
 		mustAchievementJSON(t, models.AchievementTemplate{ID: 5005, Type: 501, Enable: 1, Name: "Cuộc Chiến Tử Vong"}),
@@ -206,6 +222,7 @@ func TestMonsterKilledDoesNotPrematurelyUnlockMultiBossAchievement(t *testing.T)
 	}
 	creatureRows := []json.RawMessage{
 		mustAchievementJSON(t, models.CreatureTemplate{ID: 9001, Name: "Tà Thần"}),
+		mustAchievementJSON(t, models.CreatureTemplate{ID: 9002, Name: "Tử Thần"}),
 	}
 	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
 		t.Fatalf("load achievement table: %v", err)
@@ -218,13 +235,35 @@ func TestMonsterKilledDoesNotPrematurelyUnlockMultiBossAchievement(t *testing.T)
 	}
 
 	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
 	service := NewService(repo, zap.NewNop())
 	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
 	if err := service.OnMonsterKilled(context.Background(), 99, 9001, 1); err != nil {
-		t.Fatalf("OnMonsterKilled() error = %v", err)
+		t.Fatalf("first OnMonsterKilled() error = %v", err)
 	}
-	if len(repo.rows) != 0 {
-		t.Fatalf("progress after defeating only one required boss = %#v, want no premature unlock", repo.rows)
+	if len(repo.requirementRows) != 1 || repo.requirementRows[0].RequirementID != 201 || !repo.requirementRows[0].IsCompleted {
+		t.Fatalf("first boss requirement progress = %#v, want only requirement 201 completed", repo.requirementRows)
+	}
+	if len(repo.rows) != 1 || repo.rows[0].IsCompleted || repo.rows[0].Progress != 1 || repo.rows[0].Target != 2 {
+		t.Fatalf("achievement after first boss = %#v, want incomplete 1/2", repo.rows)
+	}
+	if len(notifier.payloads) != 0 {
+		t.Fatalf("announcements after first boss = %#v, want none", notifier.payloads)
+	}
+
+	if err := service.OnMonsterKilled(context.Background(), 99, 9002, 1); err != nil {
+		t.Fatalf("second OnMonsterKilled() error = %v", err)
+	}
+	if len(repo.requirementRows) != 2 {
+		t.Fatalf("requirement rows after second boss = %d, want 2", len(repo.requirementRows))
+	}
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 || repo.rows[0].Target != 2 {
+		t.Fatalf("achievement after second boss = %#v, want completed 2/2", repo.rows)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Cuộc Chiến Tử Vong" {
+		t.Fatalf("unlock notifications = %#v, want exactly one", notifier.payloads)
 	}
 }
 
