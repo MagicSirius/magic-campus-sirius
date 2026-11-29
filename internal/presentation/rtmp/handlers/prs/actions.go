@@ -30,6 +30,7 @@ func (h *Handler) AddSoulTreeLvl(ctx *rtmp.RPCContext, args []interface{}) (inte
 	data, err := h.service.AddSoulTreeLvl(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("addSoulTreeLvl failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
@@ -48,6 +49,7 @@ func (h *Handler) ReplaceShow(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	prsUseID, err := h.service.ReplaceShow(ctx.Context, charID, showID)
 	if err != nil {
 		h.logger.Warn("replacePRSShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
@@ -62,6 +64,7 @@ func (h *Handler) CancelShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	prsUseID, err := h.service.CancelShow(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("cancelPRSShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
@@ -80,6 +83,7 @@ func (h *Handler) ActiveShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	data, err := h.service.ActiveShow(ctx.Context, charID, showID)
 	if err != nil {
 		h.logger.Warn("activePRSShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
@@ -98,6 +102,7 @@ func (h *Handler) ActiveShowSpe(ctx *rtmp.RPCContext, args []interface{}) (inter
 	data, err := h.service.ActiveShowSpe(ctx.Context, charID, showID)
 	if err != nil {
 		h.logger.Warn("activePRSShowSpe failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
@@ -118,6 +123,7 @@ func (h *Handler) MoveChip(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	state, err := h.service.MoveChip(ctx.Context, charID, fromPos, toPos, direction)
 	if err != nil {
 		h.logger.Warn("movePRSChip failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSChipBag", state.ChipBagWire())
@@ -137,7 +143,13 @@ func (h *Handler) ExchangeChip(ctx *rtmp.RPCContext, args []interface{}) (interf
 	state, reward, err := h.service.ExchangeChip(ctx.Context, charID, chipID)
 	if err != nil {
 		h.logger.Warn("exchangePRSChip failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
+	}
+	if panel, err := h.service.GetPanel(ctx.Context, charID); err == nil {
+		h.push(ctx, "updatePRSPanel", panel)
+	} else {
+		h.logger.Warn("failed to refresh PRS currencies after crystal exchange", zap.Int64("char_id", charID), zap.Error(err))
 	}
 	h.push(ctx, "updatePRSChipBag", state.ChipBagWire())
 	if reward != nil {

@@ -45,7 +45,6 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 	s.applyExplorerMedalBonus(&bonuses, featureStates[domainfeature.FeatureExplorerMedal])
 	s.applyWarSpriteBonus(&bonuses, featureStates[domainfeature.FeatureWarSprite])
 	s.applyMedalBonus(&bonuses, featureStates[domainfeature.FeatureMedal])
-	s.applyPRSBonus(&bonuses, featureStates[domainfeature.FeaturePRS])
 	s.applyHeiyaoshiBonus(&bonuses, featureStates[domainfeature.FeatureHeiyaoshi])
 	s.applyPMDailyBuffBonus(&bonuses, featureStates[domainfeature.FeaturePMDailyBuff])
 	applyMagicCrystalBonus(&bonuses, featureStates[domainfeature.FeatureMagicCrystal])
@@ -235,28 +234,6 @@ func (s *Service) applyMedalBonus(bonuses *domainchar.EquipmentStatBonuses, stat
 	}
 }
 
-func (s *Service) applyPRSBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
-	if bonuses == nil || len(state) == 0 || s.gameDataManager == nil {
-		return
-	}
-
-	for _, key := range []string{"treeId", "tree_id"} {
-		if id, ok := intValue(state[key]); ok && id > 0 {
-			if template := s.gameDataManager.GetPrsTree(id); template != nil {
-				applyPRSPropTemplate(bonuses, template.PT1, template.PN1, template.PT2, template.PN2, template.PT3, template.PN3)
-			}
-		}
-	}
-
-	for _, key := range []string{"showId", "show_id"} {
-		if id, ok := intValue(state[key]); ok && id > 0 {
-			if template := s.gameDataManager.GetPrsShow(id); template != nil {
-				applyPRSPropTemplate(bonuses, template.PT1, template.PN1, template.PT2, template.PN2, template.PT3, template.PN3)
-			}
-		}
-	}
-}
-
 func (s *Service) applyHeiyaoshiBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
 	if bonuses == nil || len(state) == 0 {
 		return
@@ -346,12 +323,6 @@ func applyExplorerMedalTemplate(bonuses *domainchar.EquipmentStatBonuses, templa
 	for index, rawProp := range propIDs {
 		applyCharacterPropBonus(bonuses, int(rawProp), propValues[index])
 	}
-}
-
-func applyPRSPropTemplate(bonuses *domainchar.EquipmentStatBonuses, prop1, num1, prop2, num2, prop3, num3 float64) {
-	applyCharacterPropBonus(bonuses, int(prop1), num1)
-	applyCharacterPropBonus(bonuses, int(prop2), num2)
-	applyCharacterPropBonus(bonuses, int(prop3), num3)
 }
 
 func applyCharacterBuffTemplate(bonuses *domainchar.EquipmentStatBonuses, template *models.BuffTemplate) {

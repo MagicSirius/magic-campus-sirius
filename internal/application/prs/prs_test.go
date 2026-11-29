@@ -113,6 +113,7 @@ func newTestService(t *testing.T, char *domainchar.Character) (*Service, *fakeCh
 
 	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{}}
 	if char != nil {
+		if char.Level == 0 { char.Level = 50 }
 		charRepo.chars[char.ID] = char
 	}
 	return NewService(newFakeRepo(), charRepo, mgr, zap.NewNop()), charRepo
@@ -193,6 +194,67 @@ func TestAddSoulTreeLvl_ProgressesAndCaps(t *testing.T) {
 	}
 }
 
+func TestGetPanelRejectsCharactersBelowLevel50(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Level: 49}
+	svc, _ := newTestService(t, char)
+	if _, err := svc.GetPanel(context.Background(), 1); !errors.Is(err, ErrLevelRequirement) {
+		t.Fatalf("below level 50: want ErrLevelRequirement, got %v", err)
+	}
+}
+
+func TestGetPanelIncludesLiveSoulCurrencyBalances(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Gold: 999, RealSoulStone: 230, RealSoulCrystal: 1480, RealSoulWater: 4}
+	svc, _ := newTestService(t, char)
+	panel, err := svc.GetPanel(context.Background(), 1)
+	if err != nil {
+		t.Fatalf("GetPanel: %v", err)
+	}
+	if got := panel["realSoulStone"]; got != 230 {
+		t.Fatalf("realSoulStone = %v, want 230", got)
+	}
+	if got := panel["realSoulCrystal"]; got != 1480 {
+		t.Fatalf("realSoulCrystal = %v, want 1480", got)
+	}
+	if got := panel["realSoulWater"]; got != 4 {
+		t.Fatalf("realSoulWater = %v, want 4", got)
+	}
+	if got := panel["gold"]; got != int64(999) {
+		t.Fatalf("gold = %v, want 999", got)
+	}
+	persisted := defaultState().toPersist()
+	for _, key := range []string{"realSoulStone", "realSoulCrystal", "realSoulWater"} {
+		if _, ok := persisted[key]; ok {
+			t.Fatalf("live currency %q must not be duplicated in PRS feature state", key)
+		}
+	}
+}
+
+func TestAddSoulTreeLvl_FollowsNextID(t *testing.T) {
+	char := &domainchar.Character{ID: 1, RealSoulStone: 1000}
+	svc, charRepo := newTestService(t, char)
+	raw := []json.RawMessage{
+		json.RawMessage(`{"id":1,"cost_stone":100,"next_id":7,"level":1}`),
+		json.RawMessage(`{"id":7,"cost_stone":250,"next_id":0,"level":2}`),
+	}
+	if err := svc.gameData.GetCache().LoadTable(models.TablePrsTree, raw); err != nil {
+		t.Fatalf("LoadTable(TBL_PRS_TREE): %v", err)
+	}
+	ctx := context.Background()
+	if _, err := svc.AddSoulTreeLvl(ctx, 1); err != nil {
+		t.Fatalf("first tree level: %v", err)
+	}
+	data, err := svc.AddSoulTreeLvl(ctx, 1)
+	if err != nil {
+		t.Fatalf("second tree level via next_id: %v", err)
+	}
+	if data["tid"] != "7" {
+		t.Fatalf("tid = %v, want next_id 7", data["tid"])
+	}
+	if charRepo.chars[1].RealSoulStone != 650 {
+		t.Fatalf("remaining stones = %d, want 650", charRepo.chars[1].RealSoulStone)
+	}
+}
+
 func TestAddSoulTreeLvl_InsufficientStone(t *testing.T) {
 	svc, _ := newTestService(t, &domainchar.Character{ID: 1, RealSoulStone: 50})
 	if _, err := svc.AddSoulTreeLvl(context.Background(), 1); !errors.Is(err, ErrInsufficientStone) {
@@ -236,6 +298,23 @@ func TestExchangeChip_InsufficientCrystal(t *testing.T) {
 	svc, _ := newTestService(t, &domainchar.Character{ID: 1, RealSoulCrystal: 10})
 	if _, _, err := svc.ExchangeChip(context.Background(), 1, 5001); !errors.Is(err, ErrInsufficientCrystal) {
 		t.Fatalf("want ErrInsufficientCrystal, got %v", err)
+	}
+}
+
+func TestMoveChip_RejectsOutOfRangeSlots(t *testing.T) {
+	svc, _ := newTestService(t, &domainchar.Character{ID: 1})
+	ctx := context.Background()
+	if _, err := svc.MoveChip(ctx, 1, maxChipBagSlots+1, 1, directionToExc); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("bag source out of range: want ErrInvalidArgs, got %v", err)
+	}
+	if _, err := svc.MoveChip(ctx, 1, 1, excBagSlots+1, directionToExc); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("exchange target out of range: want ErrInvalidArgs, got %v", err)
+	}
+	if _, err := svc.MoveChip(ctx, 1, excBagSlots+1, 1, directionToChip); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("exchange source out of range: want ErrInvalidArgs, got %v", err)
+	}
+	if _, err := svc.MoveChip(ctx, 1, 1, maxChipBagSlots+1, directionToChip); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("bag target out of range: want ErrInvalidArgs, got %v", err)
 	}
 }
 

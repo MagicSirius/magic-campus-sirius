@@ -531,13 +531,68 @@ func TestAggregatePetBonusesAppliesTalentAndStoneState(t *testing.T) {
 		},
 	}))
 
-	_, skillBonuses := service.AggregatePetBonuses(context.Background(), 5)
+	_, skillBonuses := service.AggregatePetBonuses(context.Background(), 5, 0)
 
 	if got, want := skillBonuses.Direct[4], float64(25); got != want {
 		t.Fatalf("talent direct attack = %v, want %v", got, want)
 	}
 	if got, want := skillBonuses.Direct[11], float64(134); got != want {
 		t.Fatalf("stone direct speed = %v, want %v", got, want)
+	}
+}
+
+func TestAggregatePetBonusesAppliesPRSFullTreeAndActivatedForms(t *testing.T) {
+	repo := &testRepository{
+		characterState: []*domainfeature.CharacterFeatureState{
+			{
+				CharacterID: 9,
+				FeatureKey: domainfeature.FeaturePRS,
+				State: map[string]interface{}{
+					"tid": "2",
+					"actArr": map[string]interface{}{"0": 11},
+					"actLimitObj": map[string]interface{}{
+						"12": time.Now().Add(time.Hour).UnixMilli(),
+						"13": time.Now().Add(-time.Hour).UnixMilli(),
+					},
+				},
+			},
+		},
+	}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TablePrsTree: {
+			{"id": 1, "level": 1, "next_id": 2, "p_t1": 1, "p_n1": 10},
+			{"id": 2, "level": 2, "next_id": 3, "p_t1": 4, "p_n1": 25, "p_t2": 59, "p_n2": 150},
+			{"id": 3, "level": 3, "next_id": 0, "p_t1": 6, "p_n1": 999},
+		},
+		models.TablePrsShow: {
+			{"id": 11, "tab": 1, "p_t1": 5, "p_n1": 35},
+			{"id": 12, "tab": 1, "p_t1": 62, "p_n1": 250},
+			{"id": 13, "tab": 1, "p_t1": 6, "p_n1": 999},
+		},
+	}))
+
+	equipmentBonuses, _ := service.AggregatePetBonuses(context.Background(), 5, 9)
+	if got, want := equipmentBonuses.Flat[1], 10; got != want {
+		t.Fatalf("tree level 1 HP bonus = %d, want %d", got, want)
+	}
+	if got, want := equipmentBonuses.Flat[4], 25; got != want {
+		t.Fatalf("tree level 2 attack bonus = %d, want %d", got, want)
+	}
+	if got, want := equipmentBonuses.Flat[5], 35; got != want {
+		t.Fatalf("permanent form magic attack bonus = %d, want %d", got, want)
+	}
+	if got, want := equipmentBonuses.Final["reduceHurt1"], 1.5; got != want {
+		t.Fatalf("tree final physical damage reduction = %v, want %v", got, want)
+	}
+	if got, want := equipmentBonuses.Final["enhPhyHurt"], 2.5; got != want {
+		t.Fatalf("temporary form final physical damage increase = %v, want %v", got, want)
+	}
+	if _, ok := equipmentBonuses.Flat[6]; ok {
+		t.Fatalf("expired temporary form bonus must not be applied")
+	}
+	if _, ok := equipmentBonuses.Flat[999]; ok {
+		t.Fatalf("future tree levels must not be applied")
 	}
 }
 

@@ -58,9 +58,10 @@ func newTestServiceSpe(t *testing.T) (*Service, *fakeItemConsumer) {
 	load(models.TablePrsChip)
 
 	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{
-		1: {ID: 1},
+		1: {ID: 1, Level: 50},
 	}}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
+	svc.SetNowFunc(func() time.Time { return time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC) })
 	ic := &fakeItemConsumer{}
 	svc.SetItemConsumer(ic)
 	return svc, ic
@@ -70,9 +71,7 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	svc, ic := newTestServiceSpe(t)
 	ctx := context.Background()
 
-	before := nowMs()
 	data, err := svc.ActiveShowSpe(ctx, 1, 11)
-	after := nowMs()
 	if err != nil {
 		t.Fatalf("ActiveShowSpe: %v", err)
 	}
@@ -86,10 +85,9 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	if !ok || expiry <= 0 {
 		t.Fatalf("actLimitObj[11] not set, got %d", expiry)
 	}
-	wantMin := before + int64(10080)*60000
-	wantMax := after + int64(10080)*60000
-	if expiry < wantMin || expiry > wantMax {
-		t.Fatalf("actLimitObj[11] = %d, want in [%d, %d]", expiry, wantMin, wantMax)
+	want := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC).UnixMilli() + int64(10080)*60000
+	if expiry != want {
+		t.Fatalf("actLimitObj[11] = %d, want %d", expiry, want)
 	}
 
 	actLimitObj, ok := data["actLimitObj"].(map[string]interface{})
@@ -98,6 +96,36 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	}
 	if len(actLimitObj) != 1 {
 		t.Fatalf("wire actLimitObj len = %d, want 1", len(actLimitObj))
+	}
+}
+
+func TestReplaceShow_ExpiredFormCannotBeEquipped(t *testing.T) {
+	svc, _ := newTestServiceSpe(t)
+	ctx := context.Background()
+	seed := defaultState()
+	seed.ActLimitObj[11] = time.Date(2026, 6, 15, 9, 59, 0, 0, time.UTC).UnixMilli()
+	seed.UseSid = 11
+	seed.UseID = 11
+	if err := svc.saveState(ctx, 1, seed); err != nil {
+		t.Fatalf("save expired state: %v", err)
+	}
+
+	if _, err := svc.ReplaceShow(ctx, 1, 11); !errors.Is(err, ErrNotActivated) {
+		t.Fatalf("expired form: want ErrNotActivated, got %v", err)
+	}
+	state, err := svc.loadState(ctx, 1)
+	if err != nil {
+		t.Fatalf("load state: %v", err)
+	}
+	if state.UseSid != 0 || state.UseID != 0 {
+		t.Fatalf("expired equipped form should be cleared, useSid=%d useId=%d", state.UseSid, state.UseID)
+	}
+}
+
+func TestActiveShow_RejectsSpecialTab(t *testing.T) {
+	svc, _ := newTestServiceSpe(t)
+	if _, err := svc.ActiveShow(context.Background(), 1, 11); !errors.Is(err, ErrUnknownShow) {
+		t.Fatalf("tab=1 form through ActiveShow: want ErrUnknownShow, got %v", err)
 	}
 }
 
@@ -112,6 +140,46 @@ func TestActiveShowSpe_UnknownShowRejected(t *testing.T) {
 	svc, _ := newTestServiceSpe(t)
 	if _, err := svc.ActiveShowSpe(context.Background(), 1, 9999); !errors.Is(err, ErrUnknownShow) {
 		t.Fatalf("unknown show: want ErrUnknownShow, got %v", err)
+	}
+}
+
+func TestActiveShowSpe_ExpiredFormCanBeActivatedAgain(t *testing.T) {
+	svc, ic := newTestServiceSpe(t)
+	ctx := context.Background()
+	seed := defaultState()
+	seed.ActLimitObj[11] = time.Date(2026, 6, 15, 9, 0, 0, 0, time.UTC).UnixMilli()
+	if err := svc.saveState(ctx, 1, seed); err != nil {
+		t.Fatalf("save expired state: %v", err)
+	}
+	if _, err := svc.ActiveShowSpe(ctx, 1, 11); err != nil {
+		t.Fatalf("reactivate expired form: %v", err)
+	}
+	if ic.consumed[5303] != 1 {
+		t.Fatalf("reactivation should consume one item, consumed=%d", ic.consumed[5303])
+	}
+	state, err := svc.loadState(ctx, 1)
+	if err != nil { t.Fatalf("load state: %v", err) }
+	want := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC).UnixMilli() + int64(10080)*60000
+	if state.ActLimitObj[11] != want {
+		t.Fatalf("new expiry = %d, want %d", state.ActLimitObj[11], want)
+	}
+}
+
+func TestUpdateActiveShow_DoesNotRemoveUnexpiredForms(t *testing.T) {
+	svc, _ := newTestServiceSpe(t)
+	ctx := context.Background()
+	seed := defaultState()
+	seed.ActLimitObj[11] = time.Date(2026, 6, 15, 11, 0, 0, 0, time.UTC).UnixMilli()
+	seed.UseSid = 11
+	seed.UseID = 11
+	if err := svc.saveState(ctx, 1, seed); err != nil { t.Fatalf("save state: %v", err) }
+	if err := svc.UpdateActiveShow(ctx, 1, []int{11}); err != nil {
+		t.Fatalf("UpdateActiveShow: %v", err)
+	}
+	state, err := svc.loadState(ctx, 1)
+	if err != nil { t.Fatalf("load state: %v", err) }
+	if _, ok := state.ActLimitObj[11]; !ok || state.UseSid != 11 || state.UseID != 11 {
+		t.Fatalf("client must not expire a still-active form: %+v", state)
 	}
 }
 
@@ -135,25 +203,24 @@ func TestActiveShowSpe_InsufficientItems(t *testing.T) {
 	}
 }
 
-func TestActiveShowSpe_NilConsumerSkipsConsumption(t *testing.T) {
+func TestActiveShowSpe_NilConsumerRejectsActivation(t *testing.T) {
 	mgr := gamedata.NewManager(nil, zap.NewNop())
 	raw := []json.RawMessage{json.RawMessage(`{"id":11,"need_chip_id":5303,"need_num":1,"limit_type":1,"limit_time":10080,"tab":1}`)}
 	_ = mgr.GetCache().LoadTable(models.TablePrsShow, raw)
 	_ = mgr.GetCache().LoadTable(models.TablePrsTree, nil)
 	_ = mgr.GetCache().LoadTable(models.TablePrsChip, nil)
-	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{1: {ID: 1}}}
+	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{1: {ID: 1, Level: 50}}}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
 
-	data, err := svc.ActiveShowSpe(context.Background(), 1, 11)
+	if _, err := svc.ActiveShowSpe(context.Background(), 1, 11); !errors.Is(err, ErrItemConsumerUnavailable) {
+		t.Fatalf("nil consumer: want ErrItemConsumerUnavailable, got %v", err)
+	}
+	state, err := svc.loadState(context.Background(), 1)
 	if err != nil {
-		t.Fatalf("nil consumer: %v", err)
+		t.Fatalf("load state: %v", err)
 	}
-	state, _ := svc.loadState(context.Background(), 1)
-	if _, ok := state.ActLimitObj[11]; !ok {
-		t.Fatalf("actLimitObj[11] should be set when consumer is nil")
-	}
-	if data == nil {
-		t.Fatal("expected non-nil wire data")
+	if _, ok := state.ActLimitObj[11]; ok {
+		t.Fatalf("special form must not activate when item consumer is unavailable")
 	}
 }
 

@@ -1,27 +1,14 @@
 // Open-sourced by BaoLT
-
-// PRS chip collect / swap draws — the deferred gacha actions for the Pet Real Soul
-// panel: freePRSCollect, goldPRSCollect (148 gold), goldPRSCollectThree (888 gold),
-// swapPRSChip, swapPRSChipTimes. All reuse the existing chipBag/excBag plumbing in
-// service.go (addChipToBag / consumeChips / firstFreeChipPos) and emit ChipReward
-// values the handler turns into onGetPRSChip{t,id,num} + updatePRSChipBag pushes.
 //
-// CALIBRATION — the ONE unknown (documented assumption):
-// data_tbl_prs_chip has NO probability / weight / quantity / draw-pool column, and no
-// separate gacha table exists schema-wide. The real per-chip drop rate is unknown, so
-// the draw distribution here is ASSUMED uniform over chip ids 1-10 and expressed as a
-// single tunable weight table (chipDrawWeights). To recalibrate against a live-log,
-// edit chipDrawWeights only — no logic change. A naive uniform pool makes the rare
-// cost_crystal=2000 chip (id 10) as likely as the cheap id 1, which is almost certainly
-// economically wrong; the weight table is the correction seam (e.g. weight rare ids
-// lower) once real rates are observed.
-//
-// EXPLOIT GATE — freePRSCollect costs 0 gold, so it MUST be rate-limited or it mints
-// infinite chips. The Flash client (PRSPanel.as) shows no cooldown field for the free
-// button (only goldLockFlag, a money-spend confirmation), so the gate is enforced
-// SERVER-side here as a daily count (freeCollectDailyLimit), persisted in the prs state
-// under a server-only "freeCollect" key the login read-path ignores. Gold draws are
-// uncapped (the client gold cost is the throttle).
+// Collection rules recovered from the original Divine Beast Soul client and the
+// game's published system guide:
+// - free collection: one Collection Guide, 10% fragment chance;
+// - paid collection: 148 gold, 25 Soul Stones, 20% fragment chance;
+// - a failed paid draw grants 148 Soul Crystals;
+// - six paid draws cost 888 gold, grant 25 stones each, guarantee at least one
+//   fragment, and award no more than three fragments.
+// Fragment identity weights are not present in TBL_PRS_CHIP, so the existing
+// tunable chipDrawWeights table remains the only unverified distribution assumption.
 package prs
 
 import (
@@ -30,34 +17,32 @@ import (
 	"fmt"
 	"sort"
 
+	domainchar "mcgame-server/internal/domain/character"
+
 	"go.uber.org/zap"
 )
 
 const (
-	goldCollectCost       = 148
-	goldCollectThreeCost  = 888
-	goldCollectThreeQty   = 3
-	freeCollectDailyLimit = 5
-	dayLayout             = "2006-01-02"
+	goldCollectCost          = 148
+	goldCollectSixCost       = 888
+	goldCollectSixQty        = 6
+	maxFragmentsPerSixDraw   = 3
+	freeFragmentChance       = 10
+	paidFragmentChance       = 20
+	soulStonesPerCollection  = 25
+	soulCrystalsPerMiss      = 148
+	collectionGuidePerFree  = 1
 )
 
 var (
-	ErrInsufficientGold = errors.New("prs: không đủ vàng")
-	ErrFreeCollectLimit = errors.New("prs: đã hết lượt nhận miễn phí hôm nay")
-	ErrNoChipPool       = errors.New("prs: không có mảnh vỡ trong kho dữ liệu")
+	ErrInsufficientGold = errors.New("prs: não há ouro suficiente")
+	ErrNoCollectionGuide = errors.New("prs: não há Guias de Coleta suficientes")
+	ErrNoChipPool = errors.New("prs: não há fragmentos cadastrados para sorteio")
 )
 
 var chipDrawWeights = map[int]int{
-	1:  1,
-	2:  1,
-	3:  1,
-	4:  1,
-	5:  1,
-	6:  1,
-	7:  1,
-	8:  1,
-	9:  1,
-	10: 1,
+	1: 1, 2: 1, 3: 1, 4: 1, 5: 1,
+	6: 1, 7: 1, 8: 1, 9: 1, 10: 1,
 }
 
 type weightedChip struct {
@@ -75,10 +60,7 @@ func (s *Service) drawPool() ([]weightedChip, int) {
 	total := 0
 	for _, id := range ids {
 		weight := chipDrawWeights[id]
-		if weight <= 0 {
-			continue
-		}
-		if s.gameData == nil || s.gameData.GetPrsChip(id) == nil {
+		if weight <= 0 || s.gameData == nil || s.gameData.GetPrsChip(id) == nil {
 			continue
 		}
 		pool = append(pool, weightedChip{id: id, weight: weight})
@@ -102,15 +84,22 @@ func (s *Service) drawChip() (int, bool) {
 	return pool[len(pool)-1].id, true
 }
 
+func (s *Service) drawChipWithChance(chance int) (int, bool, error) {
+	if s.rng.Intn(100) >= chance {
+		return 0, false, nil
+	}
+	id, ok := s.drawChip()
+	if !ok {
+		return 0, false, ErrNoChipPool
+	}
+	return id, true, nil
+}
+
 func (s *Service) chipTableID(chipID int) int {
 	if tpl := s.gameData.GetPrsChip(chipID); tpl != nil {
 		return tpl.TableID()
 	}
 	return 0
-}
-
-func (s *Service) today() string {
-	return s.nowFn().Format(dayLayout)
 }
 
 func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []ChipReward, error) {
@@ -124,35 +113,43 @@ func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []Chip
 	if err != nil {
 		return nil, nil, err
 	}
-	today := s.today()
-	if state.FreeCollectDay != today {
-		state.FreeCollectDay = today
-		state.FreeCollectN = 0
-	}
-	if state.FreeCollectN >= freeCollectDailyLimit {
-		return nil, nil, ErrFreeCollectLimit
-	}
-	state.FreeCollectN++
-
-	rewards, err := s.applyDraws(state, 1)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := s.saveState(ctx, charID, state); err != nil {
+	if char.RealSoulWater < collectionGuidePerFree {
+		return nil, nil, ErrNoCollectionGuide
+	}
+
+	newBag := cloneChipBag(state.ChipBag)
+	chipID, gotFragment, err := s.drawChipWithChance(freeFragmentChance)
+	if err != nil {
+		return nil, nil, err
+	}
+	rewards := make([]ChipReward, 0, 1)
+	if gotFragment {
+		if !addChipToBag(newBag, chipID, 1) {
+			return nil, nil, ErrChipBagFull
+		}
+		rewards = append(rewards, ChipReward{TableID: s.chipTableID(chipID), ID: chipID, Num: 1})
+	}
+	state.ChipBag = newBag
+
+	if err := s.commitCollection(ctx, charID, char, 0, collectionGuidePerFree, soulStonesPerCollection, 0, state); err != nil {
 		return nil, nil, err
 	}
 	return state, rewards, nil
 }
 
 func (s *Service) GoldCollect(ctx context.Context, charID int64) (*State, []ChipReward, error) {
-	return s.goldCollect(ctx, charID, goldCollectCost, 1)
+	return s.goldCollect(ctx, charID, goldCollectCost, 1, false)
 }
 
 func (s *Service) GoldCollectThree(ctx context.Context, charID int64) (*State, []ChipReward, error) {
-	return s.goldCollect(ctx, charID, goldCollectThreeCost, goldCollectThreeQty)
+	return s.goldCollect(ctx, charID, goldCollectSixCost, goldCollectSixQty, true)
 }
 
-func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int) (*State, []ChipReward, error) {
+func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, guaranteeOne bool) (*State, []ChipReward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -170,36 +167,84 @@ func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int) 
 	if char.Gold < int64(cost) {
 		return nil, nil, ErrInsufficientGold
 	}
-	rewards, err := s.applyDraws(state, qty)
-	if err != nil {
-		return nil, nil, err
-	}
 
-	char.Gold -= int64(cost)
-	if err := s.charRepo.Update(ctx, char); err != nil {
-		return nil, nil, fmt.Errorf("prs: deduct gold: %w", err)
-	}
-	if err := s.saveState(ctx, charID, state); err != nil {
-		s.logger.Error("prs: gold deducted but chip save failed",
-			zap.Int64("char_id", charID), zap.Int("cost", cost), zap.Error(err))
-		return nil, nil, err
-	}
-	return state, rewards, nil
-}
-
-func (s *Service) applyDraws(state *State, qty int) ([]ChipReward, error) {
-	rewards := make([]ChipReward, 0, qty)
+	newBag := cloneChipBag(state.ChipBag)
+	rewards := make([]ChipReward, 0, maxFragmentsPerSixDraw)
+	fragmentCount := 0
 	for i := 0; i < qty; i++ {
+		chipID, gotFragment, err := s.drawChipWithChance(paidFragmentChance)
+		if err != nil {
+			return nil, nil, err
+		}
+		if gotFragment && (!guaranteeOne || fragmentCount < maxFragmentsPerSixDraw) && fragmentCount < maxFragmentsPerSixDraw {
+			if !addChipToBag(newBag, chipID, 1) {
+				return nil, nil, ErrChipBagFull
+			}
+			rewards = append(rewards, ChipReward{TableID: s.chipTableID(chipID), ID: chipID, Num: 1})
+			fragmentCount++
+		}
+	}
+	if guaranteeOne && fragmentCount == 0 {
 		chipID, ok := s.drawChip()
 		if !ok {
-			return nil, ErrNoChipPool
+			return nil, nil, ErrNoChipPool
 		}
-		if !addChipToBag(state.ChipBag, chipID, 1) {
-			return nil, ErrChipBagFull
+		if !addChipToBag(newBag, chipID, 1) {
+			return nil, nil, ErrChipBagFull
 		}
 		rewards = append(rewards, ChipReward{TableID: s.chipTableID(chipID), ID: chipID, Num: 1})
+		fragmentCount = 1
 	}
-	return mergeRewards(rewards), nil
+
+	misses := qty - fragmentCount
+	state.ChipBag = newBag
+	if err := s.commitCollection(ctx, charID, char, int64(cost), 0, qty*soulStonesPerCollection, misses*soulCrystalsPerMiss, state); err != nil {
+		return nil, nil, err
+	}
+	return state, mergeRewards(rewards), nil
+}
+
+func (s *Service) commitCollection(ctx context.Context, charID int64, char *domainchar.Character, goldCost int64, guideCost, stoneReward, crystalReward int, state *State) error {
+	original := *char
+	if goldCost > 0 {
+		char.Gold -= goldCost
+	}
+	if guideCost > 0 {
+		if err := char.DeductCurrency(domainchar.CurrencyRealSoulWater, guideCost); err != nil {
+			return ErrNoCollectionGuide
+		}
+	}
+	if stoneReward > 0 {
+		if err := char.AddCurrency(domainchar.CurrencyRealSoulStone, stoneReward); err != nil {
+			return fmt.Errorf("prs: grant soul stones: %w", err)
+		}
+	}
+	if crystalReward > 0 {
+		if err := char.AddCurrency(domainchar.CurrencyRealSoulCrystal, crystalReward); err != nil {
+			return fmt.Errorf("prs: grant soul crystals: %w", err)
+		}
+	}
+	if err := s.charRepo.Update(ctx, char); err != nil {
+		*char = original
+		return fmt.Errorf("prs: update collection currencies: %w", err)
+	}
+	if err := s.saveState(ctx, charID, state); err != nil {
+		*char = original
+		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
+			s.logger.Error("prs: failed to roll back collection currencies after state save failure",
+				zap.Int64("char_id", charID), zap.Error(rollbackErr))
+		}
+		return err
+	}
+	return nil
+}
+
+func cloneChipBag(source map[int]ChipSlot) map[int]ChipSlot {
+	clone := make(map[int]ChipSlot, len(source))
+	for pos, slot := range source {
+		clone[pos] = slot
+	}
+	return clone
 }
 
 func mergeRewards(rewards []ChipReward) []ChipReward {

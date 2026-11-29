@@ -20,10 +20,6 @@
 //	excBag       {pos(1-3) -> {chipId,chipNum}}  exchange staging slots
 //	isShow       int     client never reads it; preserved verbatim
 //
-// Server-only gate (NOT in the login read whitelist buildPRSInfoJSON, so it never
-// reaches the client and never affects login parity):
-//
-//	freeCollect  {day:"YYYY-MM-DD", n:<count>}  free-collect daily-count gate
 package prs
 
 import "strconv"
@@ -47,8 +43,6 @@ type State struct {
 	ChipBag        map[int]ChipSlot
 	ExcBag         map[int]ChipSlot
 	IsShow         int
-	FreeCollectDay string
-	FreeCollectN   int
 }
 
 func defaultState() *State {
@@ -104,14 +98,6 @@ func stateFromMap(raw map[string]interface{}) *State {
 	if v, ok := intFrom(raw["isShow"]); ok {
 		state.IsShow = v
 	}
-	if m, ok := raw["freeCollect"].(map[string]interface{}); ok {
-		if v, ok := m["day"].(string); ok {
-			state.FreeCollectDay = v
-		}
-		if v, ok := intFrom(m["n"]); ok {
-			state.FreeCollectN = v
-		}
-	}
 	return state
 }
 
@@ -159,12 +145,6 @@ func (s *State) toWire() map[string]interface{} {
 func (s *State) toPersist() map[string]interface{} {
 	out := s.toWire()
 	out["useId"] = s.UseID
-	if s.FreeCollectDay != "" || s.FreeCollectN > 0 {
-		out["freeCollect"] = map[string]interface{}{
-			"day": s.FreeCollectDay,
-			"n":   s.FreeCollectN,
-		}
-	}
 	return out
 }
 
@@ -202,13 +182,17 @@ func chipBagToWire(bag map[int]ChipSlot) map[string]interface{} {
 }
 
 func (s *State) hasActivated(showID int) bool {
+	return s.hasActivatedAt(showID, 0)
+}
+
+func (s *State) hasActivatedAt(showID int, nowMs int64) bool {
 	for _, v := range s.ActArr {
 		if v == showID {
 			return true
 		}
 	}
-	_, limited := s.ActLimitObj[showID]
-	return limited
+	expiry, limited := s.ActLimitObj[showID]
+	return limited && (nowMs <= 0 || expiry > nowMs)
 }
 
 func (s *State) nextActArrIndex() int {

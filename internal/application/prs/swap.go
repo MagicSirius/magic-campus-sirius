@@ -1,25 +1,17 @@
 // Open-sourced by BaoLT
 
-// PRS chip swap (reroll/convert) — swapPRSChip rerolls the chips staged in the excBag
-// (the 1-3 exchange slots) into freshly-drawn chip ids, and swapPRSChipTimes does the
-// same across every occupied exc slot at once. Both push updatePRSExcBag (the drained
-// staging slots) + updatePRSChipBag (the rerolled chips) and one onGetPRSChip per
-// yielded chip.
-//
-// CALIBRATION / SAFETY — data_tbl_prs_chip carries no swap-rule, conversion-rate, or
-// loss/yield column, so the exact swap mechanic is unknown. The conservative
-// interpretation baked in here is NET-ZERO: each consumed staged chip yields exactly
-// one rerolled chip (count preserved), drawn from the SAME tunable chipDrawWeights pool
-// as the collect draws. This requires the player to already own the staged chips, so it
-// cannot mint chips from nothing (no exploit). The yielded distribution recalibrates
-// with chipDrawWeights; if a live-log reveals a different conversion (e.g. N→1 upgrade
-// or a fixed loss rate) only this file's reroll loop needs revisiting.
+// PRS fragment exchange. The client help text defines the recipe: three different
+// fragment types in the three exchange slots are consumed for one random fragment.
+// The fast action repeats that recipe as many times as the smallest stack permits.
 package prs
 
 import (
 	"context"
+	"errors"
 	"sort"
 )
+
+var ErrInvalidSwapSet = errors.New("prs: coloque três tipos diferentes de fragmento para trocar")
 
 func (s *Service) SwapChip(ctx context.Context, charID int64) (*State, []ChipReward, error) {
 	return s.swap(ctx, charID, false)
@@ -36,35 +28,68 @@ func (s *Service) swap(ctx context.Context, charID int64, all bool) (*State, []C
 	if _, total := s.drawPool(); total <= 0 {
 		return nil, nil, ErrNoChipPool
 	}
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, nil, err
+	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	positions := occupiedExcPositions(state.ExcBag)
-	if len(positions) == 0 {
-		return nil, nil, ErrInsufficientChips
-	}
-	if !all {
-		positions = positions[:1]
+	if len(positions) != excBagSlots {
+		return nil, nil, ErrInvalidSwapSet
 	}
 
-	rewards := make([]ChipReward, 0, len(positions))
+	seen := make(map[int]struct{}, excBagSlots)
+	sets := int(^uint(0) >> 1)
 	for _, pos := range positions {
 		slot := state.ExcBag[pos]
-		delete(state.ExcBag, pos)
-		for i := 0; i < slot.ChipNum; i++ {
-			chipID, ok := s.drawChip()
-			if !ok {
-				return nil, nil, ErrNoChipPool
-			}
-			if !addChipToBag(state.ChipBag, chipID, 1) {
-				return nil, nil, ErrChipBagFull
-			}
-			rewards = append(rewards, ChipReward{TableID: s.chipTableID(chipID), ID: chipID, Num: 1})
+		if _, duplicate := seen[slot.ChipID]; duplicate {
+			return nil, nil, ErrInvalidSwapSet
+		}
+		seen[slot.ChipID] = struct{}{}
+		if slot.ChipNum < sets {
+			sets = slot.ChipNum
+		}
+	}
+	if !all {
+		sets = 1
+	}
+	if sets <= 0 {
+		return nil, nil, ErrInvalidSwapSet
+	}
+
+	// Work on copies so a full bag or failed draw cannot consume staged fragments.
+	newChipBag := make(map[int]ChipSlot, len(state.ChipBag))
+	for pos, slot := range state.ChipBag {
+		newChipBag[pos] = slot
+	}
+	newExcBag := make(map[int]ChipSlot, len(state.ExcBag))
+	for pos, slot := range state.ExcBag {
+		newExcBag[pos] = slot
+		slot.ChipNum -= sets
+		if slot.ChipNum <= 0 {
+			delete(newExcBag, pos)
+		} else {
+			newExcBag[pos] = slot
 		}
 	}
 
+	rewards := make([]ChipReward, 0, sets)
+	for i := 0; i < sets; i++ {
+		chipID, ok := s.drawChip()
+		if !ok {
+			return nil, nil, ErrNoChipPool
+		}
+		if !addChipToBag(newChipBag, chipID, 1) {
+			return nil, nil, ErrChipBagFull
+		}
+		rewards = append(rewards, ChipReward{TableID: s.chipTableID(chipID), ID: chipID, Num: 1})
+	}
+
+	state.ChipBag = newChipBag
+	state.ExcBag = newExcBag
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, nil, err
 	}

@@ -46,7 +46,7 @@ func NewService(petRepo domainpet.Repository, logger *zap.Logger) *Service {
 }
 
 type FeatureBonusProvider interface {
-	AggregatePetBonuses(ctx context.Context, petID int64) (domainpet.EquipmentStatBonuses, domainpet.SkillStatBonuses)
+	AggregatePetBonuses(ctx context.Context, petID, characterID int64) (domainpet.EquipmentStatBonuses, domainpet.SkillStatBonuses)
 }
 
 type PetSoulProvider interface {
@@ -857,7 +857,7 @@ func (s *Service) enrichPet(ctx context.Context, p *domainpet.Pet) {
 	s.syncPetEquipmentBonuses(ctx, p)
 	s.syncPetSkillBonuses(p)
 	if s.featureBonusProvider != nil {
-		equipmentBonuses, skillBonuses := s.featureBonusProvider.AggregatePetBonuses(ctx, p.ID)
+		equipmentBonuses, skillBonuses := s.featureBonusProvider.AggregatePetBonuses(ctx, p.ID, p.CharacterID)
 		p.SetEquipmentBonuses(mergePetEquipmentBonuses(pEquipmentBonuses(p), equipmentBonuses))
 		p.SetSkillBonuses(mergePetSkillBonuses(pSkillBonuses(p), skillBonuses))
 	}
@@ -896,6 +896,12 @@ func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domain
 	}
 	for propType, value := range extra.Float {
 		merged.AddFloat(propType, value)
+	}
+	for key, value := range base.Final {
+		merged.AddFinal(key, value)
+	}
+	for key, value := range extra.Final {
+		merged.AddFinal(key, value)
 	}
 	return merged
 }

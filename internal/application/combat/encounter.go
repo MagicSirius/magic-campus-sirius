@@ -147,6 +147,19 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 }
 
 func (s *Service) getBattlePet(ctx context.Context, charID int64) (*domainpet.Pet, error) {
+	// GetActivePet enriches the stored pet with equipment, talent, stone and
+	// character PRS bonuses before combat stats are copied into the participant.
+	if s.petService != nil {
+		pet, err := s.petService.GetActivePet(ctx, charID)
+		if err != nil {
+			return nil, err
+		}
+		if pet != nil && pet.Life > 0 {
+			s.populateBattlePetCreatureData(pet)
+			return pet, nil
+		}
+	}
+
 	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
 	if err != nil {
 		return nil, err

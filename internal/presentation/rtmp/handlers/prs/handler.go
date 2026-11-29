@@ -11,6 +11,7 @@
 package prs
 
 import (
+	"errors"
 	"strconv"
 
 	appprs "mcgame-server/internal/application/prs"
@@ -111,4 +112,38 @@ func expiredShowIDs(args []interface{}) []int {
 		}
 	}
 	return ids
+}
+
+func (h *Handler) notifyPRSError(ctx *rtmp.RPCContext, err error) {
+	if err == nil {
+		return
+	}
+	message := "Não foi possível concluir a operação da Alma Verdadeira."
+	switch {
+	case errors.Is(err, appprs.ErrLevelRequirement):
+		message = "O sistema Alma Verdadeira exige personagem de nível 50 ou superior."
+	case errors.Is(err, appprs.ErrNoCollectionGuide):
+		message = "Você precisa de um Guia de Coleta para realizar a coleta gratuita."
+	case errors.Is(err, appprs.ErrInsufficientGold):
+		message = "Ouro insuficiente para realizar a coleta."
+	case errors.Is(err, appprs.ErrInsufficientStone):
+		message = "Pedras da Alma Verdadeira insuficientes para evoluir a árvore."
+	case errors.Is(err, appprs.ErrInsufficientCrystal):
+		message = "Cristais do Oráculo Divino insuficientes."
+	case errors.Is(err, appprs.ErrInsufficientChips):
+		message = "Fragmentos insuficientes para essa operação."
+	case errors.Is(err, appprs.ErrInvalidSwapSet):
+		message = "Coloque três tipos diferentes de fragmento para realizar a troca."
+	case errors.Is(err, appprs.ErrChipBagFull):
+		message = "O inventário de fragmentos está cheio."
+	case errors.Is(err, appprs.ErrAlreadyActivated):
+		message = "Essa forma já está ativada."
+	case errors.Is(err, appprs.ErrNotActivated):
+		message = "Essa forma não está ativada ou já expirou."
+	case errors.Is(err, appprs.ErrInsufficientItems):
+		message = "Você não possui os itens necessários para ativar essa forma."
+	case errors.Is(err, appprs.ErrItemConsumerUnavailable):
+		message = "A ativação está temporariamente indisponível. Tente novamente."
+	}
+	h.push(ctx, "onSystemMidMsgOrNote", message)
 }

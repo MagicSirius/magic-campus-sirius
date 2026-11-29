@@ -41,7 +41,8 @@ const (
 )
 
 var (
-	ErrCharacterMissing    = errors.New("prs: không tìm thấy nhân vật")
+	ErrCharacterMissing    = errors.New("prs: não foi possível encontrar o personagem")
+	ErrLevelRequirement    = errors.New("prs: este sistema exige personagem de nível 50 ou superior")
 	ErrMaxTree             = errors.New("prs: cây chân hồn đã đạt tối đa")
 	ErrInsufficientStone   = errors.New("prs: không đủ chân hồn thạch")
 	ErrInsufficientCrystal = errors.New("prs: không đủ kết tinh thần dụ")
@@ -134,12 +135,36 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 	return char, nil
 }
 
+func (s *Service) loadEligibleChar(ctx context.Context, charID int64) (*domainchar.Character, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	if char.Level < 50 {
+		return nil, ErrLevelRequirement
+	}
+	return char, nil
+}
+
 func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	return state.toWire(), nil
+	return s.panelWire(ctx, charID, state)
+}
+
+func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (map[string]interface{}, error) {
+	char, err := s.loadEligibleChar(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	data := state.toWire()
+	data["realSoulStone"] = char.RealSoulStone
+	data["realSoulCrystal"] = char.RealSoulCrystal
+	data["realSoulWater"] = char.RealSoulWater
+	data["gold"] = char.Gold
+	return data, nil
 }
 
 func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]interface{}, error) {
@@ -151,38 +176,59 @@ func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]int
 }
 
 func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
 	currentTid, _ := strconv.Atoi(state.Tid)
-	nextTid := currentTid + 1
+	nextTid := 1
+	if currentTid > 0 {
+		current := s.gameData.GetPrsTree(currentTid)
+		if current == nil || current.NextID <= 0 {
+			return nil, ErrMaxTree
+		}
+		nextTid = int(current.NextID)
+	}
 	tpl := s.gameData.GetPrsTree(nextTid)
 	if tpl == nil {
 		return nil, ErrMaxTree
 	}
 
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
+	original := *char
 	if err := char.DeductCurrency(domainchar.CurrencyRealSoulStone, int(tpl.CostStone)); err != nil {
 		return nil, ErrInsufficientStone
 	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		*char = original
 		return nil, fmt.Errorf("prs: deduct soul stone: %w", err)
 	}
 
 	state.Tid = strconv.Itoa(nextTid)
 	if err := s.saveState(ctx, charID, state); err != nil {
+		*char = original
+		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
+			s.logger.Error("prs: failed to roll back soul stone after tree state save failure",
+				zap.Int64("char_id", charID), zap.Error(rollbackErr))
+		}
 		return nil, err
 	}
-	return state.toWire(), nil
+	return s.panelWire(ctx, charID, state)
 }
 
 func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, direction int) (*State, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if fromPos <= 0 || toPos <= 0 {
 		return nil, ErrInvalidArgs
+	}
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, err
 	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
@@ -190,8 +236,14 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 	}
 	switch direction {
 	case directionToExc:
+		if fromPos > maxChipBagSlots || toPos > excBagSlots {
+			return nil, ErrInvalidArgs
+		}
 		swapChipSlots(state.ChipBag, fromPos, state.ExcBag, toPos)
 	case directionToChip:
+		if fromPos > excBagSlots || toPos > maxChipBagSlots {
+			return nil, ErrInvalidArgs
+		}
 		swapChipSlots(state.ExcBag, fromPos, state.ChipBag, toPos)
 	default:
 		return nil, ErrInvalidArgs
@@ -203,6 +255,8 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 }
 
 func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	tpl := s.gameData.GetPrsChip(chipID)
 	if tpl == nil {
 		return nil, nil, ErrUnknownChip
@@ -211,20 +265,27 @@ func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*
 	if err != nil {
 		return nil, nil, err
 	}
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, nil, err
-	}
-	if err := char.DeductCurrency(domainchar.CurrencyRealSoulCrystal, int(tpl.CostCrystal)); err != nil {
-		return nil, nil, ErrInsufficientCrystal
 	}
 	if !addChipToBag(state.ChipBag, chipID, 1) {
 		return nil, nil, ErrChipBagFull
 	}
+	original := *char
+	if err := char.DeductCurrency(domainchar.CurrencyRealSoulCrystal, int(tpl.CostCrystal)); err != nil {
+		return nil, nil, ErrInsufficientCrystal
+	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		*char = original
 		return nil, nil, fmt.Errorf("prs: deduct crystal: %w", err)
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
+		*char = original
+		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
+			s.logger.Error("prs: failed to roll back soul crystals after fragment exchange save failure",
+				zap.Int64("char_id", charID), zap.Error(rollbackErr))
+		}
 		return nil, nil, err
 	}
 	reward := &ChipReward{TableID: tpl.TableID(), ID: chipID, Num: 1}

@@ -1,10 +1,13 @@
 // Open-sourced by BaoLT
 
-// Pet stat feature aggregation applies equipped talent and stone state to the pet stat sheet.
+// Pet stat feature aggregation applies equipped talent and stone state, plus the
+// owning character's Divine Beast Soul tree and activated forms, to the pet stat sheet.
 package statfeature
 
 import (
 	"context"
+	"sort"
+	"time"
 
 	domainpet "mcgame-server/internal/domain/pet"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -12,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *Service) AggregatePetBonuses(ctx context.Context, petID int64) (domainpet.EquipmentStatBonuses, domainpet.SkillStatBonuses) {
+func (s *Service) AggregatePetBonuses(ctx context.Context, petID, characterID int64) (domainpet.EquipmentStatBonuses, domainpet.SkillStatBonuses) {
 	equipmentBonuses := domainpet.NewEquipmentStatBonuses()
 	skillBonuses := domainpet.NewSkillStatBonuses()
 
@@ -33,7 +36,100 @@ func (s *Service) AggregatePetBonuses(ctx context.Context, petID int64) (domainp
 	s.applyPetTalentBonuses(&skillBonuses, featureStates[domainfeature.FeaturePetTalent])
 	s.applyPetStoneBonuses(&skillBonuses, featureStates[domainfeature.FeaturePetStone])
 
+	if characterID > 0 {
+		characterStates, err := s.repo.ListCharacterFeatureStates(ctx, characterID)
+		if err != nil {
+			if s.logger != nil {
+				s.logger.Warn("Failed to load character PRS state for pet bonuses",
+					zap.Int64("character_id", characterID),
+					zap.Int64("pet_id", petID),
+					zap.Error(err))
+			}
+		} else {
+			states := buildCharacterStateMap(characterStates)
+			s.applyPRSPetBonuses(&equipmentBonuses, states[domainfeature.FeaturePRS])
+		}
+	}
+
 	return equipmentBonuses, skillBonuses
+}
+
+func (s *Service) applyPRSPetBonuses(bonuses *domainpet.EquipmentStatBonuses, state map[string]interface{}) {
+	if bonuses == nil || len(state) == 0 || s.gameDataManager == nil {
+		return
+	}
+
+	if tid, ok := intValue(state["tid"]); ok && tid > 0 {
+		if current := s.gameDataManager.GetPrsTree(tid); current != nil {
+			templates := s.gameDataManager.GetAllPrsTrees()
+			sort.Slice(templates, func(i, j int) bool {
+				if templates[i].Level == templates[j].Level {
+					return templates[i].ID < templates[j].ID
+				}
+				return templates[i].Level < templates[j].Level
+			})
+			for _, template := range templates {
+				if template != nil && template.Level <= current.Level {
+					applyPRSPropertySlots(bonuses,
+						[]float64{template.PT1, template.PT2, template.PT3, template.PT4, template.PT5, template.PT6, template.PT7, template.PT8},
+						[]float64{template.PN1, template.PN2, template.PN3, template.PN4, template.PN5, template.PN6, template.PN7, template.PN8})
+				}
+			}
+		}
+	}
+
+	activated := make(map[int]struct{})
+	if actArr, ok := state["actArr"].(map[string]interface{}); ok {
+		for _, rawID := range actArr {
+			if id, ok := intValue(rawID); ok && id > 0 {
+				activated[id] = struct{}{}
+			}
+		}
+	}
+	if actLimitObj, ok := state["actLimitObj"].(map[string]interface{}); ok {
+		nowMs := time.Now().UnixMilli()
+		for rawID, rawExpiry := range actLimitObj {
+			id, idErr := strconvAtoi(rawID)
+			expiry, expiryOK := intValue(rawExpiry)
+			if idErr == nil && id > 0 && expiryOK && int64(expiry) > nowMs {
+				activated[id] = struct{}{}
+			}
+		}
+	}
+	for showID := range activated {
+		if template := s.gameDataManager.GetPrsShow(showID); template != nil {
+			applyPRSPropertySlots(bonuses,
+				[]float64{template.PT1, template.PT2, template.PT3, template.PT4, template.PT5, template.PT6, template.PT7, template.PT8},
+				[]float64{template.PN1, template.PN2, template.PN3, template.PN4, template.PN5, template.PN6, template.PN7, template.PN8})
+		}
+	}
+}
+
+func applyPRSPropertySlots(bonuses *domainpet.EquipmentStatBonuses, propIDs, values []float64) {
+	if bonuses == nil {
+		return
+	}
+	for i, rawPropID := range propIDs {
+		propID := int(rawPropID)
+		if propID <= 0 || i >= len(values) || values[i] == 0 {
+			continue
+		}
+		value := values[i]
+		switch propID {
+		case 1, 4, 5, 6, 7, 11, 13, 34:
+			bonuses.AddFlat(propID, int(value))
+		case 59:
+			bonuses.AddFinal("reduceHurt1", value/100)
+		case 60:
+			bonuses.AddFinal("reduceHurt2", value/100)
+		case 62:
+			bonuses.AddFinal("enhPhyHurt", value/100)
+		case 63:
+			bonuses.AddFinal("enhMagicHurt", value/100)
+		case 14, 31, 61:
+			bonuses.AddFloat(propID, value)
+		}
+	}
 }
 
 func (s *Service) applyPetTalentBonuses(bonuses *domainpet.SkillStatBonuses, state map[string]interface{}) {

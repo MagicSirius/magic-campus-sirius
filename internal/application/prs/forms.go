@@ -13,23 +13,29 @@ package prs
 import (
 	"context"
 	"errors"
-	"time"
 )
 
 var ErrInsufficientItems = errors.New("prs: không đủ vật phẩm")
 
+var ErrItemConsumerUnavailable = errors.New("prs: serviço de consumo de itens indisponível")
+
 var ErrNotActivated = errors.New("prs: hình dạng chưa kích hoạt")
 
 func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, err
+	}
 	tpl := s.gameData.GetPrsShow(showID)
-	if tpl == nil {
+	if tpl == nil || int(tpl.Tab) != 0 {
 		return nil, ErrUnknownShow
 	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
-	if state.hasActivated(showID) {
+	if state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
 		return nil, ErrAlreadyActivated
 	}
 
@@ -42,7 +48,7 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 	}
 
 	if tpl.LimitType > 0 && tpl.LimitTime > 0 {
-		state.ActLimitObj[showID] = time.Now().UnixMilli() + int64(tpl.LimitTime)
+		state.ActLimitObj[showID] = s.nowFn().UnixMilli() + int64(tpl.LimitTime)
 	} else {
 		state.ActArr[state.nextActArrIndex()] = showID
 	}
@@ -54,6 +60,11 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 }
 
 func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, err
+	}
 	tpl := s.gameData.GetPrsShow(showID)
 	if tpl == nil {
 		return nil, ErrUnknownShow
@@ -65,19 +76,20 @@ func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (
 	if err != nil {
 		return nil, err
 	}
-	if state.hasActivated(showID) {
+	if state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
 		return nil, ErrAlreadyActivated
 	}
-	if s.itemConsumer != nil {
-		ok, err := s.itemConsumer.ConsumeItemsByTemplateID(ctx, charID, int(tpl.NeedChipID), int(tpl.NeedNum))
-		if err != nil {
-			return nil, err
-		}
-		if !ok {
-			return nil, ErrInsufficientItems
-		}
+	if s.itemConsumer == nil {
+		return nil, ErrItemConsumerUnavailable
 	}
-	nowMs := time.Now().UnixMilli()
+	ok, err := s.itemConsumer.ConsumeItemsByTemplateID(ctx, charID, int(tpl.NeedChipID), int(tpl.NeedNum))
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, ErrInsufficientItems
+	}
+	nowMs := s.nowFn().UnixMilli()
 	state.ActLimitObj[showID] = nowMs + int64(tpl.LimitTime)*60000
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
@@ -86,11 +98,23 @@ func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (
 }
 
 func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return 0, err
+	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return 0, err
 	}
-	if !state.hasActivated(showID) {
+	if !state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
+		if state.UseSid == showID {
+			state.UseSid = 0
+			state.UseID = 0
+			if err := s.saveState(ctx, charID, state); err != nil {
+				return 0, err
+			}
+		}
 		return 0, ErrNotActivated
 	}
 	state.UseSid = showID
@@ -102,6 +126,8 @@ func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (in
 }
 
 func (s *Service) CancelShow(ctx context.Context, charID int64) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return 0, err
@@ -115,6 +141,8 @@ func (s *Service) CancelShow(ctx context.Context, charID int64) (int, error) {
 }
 
 func (s *Service) UpdateActiveShow(ctx context.Context, charID int64, expiredShowIDs []int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if len(expiredShowIDs) == 0 {
 		return nil
 	}
@@ -123,15 +151,17 @@ func (s *Service) UpdateActiveShow(ctx context.Context, charID int64, expiredSho
 		return err
 	}
 	changed := false
+	nowMs := s.nowFn().UnixMilli()
 	for _, showID := range expiredShowIDs {
-		if _, ok := state.ActLimitObj[showID]; ok {
-			delete(state.ActLimitObj, showID)
-			changed = true
+		expiry, ok := state.ActLimitObj[showID]
+		if !ok || expiry > nowMs {
+			continue
 		}
+		delete(state.ActLimitObj, showID)
+		changed = true
 		if state.UseSid == showID {
 			state.UseSid = 0
 			state.UseID = 0
-			changed = true
 		}
 	}
 	if !changed {
