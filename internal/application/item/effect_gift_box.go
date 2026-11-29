@@ -69,6 +69,10 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	}
 	if _, ok := verifiedPetGiftChoices[int(tpl.ID)]; ok { return true }
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
+	// Random-pool packs are handled by TBL_ITEM_AWARD before this selectable-box handler.
+	if strings.Contains(text, "ngau nhien") {
+		return false
+	}
 	return strings.Contains(text, " chon nhan ") ||
 		strings.Contains(text, " tu chon ") ||
 		strings.Contains(text, " 1 trong ") ||
