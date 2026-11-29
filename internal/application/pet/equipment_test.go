@@ -17,7 +17,9 @@ import (
 )
 
 type petEquipmentItemRepo struct {
-	items map[int64]*domainitem.Item
+	items      map[int64]*domainitem.Item
+	batchCalls int
+	lastMoves  []domainitem.SlotMove
 }
 
 func (r *petEquipmentItemRepo) FindByID(ctx context.Context, id int64) (*domainitem.Item, error) {
@@ -108,6 +110,22 @@ func (r *petEquipmentItemRepo) MoveItem(ctx context.Context, id int64, slotType 
 		}
 	}
 	return pkgerrors.ErrItemNotFound
+}
+
+func (r *petEquipmentItemRepo) MoveItems(ctx context.Context, moves []domainitem.SlotMove) error {
+	r.batchCalls++
+	r.lastMoves = append([]domainitem.SlotMove(nil), moves...)
+	for _, move := range moves {
+		if _, ok := r.items[move.ItemID]; !ok {
+			return pkgerrors.ErrItemNotFound
+		}
+	}
+	for _, move := range moves {
+		item := r.items[move.ItemID]
+		item.SlotType = move.SlotType
+		item.SlotIndex = move.SlotIndex
+	}
+	return nil
 }
 
 func (r *petEquipmentItemRepo) UpdateStack(ctx context.Context, id int64, stackCount int) error {
@@ -285,6 +303,9 @@ func TestEquipPetItemReplacesExistingEquipmentIntoFreedBagSlot(t *testing.T) {
 	if len(result.Moves) != 2 {
 		t.Fatalf("EquipPetItem() moves = %d, want 2", len(result.Moves))
 	}
+	if itemRepo.batchCalls != 1 || len(itemRepo.lastMoves) != 2 {
+		t.Fatalf("atomic item batches = %d with %d moves, want one batch with two moves", itemRepo.batchCalls, len(itemRepo.lastMoves))
+	}
 
 	newItem := itemRepo.items[9001]
 	if newItem.SlotType != domainitem.SlotTypePetEquipped || newItem.SlotIndex != 0 {
@@ -350,6 +371,9 @@ func TestUnequipPetItemMovesBackToBagAndClearsEquipmentBonus(t *testing.T) {
 	}
 	if result.Move.FromSID != 1001 || result.Move.ToSID != 2101 {
 		t.Fatalf("UnequipPetItem() move = %#v, want from 1001 to 2101", result.Move)
+	}
+	if itemRepo.batchCalls != 1 || len(itemRepo.lastMoves) != 1 {
+		t.Fatalf("atomic item batches = %d with %d moves, want one batch with one move", itemRepo.batchCalls, len(itemRepo.lastMoves))
 	}
 
 	storedPet := petRepo.pets[2484410]
