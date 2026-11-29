@@ -106,7 +106,7 @@ export async function PUT(request: NextRequest) {
 
     const { data: existing } = await context.db
         .from("account_staff_roles")
-        .select("role")
+        .select("role, permissions")
         .eq("account_id", target.id)
         .maybeSingle()
 
@@ -131,7 +131,7 @@ export async function PUT(request: NextRequest) {
         action: role === "none" ? "staff_removed" : existing ? "staff_updated" : "staff_granted",
         old_role: existing?.role || null,
         new_role: role === "none" ? null : "staff",
-        old_permissions: [],
+        old_permissions: existing?.permissions || [],
         new_permissions: role === "none" ? [] : permissions,
     })
 
