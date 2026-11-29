@@ -293,6 +293,7 @@ func TestCollectQuestKillUpdates_UsesEndedBattleParticipants(t *testing.T) {
 				Objectives: []domainquest.Objective{{
 					Type:     domainquest.ObjectiveKillMonster,
 					Target:   157,
+					Current:  1,
 					Required: 1,
 				}},
 			},
@@ -331,7 +332,7 @@ func TestCollectQuestKillUpdates_UsesEndedBattleParticipants(t *testing.T) {
 		t.Fatalf("FindByCharacterAndQuest() error = %v", err)
 	}
 	if got := progress.Objectives[0].Current; got != 1 {
-		t.Fatalf("objective current = %d, want 1", got)
+		t.Fatalf("objective current = %d, want 1 (handler must not grant kill credit twice)", got)
 	}
 	if !progress.IsComplete() {
 		t.Fatalf("progress should be complete after ended-battle kill credit")
