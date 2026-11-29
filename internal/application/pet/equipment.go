@@ -40,6 +40,22 @@ type PetEquipOffResult struct {
 	Move   PetEquipMove
 }
 
+// movePetItems uses the PostgreSQL repository's atomic batch capability
+// when available, while preserving compatibility with lightweight adapters.
+func (s *Service) movePetItems(ctx context.Context, moves []domainitem.SlotMove) error {
+	if atomicRepo, ok := s.itemRepo.(interface {
+		MoveItems(context.Context, []domainitem.SlotMove) error
+	}); ok {
+		return atomicRepo.MoveItems(ctx, moves)
+	}
+	for _, move := range moves {
+		if err := s.itemRepo.MoveItem(ctx, move.ItemID, move.SlotType, move.SlotIndex); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, itemID int64) (*PetEquipOnResult, error) {
 	if s.petRepo == nil || s.itemRepo == nil || s.gameDataManager == nil {
 		return nil, pkgerrors.ErrSystemError
@@ -112,38 +128,23 @@ func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, i
 
 	itemSnapshot := snapshotPetEquipItem(item)
 	var displacedSnapshot *petEquipItemSnapshot
-	tempSlotIndex := 0
+	petSnapshot := clonePetSnapshot(p)
+	moves := make([]domainitem.SlotMove, 0, 2)
 	if displaced != nil {
 		snapshot := snapshotPetEquipItem(displaced)
 		displacedSnapshot = &snapshot
-		tempSlotIndex = -int(displaced.ID)
+		moves = append(moves, domainitem.SlotMove{
+			ItemID: displaced.ID, SlotType: domainitem.SlotTypeBag, SlotIndex: itemSnapshot.SlotIndex,
+		})
 	}
-	petSnapshot := clonePetSnapshot(p)
-
-	if displaced != nil {
-		if err := s.itemRepo.MoveItem(ctx, displaced.ID, domainitem.SlotTypeTempBag, tempSlotIndex); err != nil {
-			return nil, err
-		}
-		displaced.MoveTo(domainitem.SlotTypeTempBag, tempSlotIndex)
-	}
-
-	if err := s.itemRepo.MoveItem(ctx, item.ID, domainitem.SlotTypePetEquipped, targetSlotIndex); err != nil {
-		if displacedSnapshot != nil {
-			_ = s.itemRepo.MoveItem(ctx, displacedSnapshot.ItemID, displacedSnapshot.SlotType, displacedSnapshot.SlotIndex)
-			displaced.MoveTo(displacedSnapshot.SlotType, displacedSnapshot.SlotIndex)
-		}
+	moves = append(moves, domainitem.SlotMove{
+		ItemID: item.ID, SlotType: domainitem.SlotTypePetEquipped, SlotIndex: targetSlotIndex,
+	})
+	if err := s.movePetItems(ctx, moves); err != nil {
 		return nil, err
 	}
 	item.MoveTo(domainitem.SlotTypePetEquipped, targetSlotIndex)
-
 	if displaced != nil {
-		if err := s.itemRepo.MoveItem(ctx, displaced.ID, domainitem.SlotTypeBag, itemSnapshot.SlotIndex); err != nil {
-			_ = s.itemRepo.MoveItem(ctx, item.ID, itemSnapshot.SlotType, itemSnapshot.SlotIndex)
-			item.MoveTo(itemSnapshot.SlotType, itemSnapshot.SlotIndex)
-			_ = s.itemRepo.MoveItem(ctx, displaced.ID, displacedSnapshot.SlotType, displacedSnapshot.SlotIndex)
-			displaced.MoveTo(displacedSnapshot.SlotType, displacedSnapshot.SlotIndex)
-			return nil, err
-		}
 		displaced.MoveTo(domainitem.SlotTypeBag, itemSnapshot.SlotIndex)
 	}
 
@@ -153,10 +154,15 @@ func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, i
 	p.RecalculateStats()
 
 	if err := s.petRepo.Save(ctx, p); err != nil {
+		rollback := []domainitem.SlotMove{{
+			ItemID: itemSnapshot.ItemID, SlotType: itemSnapshot.SlotType, SlotIndex: itemSnapshot.SlotIndex,
+		}}
 		if displacedSnapshot != nil {
-			_ = s.itemRepo.MoveItem(ctx, displacedSnapshot.ItemID, displacedSnapshot.SlotType, displacedSnapshot.SlotIndex)
+			rollback = append(rollback, domainitem.SlotMove{
+				ItemID: displacedSnapshot.ItemID, SlotType: displacedSnapshot.SlotType, SlotIndex: displacedSnapshot.SlotIndex,
+			})
 		}
-		_ = s.itemRepo.MoveItem(ctx, itemSnapshot.ItemID, itemSnapshot.SlotType, itemSnapshot.SlotIndex)
+		_ = s.movePetItems(ctx, rollback)
 		*p = *petSnapshot
 		return nil, err
 	}
@@ -219,7 +225,9 @@ func (s *Service) UnequipPetItem(ctx context.Context, charID int64, petID int64,
 		ToSID:   2101 + bagSlot,
 	}
 
-	if err := s.itemRepo.MoveItem(ctx, item.ID, domainitem.SlotTypeBag, bagSlot); err != nil {
+	if err := s.movePetItems(ctx, []domainitem.SlotMove{{
+		ItemID: item.ID, SlotType: domainitem.SlotTypeBag, SlotIndex: bagSlot,
+	}}); err != nil {
 		return nil, err
 	}
 	item.MoveTo(domainitem.SlotTypeBag, bagSlot)
@@ -230,7 +238,9 @@ func (s *Service) UnequipPetItem(ctx context.Context, charID int64, petID int64,
 	p.RecalculateStats()
 
 	if err := s.petRepo.Save(ctx, p); err != nil {
-		_ = s.itemRepo.MoveItem(ctx, itemSnapshot.ItemID, itemSnapshot.SlotType, itemSnapshot.SlotIndex)
+		_ = s.movePetItems(ctx, []domainitem.SlotMove{{
+			ItemID: itemSnapshot.ItemID, SlotType: itemSnapshot.SlotType, SlotIndex: itemSnapshot.SlotIndex,
+		}})
 		item.MoveTo(itemSnapshot.SlotType, itemSnapshot.SlotIndex)
 		*p = *petSnapshot
 		return nil, err
