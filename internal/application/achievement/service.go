@@ -114,8 +114,15 @@ func (s *Service) LoadSnapshot(ctx context.Context, charID int64) (domainachieve
 				continue
 			}
 			target := int(requirement.Num)
-			if target <= 0 && int(requirement.Type) == 0 && strings.TrimSpace(requirement.Name) != "" {
-				target = 1
+			switch int(requirement.Type) {
+			case 0:
+				if target <= 0 && strings.TrimSpace(requirement.Name) != "" {
+					target = 1
+				}
+			case 15:
+				if childIDs, ok := groupedBossAchievementIDs(requirement.Name); ok {
+					target = len(childIDs)
+				}
 			}
 			current := 0
 			if requirementProgress := requirementProgressByID[requirement.ID]; requirementProgress != nil {
