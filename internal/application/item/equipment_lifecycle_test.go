@@ -50,12 +50,8 @@ func TestEquipmentLifecycle_EquipReplaceUnequipAndReconnect(t *testing.T) {
 	if !ok {
 		t.Fatalf("reconnected equiptList[3] missing or invalid: %#v", appearance.EquiptList["3"])
 	}
-	if got := slot["itemId"]; got != int64(20100) {
-		// The fixture helper assigns item ID 100; keep the assertion explicit
-		// below so accidental changes to the fixture are visible.
-		if got != int64(100) {
-			t.Fatalf("reconnected itemId = %#v, want 100", got)
-		}
+	if got := slot["itemId"]; got != int64(100) {
+		t.Fatalf("reconnected itemId = %#v, want 100", got)
 	}
 
 	unequipped, err := reconnectedService.UnequipItem(ctx, 1, domainitem.EquipSlotHelmet)
