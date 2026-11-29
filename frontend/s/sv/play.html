@@ -3,28 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Magic Campus Sirius • Entrando no jogo</title>
+  <meta name="theme-color" content="#080a26">
+  <title>Magic Campus Sirius • Cliente</title>
   <style>
-    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080a26;color:#fff;font:15px Arial,sans-serif}
-    #status{position:absolute;z-index:2;top:12px;left:16px;padding:9px 12px;border-radius:9px;background:#10163bdc}
-    #plugin{display:block;width:100%;height:100%}
+    html,body,#playerHost{width:100%;height:100%;margin:0;overflow:hidden;background:#080a26;color:#fff;font:15px Arial,sans-serif}
+    #status{position:fixed;z-index:5;left:16px;top:12px;max-width:min(720px,calc(100% - 32px));padding:10px 14px;border:1px solid #ffffff30;border-radius:10px;background:#10163beF;line-height:1.5}
+    #status.error{border-color:#ff7d7d;color:#ffdede}
+    #playerHost ruffle-player{display:block;width:100%;height:100%}
   </style>
   <script>
-    // The Flash client calls this through ExternalInterface during startup.
-    // The access token is passed in the user query parameter of the launch URL.
+    // The legacy client calls this via ActionScript ExternalInterface.
+    // Keep the original public launch URL: ?user=SESSION_TOKEN&isExpand=true
     function getLoginInfo() {
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get('user') || '';
+      const token = new URLSearchParams(window.location.search).get('user') || '';
       if (!/^[a-f0-9]{64}$/i.test(token)) return null;
       return { user: token, pass: token, time: String(Date.now()), by_session: 'sirius_token' };
     }
     function getTgInfo() { return null; }
+
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = {
+      autoplay: 'on',
+      unmuteOverlay: 'hidden',
+      warnOnUnsupportedContent: true,
+      logLevel: 'warn',
+      allowNetworking: 'all'
+    };
   </script>
+  <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
 </head>
 <body>
-  <div id="status">Conectando ao Magic Campus Sirius...</div>
-  <embed id="plugin" name="plugin" src="/s/sv/GameLoaders.swf?isExpand=true"
-    type="application/x-shockwave-flash" width="100%" height="100%"
-    allowScriptAccess="always" />
+  <div id="status">Iniciando o emulador Flash...</div>
+  <div id="playerHost"></div>
+  <script>
+    (async () => {
+      const status = document.getElementById('status');
+      const host = document.getElementById('playerHost');
+      const token = new URLSearchParams(location.search).get('user') || '';
+      if (!/^[a-f0-9]{64}$/i.test(token)) {
+        status.className = 'error';
+        status.textContent = 'Token ausente ou inválido. Volte ao portal, entre novamente e gere outro token.';
+        return;
+      }
+      try {
+        if (!window.RufflePlayer || !window.RufflePlayer.newest) {
+          throw new Error('Não foi possível carregar o emulador Ruffle. Verifique sua conexão e recarregue a página.');
+        }
+        const ruffle = window.RufflePlayer.newest();
+        const player = ruffle.createPlayer();
+        player.style.width = '100%';
+        player.style.height = '100%';
+        host.appendChild(player);
+        status.textContent = 'Emulador iniciado. Carregando o cliente Magic Campus...';
+        await player.ruffle().load({ url: '/s/sv/GameLoaders.swf?isExpand=true' });
+        status.textContent = 'Cliente carregado. Se a conexão ao mundo falhar, será necessário adaptar o protocolo RTMP/RTMPE do cliente para WebSocket.';
+        window.setTimeout(() => { status.style.display = 'none'; }, 9000);
+      } catch (error) {
+        status.className = 'error';
+        status.textContent = 'Falha ao abrir o cliente: ' + (error && error.message ? error.message : String(error));
+      }
+    })();
+  </script>
 </body>
 </html>
