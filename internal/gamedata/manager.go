@@ -327,8 +327,16 @@ func (m *Manager) GetPrsTree(id int) *models.PrsTreeTemplate {
 	return m.cache.GetPrsTree(id)
 }
 
+func (m *Manager) GetAllPrsTrees() []*models.PrsTreeTemplate {
+	return m.cache.GetAllPrsTrees()
+}
+
 func (m *Manager) GetPrsShow(id int) *models.PrsShowTemplate {
 	return m.cache.GetPrsShow(id)
+}
+
+func (m *Manager) GetAllPrsShows() []*models.PrsShowTemplate {
+	return m.cache.GetAllPrsShows()
 }
 
 func (m *Manager) GetPrsChip(id int) *models.PrsChipTemplate {
