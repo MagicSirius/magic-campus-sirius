@@ -56,6 +56,17 @@ func verifiedPetGiftBoxChoices(itemID int) ([]*GiftBoxChoice, bool) {
 	return choices, true
 }
 
+// Verified wing gift pack 2829 offers four equipment templates. Quality 10
+// is the Flash blue tier (ceil(10/5) = equipment color code 2).
+var verifiedWingGiftChoices = map[int][]*GiftBoxChoice{
+	2829: {
+		{TableType: 19, ID: 1675, StackNum: 1, Quality: 10}, // Cánh Ánh Sáng
+		{TableType: 19, ID: 1676, StackNum: 1, Quality: 10}, // Cánh Thiên Sứ
+		{TableType: 19, ID: 1677, StackNum: 1, Quality: 10}, // Cánh Ác Ma
+		{TableType: 19, ID: 1678, StackNum: 1, Quality: 10}, // Cánh Bích Không
+	},
+}
+
 type giftBoxEffectHandler struct {
 	gameData *gamedata.Manager
 }
@@ -68,6 +79,7 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 		return false
 	}
 	if _, ok := verifiedPetGiftChoices(int(tpl.ID)); ok { return true }
+	if _, ok := verifiedWingGiftChoices[int(tpl.ID)]; ok { return true }
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	return strings.Contains(text, " chon nhan ") ||
 		strings.Contains(text, " tu chon ") ||
@@ -81,6 +93,10 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 
 	if choices, ok := verifiedPetGiftBoxChoices(int(tpl.ID)); ok {
 		return &ItemEffectResult{ConsumeItem: false, GiftBox: &GiftBoxData{Choices: choices, GetNum: 1}}, nil
+	}
+	if choices, ok := verifiedWingGiftChoices[int(tpl.ID)]; ok {
+		copied := append([]*GiftBoxChoice(nil), choices...)
+		return &ItemEffectResult{ConsumeItem: false, GiftBox: &GiftBoxData{Choices: copied, GetNum: 1}}, nil
 	}
 
 	if h.gameData == nil {
