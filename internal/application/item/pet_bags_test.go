@@ -691,3 +691,42 @@ func TestVerifiedPetBagRegistryCoversRequestedPackages(t *testing.T) {
 		t.Errorf("bag 1326 choices = %v, want [19 20]", got)
 	}
 }
+
+
+func TestUseItem_TranslatedChoicePetBagSelectsOneExactPetWithFractionalQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID: 1326, Name: "Pacote Presente de Mascote do Dia dos Namorados", Type: 550, UseType: 1,
+		Description: "Pode conceder o mascote Anjo Mít Ướt ou o mascote Demônio Travesso, ambos de qualidade 1,5.",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 19, Name: "Thiên Sứ Mít Ướt", GrowBase: 0.8})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 20, Name: "Ác Ma Quấy Phá", GrowBase: 0.8})
+	svc.SetGameDataManager(manager)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+	bagItem := &domainitem.Item{ID: 132600, CharacterID: 1, TemplateID: 1326, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 1}
+	repo.items[bagItem.ID] = bagItem
+
+	_, result, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 10}, bagItem.ID, nil)
+	if err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	if len(petService.templateIDs) != 1 || (petService.templateIDs[0] != 19 && petService.templateIDs[0] != 20) {
+		t.Fatalf("choice package granted template IDs %v, want exactly one of [19 20]", petService.templateIDs)
+	}
+	if math.Abs(petService.awardQuality-1.5) > 1e-9 {
+		t.Fatalf("choice package quality = %.4f, want 1.5", petService.awardQuality)
+	}
+	if _, ok := result["pets"]; !ok {
+		t.Fatal("translated choice package did not return granted pet")
+	}
+}
+
+func TestParsePetBagQualitySupportsPortugueseDecimalComma(t *testing.T) {
+	if got := parsePetBagQuality("Mascote de qualidade 1,63"); math.Abs(got-1.63) > 1e-9 {
+		t.Fatalf("parsePetBagQuality() = %.4f, want 1.63", got)
+	}
+}
