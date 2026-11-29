@@ -33,6 +33,18 @@ func starCalcSuccessRate(currentStar int, stoneCount int) int {
 	return rate
 }
 
+func (h *Handler) refreshEquippedItemStats(ctx *rtmp.RPCContext, characterID int64, equipment *domainitem.Item) {
+	if equipment == nil || equipment.SlotType != domainitem.SlotTypeEquipped || h.charService == nil {
+		return
+	}
+	char, err := h.charService.GetByID(ctx.Context, characterID)
+	if err != nil || char == nil {
+		h.logger.Warn("Equipment star upgrade: unable to refresh character stats", zap.Int64("character_id", characterID), zap.Error(err))
+		return
+	}
+	h.sendStatUpdate(ctx, char)
+}
+
 func (h *Handler) GetStarNum(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return 0, nil
@@ -131,6 +143,7 @@ func (h *Handler) StarOne(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			return nil, nil
 		}
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquip))
+		h.refreshEquippedItemStats(ctx, characterID, updatedEquip)
 	}
 
 	h.logger.Info("StarOne: attempt",
@@ -229,6 +242,7 @@ func (h *Handler) StarAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	updatedEquip, _ := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
 	if updatedEquip != nil {
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedEquip))
+		h.refreshEquippedItemStats(ctx, characterID, updatedEquip)
 	}
 
 	updatedStone, _ := h.itemService.GetItemByID(ctx.Context, characterID, stoneItemID)
