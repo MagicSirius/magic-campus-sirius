@@ -140,6 +140,19 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.logger.Error("Failed to update character after item use", zap.Error(err))
 	}
 
+	// Expansion books change the unlocked page counters on the character.
+	// Push those counters immediately so Flash updates the bag/bank tabs without relogging.
+	switch it.TemplateID {
+	case 324: // warehouse expansion
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"bankSlotNum": char.BankSlotNum,
+		})
+	case 325: // backpack expansion
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"bagSlotNum": char.BagSlotNum,
+		})
+	}
+
 	h.finalizeBookUse(ctx, char, result, pendingBookUse)
 
 	if equipped, _ := result["equipped"].(bool); equipped {
