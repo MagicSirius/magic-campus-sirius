@@ -512,7 +512,6 @@ func (s *Server) Stop() {
 	_ = s.server.Shutdown(ctx)
 }
 
-)
 
 type registerPayload struct {
 	Username string `json:"username"`
