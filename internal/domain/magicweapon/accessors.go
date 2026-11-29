@@ -121,14 +121,16 @@ func toFloat(v interface{}) float64 {
 	return 0
 }
 
+// Item.SlotIndex is zero-based, while TBL_EQUIPT_TEMPLATE.Position and
+// the magic-weapon slot constants are one-based Flash positions.
 func IsEquipped(it *item.Item) bool {
-	return it != nil && it.IsEquipped() && IsAnyMWPosition(it.SlotIndex)
+	return it != nil && it.IsEquipped() && IsAnyMWPosition(it.SlotIndex+1)
 }
 
 func IsMainEquipped(it *item.Item) bool {
-	return it != nil && it.IsEquipped() && IsMainPosition(it.SlotIndex)
+	return it != nil && it.IsEquipped() && IsMainPosition(it.SlotIndex+1)
 }
 
 func IsSubEquipped(it *item.Item) bool {
-	return it != nil && it.IsEquipped() && IsSubPosition(it.SlotIndex)
+	return it != nil && it.IsEquipped() && IsSubPosition(it.SlotIndex+1)
 }
