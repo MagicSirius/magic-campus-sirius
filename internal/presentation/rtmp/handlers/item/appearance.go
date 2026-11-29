@@ -57,6 +57,10 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 			payload["wavCode"] = appearance.FlyerFrontResCode
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOn", payload)
+	case handlerEquipmentPositionFlyer:
+		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOff", map[string]interface{}{
+			"cid": char.ID,
+		})
 	case handlerEquipmentPositionDress:
 		if itemDressNeedsResolvedRefresh(char) {
 			h.sendResolvedDressAppearance(ctx, char, appearance)
