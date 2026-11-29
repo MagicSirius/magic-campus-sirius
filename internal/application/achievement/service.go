@@ -360,13 +360,20 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 		if template == nil || int(template.Enable) != 1 || int(template.Type) != 501 {
 			continue
 		}
-		namedRequirements := make([]*models.AchievementRequireTemplate, 0, 1)
-		for _, requirement := range s.requirementsFor(template.ID) {
-			if requirement != nil && int(requirement.Type) == 0 && strings.TrimSpace(requirement.Name) != "" {
-				namedRequirements = append(namedRequirements, requirement)
+		allRequirements := s.requirementsFor(template.ID)
+		namedRequirements := make([]*models.AchievementRequireTemplate, 0, len(allRequirements))
+		supportedRequirementsOnly := len(allRequirements) > 0
+		for _, requirement := range allRequirements {
+			if requirement == nil || int(requirement.Type) != 0 || strings.TrimSpace(requirement.Name) == "" {
+				supportedRequirementsOnly = false
+				break
 			}
+			namedRequirements = append(namedRequirements, requirement)
 		}
-		if len(namedRequirements) == 0 {
+		// Some boss achievements depend on grouped achievements (requirement
+		// type 15). Do not mark those complete until that separate event family
+		// is implemented; counting only the named boss rows would be incorrect.
+		if !supportedRequirementsOnly || len(namedRequirements) == 0 {
 			continue
 		}
 
