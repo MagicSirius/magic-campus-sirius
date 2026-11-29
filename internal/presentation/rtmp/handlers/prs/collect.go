@@ -40,7 +40,7 @@ func (h *Handler) GoldCollect(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
-	h.pushChipDraw(ctx, state, rewards)
+	h.pushChipDraw(ctx, charID, state, rewards)
 	return nil, nil
 }
 
