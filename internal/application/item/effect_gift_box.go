@@ -20,21 +20,17 @@ import (
 
 var descriptionQualityPattern = regexp.MustCompile(`phẩm chất\s+(\d+(?:[.,]\d+)?)`)
 
-func parseDescriptionQuality(description string) int {
+func parseDescriptionQuality(description string) float64 {
 	m := descriptionQualityPattern.FindStringSubmatch(description)
 	if len(m) < 2 {
 		return 0
 	}
 	s := strings.ReplaceAll(m[1], ",", ".")
 	f, err := strconv.ParseFloat(s, 64)
-	if err != nil || f <= 0 {
+	if err != nil || f <= 0 || f > 25 {
 		return 0
 	}
-	q := int(f*10 + 0.5)
-	if q <= 0 || q > 250 {
-		return 0
-	}
-	return q
+	return f
 }
 
 type giftBoxEffectHandler struct {
@@ -79,7 +75,7 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 		if strings.Contains(text, " "+normalized+" ") || strings.Contains(text, " pet "+normalized+" ") {
 			quality := descQuality
 			if quality <= 0 {
-				quality = int(creature.GrowBase * 10)
+				quality = creature.GrowBase
 			}
 			choices = append(choices, &GiftBoxChoice{
 				TableType: 12,
