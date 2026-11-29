@@ -65,8 +65,6 @@ func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (
 	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
 		return nil, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	tpl := s.gameData.GetPrsShow(showID)
 	if tpl == nil {
 		return nil, ErrUnknownShow
