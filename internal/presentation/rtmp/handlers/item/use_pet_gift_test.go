@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	appitem "mcgame-server/internal/application/item"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
@@ -15,8 +16,9 @@ import (
 )
 
 type itemGiftTestPetService struct {
-	templateIDs []int
-	pets        []*domainpet.Pet
+	templateIDs  []int
+	pets         []*domainpet.Pet
+	awardQuality float64
 }
 
 func (s *itemGiftTestPetService) ContractPets(ctx context.Context, charID int64, templateIDs []int) ([]*domainpet.Pet, error) {
@@ -25,6 +27,11 @@ func (s *itemGiftTestPetService) ContractPets(ctx context.Context, charID int64,
 }
 
 func (s *itemGiftTestPetService) ContractPetsWithQuality(ctx context.Context, charID int64, templateIDs []int, quality int) ([]*domainpet.Pet, error) {
+	return s.ContractPets(ctx, charID, templateIDs)
+}
+
+func (s *itemGiftTestPetService) ContractPetsWithAwardQuality(ctx context.Context, charID int64, templateIDs []int, quality float64) ([]*domainpet.Pet, error) {
+	s.awardQuality = quality
 	return s.ContractPets(ctx, charID, templateIDs)
 }
 
@@ -89,6 +96,36 @@ func TestItemHandler_UseItem_SinglePetGiftDoesNotQueueMultiSelect(t *testing.T) 
 
 	if _, err := handler.itemService.GetItemByID(ctx.Context, char.ID, giftItem.ID); !pkgerrors.Is(err, pkgerrors.ErrItemNotFound) {
 		t.Fatalf("expected gift item to be consumed, got %v", err)
+	}
+}
+
+
+func TestItemHandler_SelMultiItemByIdxPreservesFractionalQuality(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 10}
+	giftItem := &domainitem.Item{
+		ID: 302, CharacterID: char.ID, TemplateID: 6081,
+		ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag,
+		SlotIndex: 0, StackCount: 1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, giftItem)
+	petService := &itemGiftTestPetService{
+		pets: []*domainpet.Pet{{
+			ID: 9003, CharacterID: char.ID, TemplateID: 903, Name: "Thỏ Baby",
+			Property: map[string]interface{}{"state": 3},
+		}},
+	}
+	handler.itemService.SetPetService(petService)
+	handler.pendingGiftBoxes[char.ID] = &pendingGiftBox{
+		ItemID: giftItem.ID, SlotSID: giftItem.CalculateSID(), GetNum: 1,
+		Choices: []*appitem.GiftBoxChoice{{TableType: 12, ID: 903, StackNum: 1, Quality: 1.63}},
+	}
+
+	_, err := handler.SelMultiItemByIdx(ctx, []interface{}{float64(0), float64(0)})
+	if err != nil {
+		t.Fatalf("SelMultiItemByIdx() error = %v", err)
+	}
+	if petService.awardQuality != 1.63 {
+		t.Fatalf("contracted grow rate = %.2f, want 1.63", petService.awardQuality)
 	}
 }
 
