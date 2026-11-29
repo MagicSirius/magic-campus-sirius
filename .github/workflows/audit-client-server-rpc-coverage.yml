@@ -1,0 +1,169 @@
+name: Full client-server RPC coverage audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rpc-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/payload-scripts rpc-audit
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Decode payload exactly as GameLoaders
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          raw = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(b ^ (i % 3) for i, b in enumerate(raw, start=1))
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Unexpected SWF signature: {decoded[:3]!r}")
+          Path("work/payload.swf").write_bytes(decoded)
+          print(f"Decoded {len(decoded)} bytes; SWF signature {decoded[:3]!r}")
+          PY
+
+      - name: Export ActionScript
+        run: |
+          set -euo pipefail
+          java -Xmx6g -jar "$FFDEC_JAR" -export script work/payload-scripts work/payload.swf
+          test "$(find work/payload-scripts -type f | wc -l)" -gt 0
+
+      - name: Compare ActionScript calls with Go RPC registrations
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re, collections
+
+          client_root = Path("work/payload-scripts")
+          go_root = Path("internal")
+          # Calls explicitly expressed as RemoteObj.call("method", ...) or
+          # direct dynamic-proxy invocations remote.method(...)/global.method(...).
+          explicit_call = re.compile(
+              r"\b(?:remote|global)\s*\.\s*call\s*\(\s*[\"']([A-Za-z_$][\w$]*)[\"']",
+              re.I)
+          direct_call = re.compile(
+              r"\b(?:remote|global)\s*\.\s*([A-Za-z_$][\w$]*)\s*\(",
+              re.I)
+          registration = re.compile(
+              r"\.Register\s*\(\s*[\"']([A-Za-z_$][\w$]*)[\"']",
+              re.I)
+          client_methods = collections.defaultdict(list)
+          for path in sorted(client_root.rglob("*")):
+              if not path.is_file():
+                  continue
+              try:
+                  source = path.read_text(encoding="utf-8", errors="replace")
+              except OSError:
+                  continue
+              for line_no, line in enumerate(source.splitlines(), 1):
+                  for match in explicit_call.finditer(line):
+                      client_methods[match.group(1)].append({
+                          "file": str(path.relative_to(client_root)),
+                          "line": line_no,
+                          "kind": "RemoteObj.call literal"
+                      })
+                  for match in direct_call.finditer(line):
+                      name = match.group(1)
+                      if name.lower() != "call":
+                          client_methods[name].append({
+                              "file": str(path.relative_to(client_root)),
+                              "line": line_no,
+                              "kind": "dynamic RemoteObj method"
+                          })
+
+          server_methods = collections.defaultdict(list)
+          go_files = sorted(go_root.rglob("*.go"))
+          for path in go_files:
+              source = path.read_text(encoding="utf-8", errors="replace")
+              for line_no, line in enumerate(source.splitlines(), 1):
+                  for match in registration.finditer(line):
+                      server_methods[match.group(1)].append({
+                          "file": str(path),
+                          "line": line_no
+                      })
+
+          rows = []
+          for method, sites in sorted(client_methods.items()):
+              handlers = server_methods.get(method, [])
+              rows.append({
+                  "method": method,
+                  "status": "registered" if handlers else "not_found_in_register_scan",
+                  "client_occurrences": len(sites),
+                  "client_sites": sites[:100],
+                  "server_registrations": handlers
+              })
+
+          summary = {
+              "client_exported_files": sum(1 for p in client_root.rglob("*") if p.is_file()),
+              "go_files_scanned": len(go_files),
+              "unique_client_method_names": len(client_methods),
+              "client_method_occurrences": sum(len(v) for v in client_methods.values()),
+              "registered_methods": sum(1 for row in rows if row["status"] == "registered"),
+              "not_found_in_register_scan": sum(1 for row in rows if row["status"] != "registered"),
+              "limitations": [
+                  "This is a static scan of explicit/dynamic RemoteObj method call syntax and Go .Register literals.",
+                  "Methods invoked through computed property names, reflection, generated registries, aliases, or server callbacks may not be detected.",
+                  "not_found_in_register_scan is a candidate for manual review, not proof of a missing implementation.",
+                  "Registration does not prove parameter, return-value, authorization, or callback compatibility."
+              ]
+          }
+          report = {"summary": summary, "methods": rows}
+          Path("rpc-audit/rpc-coverage.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          lines = [
+              "# Client ↔ server RPC coverage audit", "",
+              "Static comparison of the decoded ActionScript payload with Go RPC registrations.", "",
+              "## Summary", ""
+          ]
+          for key, value in summary.items():
+              if key != "limitations":
+                  lines.append(f"- **{key}:** {value}")
+          lines += ["", "## Candidate methods requiring review", ""]
+          candidates = [r for r in rows if r["status"] != "registered"]
+          for row in candidates:
+              first = row["client_sites"][0]
+              lines.append(f"- `{row['method']}` — {row['client_occurrences']} client occurrence(s); first at `{first['file']}:{first['line']}`")
+          lines += ["", "## Full method matrix", "", "| Method | Static scan result | Client occurrences | Server registrations |", "|---|---:|---:|---:|"]
+          for row in rows:
+              lines.append(f"| `{row['method']}` | {row['status']} | {row['client_occurrences']} | {len(row['server_registrations'])} |")
+          lines += ["", "## Limitations", ""]
+          lines += [f"- {item}" for item in summary["limitations"]]
+          Path("rpc-audit/README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload RPC coverage matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-server-rpc-coverage
+          path: rpc-audit/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Clean workspace
+        if: always()
+        run: rm -rf work
