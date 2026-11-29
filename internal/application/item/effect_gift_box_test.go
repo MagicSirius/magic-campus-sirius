@@ -208,7 +208,7 @@ func TestKnownIncompleteGiftBagsFailClosed(t *testing.T) {
 
 func TestKnownCompleteGiftBagChoiceCounts(t *testing.T) {
 	tests := map[int]int{
-		2841: 3, 2842: 4, 3691: 11, 3847: 7, 4786: 5,
+		2841: 3, 2842: 4, 3691: 11, 3847: 7, 4786: 5, 5266: 5,
 		6081: 9, 6082: 9, 6083: 9, 6084: 9, 6085: 9,
 		6086: 9, 6087: 9, 6088: 9, 6089: 9,
 	}
