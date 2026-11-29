@@ -72,7 +72,7 @@ func TestSlotExpansionEffectHandler_RejectsMaximumWithoutConsuming(t *testing.T)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			beforeBag, beforeBank := tt.char.BagSlotNum, tt.char.BankSlotNum
-			_, err := h.Apply(context.Background(), nil, tt.char, &domainitem.Item{TemplateID: tt.id}, &models.ItemTemplateTemplate{ID: tt.id})
+			_, err := h.Apply(context.Background(), nil, tt.char, &domainitem.Item{TemplateID: tt.id}, &models.ItemTemplateTemplate{ID: int64(tt.id)})
 			if !pkgerrors.Is(err, pkgerrors.ErrCannotUseItem) {
 				t.Fatalf("Apply() error = %v, want ErrCannotUseItem", err)
 			}
