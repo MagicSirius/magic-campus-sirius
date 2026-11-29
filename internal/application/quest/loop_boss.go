@@ -2,7 +2,7 @@
 
 // Loop-boss pairing table and per-character summon registry for boss
 // rounds in the repeatable loop quest families. Trị An uses order-item summons;
-// Trừ Ma and 200 Vòng use map-presence NPCs. The Trị An registry is in-memory
+// Spirituality, Trừ Ma, and 200 Vòng use map-presence NPCs. The Trị An registry is in-memory
 // only by design: the order item is never consumed, so re-using it re-summons
 // idempotently after a restart.
 package quest
