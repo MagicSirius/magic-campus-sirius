@@ -63,13 +63,13 @@ jobs:
           # Calls explicitly expressed as RemoteObj.call("method", ...) or
           # direct dynamic-proxy invocations remote.method(...)/global.method(...).
           explicit_call = re.compile(
-              r"\\b(?:remote|global)\\s*\\.\\s*call\\s*\\(\\s*[\"']([A-Za-z_$][\\w$]*)[\"']",
+              r"\b(?:remote|global)\s*\.\s*call\s*\(\s*[\"']([A-Za-z_$][\w$]*)[\"']",
               re.I)
           direct_call = re.compile(
-              r"\\b(?:remote|global)\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\(",
+              r"\b(?:remote|global)\s*\.\s*([A-Za-z_$][\w$]*)\s*\(",
               re.I)
           registration = re.compile(
-              r"\\.Register\\s*\\(\\s*[\"']([A-Za-z_$][\\w$]*)[\"']",
+              r"\.Register\s*\(\s*[\"']([A-Za-z_$][\w$]*)[\"']",
               re.I)
           client_methods = collections.defaultdict(list)
           for path in sorted(client_root.rglob("*")):
@@ -152,7 +152,7 @@ jobs:
               lines.append(f"| `{row['method']}` | {row['status']} | {row['client_occurrences']} | {len(row['server_registrations'])} |")
           lines += ["", "## Limitations", ""]
           lines += [f"- {item}" for item in summary["limitations"]]
-          Path("rpc-audit/README.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          Path("rpc-audit/README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           print(json.dumps(summary, ensure_ascii=False, indent=2))
           PY
 
