@@ -175,6 +175,10 @@ func matchGiftBoxCreatureNames(text string, creatures []*models.CreatureTemplate
 			}
 			start := from + relative
 			end := start + len(needle)
+			if hasKnownCreatureNameQualifier(name, text[end:]) {
+				from = end
+				continue
+			}
 			if ambiguous[name] {
 				return nil, fmt.Errorf("ambiguous creature name %q in gift box description", name)
 			}
@@ -203,6 +207,17 @@ func matchGiftBoxCreatureNames(text string, creatures []*models.CreatureTemplate
 		coveredUntil = match.end
 	}
 	return selected, nil
+}
+
+// Some catalog names are also prefixes of a longer variant label in item
+// descriptions. Do not silently treat "Pony Cam" as the catalog creature "Pony".
+var creatureNameQualifierSuffixes = map[string]map[string]bool{
+	"pony": {"cam": true},
+}
+
+func hasKnownCreatureNameQualifier(name, remainingText string) bool {
+	first, _, _ := strings.Cut(strings.TrimSpace(remainingText), " ")
+	return creatureNameQualifierSuffixes[name][first]
 }
 
 func sortGiftBoxMatches(matches []giftBoxCreatureMatch) {
