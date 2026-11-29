@@ -194,3 +194,16 @@ func TestVerifiedBeginnerWingGiftBoxOffersFourBlueWings(t *testing.T) {
 		}
 	}
 }
+
+
+func TestBeginnerWingGiftPackIsNotPresentedAsSelectableGiftBox(t *testing.T) {
+	handler := &giftBoxEffectHandler{}
+	tpl := &models.ItemTemplateTemplate{
+		ID: 2829, Type: 550, UseType: 1,
+		Name: "Túi Quà Cánh Sơ Cấp",
+		Description: "Ngẫu nhiên nhận được 1 trong 3 loại cánh (Thiên Sứ, Ác Ma hoặc Bích Không)",
+	}
+	if handler.CanHandle(tpl) {
+		t.Fatal("beginner wing gift pack must use the random TBL_ITEM_AWARD flow, not the selectable gift-box UI")
+	}
+}
