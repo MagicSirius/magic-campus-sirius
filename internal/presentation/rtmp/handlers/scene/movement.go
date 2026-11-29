@@ -422,6 +422,14 @@ func (h *Handler) BeginFlying(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, err
 	}
 
+	if !res.Changed {
+		return nil, nil
+	}
+
+	if !res.Changed {
+		return nil, nil
+	}
+
 	callbackData := map[string]interface{}{
 		"id": res.CharacterID,
 	}
