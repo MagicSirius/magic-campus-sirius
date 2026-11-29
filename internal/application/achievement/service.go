@@ -703,9 +703,7 @@ func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) er
 	return nil
 }
 
-// OnPetContracted refreshes the owned-species collection achievement from persisted pets.
-// The source catalogue requirement "Số lượng pet" counts distinct creature templates,
-// not duplicate copies of the same species.
+// OnPetContracted refreshes pet-count achievements from the persisted pet collection.
 func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 	if s == nil || s.repo == nil || s.gameDataManager == nil || s.petRepo == nil || charID <= 0 {
 		return nil
@@ -714,10 +712,10 @@ func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 	if err != nil {
 		return fmt.Errorf("load pets for collection achievements: %w", err)
 	}
-	species := make(map[int]struct{}, len(pets))
+	petCount := 0
 	for _, pet := range pets {
-		if pet != nil && pet.TemplateID > 0 {
-			species[pet.TemplateID] = struct{}{}
+		if pet != nil {
+			petCount++
 		}
 	}
 
@@ -751,7 +749,7 @@ func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 		if current != nil && current.IsCompleted {
 			continue
 		}
-		progress := len(species)
+		progress := petCount
 		if progress > target {
 			progress = target
 		}
