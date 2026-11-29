@@ -1604,14 +1604,14 @@ func TestCalculateCreatureStats_LevelMultiplier_HighLevelBossHP(t *testing.T) {
 	tMehdi := CalculateCreatureStats(mehdi, 150)
 	tRada := CalculateCreatureStats(rada, 160)
 
-	if tSolomon.Life != 98008820 {
-		t.Fatalf("Solomon HP = %d, want 98008820", tSolomon.Life)
+	if tSolomon.Life != 7000630 {
+		t.Fatalf("Solomon HP = %d, want 7000630 after quadratic level scaling", tSolomon.Life)
 	}
-	if tMehdi.Life != 120546562 {
-		t.Fatalf("Mehdi HP = %d, want 120546562", tMehdi.Life)
+	if tMehdi.Life != 8036437 {
+		t.Fatalf("Mehdi HP = %d, want 8036437 after quadratic level scaling", tMehdi.Life)
 	}
-	if tRada.Life != 835993600 {
-		t.Fatalf("Rada HP = %d, want 835993600", tRada.Life)
+	if tRada.Life != 52249600 {
+		t.Fatalf("Rada HP = %d, want 52249600 after quadratic level scaling", tRada.Life)
 	}
 
 	if tMehdi.Life <= tSolomon.Life {

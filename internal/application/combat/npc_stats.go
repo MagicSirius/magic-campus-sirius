@@ -109,7 +109,7 @@ func maxInt(a, b int) int {
 }
 
 func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTemplateData {
-	profile := stats.Profile{
+		profile := stats.Profile{
 		SeedHP:          50,
 		SeedMP:          20,
 		SeedHit:         100,
