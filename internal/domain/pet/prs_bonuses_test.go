@@ -1,6 +1,10 @@
 package pet
 
-import "testing"
+import (
+	"testing"
+
+	"mcgame-server/internal/domain/stats"
+)
 
 func TestPRSFloatPropertiesReachPetCombatStats(t *testing.T) {
 	p := &Pet{Property: map[string]interface{}{
@@ -12,31 +16,33 @@ func TestPRSFloatPropertiesReachPetCombatStats(t *testing.T) {
 		"finalEnhMagicHurt": 0,
 	}}
 	p.SetEquipmentBonuses(EquipmentStatBonuses{
-		Flat: map[int]int{},
+		Flat:    map[int]int{},
 		Percent: map[int]int{},
 		Float: map[int]float64{
 			31: 25,
-			59: 1.5,
-			60: 2.5,
 			61: 15,
-			62: 3.5,
-			63: 4.5,
+		},
+		Final: map[string]float64{
+			"reduceHurt1":  0.2,
+			"reduceHurt2":  0.3,
+			"enhPhyHurt":   0.4,
+			"enhMagicHurt": 0.5,
 		},
 	})
 	p.applyEquipmentBonuses()
 
-	stats := p.GetCombatStats()
-	checks := map[string]int{
-		"resiCritical": 25,
-		"reduceHurt1":  2,
-		"reduceHurt2":  2,
-		"resiDefy":     15,
-		"enhPhyHurt":   4,
-		"enhMagicHurt": 5,
+	effective := p.Effective()
+	checks := map[stats.PropID]int64{
+		stats.PropResistCrit:     250,
+		stats.PropResistDefy:     150,
+		stats.PropPhysDmgCut:     2,
+		stats.PropMagDmgCut:      3,
+		stats.PropFinalPhysDmgUp: stats.PerMille + 4,
+		stats.PropFinalMagDmgUp:  stats.PerMille + 5,
 	}
-	for key, want := range checks {
-		if got := stats[key]; got != want {
-			t.Errorf("%s = %d, want %d", key, got, want)
+	for prop, want := range checks {
+		if got := effective.Get(prop); got != want {
+			t.Errorf("effective prop %d = %d, want %d", prop, got, want)
 		}
 	}
 }
