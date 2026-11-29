@@ -2944,6 +2944,10 @@ package com.qeedoo.ui.view.compDragable
                 {
                     _core.player.realSoulWater = Number(_arg_1.realSoulWater);
                 };
+                if (_arg_1.hasOwnProperty("gold"))
+                {
+                    _core.player.gold = Number(_arg_1.gold);
+                };
             };
             var _local_2:Object = _arg_1["chipBag"];
             var _local_3:Object = _arg_1["excBag"];
