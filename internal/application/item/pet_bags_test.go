@@ -633,3 +633,61 @@ func TestUseItem_VerifiedSinglePetBagsGrantExactTemplateAndQuality(t *testing.T)
 		}
 	}
 }
+
+
+func TestUseItem_TranslatedVerifiedPetBagUsesExactTemplateAndFractionalQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID: 6132, Name: "Pacote Presente Moltres", Type: 550, UseType: 1,
+		Description: "Escolha 1 mascote Moltres de qualidade 1,5 (nível mínimo para acompanhar: 50).",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 2221, Name: "Moltres", GrowBase: 0.8})
+	svc.SetGameDataManager(manager)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+	bagItem := &domainitem.Item{ID: 613200, CharacterID: 1, TemplateID: 6132, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 1}
+	repo.items[bagItem.ID] = bagItem
+
+	_, result, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 50}, bagItem.ID, nil)
+	if err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	if len(petService.templateIDs) != 1 || petService.templateIDs[0] != 2221 {
+		t.Fatalf("contracted template IDs = %v, want [2221]", petService.templateIDs)
+	}
+	if math.Abs(petService.awardQuality-1.5) > 1e-9 {
+		t.Fatalf("contracted quality = %.4f, want 1.5", petService.awardQuality)
+	}
+	if _, ok := result["pets"]; !ok {
+		t.Fatal("translated pet package did not return granted pets")
+	}
+}
+
+func TestVerifiedPetBagRegistryCoversRequestedPackages(t *testing.T) {
+	want := map[int]int{
+		6132: 2221, 5937: 2145, 5233: 2071, 4190: 1672, 3624: 1270,
+		3402: 1177, 3312: 1151, 3254: 1088, 2815: 953, 2789: 903,
+		2516: 876, 2262: 776, 2085: 722, 2084: 721, 1532: 488,
+		1529: 487, 2019: 71, 1625: 87, 1877: 486, 1178: 367,
+		1310: 91, 1398: 447, 4840: 728,
+	}
+	for bagID, petID := range want {
+		reward, ok := verifiedPetBagRewards[bagID]
+		if !ok {
+			t.Errorf("bag %d is missing from verified registry", bagID)
+			continue
+		}
+		if reward.TemplateID != petID {
+			t.Errorf("bag %d maps to pet %d, want %d", bagID, reward.TemplateID, petID)
+		}
+		if math.Abs(reward.Quality-1.5) > 1e-9 {
+			t.Errorf("bag %d quality = %.4f, want 1.5", bagID, reward.Quality)
+		}
+	}
+	if got := verifiedPetBagChoices[1326]; len(got) != 2 || got[0] != 19 || got[1] != 20 {
+		t.Errorf("bag 1326 choices = %v, want [19 20]", got)
+	}
+}
