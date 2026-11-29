@@ -219,11 +219,12 @@ func TestBuildBaseStats_AttackAndMagicAttackRebalance(t *testing.T) {
 	}
 }
 
-func TestCreatureHPLevelMultiplierUsesLinearProgression(t *testing.T) {
-	for _, level := range []int{10, 80, 160, 170, 200} {
-		want := stats.CreatureDamageLevelMultiplier(level)
+func TestCreatureHPLevelMultiplierUsesQuadraticProgression(t *testing.T) {
+	for _, level := range []int{10, 11, 80, 160, 170, 200} {
+		want := float64(level*level) / stats.CreatureHPLevelDivisor
+		if want < 1 { want = 1 }
 		if got := stats.CreatureHPLevelMultiplier(level); got != want {
-			t.Errorf("CreatureHPLevelMultiplier(%d) = %v, want linear multiplier %v", level, got, want)
+			t.Errorf("CreatureHPLevelMultiplier(%d) = %v, want quadratic multiplier %v", level, got, want)
 		}
 	}
 }
