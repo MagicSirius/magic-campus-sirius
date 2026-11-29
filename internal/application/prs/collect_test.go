@@ -418,6 +418,7 @@ func TestCollect_NoChipPoolFails(t *testing.T) {
 func TestGoldCollect_BagFullRollsBackNothingExtra(t *testing.T) {
 	char := &domainchar.Character{ID: 1, Gold: 100000}
 	svc, _ := newCollectService(t, char)
+	svc.SetRandSource(&sequenceRandSource{values: []int64{chanceRoll(0), chanceRoll(0)}})
 	ctx := context.Background()
 	seed := defaultState()
 	for pos := 1; pos <= maxChipBagSlots; pos++ {
