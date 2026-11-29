@@ -585,3 +585,35 @@ func mustAchievementJSON(t *testing.T, value interface{}) json.RawMessage {
 	}
 	return data
 }
+
+
+func TestLevelUpParsesPortugueseAchievementDescriptions(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1001, Type: 101, Enable: 1, Name: "Primeiros Passos", Description: "Nível do personagem atinge o nível 10"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 1, Aid: 1001, Type: 4, Name: "Nível"}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil {
+		t.Fatalf("OnLevelUp() error = %v", err)
+	}
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 10 || repo.rows[0].Target != 10 {
+		t.Fatalf("persisted level achievement = %#v, want completed 10/10", repo.rows)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Primeiros Passos" {
+		t.Fatalf("unlock notifications = %#v, want exactly one Portuguese announcement", notifier.payloads)
+	}
+}

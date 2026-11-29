@@ -195,7 +195,7 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 	return result, nil
 }
 
-var levelRequirementPattern = regexp.MustCompile(`(?i)cấp\s*(\d+)`)
+var levelRequirementPattern = regexp.MustCompile(`(?i)(?:cấp|nível|nivel)\s*(\d+)`)
 
 // OnLevelUp tracks the character-level milestones in achievement type 101.
 // The original catalogue stores the threshold in the Vietnamese description,
