@@ -347,6 +347,29 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			continue
 		}
 
+		currentAchievement := existingByID[template.ID]
+		if currentAchievement == nil {
+			totalTarget := 0
+			for _, requirement := range namedRequirements {
+				target := int(requirement.Num)
+				if target <= 0 {
+					target = 1
+				}
+				totalTarget += target
+			}
+			created, createErr := s.repo.UpsertProgress(ctx, &domainachievement.Progress{
+				CharacterID: charID, AchievementID: template.ID, Progress: 0, Target: totalTarget,
+			})
+			if createErr != nil {
+				return fmt.Errorf("initialize boss achievement %d: %w", template.ID, createErr)
+			}
+			currentAchievement = created
+			existingByID[template.ID] = created
+		}
+		if currentAchievement != nil && currentAchievement.IsCompleted {
+			continue
+		}
+
 		matched := false
 		for _, requirement := range namedRequirements {
 			if !strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
@@ -402,11 +425,7 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			}
 		}
 
-		currentAchievement := existingByID[template.ID]
-		wasCompleted := currentAchievement != nil && currentAchievement.IsCompleted
-		if wasCompleted {
-			continue
-		}
+		currentAchievement = existingByID[template.ID]
 		nextAchievement := &domainachievement.Progress{
 			CharacterID: charID, AchievementID: template.ID, Progress: totalProgress,
 			Target: totalTarget, IsCompleted: allCompleted,
