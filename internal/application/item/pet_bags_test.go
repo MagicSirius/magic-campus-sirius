@@ -3,6 +3,7 @@
 package item
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -23,6 +24,7 @@ type petBagTestPetService struct {
 	err                error
 	hasCapacity        bool
 	capacityConfigured bool
+	awardQuality       float64
 }
 
 func (s *petBagTestPetService) ContractPets(ctx context.Context, charID int64, templateIDs []int) ([]*domainpet.Pet, error) {
@@ -48,6 +50,11 @@ func (s *petBagTestPetService) ContractPets(ctx context.Context, charID int64, t
 }
 
 func (s *petBagTestPetService) ContractPetsWithQuality(ctx context.Context, charID int64, templateIDs []int, quality int) ([]*domainpet.Pet, error) {
+	return s.ContractPets(ctx, charID, templateIDs)
+}
+
+func (s *petBagTestPetService) ContractPetsWithAwardQuality(ctx context.Context, charID int64, templateIDs []int, quality float64) ([]*domainpet.Pet, error) {
+	s.awardQuality = quality
 	return s.ContractPets(ctx, charID, templateIDs)
 }
 
@@ -541,5 +548,88 @@ func loadCreatureTemplate(t *testing.T, manager *gamedata.Manager, template mode
 	}
 	if err := manager.GetCache().LoadTable(models.TableCreature, []json.RawMessage{raw}); err != nil {
 		t.Fatalf("load creature template: %v", err)
+	}
+}
+
+func TestUseItem_SinglePetGiftAutoContractsFractionalQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+	manager := gamedata.NewManager(nil, logger)
+	loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+		ID: 6081, Name: "Túi Quà Thần Thú Tím (1.63)", Type: 550, UseType: 1,
+		Description: "Mở chọn nhận 1 pet Thỏ Baby phẩm chất 1.63",
+	})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 903, Name: "Thỏ Baby", GrowBase: 0.8})
+	svc.SetGameDataManager(manager)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+	bagItem := &domainitem.Item{ID: 608100, CharacterID: 1, TemplateID: 6081, ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: 0, StackCount: 1}
+	repo.items[bagItem.ID] = bagItem
+
+	_, result, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 80}, bagItem.ID, nil)
+	if err != nil {
+		t.Fatalf("UseItem() error = %v", err)
+	}
+	if math.Abs(petService.awardQuality-1.63) > 1e-9 {
+		t.Fatalf("ContractPetsWithAwardQuality() quality = %.4f, want 1.63", petService.awardQuality)
+	}
+	if _, ok := result["gift_box"]; ok {
+		t.Fatal("single-choice pet gift should auto-contract, not open a choice panel")
+	}
+	if len(petService.templateIDs) != 1 || petService.templateIDs[0] != 903 {
+		t.Fatalf("contracted template IDs = %v, want [903]", petService.templateIDs)
+	}
+}
+
+func TestUseItem_VerifiedSinglePetBagsGrantExactTemplateAndQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+	manager := gamedata.NewManager(nil, logger)
+
+	cases := []struct {
+		bagID      int
+		petID      int
+		petName    string
+		description string
+	}{
+		{bagID: 1178, petID: 367, petName: "Tân Niên Kim Ngưu", description: "Chứa pet Kim Ngưu Bảo Bảo phẩm chất 1.5"},
+		{bagID: 1529, petID: 487, petName: "Thần Long Viễn Cổ", description: "Chứa pet Thần Long Viễn Cổ Bảo Bảo phẩm chất 1.5"},
+		{bagID: 1532, petID: 488, petName: "Dứa Mật", description: "Chứa pet Dứa Mật Bảo Bảo phẩm chất 1.5"},
+		{bagID: 1877, petID: 486, petName: "Đinh Long", description: "Chứa 1 pet Đinh Long Bảo Bảo phẩm chất 1.5"},
+		{bagID: 2262, petID: 776, petName: "Momo", description: "Chứa 1 pet Momo Bảo Bảo xanh lam phẩm chất 1.5"},
+	}
+	for _, tc := range cases {
+		loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+			ID: int64(tc.bagID), Name: "Verified pet bag", Type: 550, UseType: 1, Description: tc.description,
+		})
+		loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: int64(tc.petID), Name: tc.petName, GrowBase: 0.8})
+	}
+	// Include the same-name non-pet and evolved/event variants to prove the explicit
+	// bag registry does not choose them by substring.
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 455, Name: "Kim Ngưu", GrowBase: 0.8})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 1419, Name: "Momo【Tiến Hóa】", GrowBase: 0.8})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 1085, Name: "Momo【Quái Vật Sự Kiện Quốc Khánh】", GrowBase: 1.0})
+
+	svc.SetGameDataManager(manager)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+
+	for i, tc := range cases {
+		item := &domainitem.Item{
+			ID: int64(1000 + i), CharacterID: 1, TemplateID: tc.bagID,
+			ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: i, StackCount: 1,
+		}
+		repo.items[item.ID] = item
+		if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 200}, item.ID, nil); err != nil {
+			t.Fatalf("UseItem(bag %d) error = %v", tc.bagID, err)
+		}
+		if len(petService.templateIDs) != 1 || petService.templateIDs[0] != tc.petID {
+			t.Fatalf("bag %d granted template IDs %v, want [%d]", tc.bagID, petService.templateIDs, tc.petID)
+		}
+		if petService.awardQuality != 1.5 {
+			t.Fatalf("bag %d awarded quality %.4f, want 1.5", tc.bagID, petService.awardQuality)
+		}
 	}
 }

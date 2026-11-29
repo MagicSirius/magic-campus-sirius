@@ -32,6 +32,10 @@ func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 		return h.awardHandler.Apply(ctx, uctx, char, it, tpl)
 	}
 
+	if _, verified := verifiedPetBagRewards[int(tpl.ID)]; verified && h.petBagHandler != nil && h.petBagHandler.CanHandle(tpl) {
+		return h.petBagHandler.Apply(ctx, uctx, char, it, tpl)
+	}
+
 	if h.giftBoxHandler != nil && h.giftBoxHandler.CanHandle(tpl) {
 		result, err := h.giftBoxHandler.Apply(ctx, uctx, char, it, tpl)
 		if err != nil {
@@ -109,7 +113,15 @@ func (h *questItemEffectHandler) tryAutoContractPets(ctx context.Context, char *
 		var contracted []*domainpet.Pet
 		var contractErr error
 		if choice.Quality > 0 {
-			contracted, contractErr = petService.ContractPetsWithQuality(ctx, char.ID, []int{choice.ID}, choice.Quality)
+			if awardQualityService, ok := petService.(petAwardQualityContractService); ok {
+				contracted, contractErr = awardQualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{choice.ID}, choice.Quality/10)
+			} else {
+				scaledQuality := int(choice.Quality + 0.5)
+				if float64(scaledQuality) != choice.Quality {
+					return nil, pkgerrors.ErrSystemError
+				}
+				contracted, contractErr = petService.ContractPetsWithQuality(ctx, char.ID, []int{choice.ID}, scaledQuality)
+			}
 		} else {
 			contracted, contractErr = petService.ContractPets(ctx, char.ID, []int{choice.ID})
 		}

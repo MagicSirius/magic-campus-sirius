@@ -3,6 +3,7 @@
 package pet
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -368,4 +369,40 @@ func newContractPetGameDataWithSkills(t *testing.T, creatures []models.CreatureT
 		t.Fatalf("load creature skill table: %v", err)
 	}
 	return manager
+}
+
+func TestContractPetsWithAwardQuality_PreservesDecimalGrowRate(t *testing.T) {
+	repo := &contractTestPetRepo{nextID: 0, pets: map[int64]*domainpet.Pet{}}
+	service := NewService(repo, zap.NewNop())
+	service.SetCharacterRepository(&openSlotCharacterRepo{
+		characters: map[int64]*character.Character{63: {ID: 63, PetMaxNum: 2}},
+	})
+	service.SetGameDataManager(newContractPetGameData(t,
+		models.CreatureTemplate{ID: 1630, Name: "Pet Decimal", GrowBase: 0.8},
+	))
+
+	pets, err := service.ContractPetsWithAwardQuality(context.Background(), 63, []int{1630}, 1.63)
+	if err != nil {
+		t.Fatalf("ContractPetsWithAwardQuality() error = %v", err)
+	}
+	if len(pets) != 1 {
+		t.Fatalf("ContractPetsWithAwardQuality() pets = %d, want 1", len(pets))
+	}
+	if math.Abs(pets[0].GrowRate-1.63) > 1e-9 {
+		t.Fatalf("GrowRate = %.4f, want 1.63", pets[0].GrowRate)
+	}
+	if got := pets[0].CreatureData["growBase"]; got != "1.63" {
+		t.Fatalf("CreatureData[growBase] = %#v, want %q", got, "1.63")
+	}
+
+	stored, err := repo.FindByID(context.Background(), pets[0].ID)
+	if err != nil {
+		t.Fatalf("FindByID() error = %v", err)
+	}
+	if math.Abs(stored.GrowRate-1.63) > 1e-9 {
+		t.Fatalf("stored GrowRate = %.4f, want 1.63", stored.GrowRate)
+	}
+	if got := stored.CreatureData["growBase"]; got != "1.63" {
+		t.Fatalf("stored CreatureData[growBase] = %#v, want %q", got, "1.63")
+	}
 }
