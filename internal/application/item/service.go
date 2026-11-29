@@ -37,7 +37,7 @@ type QuestService interface {
 
 type PetContractService interface {
 	ContractPets(ctx context.Context, charID int64, templateIDs []int) ([]*domainpet.Pet, error)
-	ContractPetsWithQuality(ctx context.Context, charID int64, templateIDs []int, quality int) ([]*domainpet.Pet, error)
+	ContractPetsWithAwardQuality(ctx context.Context, charID int64, templateIDs []int, quality float64) ([]*domainpet.Pet, error)
 }
 
 type CharacterBonusProvider interface {
