@@ -66,8 +66,12 @@ func (s *Service) BuildTBagPayload(char *domainchar.Character, items []*domainit
 	if normalCapacity < 0 {
 		normalCapacity = 0
 	}
-	if mxCapacity < 0 {
-		mxCapacity = 0
+	// MX storage retains its existing unlock-based capacity model; utility
+	// bags in the normal bag positions do not alter the separate MX storage.
+	mxCapacity = 12
+	slotCapacity := []int{6, 6, 12, 12, 12}
+	for i := 0; i < mxCount && i < len(slotCapacity); i++ {
+		mxCapacity += slotCapacity[i]
 	}
 
 	return map[string]interface{}{
