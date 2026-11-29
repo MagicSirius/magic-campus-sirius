@@ -260,7 +260,7 @@ func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) er
 		}
 		target := 0
 		for _, requirement := range s.requirementsFor(template.ID) {
-			if requirement != nil && int(requirement.Type) == 1 && int(requirement.Num) > target {
+			if requirement != nil && int(requirement.Type) == 1 && strings.EqualFold(strings.TrimSpace(requirement.Name), "Số lượng nhiệm vụ hoàn thành") && int(requirement.Num) > target {
 				target = int(requirement.Num)
 			}
 		}
