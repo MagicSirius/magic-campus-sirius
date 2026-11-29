@@ -18,6 +18,19 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
+type verifiedPetBagReward struct {
+	TemplateID int
+	Quality    float64
+}
+
+var verifiedPetBagRewards = map[int]verifiedPetBagReward{
+	1178: {TemplateID: 367, Quality: 1.5},
+	1529: {TemplateID: 487, Quality: 1.5},
+	1532: {TemplateID: 488, Quality: 1.5},
+	1877: {TemplateID: 486, Quality: 1.5},
+	2262: {TemplateID: 776, Quality: 1.5},
+}
+
 type petSummonCandidate struct {
 	TemplateID int
 	Count      int
@@ -35,12 +48,24 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 		return nil, true, pkgerrors.ErrSystemError
 	}
 
-	templateIDs, err := s.resolvePetBagTemplateIDs(tpl)
-	if err != nil {
-		return nil, true, err
+	var pets []*domainpet.Pet
+	if reward, ok := verifiedPetBagRewards[int(tpl.ID)]; ok {
+		if qualityService, ok := s.petService.(petAwardQualityContractService); ok {
+			pets, err = qualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{reward.TemplateID}, reward.Quality)
+		} else {
+			scaledQuality := int(reward.Quality*10 + 0.5)
+			if float64(scaledQuality)/10 != reward.Quality {
+				return nil, true, pkgerrors.ErrSystemError
+			}
+			pets, err = s.petService.ContractPetsWithQuality(ctx, char.ID, []int{reward.TemplateID}, scaledQuality)
+		}
+	} else {
+		var templateIDs []int
+		templateIDs, err = s.resolvePetBagTemplateIDs(tpl)
+		if err == nil {
+			pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
+		}
 	}
-
-	pets, err := s.petService.ContractPets(ctx, char.ID, templateIDs)
 	if err != nil {
 		return nil, true, err
 	}
