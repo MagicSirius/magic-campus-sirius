@@ -139,7 +139,19 @@ func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interf
 	if err != nil {
 		return nil, err
 	}
-	return state.toWire(), nil
+	return s.panelWire(ctx, charID, state)
+}
+
+func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (map[string]interface{}, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	data := state.toWire()
+	data["realSoulStone"] = char.RealSoulStone
+	data["realSoulCrystal"] = char.RealSoulCrystal
+	data["realSoulWater"] = char.RealSoulWater
+	return data, nil
 }
 
 func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]interface{}, error) {
@@ -184,7 +196,7 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return state.toWire(), nil
+	return s.panelWire(ctx, charID, state)
 }
 
 func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, direction int) (*State, error) {
