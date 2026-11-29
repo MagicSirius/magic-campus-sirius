@@ -17,6 +17,7 @@ type EquipmentStatBonuses struct {
 	Flat    map[int]int
 	Percent map[int]int
 	Float   map[int]float64
+	Final   map[string]float64
 }
 
 func NewEquipmentStatBonuses() EquipmentStatBonuses {
@@ -24,6 +25,7 @@ func NewEquipmentStatBonuses() EquipmentStatBonuses {
 		Flat:    make(map[int]int),
 		Percent: make(map[int]int),
 		Float:   make(map[int]float64),
+		Final:   make(map[string]float64),
 	}
 }
 
@@ -57,8 +59,18 @@ func (b *EquipmentStatBonuses) AddFloat(propType int, value float64) {
 	b.Float[propType] += value
 }
 
+func (b *EquipmentStatBonuses) AddFinal(key string, value float64) {
+	if b == nil || key == "" || value == 0 {
+		return
+	}
+	if b.Final == nil {
+		b.Final = make(map[string]float64)
+	}
+	b.Final[key] += value
+}
+
 func (b EquipmentStatBonuses) IsZero() bool {
-	return len(b.Flat) == 0 && len(b.Percent) == 0 && len(b.Float) == 0
+	return len(b.Flat) == 0 && len(b.Percent) == 0 && len(b.Float) == 0 && len(b.Final) == 0
 }
 
 func (p *Pet) SetEquipmentBonuses(bonuses EquipmentStatBonuses) {
@@ -185,16 +197,8 @@ func petFloatPropertyKey(propID int) string {
 		return "finalResiCritical"
 	case 32:
 		return "finalBreakReborn"
-	case 59:
-		return "finalReduceHurt1"
-	case 60:
-		return "finalReduceHurt2"
 	case 61:
 		return "finalResiDefy"
-	case 62:
-		return "finalEnhPhyHurt"
-	case 63:
-		return "finalEnhMagicHurt"
 	default:
 		return ""
 	}
