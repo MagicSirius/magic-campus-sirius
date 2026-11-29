@@ -582,10 +582,10 @@ func TestAggregatePetBonusesAppliesPRSFullTreeAndActivatedForms(t *testing.T) {
 	if got, want := equipmentBonuses.Flat[5], 35; got != want {
 		t.Fatalf("permanent form magic attack bonus = %d, want %d", got, want)
 	}
-	if got, want := equipmentBonuses.Float[59], 1.5; got != want {
+	if got, want := equipmentBonuses.Final["reduceHurt1"], 1.5; got != want {
 		t.Fatalf("tree final physical damage reduction = %v, want %v", got, want)
 	}
-	if got, want := equipmentBonuses.Float[62], 2.5; got != want {
+	if got, want := equipmentBonuses.Final["enhPhyHurt"], 2.5; got != want {
 		t.Fatalf("temporary form final physical damage increase = %v, want %v", got, want)
 	}
 	if _, ok := equipmentBonuses.Flat[6]; ok {
