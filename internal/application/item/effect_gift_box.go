@@ -124,7 +124,10 @@ func giftBoxChoiceSegments(description string) []string {
 				segment = segment[:index]
 			}
 		}
-		for _, marker := range []string{" gom ", " sau ", " mo chon nhan ", " chon nhan ", " tu chon ", " chon ", " trong ", " pet "} {
+		for _, prefix := range []string{"mo chon nhan ", "chon nhan ", "tu chon ", "chon "} {
+			segment = strings.TrimSpace(strings.TrimPrefix(segment, prefix))
+		}
+		for _, marker := range []string{" gom ", " sau ", " trong ", " pet "} {
 			if index := strings.LastIndex(segment, marker); index >= 0 {
 				segment = segment[index+len(marker):]
 			}
