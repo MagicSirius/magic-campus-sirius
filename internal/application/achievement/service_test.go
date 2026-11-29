@@ -148,7 +148,7 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 		mustAchievementJSON(t, models.AchievementTemplate{ID: 5042, Award: 10, Type: 504, Enable: 1, Name: "Mestre das Missões"}),
 	}
 	requirementRows := []json.RawMessage{
-		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 248, Aid: 5042, Type: 1, Num: 2}),
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 248, Aid: 5042, Type: 1, Name: "Số lượng nhiệm vụ hoàn thành", Num: 2}),
 	}
 	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
 		t.Fatalf("load achievement table: %v", err)
