@@ -5,6 +5,7 @@ package combat
 
 import (
 	appbattle "mcgame-server/internal/application/battle"
+	appevents "mcgame-server/internal/application/events"
 	appchar "mcgame-server/internal/application/character"
 	appcombat "mcgame-server/internal/application/combat"
 	appgroup "mcgame-server/internal/application/group"
@@ -38,6 +39,7 @@ type Handler struct {
 	skillOwnership      skillOwnershipChecker
 	sceneManager        *rtmp.SceneManager
 	rtmpServer          *rtmp.Server
+	eventBus            *appevents.Bus
 	gameData            *gamedata.Manager
 	questNotify         *questhandler.QuestNotifyHelper
 	accountRepo         auth.AccountRepository
@@ -76,6 +78,10 @@ func (h *Handler) SetGameDataManager(manager *gamedata.Manager) {
 
 func (h *Handler) SetGroupService(groupService *appgroup.Service) {
 	h.groupService = groupService
+}
+
+func (h *Handler) SetEventBus(bus *appevents.Bus) {
+	h.eventBus = bus
 }
 
 func (h *Handler) SetRTMPServer(server *rtmp.Server) {
