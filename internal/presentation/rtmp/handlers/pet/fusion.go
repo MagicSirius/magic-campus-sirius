@@ -12,8 +12,11 @@ import (
 )
 
 func (h *Handler) PetJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 2); err != nil {
-		return nil, err
+	// The Flash PetFuncPanel sends five scalar arguments:
+	// mainPetID, materialPet1ID, materialPet2ID, materialPet3ID, materialPet4ID.
+	// Do not parse args[1] as a slice: doing so silently ignored all four materials.
+	if err := requireArgs(args, 5); err != nil {
+		return map[string]interface{}{"flag": false}, nil
 	}
 
 	characterID, err := currentCharacterID(ctx)
@@ -22,26 +25,47 @@ func (h *Handler) PetJoin(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	}
 	mainPetID, err := parseInt64Arg(args[0])
 	if err != nil {
-		return nil, err
+		return map[string]interface{}{"flag": false}, nil
 	}
-	materialPetID, err := parseInt64Arg(args[1])
-	if err != nil {
-		return nil, err
+	materialPetIDs := make([]int64, 0, 4)
+	for _, arg := range args[1:5] {
+		id, parseErr := parseInt64Arg(arg)
+		if parseErr != nil {
+			return map[string]interface{}{"flag": false}, nil
+		}
+		materialPetIDs = append(materialPetIDs, id)
 	}
 
-	p, err := h.petService.FusePets(ctx.Context, characterID, mainPetID, materialPetID)
+	p, err := h.petService.SeniorFusePets(ctx.Context, characterID, mainPetID, materialPetIDs)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		h.logger.Warn("Pet fusion failed",
+			zap.Int64("character_id", characterID),
+			zap.Int64("main_pet_id", mainPetID),
+			zap.Error(err))
+		return map[string]interface{}{"flag": false}, nil
 	}
+
+	// Keep the existing Flash callback contract. The panel expects flag/pid/grow,
+	// then refreshes the main pet and the bag after removing the four materials.
+	grow := p.GrowRate + p.GrowRateAdd
+	for _, materialPetID := range materialPetIDs {
+		if err := ctx.Connection.SendCallback("onDelPet", float64(materialPetID)); err != nil {
+			h.logger.Warn("Failed to remove fused material pet from client list",
+				zap.Int64("pet_id", materialPetID), zap.Error(err))
+		}
+	}
+	_ = ctx.Connection.SendCallback("onUpdatePet", float64(p.ID), "growRate", grow)
+	sendPetPropRefresh(ctx, p)
 
 	h.logger.Info("Pets fused",
 		zap.Int64("character_id", characterID),
 		zap.Int64("main_pet_id", mainPetID),
-		zap.Int64("material_pet_id", materialPetID))
+		zap.Int("material_count", len(materialPetIDs)))
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
+		"flag": true,
+		"pid":  float64(p.ID),
+		"grow": grow,
 	}, nil
 }
 
