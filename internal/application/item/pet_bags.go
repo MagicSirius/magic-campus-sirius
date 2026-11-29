@@ -145,14 +145,14 @@ func isPetSummonBoxTemplate(tpl *models.ItemTemplateTemplate) bool {
 	return strings.Contains(text, " pet ") || strings.Contains(text, " mascote ")
 }
 
-var petBagQualityPattern = regexp.MustCompile(`(?:pham chat|qualidade)\s+([0-9]+(?:\.[0-9]+)?)`)
+var petBagQualityPattern = regexp.MustCompile(`(?i)(?:phẩm chất|pham chat|qualidade)\s+([0-9]+(?:[.,][0-9]+)?)`)
 
 func parsePetBagQuality(description string) float64 {
 	match := petBagQualityPattern.FindStringSubmatch(normalizePetSummonText(description))
 	if len(match) != 2 {
 		return 0
 	}
-	quality, err := strconv.ParseFloat(match[1], 64)
+	quality, err := strconv.ParseFloat(strings.ReplaceAll(match[1], ",", "."), 64)
 	if err != nil || quality <= 0 {
 		return 0
 	}
