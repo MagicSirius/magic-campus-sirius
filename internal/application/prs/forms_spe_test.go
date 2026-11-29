@@ -143,6 +143,46 @@ func TestActiveShowSpe_UnknownShowRejected(t *testing.T) {
 	}
 }
 
+func TestActiveShowSpe_ExpiredFormCanBeActivatedAgain(t *testing.T) {
+	svc, ic := newTestServiceSpe(t)
+	ctx := context.Background()
+	seed := defaultState()
+	seed.ActLimitObj[11] = time.Date(2026, 6, 15, 9, 0, 0, 0, time.UTC).UnixMilli()
+	if err := svc.saveState(ctx, 1, seed); err != nil {
+		t.Fatalf("save expired state: %v", err)
+	}
+	if _, err := svc.ActiveShowSpe(ctx, 1, 11); err != nil {
+		t.Fatalf("reactivate expired form: %v", err)
+	}
+	if ic.consumed[5303] != 1 {
+		t.Fatalf("reactivation should consume one item, consumed=%d", ic.consumed[5303])
+	}
+	state, err := svc.loadState(ctx, 1)
+	if err != nil { t.Fatalf("load state: %v", err) }
+	want := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC).UnixMilli() + int64(10080)*60000
+	if state.ActLimitObj[11] != want {
+		t.Fatalf("new expiry = %d, want %d", state.ActLimitObj[11], want)
+	}
+}
+
+func TestUpdateActiveShow_DoesNotRemoveUnexpiredForms(t *testing.T) {
+	svc, _ := newTestServiceSpe(t)
+	ctx := context.Background()
+	seed := defaultState()
+	seed.ActLimitObj[11] = time.Date(2026, 6, 15, 11, 0, 0, 0, time.UTC).UnixMilli()
+	seed.UseSid = 11
+	seed.UseID = 11
+	if err := svc.saveState(ctx, 1, seed); err != nil { t.Fatalf("save state: %v", err) }
+	if err := svc.UpdateActiveShow(ctx, 1, []int{11}); err != nil {
+		t.Fatalf("UpdateActiveShow: %v", err)
+	}
+	state, err := svc.loadState(ctx, 1)
+	if err != nil { t.Fatalf("load state: %v", err) }
+	if _, ok := state.ActLimitObj[11]; !ok || state.UseSid != 11 || state.UseID != 11 {
+		t.Fatalf("client must not expire a still-active form: %+v", state)
+	}
+}
+
 func TestActiveShowSpe_AlreadyActivated(t *testing.T) {
 	svc, _ := newTestServiceSpe(t)
 	ctx := context.Background()
