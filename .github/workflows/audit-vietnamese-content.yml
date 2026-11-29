@@ -1,0 +1,145 @@
+name: Audit Vietnamese text across repository
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Scan tracked text files for Vietnamese
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit-report
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess, re, json, unicodedata
+
+          # Scan text-like source/data/config files plus small extensionless files.
+          allowed = {".go",".as",".sql",".json",".jsonc",".xml",".csv",".txt",".md",
+                     ".html",".htm",".js",".ts",".tsx",".jsx",".yml",".yaml",".toml",
+                     ".ini",".cfg",".conf",".properties",".css",".sh"}
+          skip_parts = {".git","node_modules","vendor","dist","build",".next"}
+          paths = subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")
+          paths = [Path(p) for p in paths if p]
+          # Vietnamese-specific high-signal words and syllables. Matches are evidence
+          # for review, not an automatic declaration that the whole file is Vietnamese.
+          lexicon = [
+            "người","nhân vật","kỹ năng","vật phẩm","đăng nhập","đăng xuất",
+            "nhiệm vụ","quái vật","cửa hàng","phần thưởng","tài khoản","bản đồ",
+            "sự kiện","cường hóa","trang bị","thú cưng","linh thú","hội thoại",
+            "hủy bỏ","xác nhận","đồng ý","không thể","thành công","thất bại",
+            "vui lòng","liên kết","quá hạn","mật khẩu","máy chủ","kết nối",
+            "chiến đấu","bang hội","kinh nghiệm","sức mạnh","tấn công","phòng thủ",
+            "vàng","bạc","đá quý","nâng cấp","mua","bán","sử dụng","nhận được",
+            "đã","đang","những","các","của","trong","với","cho","không","một",
+            "này","đó","khi","bạn","tôi","chúng","hãy","để","từ","và","là"
+          ]
+          lexicon = sorted(set(lexicon), key=len, reverse=True)
+          lex_re = re.compile(r"(?<![\w])(?:" + "|".join(map(re.escape, lexicon)) + r")(?![\w])", re.I)
+          # Vietnamese tone/vowel clusters uncommon in Portuguese; used as supporting signal.
+          vi_chars = set("ăâđêôơư")
+          tone_chars = set("áàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ")
+          results = []
+          scanned = 0
+          skipped_binary = 0
+          for p in paths:
+              if any(part in skip_parts for part in p.parts):
+                  continue
+              suffix = p.suffix.lower()
+              if suffix not in allowed and suffix != "":
+                  continue
+              try:
+                  if p.stat().st_size > 5_000_000:
+                      continue
+                  raw = p.read_bytes()
+              except (OSError, FileNotFoundError):
+                  continue
+              if b"\0" in raw[:8192]:
+                  skipped_binary += 1
+                  continue
+              try:
+                  text = raw.decode("utf-8")
+              except UnicodeDecodeError:
+                  try: text = raw.decode("utf-8-sig")
+                  except UnicodeDecodeError:
+                      continue
+              scanned += 1
+              hits = []
+              for no, line in enumerate(text.splitlines(), 1):
+                  if not line.strip():
+                      continue
+                  words = [m.group(0) for m in lex_re.finditer(line)]
+                  lower = line.lower()
+                  special = sum(1 for ch in lower if ch in vi_chars)
+                  tone = sum(1 for ch in lower if ch in tone_chars)
+                  # Vietnamese classifier: lexicon phrase/word hits are primary;
+                  # diacritics only elevate a line when several Vietnamese markers coexist.
+                  if words or (special >= 2 and tone >= 2):
+                      hits.append({
+                          "line": no,
+                          "matched_terms": sorted(set(words), key=str.lower),
+                          "vietnamese_specific_chars": special,
+                          "tone_marked_chars": tone,
+                          "text": line.strip()[:500]
+                      })
+              if hits:
+                  score = sum(len(h["matched_terms"]) * 3 + min(h["vietnamese_specific_chars"],5) for h in hits)
+                  results.append({
+                      "path": str(p),
+                      "extension": suffix or "[sem extensão]",
+                      "hit_lines": len(hits),
+                      "score": score,
+                      "classification": "revisar: provável conteúdo vietnamita" if any(h["matched_terms"] for h in hits) else "revisar: possível vietnamita",
+                      "hits": hits
+                  })
+          results.sort(key=lambda x:(-x["score"],x["path"]))
+          report = {
+              "method": "UTF-8 text scan; Vietnamese lexicon plus language-specific diacritic heuristics",
+              "scanned_text_files": scanned,
+              "skipped_binary_files": skipped_binary,
+              "candidate_files": len(results),
+              "candidates": results
+          }
+          Path("audit-report/vietnamese-audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          lines = [
+            "# Vietnamese text audit",
+            "",
+            f"- Text files scanned: {scanned}",
+            f"- Binary files skipped: {skipped_binary}",
+            f"- Candidate files for review: {len(results)}",
+            "",
+            "> This is a detection report, not an automatic translation. Each match must be reviewed in context.",
+            ""
+          ]
+          for item in results:
+              lines += [f"## {item['path']}", "",
+                        f"- Category: {item['classification']}",
+                        f"- Candidate lines: {item['hit_lines']}",
+                        f"- Score: {item['score']}", ""]
+              for h in item["hits"][:100]:
+                  terms = ", ".join(h["matched_terms"]) if h["matched_terms"] else "diacritic pattern"
+                  lines.append(f"- L{h['line']} [{terms}]: {h['text']}")
+              if len(item["hits"]) > 100:
+                  lines.append(f"- ... plus {len(item['hits'])-100} more candidate lines (see JSON)")
+              lines.append("")
+          Path("audit-report/README.md").write_text("\n".join(lines),encoding="utf-8")
+          print(f"Scanned {scanned} text files; found {len(results)} candidate files.")
+          PY
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vietnamese-content-audit
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
