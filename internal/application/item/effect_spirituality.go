@@ -4,6 +4,7 @@ package item
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -77,7 +78,9 @@ func (h *spiritualityCrystalEffectHandler) Apply(_ context.Context, _ *UseContex
 }
 
 func spiritualityTotal(char *character.Character) float64 {
-	var total int64
-	_, _ = fmt.Sscan(char.Spirituality, &total)
+	total, err := strconv.ParseInt(char.Spirituality, 10, 64)
+	if err != nil {
+		return 0
+	}
 	return float64(total)
 }
