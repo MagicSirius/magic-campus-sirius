@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b2c">
+  <meta name="description" content="Magic Campus Sirius — sua aventura mágica começa aqui.">
+  <title>Magic Campus Sirius</title>
+  <style>
+    :root{color-scheme:dark;--gold:#ffd66b;--cyan:#68e7ff;--violet:#b88cff}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:Inter,Segoe UI,Arial,sans-serif;background:#080a26;color:#fff}
+    body{min-height:100vh;display:grid;place-items:center;padding:24px;overflow-x:hidden}
+    .scene{position:fixed;inset:0;background:linear-gradient(90deg,rgba(5,7,29,.9) 0%,rgba(5,7,29,.55) 42%,rgba(5,7,29,.16) 100%),linear-gradient(0deg,rgba(5,7,29,.82),transparent 48%),url('/s/sv/magic-campus-sirius-loading.jpg') center/cover no-repeat;z-index:0}
+    .glow{position:fixed;width:48vw;height:48vw;max-width:620px;max-height:620px;left:-18vw;bottom:-25vw;background:#733bff55;filter:blur(90px);border-radius:50%;z-index:0}
+    main{position:relative;z-index:1;width:min(1120px,100%);padding:clamp(24px,6vw,72px) 0}
+    .brand{display:inline-flex;align-items:center;gap:10px;padding:9px 15px;border:1px solid #ffffff35;border-radius:999px;background:#090d35a8;backdrop-filter:blur(12px);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#dceaff}
+    .star{color:var(--gold);font-size:19px}
+    h1{font-size:clamp(42px,7.4vw,88px);line-height:.98;letter-spacing:-.055em;max-width:700px;margin:30px 0 18px;text-shadow:0 4px 28px #080a26}
+    h1 span{display:block;background:linear-gradient(100deg,#fff4bd 0%,#ffd15e 38%,#9beaff 78%,#d4a6ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .intro{max-width:560px;font-size:clamp(16px,2vw,19px);line-height:1.65;color:#e3e9ff;text-shadow:0 2px 12px #080a26}
+    .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:32px}
+    a.button{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 24px;border-radius:14px;text-decoration:none;font-weight:800;letter-spacing:.02em;transition:transform .18s,filter .18s}
+    a.button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    .primary{color:#25143b;background:linear-gradient(110deg,#ffe58d,#ffb84f);box-shadow:0 10px 32px #ffbd4c45}
+    .secondary{color:#fff;background:#111743b8;border:1px solid #ffffff55;backdrop-filter:blur(12px)}
+    .note{margin-top:28px;color:#c5cdec;font-size:12px;letter-spacing:.04em}
+    footer{position:relative;z-index:1;max-width:1120px;width:100%;color:#b9c2e4;font-size:12px;padding-bottom:8px}
+    @media(max-width:640px){body{padding:18px}.scene{background-position:58% center;background-image:linear-gradient(90deg,rgba(5,7,29,.84),rgba(5,7,29,.42)),linear-gradient(0deg,rgba(5,7,29,.86),transparent 65%),url('/s/sv/magic-campus-sirius-loading.jpg')}main{padding:32px 0}.intro{max-width:440px}}
+  </style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true"></div><div class="glow" aria-hidden="true"></div>
+  <main>
+    <div class="brand"><span class="star">✦</span> Magic Campus <strong>Sirius</strong></div>
+    <h1>Um mundo de magia.<span>Uma nova aventura.</span></h1>
+    <p class="intro">Prepare-se para explorar, fazer amizades e viver grandes aventuras no Magic Campus Sirius. Seu próximo capítulo começa aqui.</p>
+    <div class="actions">
+      <a class="button primary" href="/s/sv/GameLoaders.swf?isExpand=true">Entrar no jogo <span aria-hidden="true">&nbsp;➜</span></a>
+      <a class="button secondary" href="/s/sv/magic-campus-sirius-loading.jpg" target="_blank" rel="noopener">Ver arte do Sirius</a>
+    </div>
+    <p class="note">Portal oficial do servidor • Cliente clássico Magic Campus</p>
+  </main>
+  <footer>© Magic Campus Sirius</footer>
+</body>
+</html>
