@@ -182,9 +182,19 @@ func petFloatPropertyKey(propID int) string {
 	case 30:
 		return "finalEnhPhyHurt"
 	case 31:
-		return "finalEnhMagicHurt"
+		return "finalResiCritical"
 	case 32:
 		return "finalBreakReborn"
+	case 59:
+		return "finalReduceHurt1"
+	case 60:
+		return "finalReduceHurt2"
+	case 61:
+		return "finalResiDefy"
+	case 62:
+		return "finalEnhPhyHurt"
+	case 63:
+		return "finalEnhMagicHurt"
 	default:
 		return ""
 	}
