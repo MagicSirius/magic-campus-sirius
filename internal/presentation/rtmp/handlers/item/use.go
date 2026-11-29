@@ -421,7 +421,15 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		var pets []*domainpet.Pet
 		var contractErr error
 		if choice.Quality > 0 {
-			pets, contractErr = petSvc.ContractPetsWithQuality(ctx.Context, characterID, []int{choice.ID}, choice.Quality)
+			if fractionalContractor, ok := petSvc.(interface {
+				ContractPetsWithAwardQuality(context.Context, int64, []int, float64) ([]*domainpet.Pet, error)
+			}); ok {
+				pets, contractErr = fractionalContractor.ContractPetsWithAwardQuality(ctx.Context, characterID, []int{choice.ID}, choice.Quality)
+			} else if scaled := choice.Quality * 10; scaled == float64(int(scaled+0.5)) {
+				pets, contractErr = petSvc.ContractPetsWithQuality(ctx.Context, characterID, []int{choice.ID}, int(scaled+0.5))
+			} else {
+				return -1, nil
+			}
 		} else {
 			pets, contractErr = petSvc.ContractPets(ctx.Context, characterID, []int{choice.ID})
 		}
