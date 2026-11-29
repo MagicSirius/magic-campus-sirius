@@ -727,22 +727,27 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 		return nil, err
 	}
 
+	moves := make([]item.SlotMove, 0, 2)
+	bagSlot := -1
 	if existing != nil {
 		maxBag := s.getMaxSlots(ctx, charID, item.SlotTypeBag)
-		emptySlot, err := s.itemRepo.FindFirstEmptySlot(ctx, charID, item.SlotTypeBag, maxBag)
+		bagSlot, err = s.itemRepo.FindFirstEmptySlot(ctx, charID, item.SlotTypeBag, maxBag)
 		if err != nil {
 			return nil, err
 		}
-
-		if err := s.itemRepo.MoveItem(ctx, existing.ID, item.SlotTypeBag, emptySlot); err != nil {
-			return nil, err
-		}
-		existing.SlotType = item.SlotTypeBag
-		existing.SlotIndex = emptySlot
+		moves = append(moves, item.SlotMove{
+			ItemID: existing.ID, SlotType: item.SlotTypeBag, SlotIndex: bagSlot,
+		})
 	}
-
-	if err := s.itemRepo.MoveItem(ctx, itemID, item.SlotTypeEquipped, int(equipSlot)); err != nil {
+	moves = append(moves, item.SlotMove{
+		ItemID: itemID, SlotType: item.SlotTypeEquipped, SlotIndex: int(equipSlot),
+	})
+	if err := s.itemRepo.MoveItems(ctx, moves); err != nil {
 		return nil, err
+	}
+	if existing != nil {
+		existing.SlotType = item.SlotTypeBag
+		existing.SlotIndex = bagSlot
 	}
 
 	s.logger.Info("Item equipped",
@@ -765,7 +770,9 @@ func (s *Service) UnequipItem(ctx context.Context, charID int64, equipSlot item.
 		return nil, err
 	}
 
-	if err := s.itemRepo.MoveItem(ctx, it.ID, item.SlotTypeBag, emptySlot); err != nil {
+	if err := s.itemRepo.MoveItems(ctx, []item.SlotMove{{
+		ItemID: it.ID, SlotType: item.SlotTypeBag, SlotIndex: emptySlot,
+	}}); err != nil {
 		return nil, err
 	}
 
