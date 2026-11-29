@@ -31,6 +31,7 @@ const permissionLabels: Record<string, string> = {
 export default function StaffManagementPage() {
     const [items, setItems] = useState<StaffMember[]>([])
     const [username, setUsername] = useState("")
+    const [editingUsername, setEditingUsername] = useState<string | null>(null)
     const [permissions, setPermissions] = useState<string[]>(["players.read", "tickets.read", "tickets.reply"])
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
@@ -71,6 +72,7 @@ export default function StaffManagementPage() {
             if (!response.ok) throw new Error(payload.message || "Falha ao salvar.")
             toast.success(payload.message)
             setUsername("")
+            setEditingUsername(null)
             await refresh()
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Falha ao salvar.")
@@ -92,13 +94,13 @@ export default function StaffManagementPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5" /> Conceder cargo Staff</CardTitle>
-                    <CardDescription>Informe o nome de usuário de uma conta já cadastrada no jogo/site.</CardDescription>
+                    <CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5" /> {editingUsername ? "Editar permissões: " + editingUsername : "Conceder cargo Staff"}</CardTitle>
+                    <CardDescription>Informe uma conta cadastrada ou selecione um membro para editar permissões.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-[1fr_auto]">
                         <Input value={username} onChange={event => setUsername(event.target.value)} placeholder="Nome de usuário da conta" />
-                        <Button disabled={saving || !username.trim()} onClick={() => void save("staff")}><UserPlus className="mr-2 h-4 w-4" /> Conceder Staff</Button>
+                        <Button disabled={saving || !username.trim()} onClick={() => void save("staff")}><UserPlus className="mr-2 h-4 w-4" /> {editingUsername ? "Salvar permissões" : "Conceder Staff"}</Button>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {Object.entries(permissionLabels).map(([key, label]) => (
@@ -126,7 +128,7 @@ export default function StaffManagementPage() {
                                 <TableCell className="font-medium"><Shield className="mr-2 inline h-4 w-4" />{item.username}</TableCell>
                                 <TableCell>{item.email || "—"}</TableCell>
                                 <TableCell><div className="flex flex-wrap gap-1">{item.permissions.map(permission => <Badge key={permission} variant="secondary">{permissionLabels[permission] || permission}</Badge>)}</div></TableCell>
-                                <TableCell><Button size="sm" variant="destructive" disabled={saving} onClick={() => void save("none", item.username, [])}><UserRoundX className="mr-2 h-4 w-4" /> Remover cargo</Button></TableCell>
+                                <TableCell><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={saving} onClick={() => { setUsername(item.username); setPermissions(item.permissions); setEditingUsername(item.username) }}>Editar permissões</Button><Button size="sm" variant="destructive" disabled={saving} onClick={() => void save("none", item.username, [])}><UserRoundX className="mr-2 h-4 w-4" /> Remover cargo</Button></div></TableCell>
                             </TableRow>)}
                         </TableBody>
                     </Table>
