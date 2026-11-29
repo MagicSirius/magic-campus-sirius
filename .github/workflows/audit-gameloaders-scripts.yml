@@ -1,4 +1,4 @@
-name: Audit GameLoaders compiled ActionScript
+name: Audit GameLoaders and game payload ActionScript
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   export-scripts:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - name: Download FFDec
         run: |
           set -euo pipefail
-          mkdir -p work/ffdec work/scripts
+          mkdir -p work/ffdec work/loader-scripts work/payload-scripts audit-report
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
             -o work/ffdec.zip
@@ -32,74 +32,108 @@ jobs:
           test -n "$FFDEC_JAR"
           echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
 
-      - name: Export compiled scripts from GameLoaders.swf
+      - name: Export bootstrap loader scripts
         run: |
           set -euo pipefail
-          java -Xmx3g -jar "$FFDEC_JAR" -export script work/scripts frontend/s/sv/GameLoaders.swf
-          test "$(find work/scripts -type f | wc -l)" -gt 0
+          java -Xmx3g -jar "$FFDEC_JAR" -export script work/loader-scripts frontend/s/sv/GameLoaders.swf
+          test "$(find work/loader-scripts -type f | wc -l)" -gt 0
 
-      - name: Build class and initialization inventory
+      - name: Decode game payload with the loader XOR routine
         run: |
           set -euo pipefail
-          mkdir -p audit-report
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
+          target = Path("work/game-payload-decoded.swf")
+          raw = source.read_bytes()
+          # DisplayLoader increments its counter before XOR: byte positions are 1-based.
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(raw, start=1))
+          target.write_bytes(decoded)
+          signature = decoded[:3]
+          print(f"Source bytes: {len(raw)}")
+          print(f"Decoded bytes: {len(decoded)}")
+          print(f"Decoded SWF signature: {signature!r}")
+          if signature not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit("Decoded payload does not have a recognized SWF signature")
+          PY
+
+      - name: Export game payload ActionScript
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" -export script work/payload-scripts work/game-payload-decoded.swf
+          test "$(find work/payload-scripts -type f | wc -l)" -gt 0
+
+      - name: Build combined class and initialization inventory
+        run: |
+          set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           import json, re
 
-          root = Path("work/scripts")
-          files = sorted(p for p in root.rglob("*") if p.is_file())
-          text_files = []
-          for p in files:
-              try:
-                  content = p.read_text(encoding="utf-8", errors="replace")
-              except Exception:
-                  continue
-              text_files.append((p, content))
-
+          roots = {
+              "bootstrap_loader": Path("work/loader-scripts"),
+              "game_payload": Path("work/payload-scripts"),
+          }
           patterns = {
               "RemoteObj construction": r"new\s+RemoteObj",
               "RemoteNc references": r"RemoteNc",
               "NetConnection construction": r"new\s+NetConnection",
-              "ExternalInterface login bridge": r"ExternalInterface",
-              "Game/Core entry candidates": r"class\s+\w*(?:Game|Core|Main|App|Document)\w*",
+              "ExternalInterface references": r"ExternalInterface",
+              "Game/Core entry candidates": r"class\s+\\w*(?:Game|Core|Main|App|Document)\\w*",
               "connect invocations": r"\.connect\s*\(",
+              "RTMP/RTMPE endpoint strings": r"rtmpe?://",
+              "AMF references": r"AMF[03]|ObjectEncoding",
           }
-          report = {
-              "exported_file_count": len(files),
-              "text_file_count": len(text_files),
-              "files": [str(p.relative_to(root)) for p in files],
-              "matches": {}
-          }
+          report = {"files": {}, "matches": {}}
+          all_sources = []
+          for label, root in roots.items():
+              files = sorted(p for p in root.rglob("*") if p.is_file())
+              readable = []
+              for path in files:
+                  content = path.read_text(encoding="utf-8", errors="replace")
+                  readable.append((path, content))
+                  all_sources.append((label, path, content))
+              report["files"][label] = {
+                  "exported_file_count": len(files),
+                  "readable_text_count": len(readable),
+                  "paths": [str(p.relative_to(root)) for p in files],
+              }
           for label, pattern in patterns.items():
+              rx = re.compile(pattern, re.IGNORECASE)
               hits = []
-              rx = re.compile(pattern)
-              for p, content in text_files:
+              for root_label, path, content in all_sources:
+                  root = roots[root_label]
                   for line_no, line in enumerate(content.splitlines(), 1):
                       if rx.search(line):
-                          hits.append({"file": str(p.relative_to(root)), "line": line_no, "text": line.strip()[:300]})
+                          hits.append({
+                              "source": root_label,
+                              "file": str(path.relative_to(root)),
+                              "line": line_no,
+                              "text": line.strip()[:300],
+                          })
               report["matches"][label] = hits
           Path("audit-report/compiled-script-inventory.json").write_text(
               json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-          lines = [
-              "# GameLoaders compiled script audit",
-              "",
-              f"- Exported files: {len(files)}",
-              f"- Readable text files: {len(text_files)}",
-              "",
-              "## Search hits"
-          ]
+          lines = ["# GameLoaders and game payload script audit", ""]
+          for source, details in report["files"].items():
+              lines += [f"## {source}", "",
+                        f"- Exported files: {details['exported_file_count']}",
+                        f"- Readable text files: {details['readable_text_count']}", ""]
+          lines += ["## Search hits"]
           for label, hits in report["matches"].items():
               lines += ["", f"### {label} ({len(hits)})"]
-              lines += [f"- `{h['file']}:{h['line']}` — {h['text']}" for h in hits[:100]]
+              lines += [f"- [{h['source']}] `{h['file']}:{h['line']}` — {h['text']}" for h in hits[:200]]
           Path("audit-report/README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print(f"Exported {len(files)} files; {len(text_files)} readable text files.")
+          print(json.dumps({k: v["exported_file_count"] for k, v in report["files"].items()}))
           PY
-          cp -R work/scripts audit-report/compiled-scripts
+          cp -R work/loader-scripts audit-report/bootstrap-loader-scripts
+          cp -R work/payload-scripts audit-report/game-payload-scripts
+          cp work/game-payload-decoded.swf audit-report/game-payload-decoded.swf
 
-      - name: Upload compiled script audit
+      - name: Upload combined script audit
         uses: actions/upload-artifact@v4
         with:
-          name: gameloaders-compiled-script-audit
+          name: gameloaders-and-game-payload-audit
           path: audit-report/
           if-no-files-found: error
           retention-days: 14
