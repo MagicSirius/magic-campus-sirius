@@ -109,18 +109,21 @@ func maxInt(a, b int) int {
 }
 
 func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTemplateData {
-	// Creature aptitude and growBase fields describe pet progression, not NPC battle stats.
-	// Keep wild monsters and bosses on their authored combat attributes.
-	profile := stats.Profile{
+		profile := stats.Profile{
 		SeedHP:          50,
 		SeedMP:          20,
 		SeedHit:         100,
 		SeedSpeed:       100,
 		Strength:        creature.AttStrength,
+		AptStrength:     creature.AptStrength,
 		Agility:         creature.AttAgility,
+		AptAgility:      creature.AptAgility,
 		Stamina:         creature.AttStamina,
+		AptStamina:      creature.AptStamina,
 		Intelligence:    creature.AttIntelligence,
+		AptIntelligence: creature.AptIntelligence,
 		Energy:          creature.AttEnergy,
+		AptEnergy:       creature.AptEnergy,
 		PropHit:         creature.PropHit,
 		PropDodge:       creature.PropDodge,
 		PropSpeed:       creature.PropSpeed,
