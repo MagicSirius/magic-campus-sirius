@@ -707,6 +707,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	mountService := appmount.NewService(statFeatureRepo, characterRepo, gameDataManager, log)
 	mountService.SetItemService(itemService)
+	sceneService.SetMountAppearanceProvider(mountService)
 	authHandler.SetMountService(mountService)
 	mountHandler := mounthandler.NewHandler(mountService, log)
 	mountHandler.RegisterHandlers(dispatcher)

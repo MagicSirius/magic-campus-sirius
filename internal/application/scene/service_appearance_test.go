@@ -57,7 +57,7 @@ func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
 		"flyerFrontResCode": "1415",
 		"wingResCode":       int(222201),
 		"star":              7,
-		"mountResCode":      0,
+		"mountResCode":      int64(0),
 	}
 	for key, want := range checks {
 		if got := payload[key]; got != want {
@@ -73,5 +73,49 @@ func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
 		if _, exists := equipment[slot]; !exists {
 			t.Errorf("equiptList missing visual equipment slot %q: %#v", slot, equipment)
 		}
+	}
+}
+
+type sceneMountAppearanceStub struct {
+	dressID int
+	active  bool
+	resCode int64
+	err     error
+}
+
+func (s sceneMountAppearanceStub) ActiveMountDress(context.Context, int64) (int, bool, error) {
+	return s.dressID, s.active, s.err
+}
+func (s sceneMountAppearanceStub) DressResCode(int) int64 { return s.resCode }
+
+func TestGetCharacterForClient_IncludesActiveMountAppearance(t *testing.T) {
+	service := NewService(nil, nil, nil, nil, zap.NewNop())
+	service.SetMountAppearanceProvider(sceneMountAppearanceStub{
+		dressID: 7,
+		active:  true,
+		resCode: 77007,
+	})
+
+	char := domainchar.NewCharacter(uuid.New(), "mounted-player", 1, 0)
+	char.ID = 88002
+	payload := service.GetCharacterForClient(char)
+	if got := payload["mountResCode"]; got != int64(77007) {
+		t.Fatalf("scene player mountResCode = %#v, want 77007", got)
+	}
+}
+
+func TestGetCharacterForClient_UsesNoMountAppearanceWhenNotActive(t *testing.T) {
+	service := NewService(nil, nil, nil, nil, zap.NewNop())
+	service.SetMountAppearanceProvider(sceneMountAppearanceStub{
+		dressID: 7,
+		active:  false,
+		resCode: 77007,
+	})
+
+	char := domainchar.NewCharacter(uuid.New(), "unmounted-player", 1, 0)
+	char.ID = 88003
+	payload := service.GetCharacterForClient(char)
+	if got := payload["mountResCode"]; got != int64(0) {
+		t.Fatalf("scene player mountResCode = %#v, want 0", got)
 	}
 }

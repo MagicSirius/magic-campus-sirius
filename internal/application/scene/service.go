@@ -30,6 +30,10 @@ type Service struct {
 		ApplyDressStateToAppearance(appearance appitem.CharacterAppearance, gender int, dressInfo string, dressHidden bool) appitem.CharacterAppearance
 		ApplyCharacterElementState(ctx context.Context, char *character.Character)
 	}
+	mountAppearanceProvider interface {
+		ActiveMountDress(ctx context.Context, charID int64) (int, bool, error)
+		DressResCode(dressID int) int64
+	}
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 }
@@ -60,6 +64,14 @@ func (s *Service) SetAppearanceProvider(provider interface {
 	ApplyCharacterElementState(ctx context.Context, char *character.Character)
 }) {
 	s.appearanceRepo = provider
+}
+
+// SetMountAppearanceProvider supplies the active mount dress used in scene player payloads.
+func (s *Service) SetMountAppearanceProvider(provider interface {
+	ActiveMountDress(ctx context.Context, charID int64) (int, bool, error)
+	DressResCode(dressID int) int64
+}) {
+	s.mountAppearanceProvider = provider
 }
 
 func (s *Service) GetNearbyCharacters(ctx context.Context, mapID int, excludeCharID int64) ([]*character.Character, error) {
@@ -345,6 +357,17 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		dressResCode = appearance.DressResCode
 	}
 
+	var mountResCode int64
+	if s.mountAppearanceProvider != nil {
+		if mountDressID, active, err := s.mountAppearanceProvider.ActiveMountDress(context.Background(), char.ID); err != nil {
+			if s.logger != nil {
+				s.logger.Warn("failed to resolve active mount appearance for scene player", zap.Int64("char_id", char.ID), zap.Error(err))
+			}
+		} else if active {
+			mountResCode = s.mountAppearanceProvider.DressResCode(mountDressID)
+		}
+	}
+
 	result := map[string]interface{}{
 		"id":                char.ID,
 		"name":              char.Name,
@@ -386,7 +409,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"flyerResCode":      "0",
 		"flyerFrontResCode": "0",
 		"wingResCode":       0,
-		"mountResCode":      0,
+		"mountResCode":      mountResCode,
 	}
 
 	if appearance.WeaponResCode > 0 {
