@@ -11,7 +11,7 @@ import (
 
 	appevents "mcgame-server/internal/application/events"
 	domainachievement "mcgame-server/internal/domain/achievement"
-	"mcgame-server/internal/gamedata"
+	"mcgame-server/internal/gamedata"\n\t"mcgame-server/internal/gamedata/models"
 
 	"go.uber.org/zap"
 )
