@@ -51,11 +51,11 @@ func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
 	payload := service.GetCharacterForClient(char)
 
 	checks := map[string]interface{}{
-		"wp":                int64(30301),
+		"wp":                "30301",
 		"dressResCode":      int64(212101),
-		"flyerResCode":      int64(141401),
-		"flyerFrontResCode": int64(1415),
-		"wingResCode":       int64(222201),
+		"flyerResCode":      "141401",
+		"flyerFrontResCode": "1415",
+		"wingResCode":       int(222201),
 		"star":              7,
 		"mountResCode":      0,
 	}
