@@ -343,3 +343,32 @@ func loadEquipmentTemplate(t *testing.T, manager *gamedata.Manager, template mod
 		t.Fatalf("load equipment template: %v", err)
 	}
 }
+
+func TestAwardEffectHandler_Apply_PreservesFractionalPetAwardQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+	manager := gamedata.NewManager(nil, logger)
+	loadAwardTemplate(t, manager, models.ItemAwardTemplate{
+		ID: 20, ItemID: 5020, AwardID: 1630, Type: 12, Count: 1, Rate: 100, Quality: 1.63,
+	})
+
+	petService := &awardEffectTestPetService{}
+	svc.SetPetService(petService)
+	handler := &awardEffectHandler{gameData: manager, itemService: svc}
+
+	result, err := handler.Apply(context.Background(), nil, &domainchar.Character{ID: 63}, nil,
+		&models.ItemTemplateTemplate{ID: 5020, Name: "Decimal Pet Box"})
+	if err != nil {
+		t.Fatalf("Apply() error = %v", err)
+	}
+	if petService.awardQuality != 1.63 {
+		t.Fatalf("award quality = %.4f, want 1.63", petService.awardQuality)
+	}
+	if petService.quality != 0 {
+		t.Fatalf("integer quality fallback = %d, want 0", petService.quality)
+	}
+	if len(result.Pets) != 1 {
+		t.Fatalf("granted pets = %d, want 1", len(result.Pets))
+	}
+}
