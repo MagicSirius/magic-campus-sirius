@@ -197,6 +197,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/health", s.handleHealth)
 	mux.HandleFunc("/api/register", s.handleRegister)
 	mux.HandleFunc("/api/login", s.handleLogin)
+	mux.HandleFunc("/api/session/validate", s.handleValidateSession)
 
 	// Public game client assets (SWF, XML, images, and supporting files).
 	// The frontend directory is copied into /app/frontend by the Dockerfile.
@@ -303,6 +304,34 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		"username": resp.Username,
 		"token": resp.SessionID,
 		"expiresIn": 86400,
+	})
+}
+
+
+func (s *Server) handleValidateSession(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		s.writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{"ok": false, "message": "Método não permitido."})
+		return
+	}
+	if s.authService == nil {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de sessão indisponível."})
+		return
+	}
+	token := strings.TrimSpace(r.URL.Query().Get("token"))
+	if len(token) != 64 {
+		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Link expirado. Entre novamente no portal."})
+		return
+	}
+	session, err := s.authService.ValidateSession(r.Context(), token)
+	if err != nil || session == nil {
+		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Link expirado. Entre novamente no portal."})
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]interface{}{
+		"ok": true,
+		"username": session.Username,
+		"expiresAt": session.ExpiresAt.UTC().Format(time.RFC3339),
 	})
 }
 
