@@ -153,6 +153,84 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 	return result, nil
 }
 
+// OnMonsterKilled completes boss-kill achievements whose requirement names the
+// defeated creature (catalogue type 501, requirement type 0).
+func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64, count int) error {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || creatureID <= 0 || count <= 0 {
+		return nil
+	}
+	creature := s.gameDataManager.GetCreature(int(creatureID))
+	if creature == nil || strings.TrimSpace(creature.Name) == "" {
+		return nil
+	}
+
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+
+	rows, err := s.repo.GetProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	existingByID := make(map[int64]*domainachievement.Progress, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			existingByID[row.AchievementID] = row
+		}
+	}
+
+	now := time.Now().UTC()
+	for _, template := range s.gameDataManager.GetAllAchievements() {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 501 {
+			continue
+		}
+		matches := false
+		target := 1
+		for _, requirement := range s.requirementsFor(template.ID) {
+			if requirement == nil || int(requirement.Type) != 0 || strings.TrimSpace(requirement.Name) == "" {
+				continue
+			}
+			if strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
+				matches = true
+				if int(requirement.Num) > 0 {
+					target = int(requirement.Num)
+				}
+				break
+			}
+		}
+		if !matches {
+			continue
+		}
+
+		current := existingByID[template.ID]
+		if current != nil && current.IsCompleted {
+			continue
+		}
+		next := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: count, Target: target,
+		}
+		if current != nil {
+			next.ID = current.ID
+			next.Progress = current.Progress + count
+			next.IsClaimed = current.IsClaimed
+			next.ClaimedAt = current.ClaimedAt
+			next.CompletedAt = current.CompletedAt
+		}
+		unlocked := next.Progress >= target
+		if unlocked {
+			next.Progress = target
+			next.IsCompleted = true
+			next.CompletedAt = &now
+		}
+		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+			return fmt.Errorf("update boss achievement %d after creature %d: %w", template.ID, creatureID, err)
+		}
+		if unlocked {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+	return nil
+}
+
 // OnQuestFinished tracks cumulative mission achievements (catalogue type 504,
 // requirement type 1). Completion is persisted before the client is notified.
 func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) error {
