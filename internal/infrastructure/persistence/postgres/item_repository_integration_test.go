@@ -37,16 +37,16 @@ func TestItemRepositoryMoveItem_PostgreSQLIntegration(t *testing.T) {
 	// The workflow provides a fresh database. The minimal schema below mirrors
 	// the exact SQL contract used by ItemRepository.MoveItem without applying
 	// or touching any application/production migrations.
-	_, err = pool.Exec(ctx, `
-		drop schema if exists player cascade;
-		create schema player;
-		create table player.character_items (
+	setupStatements := []string{
+		"drop schema if exists player cascade",
+		"create schema player",
+		`create table player.character_items (
 			id bigint primary key,
 			slot_type integer not null,
 			slot_index integer not null,
 			updated_at timestamptz not null
-		);
-		create function player.move_character_item(
+		)`,
+		`create function player.move_character_item(
 			p_id bigint, p_slot_type integer, p_slot_index integer, p_now timestamptz
 		) returns boolean
 		language sql
@@ -58,12 +58,13 @@ func TestItemRepositoryMoveItem_PostgreSQLIntegration(t *testing.T) {
 				returning 1
 			)
 			select exists(select 1 from upd);
-		$$;
-		insert into player.character_items(id, slot_type, slot_index, updated_at)
-		values (7001, 0, 4, now());
-	`)
-	if err != nil {
-		t.Fatalf("prepare isolated player schema: %v", err)
+		$$`,
+		"insert into player.character_items(id, slot_type, slot_index, updated_at) values (7001, 0, 4, now())",
+	}
+	for _, statement := range setupStatements {
+		if _, err := pool.Exec(ctx, statement); err != nil {
+			t.Fatalf("prepare isolated player schema: %v", err)
+		}
 	}
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
