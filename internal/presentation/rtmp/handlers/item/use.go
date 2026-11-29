@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
+	appfairy "mcgame-server/internal/application/fairy"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
