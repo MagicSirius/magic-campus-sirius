@@ -373,3 +373,41 @@ func TestAwardEffectHandler_Apply_PreservesFractionalPetAwardQuality(t *testing.
 		t.Fatalf("granted pets = %d, want 1", len(result.Pets))
 	}
 }
+
+
+func TestAwardEffectHandler_Apply_GrantsSpiritualityCurrency(t *testing.T) {
+	logger := zap.NewNop()
+	svc := NewService(newItemServiceTestRepo(), logger)
+	manager := gamedata.NewManager(nil, logger)
+	loadAwardTemplate(t, manager, models.ItemAwardTemplate{
+		ID:      9001,
+		ItemID:  2480,
+		AwardID: domainchar.CurrencySpirituality,
+		Type:    35,
+		Count:   20000,
+		Rate:    100,
+		Payload: map[string]interface{}{models.AwardPayloadGuaranteedKey: true},
+	})
+
+	handler := &awardEffectHandler{gameData: manager, itemService: svc}
+	char := &domainchar.Character{ID: 248, Spirituality: "100"}
+
+	result, err := handler.Apply(context.Background(), nil, char, nil,
+		&models.ItemTemplateTemplate{ID: 2480, Name: "Spirituality Crystal"})
+	if err != nil {
+		t.Fatalf("Apply() error = %v", err)
+	}
+	if char.Spirituality != "20100" {
+		t.Fatalf("Spirituality = %q, want 20100", char.Spirituality)
+	}
+	if !result.RefreshCharacterView {
+		t.Fatal("expected RefreshCharacterView after spirituality grant")
+	}
+	if len(result.GrantedCurrencies) != 1 {
+		t.Fatalf("GrantedCurrencies = %#v, want exactly one entry", result.GrantedCurrencies)
+	}
+	got := result.GrantedCurrencies[0]
+	if got.ClientKey != "spirituality" || got.Delta != 20000 || got.Total != 20100 {
+		t.Fatalf("spirituality callback result = %#v, want key=spirituality delta=20000 total=20100", got)
+	}
+}
