@@ -25,10 +25,32 @@ type verifiedPetBagReward struct {
 
 var verifiedPetBagRewards = map[int]verifiedPetBagReward{
 	1178: {TemplateID: 367, Quality: 1.5},
+	1310: {TemplateID: 91, Quality: 1.5},
+	1398: {TemplateID: 447, Quality: 1.5},
 	1529: {TemplateID: 487, Quality: 1.5},
 	1532: {TemplateID: 488, Quality: 1.5},
+	1625: {TemplateID: 87, Quality: 1.5},
 	1877: {TemplateID: 486, Quality: 1.5},
+	2019: {TemplateID: 71, Quality: 1.5},
+	2084: {TemplateID: 721, Quality: 1.5},
+	2085: {TemplateID: 722, Quality: 1.5},
 	2262: {TemplateID: 776, Quality: 1.5},
+	2516: {TemplateID: 876, Quality: 1.5},
+	2789: {TemplateID: 903, Quality: 1.5},
+	2815: {TemplateID: 953, Quality: 1.5},
+	3254: {TemplateID: 1088, Quality: 1.5},
+	3312: {TemplateID: 1151, Quality: 1.5},
+	3402: {TemplateID: 1177, Quality: 1.5},
+	3624: {TemplateID: 1270, Quality: 1.5},
+	4190: {TemplateID: 1672, Quality: 1.5},
+	4840: {TemplateID: 728, Quality: 1.5},
+	5233: {TemplateID: 2071, Quality: 1.5},
+	5937: {TemplateID: 2145, Quality: 1.5},
+	6132: {TemplateID: 2221, Quality: 1.5},
+}
+
+var verifiedPetBagChoices = map[int][]int{
+	1326: {19, 20}, // Thiên Sứ Mít Ướt ou Ác Ma Quấy Phá
 }
 
 type petSummonCandidate struct {
@@ -50,7 +72,17 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 
 	var pets []*domainpet.Pet
 	var err error
-	if reward, ok := verifiedPetBagRewards[int(tpl.ID)]; ok {
+	if choices, ok := verifiedPetBagChoices[int(tpl.ID)]; ok {
+		if len(choices) == 0 {
+			return nil, true, pkgerrors.ErrCannotUseItem
+		}
+		selected := choices[s.randomIntInclusive(0, len(choices)-1)]
+		if qualityService, ok := s.petService.(petAwardQualityContractService); ok {
+			pets, err = qualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{selected}, 1.5)
+		} else {
+			pets, err = s.petService.ContractPetsWithQuality(ctx, char.ID, []int{selected}, 15)
+		}
+	} else if reward, ok := verifiedPetBagRewards[int(tpl.ID)]; ok {
 		if qualityService, ok := s.petService.(petAwardQualityContractService); ok {
 			pets, err = qualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{reward.TemplateID}, reward.Quality)
 		} else {
@@ -64,7 +96,16 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 		var templateIDs []int
 		templateIDs, err = s.resolvePetBagTemplateIDs(tpl)
 		if err == nil {
-			pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
+			if qualityService, ok := s.petService.(petAwardQualityContractService); ok {
+				quality := parsePetBagQuality(tpl.Description)
+				if quality > 0 {
+					pets, err = qualityService.ContractPetsWithAwardQuality(ctx, char.ID, templateIDs, quality)
+				} else {
+					pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
+				}
+			} else {
+				pets, err = s.petService.ContractPets(ctx, char.ID, templateIDs)
+			}
 		}
 	}
 	if err != nil {
@@ -101,7 +142,21 @@ func isPetSummonBoxTemplate(tpl *models.ItemTemplateTemplate) bool {
 		return false
 	}
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
-	return strings.Contains(text, " pet ")
+	return strings.Contains(text, " pet ") || strings.Contains(text, " mascote ")
+}
+
+var petBagQualityPattern = regexp.MustCompile(`(?:pham chat|qualidade)\s+([0-9]+(?:\.[0-9]+)?)`)
+
+func parsePetBagQuality(description string) float64 {
+	match := petBagQualityPattern.FindStringSubmatch(normalizePetSummonText(description))
+	if len(match) != 2 {
+		return 0
+	}
+	quality, err := strconv.ParseFloat(match[1], 64)
+	if err != nil || quality <= 0 {
+		return 0
+	}
+	return quality
 }
 
 func (s *Service) resolvePetBagTemplateIDs(tpl *models.ItemTemplateTemplate) ([]int, error) {
