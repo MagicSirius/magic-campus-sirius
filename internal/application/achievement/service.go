@@ -414,8 +414,20 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			requirementByID[requirement.ID] = next
 		}
 
-		// Keep the individual achievement aggregate in sync. For this first
-		// pass it only has direct, named boss requirements.
+		// Parent achievements with grouped requirements are aggregated in the
+		// second pass, after their prerequisite achievements have been updated.
+		hasGroupedRequirements := false
+		for _, requirement := range s.requirementsFor(template.ID) {
+			if requirement != nil && int(requirement.Type) == 15 {
+				hasGroupedRequirements = true
+				break
+			}
+		}
+		if hasGroupedRequirements {
+			continue
+		}
+
+		// Keep the individual achievement aggregate in sync.
 		totalProgress, totalTarget := 0, 0
 		allCompleted := len(directRequirements) > 0
 		for _, requirement := range directRequirements {
@@ -468,7 +480,14 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			continue
 		}
 		requirements := s.requirementsFor(template.ID)
-		if len(requirements) == 0 {
+		hasGroupedRequirements := false
+		for _, requirement := range requirements {
+			if requirement != nil && int(requirement.Type) == 15 {
+				hasGroupedRequirements = true
+				break
+			}
+		}
+		if !hasGroupedRequirements {
 			continue
 		}
 		type requirementState struct {
