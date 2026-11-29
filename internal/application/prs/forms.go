@@ -24,6 +24,11 @@ var ErrNotActivated = errors.New("prs: hình dạng chưa kích hoạt")
 func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	tpl := s.gameData.GetPrsShow(showID)
 	if tpl == nil || int(tpl.Tab) != 0 {
 		return nil, ErrUnknownShow
@@ -59,6 +64,11 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	tpl := s.gameData.GetPrsShow(showID)
 	if tpl == nil {
 		return nil, ErrUnknownShow
@@ -92,6 +102,11 @@ func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (
 }
 
 func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return 0, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
