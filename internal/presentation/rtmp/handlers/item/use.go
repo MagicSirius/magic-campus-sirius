@@ -474,8 +474,18 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 		}
 		ctx.Connection.SendCallback("onAddPet", pets[0].ToDTO())
 	} else {
-		newItem, addErr := h.itemService.AddItem(ctx.Context, characterID, choice.ID, domainitem.ItemTypeConsumable, choice.StackNum)
-		if addErr != nil {
+		var newItem *domainitem.Item
+		var addErr error
+		switch choice.TableType {
+		case 19: // TBL_EQUIPT_TEMPLATE: preserve equipment type and selected quality.
+			colorCode := domainitem.EquipmentColorCodeFromQuality(int(choice.Quality))
+			newItem, addErr = h.itemService.AddItemWithColor(ctx.Context, characterID, choice.ID, domainitem.ItemTypeEquipment, choice.StackNum, colorCode)
+		case 29: // TBL_ITEM_TEMPLATE
+			newItem, addErr = h.itemService.AddItem(ctx.Context, characterID, choice.ID, domainitem.ItemTypeConsumable, choice.StackNum)
+		default:
+			return -1, nil
+		}
+		if addErr != nil || newItem == nil {
 			return -1, nil
 		}
 		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(newItem))

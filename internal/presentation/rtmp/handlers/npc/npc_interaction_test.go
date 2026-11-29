@@ -101,3 +101,31 @@ func mustNPCJSON(t *testing.T, value interface{}) json.RawMessage {
 	}
 	return data
 }
+
+
+func TestWingAndFairyNPCsExposeTheirDirectShops(t *testing.T) {
+	h := NewHandler(nil, nil, nil, nil, nil, zap.NewNop())
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	templates := []models.NpcTemplate{
+		{ID: 1571, Name: "Sứ Giả Đôi Cánh", Type: 1, ShopID: 87},
+		{ID: 1726, Name: "Sứ Giả Tinh Linh Thủ Hộ", Type: 1, ShopID: 96},
+	}
+	raw := make([]json.RawMessage, 0, len(templates))
+	for _, tpl := range templates {
+		raw = append(raw, mustNPCJSON(t, tpl))
+	}
+	if err := manager.GetCache().LoadTable(models.TableNpc, raw); err != nil {
+		t.Fatalf("failed to load NPC fixtures: %v", err)
+	}
+	h.SetGameDataManager(manager)
+
+	for _, test := range []struct{ npcID, shopID int }{{1571, 87}, {1726, 96}} {
+		interaction := h.buildNPCInteractionData(context.Background(), 1, test.npcID)
+		if interaction.directShopID != test.shopID {
+			t.Errorf("NPC %d directShopID = %d, want %d", test.npcID, interaction.directShopID, test.shopID)
+		}
+		if interaction.hasQuest {
+			t.Errorf("NPC %d unexpectedly requires quest routing; direct shop should open immediately", test.npcID)
+		}
+	}
+}

@@ -34,6 +34,39 @@ func parseDescriptionQuality(description string) float64 {
 	return math.Round(f*1000) / 100
 }
 
+// verifiedPetGiftChoices maps Sirius pet gift packs to exact creature templates
+// recovered from data.data_tbl_creature. Quality 1.5 is sent to Flash as q=15.
+// Item 1326 is a choose-one pack; the other entries each contain one fixed pet.
+var verifiedPetGiftChoices = map[int][]int{
+	1178: {455}, 1310: {91}, 1326: {19, 20}, 1398: {447},
+	1529: {487}, 1532: {488}, 1625: {87}, 1877: {486},
+	2019: {71}, 2084: {721}, 2085: {722}, 2262: {776},
+	2516: {876}, 2789: {903}, 2815: {953}, 3254: {1088},
+	3312: {1151}, 3402: {1177}, 3624: {1270}, 4190: {1672},
+	4840: {728}, 5233: {2071}, 5937: {2145}, 6132: {2221},
+}
+
+func verifiedPetGiftBoxChoices(itemID int) ([]*GiftBoxChoice, bool) {
+	templateIDs, ok := verifiedPetGiftChoices[itemID]
+	if !ok { return nil, false }
+	choices := make([]*GiftBoxChoice, 0, len(templateIDs))
+	for _, templateID := range templateIDs {
+		choices = append(choices, &GiftBoxChoice{TableType: 12, ID: templateID, StackNum: 1, Quality: 15})
+	}
+	return choices, true
+}
+
+// Verified wing gift pack 2829 offers four equipment templates. Quality 10
+// is the Flash blue tier (ceil(10/5) = equipment color code 2).
+var verifiedWingGiftChoices = map[int][]*GiftBoxChoice{
+	2829: {
+		{TableType: 19, ID: 1675, StackNum: 1, Quality: 10}, // Cánh Ánh Sáng
+		{TableType: 19, ID: 1676, StackNum: 1, Quality: 10}, // Cánh Thiên Sứ
+		{TableType: 19, ID: 1677, StackNum: 1, Quality: 10}, // Cánh Ác Ma
+		{TableType: 19, ID: 1678, StackNum: 1, Quality: 10}, // Cánh Bích Không
+	},
+}
+
 type giftBoxEffectHandler struct {
 	gameData *gamedata.Manager
 }
@@ -45,6 +78,8 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	if int(tpl.Type) != 508 && int(tpl.Type) != 550 {
 		return false
 	}
+	if _, ok := verifiedPetGiftChoices[int(tpl.ID)]; ok { return true }
+	if _, ok := verifiedWingGiftChoices[int(tpl.ID)]; ok { return true }
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	return strings.Contains(text, " chon nhan ") ||
 		strings.Contains(text, " tu chon ") ||
@@ -55,6 +90,14 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
 	result := NewEffectResult()
 	result.ConsumeItem = false
+
+	if choices, ok := verifiedPetGiftBoxChoices(int(tpl.ID)); ok {
+		return &ItemEffectResult{ConsumeItem: false, GiftBox: &GiftBoxData{Choices: choices, GetNum: 1}}, nil
+	}
+	if choices, ok := verifiedWingGiftChoices[int(tpl.ID)]; ok {
+		copied := append([]*GiftBoxChoice(nil), choices...)
+		return &ItemEffectResult{ConsumeItem: false, GiftBox: &GiftBoxData{Choices: copied, GetNum: 1}}, nil
+	}
 
 	if h.gameData == nil {
 		return nil, fmt.Errorf("gamedata manager not available")
