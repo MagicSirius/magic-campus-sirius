@@ -30,7 +30,7 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 	if err != nil {
 		return nil, err
 	}
-	if state.hasActivated(showID) {
+	if state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
 		return nil, ErrAlreadyActivated
 	}
 
@@ -92,7 +92,14 @@ func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (in
 	if err != nil {
 		return 0, err
 	}
-	if !state.hasActivated(showID) {
+	if !state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
+		if state.UseSid == showID {
+			state.UseSid = 0
+			state.UseID = 0
+			if err := s.saveState(ctx, charID, state); err != nil {
+				return 0, err
+			}
+		}
 		return 0, ErrNotActivated
 	}
 	state.UseSid = showID
