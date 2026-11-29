@@ -28,6 +28,37 @@ func TestBuildGiftBoxChoices_RejectsPartialPonyCamName(t *testing.T) {
 	}
 }
 
+func TestBuildGiftBoxChoices_ResolvesNineVerified4817PetsAndPreservesQuality(t *testing.T) {
+	creatures := []*models.CreatureTemplate{
+		{ID: 903, Name: "Thỏ Baby"},
+		{ID: 776, Name: "Momo"},
+		{ID: 876, Name: "Nhím Xanh"},
+		{ID: 735, Name: "Kim Hổ"},
+		{ID: 722, Name: "Công Chúa Ác Ma"},
+		{ID: 721, Name: "Hoàng Tử Thiên Sứ"},
+		{ID: 1270, Name: "Kỳ Kỳ"},
+		{ID: 1672, Name: "Hắc Nhân Mã"},
+		{ID: 2145, Name: "Đại Thánh Chí Tôn"},
+	}
+	description := "Chọn 1 trong 10 pet: Thỏ Baby, Momo, Nhím Xanh, Kim Hổ, Công Chúa Ác Ma, Hoàng Tử Thiên Sứ, Kỳ Kỳ, Hắc Nhân Mã, Đại Thánh Chí Tôn phẩm chất 1.4."
+	choices, err := buildGiftBoxChoices(description, creatures, parseDescriptionQuality(description))
+	if err == nil {
+		t.Fatal("expected incomplete source list to be rejected")
+	}
+	want := []int{903, 776, 876, 735, 722, 721, 1270, 1672, 2145}
+	if len(choices) != len(want) {
+		t.Fatalf("resolved choices = %d, want %d", len(choices), len(want))
+	}
+	for i, choice := range choices {
+		if choice.ID != want[i] {
+			t.Fatalf("choice[%d].ID = %d, want %d", i, choice.ID, want[i])
+		}
+		if math.Abs(choice.Quality-14) > 1e-9 {
+			t.Fatalf("choice[%d].Quality = %.3f, want 14.0 Flash q", i, choice.Quality)
+		}
+	}
+}
+
 func TestBuildGiftBoxChoices_RejectsIncompleteTenPetBag(t *testing.T) {
 	names := []string{"Thỏ Baby", "Momo", "Nhím Xanh", "Kim Hổ", "Công Chúa Ác Ma", "Hoàng Tử Thiên Sứ", "Kỳ Kỳ", "Hắc Nhân Mã", "Đại Thánh Chí Tôn"}
 	creatures := make([]*models.CreatureTemplate, 0, len(names))
