@@ -356,6 +356,9 @@ func (p *Pet) Effective() stats.EffectiveStats {
 		}
 		return int64(v) * 10
 	}
+	finalBonusPermille := func(key string) int64 {
+		return int64(roundedIntValue(p.equipmentBonuses.Final[key] * 10))
+	}
 
 	es.Set(stats.PropCritRate, rate(cs["critical"]))
 	es.Set(stats.PropCritDmgBonus, max(0, int64(cs["criticalDmg"])-stats.BaseCritDmgPercent)*10)
@@ -367,13 +370,13 @@ func (p *Pet) Effective() stats.EffectiveStats {
 	es.Set(stats.PropResistDefy, rate(cs["resiDefy"]))
 	es.Set(stats.PropResistCrit, rate(cs["resiCritical"]))
 
-	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+rate(cs["enhPhyHurt"]))
-	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+rate(cs["enhMagicHurt"]))
+	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+rate(cs["enhPhyHurt"])+finalBonusPermille("enhPhyHurt"))
+	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+rate(cs["enhMagicHurt"])+finalBonusPermille("enhMagicHurt"))
 	es.Set(stats.PropFinalPhysDmgDown, 0)
 	es.Set(stats.PropFinalMagDmgDown, 0)
 
-	es.Set(stats.PropPhysDmgCut, rate(cs["reduceHurt1"]))
-	es.Set(stats.PropMagDmgCut, rate(cs["reduceHurt2"]))
+	es.Set(stats.PropPhysDmgCut, rate(cs["reduceHurt1"])+finalBonusPermille("reduceHurt1"))
+	es.Set(stats.PropMagDmgCut, rate(cs["reduceHurt2"])+finalBonusPermille("reduceHurt2"))
 
 	return es
 }
