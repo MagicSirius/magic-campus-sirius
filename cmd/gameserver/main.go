@@ -712,6 +712,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	starInstanceHandler.SetGroupService(groupService)
 	starInstanceHandler.RegisterHandlers(dispatcher)
 	combatHandler.SetStarInstanceService(starInstanceService)
+	combatHandler.SetBossDailyService(bossDailyService)
 
 	mountService := appmount.NewService(statFeatureRepo, characterRepo, gameDataManager, log)
 	mountService.SetItemService(itemService)
