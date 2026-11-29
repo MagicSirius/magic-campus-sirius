@@ -15,6 +15,7 @@ import (
 	appevents "mcgame-server/internal/application/events"
 	domainachievement "mcgame-server/internal/domain/achievement"
 	domaincombat "mcgame-server/internal/domain/combat"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
@@ -31,6 +32,7 @@ type Service struct {
 	notifier        CharacterNotifier
 	logger          *zap.Logger
 	progressMu      sync.Mutex
+	petRepo         domainpet.Repository
 }
 
 type ClaimResult struct {
@@ -47,6 +49,10 @@ func NewService(repo domainachievement.Repository, logger *zap.Logger) *Service 
 
 func (s *Service) SetGameDataManager(manager *gamedata.Manager) {
 	s.gameDataManager = manager
+}
+
+func (s *Service) SetPetRepository(repo domainpet.Repository) {
+	s.petRepo = repo
 }
 
 func (s *Service) SetNotifier(notifier CharacterNotifier) {
@@ -691,6 +697,84 @@ func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) er
 			return fmt.Errorf("update quest achievement %d after quest %d: %w", template.ID, questID, err)
 		}
 		if unlocked {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+	return nil
+}
+
+// OnPetContracted refreshes the owned-species collection achievement from persisted pets.
+// The source catalogue requirement "Số lượng pet" counts distinct creature templates,
+// not duplicate copies of the same species.
+func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || s.petRepo == nil || charID <= 0 {
+		return nil
+	}
+	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
+	if err != nil {
+		return fmt.Errorf("load pets for collection achievements: %w", err)
+	}
+	species := make(map[int]struct{}, len(pets))
+	for _, pet := range pets {
+		if pet != nil && pet.TemplateID > 0 {
+			species[pet.TemplateID] = struct{}{}
+		}
+	}
+
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+	rows, err := s.repo.GetProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	existingByID := make(map[int64]*domainachievement.Progress, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			existingByID[row.AchievementID] = row
+		}
+	}
+	now := time.Now().UTC()
+	for _, template := range s.gameDataManager.GetAllAchievements() {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 201 {
+			continue
+		}
+		target := 0
+		for _, requirement := range s.requirementsFor(template.ID) {
+			if requirement != nil && int(requirement.Type) == 2 && strings.EqualFold(strings.TrimSpace(requirement.Name), "Số lượng pet") && int(requirement.Num) > target {
+				target = int(requirement.Num)
+			}
+		}
+		if target <= 0 {
+			continue
+		}
+		current := existingByID[template.ID]
+		if current != nil && current.IsCompleted {
+			continue
+		}
+		progress := len(species)
+		if progress > target {
+			progress = target
+		}
+		next := &domainachievement.Progress{CharacterID: charID, AchievementID: template.ID, Progress: progress, Target: target}
+		if current != nil {
+			next.ID = current.ID
+			next.IsClaimed = current.IsClaimed
+			next.ClaimedAt = current.ClaimedAt
+			next.CompletedAt = current.CompletedAt
+			if current.Progress > next.Progress {
+				next.Progress = current.Progress
+			}
+		}
+		unlocked := next.Progress >= target
+		if unlocked {
+			next.Progress = target
+			next.IsCompleted = true
+			next.CompletedAt = &now
+		}
+		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+			return fmt.Errorf("update pet collection achievement %d: %w", template.ID, err)
+		}
+		if unlocked && (current == nil || !current.IsCompleted) {
 			s.announceUnlock(charID, template.Name)
 		}
 	}
