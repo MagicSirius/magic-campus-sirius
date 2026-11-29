@@ -3,6 +3,7 @@
 package pet
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -387,7 +388,7 @@ func TestContractPetsWithAwardQuality_PreservesDecimalGrowRate(t *testing.T) {
 	if len(pets) != 1 {
 		t.Fatalf("ContractPetsWithAwardQuality() pets = %d, want 1", len(pets))
 	}
-	if pets[0].GrowRate != 1.63 {
+	if math.Abs(pets[0].GrowRate-1.63) > 1e-9 {
 		t.Fatalf("GrowRate = %.4f, want 1.63", pets[0].GrowRate)
 	}
 	if got := pets[0].CreatureData["growBase"]; got != "1.63" {
@@ -398,7 +399,7 @@ func TestContractPetsWithAwardQuality_PreservesDecimalGrowRate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FindByID() error = %v", err)
 	}
-	if stored.GrowRate != 1.63 {
+	if math.Abs(stored.GrowRate-1.63) > 1e-9 {
 		t.Fatalf("stored GrowRate = %.4f, want 1.63", stored.GrowRate)
 	}
 	if got := stored.CreatureData["growBase"]; got != "1.63" {
