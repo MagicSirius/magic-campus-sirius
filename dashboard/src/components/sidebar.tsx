@@ -105,9 +105,10 @@ function isActiveNavItem(pathname: string, href: string): boolean {
 type SidebarProps = {
     adminUser: string
     isADM: boolean
+    canReadPlayers: boolean
 }
 
-export function Sidebar({ adminUser, isADM }: SidebarProps) {
+export function Sidebar({ adminUser, isADM, canReadPlayers }: SidebarProps) {
     const pathname = usePathname()
     const [collapsed, setCollapsed] = useState(false)
 
@@ -140,7 +141,7 @@ export function Sidebar({ adminUser, isADM }: SidebarProps) {
             </div>
 
             <nav className="flex-1 space-y-1 p-2">
-                {navItems.filter(item => item.href !== "/dashboard/staff" || isADM).map(item => (
+                {navItems.filter(item => (item.href !== "/dashboard/staff" || isADM) && (item.href !== "/dashboard/players" || canReadPlayers)).map(item => (
                     <NavEntry
                         key={item.href}
                         item={item}
