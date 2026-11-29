@@ -46,6 +46,22 @@ func TestMatchGiftBoxCreatureNamesUsesWholeNamesAndLongestOverlap(t *testing.T) 
 	}
 }
 
+func TestMatchGiftBoxCreatureNamesKeepsAdjacentCommaSeparatedOptions(t *testing.T) {
+	creatures := []*models.CreatureTemplate{
+		{ID: 903, Name: "Thỏ Baby"},
+		{ID: 776, Name: "Momo"},
+		{ID: 876, Name: "Nhím Xanh"},
+	}
+	text := normalizePetSummonText("Thỏ Baby, Momo, Nhím Xanh")
+	got, err := matchGiftBoxCreatureNames(text, creatures)
+	if err != nil {
+		t.Fatalf("matchGiftBoxCreatureNames() error = %v", err)
+	}
+	if len(got) != 3 || got[0].ID != 903 || got[1].ID != 776 || got[2].ID != 876 {
+		t.Fatalf("matched IDs = %#v, want [903 776 876]", got)
+	}
+}
+
 func TestMatchGiftBoxCreatureNamesHandlesLineBreaksAndDiacritics(t *testing.T) {
 	creatures := []*models.CreatureTemplate{
 		{ID: 903, Name: "Thỏ Baby"},
