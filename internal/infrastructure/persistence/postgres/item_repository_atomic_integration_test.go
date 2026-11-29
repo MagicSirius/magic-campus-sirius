@@ -1,0 +1,101 @@
+package postgres
+
+import (
+	"context"
+	"os"
+	"testing"
+	"time"
+
+	domainitem "mcgame-server/internal/domain/item"
+	pkgerrors "mcgame-server/pkg/errors"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"go.uber.org/zap"
+)
+
+func TestItemRepositoryMoveItems_RollsBackAllMovesOnFailure(t *testing.T) {
+	dsn := os.Getenv("POSTGRES_INTEGRATION_TEST_URL")
+	if dsn == "" {
+		t.Skip("POSTGRES_INTEGRATION_TEST_URL is not set; skipping disposable PostgreSQL integration test")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect to disposable PostgreSQL: %v", err)
+	}
+	defer pool.Close()
+	if err := pool.Ping(ctx); err != nil {
+		t.Fatalf("ping disposable PostgreSQL: %v", err)
+	}
+
+	setup := []string{
+		"drop schema if exists player cascade",
+		"create schema player",
+		`create table player.character_items (
+			id bigint primary key,
+			slot_type integer not null,
+			slot_index integer not null,
+			updated_at timestamptz not null
+		)`,
+		`create function player.move_character_item(
+			p_id bigint, p_slot_type integer, p_slot_index integer, p_now timestamptz
+		) returns boolean language sql as $$
+			with upd as (
+				update player.character_items
+				set slot_type = p_slot_type, slot_index = p_slot_index, updated_at = p_now
+				where id = p_id returning 1
+			)
+			select exists(select 1 from upd);
+		$$`,
+		"insert into player.character_items values (7001, 0, 4, now()), (7002, 1, 2, now())",
+	}
+	for _, statement := range setup {
+		if _, err := pool.Exec(ctx, statement); err != nil {
+			t.Fatalf("prepare isolated player schema: %v", err)
+		}
+	}
+	t.Cleanup(func() {
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cleanupCancel()
+		_, _ = pool.Exec(cleanupCtx, "drop schema if exists player cascade")
+	})
+
+	repo := NewItemRepository(&Database{pool: pool, logger: zap.NewNop()})
+	failedMoves := []domainitem.SlotMove{
+		{ItemID: 7002, SlotType: domainitem.SlotTypeBag, SlotIndex: 0},
+		{ItemID: 7999, SlotType: domainitem.SlotTypeEquipped, SlotIndex: 2},
+	}
+	if err := repo.MoveItems(ctx, failedMoves); !pkgerrors.Is(err, pkgerrors.ErrItemNotFound) {
+		t.Fatalf("MoveItems() error = %v, want ErrItemNotFound", err)
+	}
+
+	var slotType, slotIndex int
+	if err := pool.QueryRow(ctx, "select slot_type, slot_index from player.character_items where id = 7002").Scan(&slotType, &slotIndex); err != nil {
+		t.Fatalf("read item after rolled-back move: %v", err)
+	}
+	if slotType != int(domainitem.SlotTypeEquipped) || slotIndex != 2 {
+		t.Fatalf("first move was not rolled back: slot=(%d,%d), want equipped/2", slotType, slotIndex)
+	}
+
+	successfulMoves := []domainitem.SlotMove{
+		{ItemID: 7002, SlotType: domainitem.SlotTypeBag, SlotIndex: 0},
+		{ItemID: 7001, SlotType: domainitem.SlotTypeEquipped, SlotIndex: 20},
+	}
+	if err := repo.MoveItems(ctx, successfulMoves); err != nil {
+		t.Fatalf("MoveItems() successful batch error = %v", err)
+	}
+	var firstType, firstIndex, secondType, secondIndex int
+	if err := pool.QueryRow(ctx, `select
+		(select slot_type from player.character_items where id = 7002),
+		(select slot_index from player.character_items where id = 7002),
+		(select slot_type from player.character_items where id = 7001),
+		(select slot_index from player.character_items where id = 7001)`,
+	).Scan(&firstType, &firstIndex, &secondType, &secondIndex); err != nil {
+		t.Fatalf("read committed batch: %v", err)
+	}
+	if firstType != int(domainitem.SlotTypeBag) || firstIndex != 0 ||
+		secondType != int(domainitem.SlotTypeEquipped) || secondIndex != 20 {
+		t.Fatalf("committed batch slots = (%d,%d), (%d,%d)", firstType, firstIndex, secondType, secondIndex)
+	}
+}
