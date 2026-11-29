@@ -135,7 +135,7 @@ func TestActiveShowSpe_InsufficientItems(t *testing.T) {
 	}
 }
 
-func TestActiveShowSpe_NilConsumerSkipsConsumption(t *testing.T) {
+func TestActiveShowSpe_NilConsumerRejectsActivation(t *testing.T) {
 	mgr := gamedata.NewManager(nil, zap.NewNop())
 	raw := []json.RawMessage{json.RawMessage(`{"id":11,"need_chip_id":5303,"need_num":1,"limit_type":1,"limit_time":10080,"tab":1}`)}
 	_ = mgr.GetCache().LoadTable(models.TablePrsShow, raw)
@@ -144,16 +144,15 @@ func TestActiveShowSpe_NilConsumerSkipsConsumption(t *testing.T) {
 	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{1: {ID: 1}}}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
 
-	data, err := svc.ActiveShowSpe(context.Background(), 1, 11)
+	if _, err := svc.ActiveShowSpe(context.Background(), 1, 11); !errors.Is(err, ErrItemConsumerUnavailable) {
+		t.Fatalf("nil consumer: want ErrItemConsumerUnavailable, got %v", err)
+	}
+	state, err := svc.loadState(context.Background(), 1)
 	if err != nil {
-		t.Fatalf("nil consumer: %v", err)
+		t.Fatalf("load state: %v", err)
 	}
-	state, _ := svc.loadState(context.Background(), 1)
-	if _, ok := state.ActLimitObj[11]; !ok {
-		t.Fatalf("actLimitObj[11] should be set when consumer is nil")
-	}
-	if data == nil {
-		t.Fatal("expected non-nil wire data")
+	if _, ok := state.ActLimitObj[11]; ok {
+		t.Fatalf("special form must not activate when item consumer is unavailable")
 	}
 }
 
