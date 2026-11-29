@@ -25,8 +25,8 @@ func TestParseDescriptionQualityPreservesDecimals(t *testing.T) {
 
 func TestMatchGiftBoxCreatureNamesUsesWholeNamesAndLongestOverlap(t *testing.T) {
 	creatures := []*models.CreatureTemplate{
-		{ID: 1512, Name: " Ác Ma"},
-		{ID: 1513, Name: "Công Chúa Ác Ma"},
+		{ID: 1512, Name: " Công Chúa Ác Ma"},
+		{ID: 1513, Name: "Ác Ma"},
 		{ID: 722, Name: "Công Chúa Ác Ma"},
 		{ID: 776, Name: "Momo"},
 	}
