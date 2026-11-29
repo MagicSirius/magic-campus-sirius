@@ -57,10 +57,6 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 			payload["wavCode"] = appearance.FlyerFrontResCode
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOn", payload)
-	case handlerEquipmentPositionFlyer:
-		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOff", map[string]interface{}{
-			"cid": char.ID,
-		})
 	case handlerEquipmentPositionDress:
 		if itemDressNeedsResolvedRefresh(char) {
 			h.sendResolvedDressAppearance(ctx, char, appearance)
@@ -100,6 +96,10 @@ func (h *Handler) sendUnequipAppearanceCallbacks(ctx *rtmp.RPCContext, char *cha
 	appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
 
 	switch int(tpl.Position) {
+	case handlerEquipmentPositionFlyer:
+		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOff", map[string]interface{}{
+			"cid": char.ID,
+		})
 	case handlerEquipmentPositionWeapon:
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onEquipOff", map[string]interface{}{
 			"dressFlag": false,
