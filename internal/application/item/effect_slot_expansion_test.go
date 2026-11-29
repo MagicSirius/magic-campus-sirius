@@ -13,7 +13,7 @@ import (
 func TestSlotExpansionEffectHandler_CanHandleOnlyExpansionBooks(t *testing.T) {
 	h := &slotExpansionEffectHandler{}
 	for _, id := range []int{warehouseExpansionBookTemplateID, bagExpansionBookTemplateID} {
-		if !h.CanHandle(&models.ItemTemplateTemplate{ID: id}) {
+		if !h.CanHandle(&models.ItemTemplateTemplate{ID: int64(id)}) {
 			t.Fatalf("expected template %d to be handled", id)
 		}
 	}
@@ -39,7 +39,7 @@ func TestSlotExpansionEffectHandler_ExpandsWarehouseAndBag(t *testing.T) {
 	h := &slotExpansionEffectHandler{}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, err := h.Apply(context.Background(), nil, tt.char, &domainitem.Item{TemplateID: int64(tt.id)}, &models.ItemTemplateTemplate{ID: tt.id})
+			result, err := h.Apply(context.Background(), nil, tt.char, &domainitem.Item{TemplateID: tt.id}, &models.ItemTemplateTemplate{ID: int64(tt.id)})
 			if err != nil {
 				t.Fatalf("Apply() error = %v", err)
 			}
