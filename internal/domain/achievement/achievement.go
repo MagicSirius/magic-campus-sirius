@@ -22,12 +22,6 @@ type CompletionEntry struct {
 	DoneAt        int64
 }
 
-type RequirementProgress struct {
-	RequirementID int64
-	Done          int
-	Progress      int
-}
-
 type Snapshot struct {
 	AchieveLog          map[string]interface{}
 	AchieveReqLog       map[string]interface{}
