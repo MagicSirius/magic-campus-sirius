@@ -61,6 +61,18 @@ func TestMatchGiftBoxCreatureNamesHandlesLineBreaksAndDiacritics(t *testing.T) {
 	}
 }
 
+func TestMatchGiftBoxCreatureNamesDoesNotTreatVariantAsBaseCreature(t *testing.T) {
+	creatures := []*models.CreatureTemplate{{ID: 1177, Name: "Pony"}}
+	text := normalizePetSummonText("Tự chọn 1 Camy / Dê Con II / Loni / Pony Cam")
+	got, err := matchGiftBoxCreatureNames(text, creatures)
+	if err != nil {
+		t.Fatalf("matchGiftBoxCreatureNames() error = %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("matched variant as base creature: %#v", got)
+	}
+}
+
 func TestKnownIncompleteGiftBagsFailClosed(t *testing.T) {
 	tests := []struct {
 		id     int
