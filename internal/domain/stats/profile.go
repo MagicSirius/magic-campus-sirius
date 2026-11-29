@@ -26,8 +26,8 @@ const (
 
 	// NPC HP must follow the same linear level progression as NPC damage.
 	// Cubic scaling caused endgame bosses to gain thousands of times their base HP.
-	CreatureHPLevelExponent     = 1
-	CreatureHPLevelDivisor      = 1000.0
+	CreatureHPLevelExponent     = 2
+	CreatureHPLevelDivisor      = 100.0
 	CreatureDamageLevelExponent = 1
 	CreatureDamageLevelDivisor  = 10.0
 )
