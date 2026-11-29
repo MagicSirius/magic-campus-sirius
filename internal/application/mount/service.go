@@ -106,7 +106,11 @@ func (s *Service) ownedDresses(state *MountState) map[int]int64 {
 			}
 		}
 	}
-	nowMS := s.nowFunc().UnixMilli()
+	now := time.Now
+	if s.nowFunc != nil {
+		now = s.nowFunc
+	}
+	nowMS := now().UnixMilli()
 	for id, expiry := range state.ExtraDresses {
 		if expiry != permanentExpiry && expiry <= nowMS {
 			continue
