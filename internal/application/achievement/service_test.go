@@ -25,6 +25,13 @@ func (r *achievementTestRepo) GetProgressByCharacter(ctx context.Context, charac
 }
 
 func (r *achievementTestRepo) UpsertProgress(ctx context.Context, progress *domainachievement.Progress) (*domainachievement.Progress, error) {
+	for i, row := range r.rows {
+		if row != nil && row.AchievementID == progress.AchievementID {
+			r.rows[i] = progress
+			return progress, nil
+		}
+	}
+	r.rows = append(r.rows, progress)
 	return progress, nil
 }
 
