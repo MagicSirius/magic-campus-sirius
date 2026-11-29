@@ -10,6 +10,7 @@ import (
 	"errors"
 
 	"mcgame-server/internal/domain/quest"
+	pkgitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -17,6 +18,21 @@ import (
 
 	"math/rand"
 )
+
+const (
+	loopDivineCultivationLid = 7
+	loopDivineCultivationCrystalTemplateID = 2336
+)
+
+// loopFinalRewardTemplateID returns the guaranteed item reward for a loop's
+// final round. The Divine Cultivation loop (lid 7) awards one Kết Tinh Thần Tu,
+// which grants 400,000 cultivation points.
+func loopFinalRewardTemplateID(loopID, completedRounds, totalRounds int) int {
+	if loopID == loopDivineCultivationLid && totalRounds == 10 && completedRounds == totalRounds {
+		return loopDivineCultivationCrystalTemplateID
+	}
+	return 0
+}
 
 // pickNextChild uniformly picks a level-eligible round from the lid's pool,
 // avoiding the immediately-previous child when at least one alternative
@@ -219,6 +235,22 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 			}
 		}
 	} else {
+		// The 10-round Divine Cultivation ring guarantees one 400,000-point
+		// crystal on its final round. Grant it before deactivation so inventory
+		// errors can be surfaced instead of silently consuming the reward.
+		if rewardTemplateID := loopFinalRewardTemplateID(state.LoopID, newFt, int(loopTpl.Num)); rewardTemplateID > 0 {
+			if s.itemService == nil {
+				return nil, nil, errors.New("item service not configured for loop final reward")
+			}
+			bonusItem, err := s.itemService.AddItemToSlot(ctx, charID, rewardTemplateID,
+				pkgitem.ItemTypeConsumable, 1, false, pkgitem.SlotTypeBag)
+			if err != nil {
+				return nil, nil, err
+			}
+			if bonusItem != nil {
+				rewards["loopBonusItem"] = bonusItem.ToDTO()
+			}
+		}
 		if _, err := s.loopRepo.Deactivate(ctx, charID, state.LoopID); err != nil {
 			return nil, nil, err
 		}
