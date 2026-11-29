@@ -1408,3 +1408,16 @@ func TestTurnProcessorExecuteSkill_AttackCountStopsAfterKill(t *testing.T) {
 		t.Fatalf("target.IsAlive = true, want false")
 	}
 }
+
+func TestBattleTryMarkStarInstanceResultProcessedPerCharacter(t *testing.T) {
+	battle := NewBattle(BattleTypePVE, 1)
+	if !battle.TryMarkStarInstanceResultProcessed(101) {
+		t.Fatal("first result for character should be processed")
+	}
+	if battle.TryMarkStarInstanceResultProcessed(101) {
+		t.Fatal("duplicate result for same character must be ignored")
+	}
+	if !battle.TryMarkStarInstanceResultProcessed(202) {
+		t.Fatal("another party member must be processed independently")
+	}
+}
