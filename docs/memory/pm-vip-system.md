@@ -75,6 +75,11 @@ Error callback contract:
 - PM right `2` coupon claim is now implemented server-side as a `moneyBind` reward using the per-level `value1..value9` amount from `TBL_PM_RIGHT`, followed by the normal `onAddMoney(..., "moneyBind", ...)` and `onUPP({"moneyBind": ...})` callbacks
 - already reached claim limit: `onSystemSay("Bạn đã nhận thưởng, vui lòng quay lại sau!")`
 
+Daily claim implementation (verified in `internal/presentation/rtmp/handlers/activity/pm_operation.go` and `premium_test.go`):
+
+- right `id=1`: grants level-scaled character experience and persists daily claim progress; covered by `TestDoPmOperation_ExpRewardAddsLevelScaledExperienceAndProgress`.
+- right `id=13`: selects an available visible creature transformation, persists it until the next day, and emits `onSetRes`; covered by `TestDoPmOperation_DailyTransformPersistsStateAndProgress`.
+
 Current server reward mapping in this scope:
 
 - right `id=3`: persist a PM-only character stat feature under `pm_daily_buff`, map PM levels `1..9` onto the `BUFF114044` family (`2504`, `2505`, `2506`, `2507`, `2508`, `2509`, `2510`, `3308`, `3309`), emit `upLongBuff({id, bid, type:3})`, and refresh `onUPP` so the buff is visible immediately and applied through the normal stat bonus pipeline
@@ -83,7 +88,7 @@ Current server reward mapping in this scope:
 
 Safety guard:
 
-- unsupported PM `type=2` rewards no longer fall through into a silent success path
+- remaining unsupported PM `type=2` rewards no longer fall through into a silent success path
 - if a PM right is eligible but its reward mapping has not been implemented yet, the handler now stops before persisting `pm_process_data` and returns `onSystemSay("Phần thưởng VIP này hiện chưa hỗ trợ")` instead of the bag-full fallback
 - this guard currently protects unresolved PM rights such as `id=1` and `id=13` until their concrete reward behavior is implemented
 
