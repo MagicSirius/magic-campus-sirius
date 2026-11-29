@@ -114,6 +114,20 @@ func (r *itemServiceTestRepo) MoveItem(ctx context.Context, id int64, slotType d
 	return nil
 }
 
+func (r *itemServiceTestRepo) MoveItems(ctx context.Context, moves []domainitem.SlotMove) error {
+	for _, move := range moves {
+		if _, ok := r.items[move.ItemID]; !ok {
+			return pkgerrors.ErrItemNotFound
+		}
+	}
+	for _, move := range moves {
+		it := r.items[move.ItemID]
+		it.SlotType = move.SlotType
+		it.SlotIndex = move.SlotIndex
+	}
+	return nil
+}
+
 func (r *itemServiceTestRepo) UpdateStack(ctx context.Context, id int64, stackCount int) error {
 	it, ok := r.items[id]
 	if !ok {
