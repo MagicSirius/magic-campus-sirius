@@ -461,9 +461,9 @@ func (h *Handler) StopFlying(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, err
 	}
 
-	if !res.Changed {
-		return nil, nil
-	}
+	// Always resend the landing callback, including idempotent retries. The Flash
+	// client may retry stopFlying while waiting for its landing animation callback;
+	// suppressing this response can leave the flying appearance stuck in the air.
 
 	callbackData := map[string]interface{}{
 		"id": res.CharacterID,
