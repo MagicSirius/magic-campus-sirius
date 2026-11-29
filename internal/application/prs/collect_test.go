@@ -30,6 +30,7 @@ func newCollectService(t *testing.T, char *domainchar.Character) (*Service, *fak
 	}
 	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{}}
 	if char != nil {
+		if char.Level == 0 { char.Level = 50 }
 		charRepo.chars[char.ID] = char
 	}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
