@@ -151,6 +151,7 @@ func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (ma
 	data["realSoulStone"] = char.RealSoulStone
 	data["realSoulCrystal"] = char.RealSoulCrystal
 	data["realSoulWater"] = char.RealSoulWater
+	data["gold"] = char.Gold
 	return data, nil
 }
 
