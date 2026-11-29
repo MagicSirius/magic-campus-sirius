@@ -50,6 +50,7 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 			continue
 		}
 
+		oldLevel := char.Level
 		leveledUp := false
 		if result.ExpReward > 0 {
 			leveledUp = char.GainExperience(result.ExpReward)
@@ -64,6 +65,16 @@ func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.B
 				zap.Int64("char_id", charID),
 				zap.Error(err))
 			continue
+		}
+
+		if leveledUp && s.questService != nil {
+			if err := s.questService.OnLevelUp(ctx, charID, oldLevel, char.Level); err != nil {
+				s.logger.Warn("Failed to update quest progress after battle level up",
+					zap.Int64("character_id", charID),
+					zap.Int("old_level", oldLevel),
+					zap.Int("new_level", char.Level),
+					zap.Error(err))
+			}
 		}
 
 		reward := result.EnsureCharacterReward(charID)
