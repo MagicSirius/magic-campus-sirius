@@ -71,7 +71,6 @@ func (s *BossDailyService) GetBossDailyData(ctx context.Context, characterID int
 
 	now := s.nowFn()
 	state := domainactivity.FromMap(char.BossDaily)
-	previousState := state.ToMap()
 
 	currentDay := bossDailyCycleDay(now)
 	changed := false
@@ -116,6 +115,7 @@ func (s *BossDailyService) ValidateBossDailyBattle(ctx context.Context, characte
 
 	now := s.nowFn()
 	state := domainactivity.FromMap(char.BossDaily)
+	previousState := state.ToMap()
 
 	currentDay := bossDailyCycleDay(now)
 	if state.IsNewDay(currentDay) {
