@@ -104,6 +104,10 @@ func (s *Service) OpenPetSkill(ctx context.Context, charID int64, petID int64, s
 		return nil, err
 	}
 
+	if currencyType == "gold" {
+		s.grantGoldSpendPMExp(ctx, charID, int64(cost))
+	}
+
 	result := &PetSkillOpenResult{
 		PetID:        p.ID,
 		Slot:         slot,
