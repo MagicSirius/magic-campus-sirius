@@ -58,7 +58,7 @@ func newTestServiceSpe(t *testing.T) (*Service, *fakeItemConsumer) {
 	load(models.TablePrsChip)
 
 	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{
-		1: {ID: 1},
+		1: {ID: 1, Level: 50},
 	}}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
 	svc.SetNowFunc(func() time.Time { return time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC) })
