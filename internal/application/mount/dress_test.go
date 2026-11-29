@@ -232,6 +232,8 @@ func TestExpireDress_ClearsWornDress(t *testing.T) {
 	svc, _ := newDressTestService(t)
 	ctx := context.Background()
 	const charID = int64(13)
+	// Keep the fixture's timed dress valid until the explicit ExpireDress call.
+	svc.SetNowFunc(func() time.Time { return time.UnixMilli(1699999999000) })
 
 	if err := svc.GrantDress(ctx, charID, 20, 1700000000000); err != nil {
 		t.Fatalf("GrantDress error = %v", err)
