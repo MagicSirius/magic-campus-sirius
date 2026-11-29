@@ -3,6 +3,7 @@
 package item
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -570,7 +571,7 @@ func TestUseItem_SinglePetGiftAutoContractsFractionalQuality(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UseItem() error = %v", err)
 	}
-	if petService.awardQuality != 1.63 {
+	if math.Abs(petService.awardQuality-1.63) > 1e-9 {
 		t.Fatalf("ContractPetsWithAwardQuality() quality = %.4f, want 1.63", petService.awardQuality)
 	}
 	if _, ok := result["gift_box"]; ok {
