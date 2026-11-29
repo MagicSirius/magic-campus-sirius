@@ -509,47 +509,51 @@ func incrementQuestKillCount(current interface{}) int {
 }
 
 func (h *Handler) collectQuestKillUpdates(ctx context.Context, characterID int64, battle *combatdomain.Battle) ([]*domainquest.QuestProgress, map[string]interface{}) {
-	if h.questService == nil || battle == nil {
+	if h.questService == nil || battle == nil || characterID <= 0 {
+		return nil, nil
+	}
+	if battle.Result == nil || battle.Result.WinnerSide != combatdomain.SidePlayer {
 		return nil, nil
 	}
 
-	winner := combatdomain.SideEnemy
-	switch {
-	case battle.Result != nil:
-		winner = battle.Result.WinnerSide
-	case battle.IsActive():
-		ended, resolvedWinner := battle.CheckVictory()
-		if !ended {
-			return nil, nil
-		}
-		winner = resolvedWinner
-	default:
-		return nil, nil
-	}
-
-	if winner != combatdomain.SidePlayer {
-		return nil, nil
-	}
-
-	enemies := battle.GetParticipantsBySide(combatdomain.SideEnemy)
 	questKill := map[string]interface{}{}
-	updatedQuests := make([]*domainquest.QuestProgress, 0)
-	for _, enemy := range enemies {
-		if enemy.EntityType != combatdomain.ParticipantTypeCreature {
+	killedCreatureIDs := make(map[int]struct{})
+	for _, enemy := range battle.GetParticipantsBySide(combatdomain.SideEnemy) {
+		if enemy == nil || enemy.EntityType != combatdomain.ParticipantTypeCreature || enemy.IsAlive || enemy.EntityID <= 0 {
 			continue
 		}
-
-		entityID := strconv.FormatInt(enemy.EntityID, 10)
-		questKill[entityID] = incrementQuestKillCount(questKill[entityID])
-
-		quests, err := h.questService.OnMonsterKilled(ctx, characterID, int(enemy.EntityID))
-		if err != nil {
-			h.logger.Warn("Failed to update quest progress", zap.Error(err))
-			continue
-		}
-		updatedQuests = append(updatedQuests, quests...)
+		creatureID := int(enemy.EntityID)
+		killedCreatureIDs[creatureID] = struct{}{}
+		key := strconv.FormatInt(enemy.EntityID, 10)
+		questKill[key] = incrementQuestKillCount(questKill[key])
+	}
+	if len(killedCreatureIDs) == 0 {
+		return nil, questKill
 	}
 
+	activeQuests, err := h.questService.GetActiveQuests(ctx, characterID)
+	if err != nil {
+		h.logger.Warn("Failed to reload quest progress after battle",
+			zap.Int64("character_id", characterID),
+			zap.String("battle_id", battle.ID),
+			zap.Error(err))
+		return nil, questKill
+	}
+
+	updatedQuests := make([]*domainquest.QuestProgress, 0)
+	for _, progress := range activeQuests {
+		if progress == nil {
+			continue
+		}
+		for _, objective := range progress.Objectives {
+			if objective.Type == domainquest.ObjectiveKillMonster {
+				if _, ok := killedCreatureIDs[objective.Target]; ok {
+					updatedQuests = append(updatedQuests, progress)
+					break
+				}
+			}
+		}
+	}
 	return updatedQuests, questKill
 }
 
