@@ -279,6 +279,39 @@ func TestMonsterKilledTracksEachRequirementBeforeUnlockingMultiBossAchievement(t
 	}
 }
 
+func TestMonsterKilledSkipsBossAchievementsWithUnsupportedGroupedRequirements(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 5013, Type: 501, Enable: 1, Name: "Vượt Qua Tất Cả"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 324, Aid: 5013, Type: 15, Name: "Defeat four gods"}),
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 326, Aid: 5013, Type: 0, Name: "Ác Thần"}),
+	}
+	creatureRows := []json.RawMessage{
+		mustAchievementJSON(t, models.CreatureTemplate{ID: 9003, Name: "Ác Thần"}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+	if err := manager.GetCache().LoadTable("TBL_CREATURE", creatureRows); err != nil {
+		t.Fatalf("load creature table: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	if err := service.OnMonsterKilled(context.Background(), 99, 9003, 1); err != nil {
+		t.Fatalf("OnMonsterKilled() error = %v", err)
+	}
+	if len(repo.rows) != 0 || len(repo.requirementRows) != 0 {
+		t.Fatalf("progress for achievement with unsupported type-15 requirement = %#v / %#v, want none", repo.rows, repo.requirementRows)
+	}
+}
+
 func TestLevelUpUnlocksReachedLevelMilestone(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{
