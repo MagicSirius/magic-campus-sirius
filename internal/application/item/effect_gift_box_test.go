@@ -72,3 +72,37 @@ func TestParseDescriptionQuality_PreservesHundredthsInFlashScale(t *testing.T) {
 		t.Fatalf("parseDescriptionQuality() = %.4f, want 16.3 for Flash q", got)
 	}
 }
+
+func TestBuildGiftBoxChoices_UsesVerifiedKimNguuPetAlias(t *testing.T) {
+	creatures := []*models.CreatureTemplate{
+		{ID: 455, Name: "Kim Ngưu", GrowBase: 0.8},
+		{ID: 367, Name: "Tân Niên Kim Ngưu", GrowBase: 0.8},
+	}
+	description := "Chứa pet Kim Ngưu Bảo Bảo phẩm chất 1.5"
+	choices, err := buildGiftBoxChoices(description, creatures, parseDescriptionQuality(description))
+	if err != nil {
+		t.Fatalf("buildGiftBoxChoices() error = %v", err)
+	}
+	if len(choices) != 1 || choices[0].ID != 367 {
+		t.Fatalf("choices = %#v, want only pet template 367 (Tân Niên Kim Ngưu)", choices)
+	}
+	if choices[0].Quality != 15 {
+		t.Fatalf("Flash q = %.2f, want 15 for grow rate 1.5", choices[0].Quality)
+	}
+}
+
+func TestBuildGiftBoxChoices_StripsBảoBảoSuffixWithoutMatchingEventMob(t *testing.T) {
+	creatures := []*models.CreatureTemplate{
+		{ID: 776, Name: "Momo", GrowBase: 0.8},
+		{ID: 1085, Name: "Momo【Quái Vật Sự Kiện Quốc Khánh】", GrowBase: 1.0},
+		{ID: 1419, Name: "Momo【Tiến Hóa】", GrowBase: 0.8},
+	}
+	description := "Chứa 1 pet Momo Bảo Bảo xanh lam phẩm chất 1.5"
+	choices, err := buildGiftBoxChoices(description, creatures, parseDescriptionQuality(description))
+	if err != nil {
+		t.Fatalf("buildGiftBoxChoices() error = %v", err)
+	}
+	if len(choices) != 1 || choices[0].ID != 776 {
+		t.Fatalf("choices = %#v, want only base pet Momo template 776", choices)
+	}
+}
