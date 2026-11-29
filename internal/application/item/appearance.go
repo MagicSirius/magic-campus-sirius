@@ -78,6 +78,30 @@ func (a CharacterAppearance) Apply(target map[string]interface{}) map[string]int
 	return target
 }
 
+// MountDismountAppearance returns the appearance fields the Flash client
+// reapplies after removing a mount. Keeping this on the item service ensures
+// the mount handler uses the same equipped-item resolution as scene login.
+func (s *Service) MountDismountAppearance(ctx context.Context, charID int64) (wp string, ee string, ef bool, star string) {
+	wp, ee, star = "0", "0", "0"
+	if s.charRepo == nil {
+		return wp, ee, ef, star
+	}
+	char, err := s.charRepo.FindByID(ctx, charID)
+	if err != nil || char == nil {
+		if err != nil && s.logger != nil {
+			s.logger.Warn("failed to load character for mount dismount appearance", zap.Int64("char_id", charID), zap.Error(err))
+		}
+		return wp, ee, ef, star
+	}
+	ee, ef = char.Ee, char.Ef
+	appearance := s.BuildCharacterAppearance(ctx, charID, char.Gender)
+	if appearance.WeaponResCode > 0 {
+		wp = strconv.FormatInt(appearance.WeaponResCode, 10)
+	}
+	star = strconv.Itoa(appearance.Star)
+	return wp, ee, ef, star
+}
+
 func (s *Service) BuildCharacterAppearance(ctx context.Context, charID int64, gender int) CharacterAppearance {
 	appearance := CharacterAppearance{
 		EquiptList: map[string]interface{}{},
