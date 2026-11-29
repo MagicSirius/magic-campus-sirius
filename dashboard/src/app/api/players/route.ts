@@ -5,7 +5,7 @@ import { HTTP_STATUS } from "@/constants/http-status"
 import { ADMIN_SERVER_ENDPOINTS } from "@/lib/api/endpoints"
 import { jsonError, resolveErrorMessage } from "@/lib/api/response"
 import { fetchAdminServerJSON } from "@/lib/server/admin-server"
-import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
+import { readDashboardSession } from "@/lib/server/admin-session"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 type PlayerListQuery = {
@@ -189,11 +189,11 @@ function mapPlayerItem(
 }
 
 export async function GET(request: NextRequest) {
-    const session = await readAdminSessionFromRequest(request)
+    const session = await readDashboardSession("players.read")
     if (!session) {
         return jsonError({
-            code: "admin_auth_required",
-            message: API_MESSAGES.admin.loginRequired,
+            code: "dashboard_permission_required",
+            message: "Você não tem permissão para consultar jogadores.",
             status: HTTP_STATUS.UNAUTHORIZED,
         })
     }
