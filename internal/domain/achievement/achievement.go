@@ -22,15 +22,19 @@ type CompletionEntry struct {
 	DoneAt        int64
 }
 
-type RequirementProgress struct {
-	RequirementID int64
-	Done          int
-	Progress      int
-}
-
 type Snapshot struct {
 	AchieveLog          map[string]interface{}
 	AchieveReqLog       map[string]interface{}
 	TakeAchieveAwardLog map[string]interface{}
 	AchievementPoints   int
+}
+
+type RequirementProgress struct {
+	CharacterID   int64
+	AchievementID int64
+	RequirementID int64
+	Progress      int
+	Target        int
+	IsCompleted   bool
+	CompletedAt   *time.Time
 }

@@ -47,6 +47,68 @@ func (r *AchievementRepository) GetProgressByCharacter(ctx context.Context, char
 	return progressRows, nil
 }
 
+func (r *AchievementRepository) GetRequirementProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RequirementProgress, error) {
+	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_achievement_requirements($1)", characterID)
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to query character achievement requirements")
+	}
+	defer rows.Close()
+
+	progressRows := make([]*domainachievement.RequirementProgress, 0)
+	for rows.Next() {
+		progress := &domainachievement.RequirementProgress{}
+		var completedAt *time.Time
+		if scanErr := rows.Scan(
+			&progress.CharacterID,
+			&progress.AchievementID,
+			&progress.RequirementID,
+			&progress.Progress,
+			&progress.Target,
+			&progress.IsCompleted,
+			&completedAt,
+		); scanErr != nil {
+			return nil, pkgerrors.Wrap(scanErr, "failed to scan character achievement requirement")
+		}
+		progress.CompletedAt = completedAt
+		progressRows = append(progressRows, progress)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to iterate character achievement requirements")
+	}
+	return progressRows, nil
+}
+
+func (r *AchievementRepository) UpsertRequirementProgress(ctx context.Context, progress *domainachievement.RequirementProgress) (*domainachievement.RequirementProgress, error) {
+	if progress == nil {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	row := r.db.pool.QueryRow(ctx,
+		"select * from player.upsert_character_achievement_requirement($1, $2, $3, $4, $5, $6, $7)",
+		progress.CharacterID,
+		progress.AchievementID,
+		progress.RequirementID,
+		progress.Progress,
+		progress.Target,
+		progress.IsCompleted,
+		progress.CompletedAt,
+	)
+	updated := &domainachievement.RequirementProgress{}
+	var completedAt *time.Time
+	if err := row.Scan(
+		&updated.CharacterID,
+		&updated.AchievementID,
+		&updated.RequirementID,
+		&updated.Progress,
+		&updated.Target,
+		&updated.IsCompleted,
+		&completedAt,
+	); err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to upsert character achievement requirement")
+	}
+	updated.CompletedAt = completedAt
+	return updated, nil
+}
+
 func (r *AchievementRepository) UpsertProgress(ctx context.Context, progress *domainachievement.Progress) (*domainachievement.Progress, error) {
 	if progress == nil {
 		return nil, pkgerrors.ErrInvalidInput
