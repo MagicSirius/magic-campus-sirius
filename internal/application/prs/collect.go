@@ -113,7 +113,7 @@ func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []Chip
 	if err != nil {
 		return nil, nil, err
 	}
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
