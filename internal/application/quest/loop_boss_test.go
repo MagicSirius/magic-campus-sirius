@@ -182,3 +182,48 @@ func TestActiveLoopBossForScene(t *testing.T) {
 		}
 	})
 }
+
+
+func TestLoopBossSpec_200RoundPairs(t *testing.T) {
+	cases := []struct {
+		questID int
+		npcID   int
+		mapID   int
+	}{
+		{14001, 475, 3}, {14002, 473, 2}, {14003, 572, 2},
+		{14004, 478, 15}, {14005, 487, 17}, {14006, 488, 17},
+		{14007, 451, 26}, {14008, 460, 40}, {14009, 461, 40},
+		{14010, 599, 41}, {14011, 512, 34}, {14012, 486, 33},
+	}
+	svc := NewService(newQuestTestQuestRepo(), zap.NewNop())
+	for _, tc := range cases {
+		spec, ok := svc.LoopBossSpec(tc.questID)
+		if !ok { t.Fatalf("quest %d has no loop boss spec", tc.questID) }
+		if spec.NpcID != tc.npcID || spec.ItemID != 0 || len(spec.Maps) != 1 || spec.Maps[0] != tc.mapID {
+			t.Fatalf("quest %d spec = %+v, want NPC %d on map %d", tc.questID, spec, tc.npcID, tc.mapID)
+		}
+		if got, ok := svc.LoopBossNpcQuest(tc.npcID); !ok || got != tc.questID {
+			t.Fatalf("NPC %d maps to quest %d (ok=%v), want %d", tc.npcID, got, ok, tc.questID)
+		}
+	}
+}
+
+func TestLoopChildIsFightable_AcceptsPairedBossWithoutMapSpawn(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	questTpl := models.QuestTemplate{ID: 14001, Type: 7}
+	requireTpl := models.QuestRequireTemplate{ID: 1, Qid: 14001, Kind: 2, Type: 12, ItemID: 556, Num: 1}
+	if err := manager.GetCache().LoadTable(models.TableQuest, []json.RawMessage{mustQuestJSON(t, questTpl)}); err != nil {
+		t.Fatalf("load quest: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableQuestRequire, []json.RawMessage{mustQuestJSON(t, requireTpl)}); err != nil {
+		t.Fatalf("load requirements: %v", err)
+	}
+	svc := NewService(newQuestTestQuestRepo(), zap.NewNop())
+	svc.SetGameDataManager(manager)
+	if manager.CreatureHasMapSpawn(556) {
+		t.Fatalf("test fixture unexpectedly has a map spawn for creature 556")
+	}
+	if !svc.loopChildIsFightable(manager.GetQuest(14001)) {
+		t.Fatalf("paired 200 Vòng boss round 14001 should be fightable without a map spawn")
+	}
+}
