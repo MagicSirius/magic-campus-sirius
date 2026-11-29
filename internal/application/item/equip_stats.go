@@ -19,6 +19,7 @@ import (
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata/models"
+	domainmw "mcgame-server/internal/domain/magicweapon"
 
 	"go.uber.org/zap"
 )
@@ -101,7 +102,7 @@ func equipmentStatMultiplier(eq *domainitem.Item, tpl *models.EquiptTemplateTemp
 	if eq == nil {
 		return 1
 	}
-	if tpl != nil && int(tpl.Kind) == 8 {
+	if tpl != nil && int(tpl.Kind) == domainmw.ItemKind {
 		return 1
 	}
 	return equipStarMultiplier(eq.StarLevel)
