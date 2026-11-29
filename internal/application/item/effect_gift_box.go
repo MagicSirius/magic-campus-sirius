@@ -19,9 +19,9 @@ import (
 )
 
 var descriptionQualityPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)(?:phẩm\\s+chất|pham\\s+chat)(?:\\s+cam)?\\s+(\\d+(?:[.,]\\d+)?)`),
-	regexp.MustCompile(`(?i)\\bpet\\s+(\\d+(?:[.,]\\d+)?)`),
-	regexp.MustCompile(`(?i)\\bcam\\s+(\\d+(?:[.,]\\d+)?)`),
+	regexp.MustCompile(`(?i)(?:phẩm\s+chất|pham\s+chat)(?:\s+cam)?\s+(\d+(?:[.,]\d+)?)`),
+	regexp.MustCompile(`(?i)\bpet\s+(\d+(?:[.,]\d+)?)`),
+	regexp.MustCompile(`(?i)\bcam\s+(\d+(?:[.,]\d+)?)`),
 }
 
 func parseDescriptionQuality(description string) float64 {
