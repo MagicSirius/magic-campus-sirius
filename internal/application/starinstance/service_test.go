@@ -301,6 +301,12 @@ func TestOnBattleEnd_Loss(t *testing.T) {
 	featureRepo := newFakeFeatureRepo()
 	svc := newTestService(charRepo, featureRepo, fixedTime(2026, 5, 11))
 
+	state := defaultWarMapState(20260511)
+	state.DailyUsed = 1 // attempt reserved by ClickWarMap before battle start
+	if err := svc.saveState(context.Background(), 1, state); err != nil {
+		t.Fatalf("seed attempt: %v", err)
+	}
+
 	res, err := svc.OnBattleEnd(context.Background(), 1, 1, 1, 0, 0, false)
 	if err != nil {
 		t.Fatalf("OnBattleEnd: %v", err)
@@ -310,6 +316,13 @@ func TestOnBattleEnd_Loss(t *testing.T) {
 	}
 	if charRepo.chars[1].StarPnt != 0 {
 		t.Errorf("starPnt should not change on loss, got %d", charRepo.chars[1].StarPnt)
+	}
+	stateAfter, err := svc.loadState(context.Background(), 1)
+	if err != nil {
+		t.Fatalf("load state after loss: %v", err)
+	}
+	if stateAfter.DailyUsed != 0 {
+		t.Errorf("DailyUsed after loss: got %d, want 0 (attempt refunded)", stateAfter.DailyUsed)
 	}
 }
 
