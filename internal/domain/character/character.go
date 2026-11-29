@@ -8,6 +8,7 @@ package character
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -1371,6 +1372,18 @@ func (c *Character) DeductCurrency(currencyType int, amount int) error {
 func (c *Character) AddCurrency(currencyType int, amount int) error {
 	if amount < 0 {
 		return errors.New("cannot add negative amount")
+	}
+
+	if currencyType == CurrencySpirituality {
+		current, err := strconv.ParseInt(c.Spirituality, 10, 64)
+		if err != nil {
+			return fmt.Errorf("invalid spirituality balance %q: %w", c.Spirituality, err)
+		}
+		if int64(amount) > int64(^uint64(0)>>1)-current {
+			return errors.New("spirituality balance overflow")
+		}
+		c.Spirituality = strconv.FormatInt(current+int64(amount), 10)
+		return nil
 	}
 
 	switch currencyType {
