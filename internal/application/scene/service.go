@@ -8,6 +8,7 @@ package scene
 import (
 	"context"
 	"strconv"
+	"sync"
 	"time"
 
 	appitem "mcgame-server/internal/application/item"
@@ -36,6 +37,9 @@ type Service struct {
 	}
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
+
+	flyingMu        sync.RWMutex
+	flyingCharacters map[int64]bool
 }
 
 func NewService(
@@ -49,9 +53,31 @@ func NewService(
 		charRepo:      charRepo,
 		npcRepo:       npcRepo,
 		sceneItemRepo: sceneItemRepo,
-		titleRepo:     titleRepo,
-		logger:        logger,
+		titleRepo:      titleRepo,
+		logger:         logger,
+		flyingCharacters: make(map[int64]bool),
 	}
+}
+
+// setFlyingState tracks transient flight animation state for players currently
+// represented in scene payloads. Reconnecting starts grounded by design.
+func (s *Service) setFlyingState(characterID int64, flying bool) {
+	s.flyingMu.Lock()
+	defer s.flyingMu.Unlock()
+	if s.flyingCharacters == nil {
+		s.flyingCharacters = make(map[int64]bool)
+	}
+	if flying {
+		s.flyingCharacters[characterID] = true
+	} else {
+		delete(s.flyingCharacters, characterID)
+	}
+}
+
+func (s *Service) isCharacterFlying(characterID int64) bool {
+	s.flyingMu.RLock()
+	defer s.flyingMu.RUnlock()
+	return s.flyingCharacters[characterID]
 }
 
 func (s *Service) SetGameDataManager(manager *gamedata.Manager) {
@@ -392,7 +418,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"expRe":             strconv.FormatInt(char.RebirthExp, 10),
 		"honor":             strconv.Itoa(char.Honor),
 		"colorCode":         "1",
-		"isFlying":          false,
+		"isFlying":          s.isCharacterFlying(char.ID),
 		"doubleFly":         false,
 		"broT":              "",
 		"ct":                "",
@@ -490,6 +516,7 @@ func (s *Service) BeginFlying(ctx context.Context, characterID int64) (*BeginFly
 		zap.Int64("character_id", characterID),
 		zap.String("character_name", char.Name),
 		zap.Int("map_id", char.MapID))
+	s.setFlyingState(characterID, true)
 
 	return &BeginFlyingResult{
 		CharacterID: characterID,
@@ -516,6 +543,7 @@ func (s *Service) StopFlying(ctx context.Context, characterID int64) (*StopFlyin
 		zap.Int64("character_id", characterID),
 		zap.String("character_name", char.Name),
 		zap.Int("map_id", char.MapID))
+	s.setFlyingState(characterID, false)
 
 	return &StopFlyingResult{
 		CharacterID: characterID,

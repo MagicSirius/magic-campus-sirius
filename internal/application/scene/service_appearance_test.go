@@ -119,3 +119,24 @@ func TestGetCharacterForClient_UsesNoMountAppearanceWhenNotActive(t *testing.T) 
 		t.Fatalf("scene player mountResCode = %#v, want 0", got)
 	}
 }
+
+
+func TestGetCharacterForClient_ReflectsRuntimeFlyingState(t *testing.T) {
+	service := NewService(nil, nil, nil, nil, zap.NewNop())
+	char := domainchar.NewCharacter(uuid.New(), "flying-player", 1, 0)
+	char.ID = 88004
+
+	if got := service.GetCharacterForClient(char)["isFlying"]; got != false {
+		t.Fatalf("new scene entry isFlying = %#v, want false", got)
+	}
+
+	service.setFlyingState(char.ID, true)
+	if got := service.GetCharacterForClient(char)["isFlying"]; got != true {
+		t.Fatalf("flying scene entry isFlying = %#v, want true", got)
+	}
+
+	service.setFlyingState(char.ID, false)
+	if got := service.GetCharacterForClient(char)["isFlying"]; got != false {
+		t.Fatalf("grounded scene entry isFlying = %#v, want false", got)
+	}
+}
