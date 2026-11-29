@@ -67,8 +67,8 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 		return nil, err
 	}
 
-	if expected, ok := requiredGiftBoxChoiceCounts[int(tpl.ID)]; ok && len(matches) != expected {
-		return nil, fmt.Errorf("gift box %d has %d verified creature choices; description/catalog requires %d; refusing incomplete selection", tpl.ID, len(matches), expected)
+	if err := validateGiftBoxChoiceCount(int(tpl.ID), len(matches)); err != nil {
+		return nil, err
 	}
 	if len(matches) == 0 {
 		return nil, fmt.Errorf("no complete creature choices found in gift box %d description", tpl.ID)
@@ -110,6 +110,13 @@ var requiredGiftBoxChoiceCounts = map[int]int{
 	6087: 9,
 	6088: 9,
 	6089: 9,
+}
+
+func validateGiftBoxChoiceCount(templateID, actual int) error {
+	if expected, ok := requiredGiftBoxChoiceCounts[templateID]; ok && actual != expected {
+		return fmt.Errorf("gift box %d has %d verified creature choices; expected %d; refusing incomplete selection", templateID, actual, expected)
+	}
+	return nil
 }
 
 type giftBoxCreatureMatch struct {
