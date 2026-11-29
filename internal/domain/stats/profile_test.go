@@ -218,3 +218,12 @@ func TestBuildBaseStats_AttackAndMagicAttackRebalance(t *testing.T) {
 		t.Fatalf("Attack = %d, MagicAttack = %d, want Attack > MagicAttack for this physical profile", got.Attack, got.MagicAttack)
 	}
 }
+
+func TestCreatureHPLevelMultiplierUsesLinearProgression(t *testing.T) {
+	for _, level := range []int{10, 80, 160, 170, 200} {
+		want := stats.CreatureDamageLevelMultiplier(level)
+		if got := stats.CreatureHPLevelMultiplier(level); got != want {
+			t.Errorf("CreatureHPLevelMultiplier(%d) = %v, want linear multiplier %v", level, got, want)
+		}
+	}
+}
