@@ -118,9 +118,14 @@ func applyPRSPropertySlots(bonuses *domainpet.EquipmentStatBonuses, propIDs, val
 		switch propID {
 		case 1, 4, 5, 6, 7, 11, 13, 34:
 			bonuses.AddFlat(propID, int(value))
-		case 59, 60, 62, 63:
-			// These four PRS properties are displayed by the client as value/100 percent.
-			bonuses.AddFloat(propID, value/100)
+		case 59:
+			bonuses.AddFinal("reduceHurt1", value/100)
+		case 60:
+			bonuses.AddFinal("reduceHurt2", value/100)
+		case 62:
+			bonuses.AddFinal("enhPhyHurt", value/100)
+		case 63:
+			bonuses.AddFinal("enhMagicHurt", value/100)
 		case 14, 31, 61:
 			bonuses.AddFloat(propID, value)
 		}
