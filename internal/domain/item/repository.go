@@ -20,7 +20,6 @@ type Repository interface {
 	Delete(ctx context.Context, id int64) error
 	DeleteByCharacterID(ctx context.Context, charID int64) error
 	MoveItem(ctx context.Context, id int64, slotType SlotType, slotIndex int) error
-	MoveItems(ctx context.Context, moves []SlotMove) error
 	UpdateStack(ctx context.Context, id int64, stackCount int) error
 	FindFirstEmptySlot(ctx context.Context, charID int64, slotType SlotType, maxSlots int) (int, error)
 	CountBySlotType(ctx context.Context, charID int64, slotType SlotType) (int, error)
