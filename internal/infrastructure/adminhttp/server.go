@@ -196,6 +196,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/admin/activities/broadcast", s.withAdminAuth(s.handleActivityBroadcast))
 	mux.HandleFunc("/health", s.handleHealth)
 	mux.HandleFunc("/api/register", s.handleRegister)
+	mux.HandleFunc("/api/login", s.handleLogin)
 
 	// Public game client assets (SWF, XML, images, and supporting files).
 	// The frontend directory is copied into /app/frontend by the Dockerfile.
@@ -261,6 +262,48 @@ type registerPayload struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 	Email string `json:"email"`
+}
+
+func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		s.writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{"ok": false, "message": "Método não permitido."})
+		return
+	}
+	if s.authService == nil {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Login temporariamente indisponível."})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	var input registerPayload
+	if err := decoder.Decode(&input); err != nil {
+		s.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "message": "Dados inválidos."})
+		return
+	}
+	input.Username = strings.TrimSpace(input.Username)
+	if input.Username == "" || len(input.Password) == 0 || len(input.Password) > 72 {
+		s.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "message": "Informe login e senha válidos."})
+		return
+	}
+	digest := md5.Sum([]byte(input.Password))
+	passwordForGameClient := hex.EncodeToString(digest[:])
+	resp, err := s.authService.Login(r.Context(), &appauth.LoginRequest{
+		Username: input.Username,
+		Password: passwordForGameClient,
+		IPAddress: r.RemoteAddr,
+	})
+	if err != nil {
+		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Login ou senha incorretos, ou conta indisponível."})
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]interface{}{
+		"ok": true,
+		"username": resp.Username,
+		"token": resp.SessionID,
+		"expiresIn": 86400,
+	})
 }
 
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
