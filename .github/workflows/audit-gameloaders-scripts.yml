@@ -80,7 +80,7 @@ jobs:
               "NetConnection construction": r"new\s+NetConnection",
               "ExternalInterface references": r"ExternalInterface",
               "Game/Core entry candidates": r"class\s+\\w*(?:Game|Core|Main|App|Document)\\w*",
-              "connect invocations": r"\.connect\s*\\(",
+              "connect invocations": r"\.connect\s*\(",
               "RTMP/RTMPE endpoint strings": r"rtmpe?://",
               "AMF references": r"AMF[03]|ObjectEncoding",
           }
