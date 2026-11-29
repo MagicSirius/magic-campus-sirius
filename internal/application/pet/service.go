@@ -520,81 +520,65 @@ func (s *Service) EvolvePet(ctx context.Context, charID int64, petID int64) (*do
 }
 
 func (s *Service) FusePets(ctx context.Context, charID int64, mainPetID, materialPetID int64) (*domainpet.Pet, error) {
-	mainPet, err := s.getPetAndValidate(ctx, charID, mainPetID)
-	if err != nil {
-		return nil, err
-	}
-
-	materialPet, err := s.petRepo.FindByID(ctx, materialPetID)
-	if err != nil {
-		return nil, err
-	}
-
-	if materialPet.CharacterID != charID {
-		return nil, pkgerrors.ErrNotFound
-	}
-
-	if mainPetID == materialPetID {
-		return nil, pkgerrors.ErrInvalidInput
-	}
-
-	mainPet.AbsorbPet(materialPet)
-
-	if err := s.petRepo.Save(ctx, mainPet); err != nil {
-		return nil, err
-	}
-
-	if err := s.petRepo.Delete(ctx, materialPetID); err != nil {
-		s.logger.Warn("Failed to delete material pet",
-			zap.Int64("pet_id", materialPetID),
-			zap.Error(err))
-	}
-
-	s.logger.Info("Pets fused",
-		zap.Int64("character_id", charID),
-		zap.Int64("main_pet_id", mainPetID),
-		zap.Int64("material_pet_id", materialPetID))
-
-	return mainPet, nil
+	return s.fusePets(ctx, charID, mainPetID, []int64{materialPetID})
 }
 
 func (s *Service) SeniorFusePets(ctx context.Context, charID int64, mainPetID int64, materialPetIDs []int64) (*domainpet.Pet, error) {
+	return s.fusePets(ctx, charID, mainPetID, materialPetIDs)
+}
+
+// validatePetFusionIDs rejects malformed or ambiguous material selections before
+// any pet is changed or consumed.
+func validatePetFusionIDs(mainPetID int64, materialPetIDs []int64) error {
+	if mainPetID <= 0 || len(materialPetIDs) == 0 {
+		return pkgerrors.ErrInvalidInput
+	}
+	seen := make(map[int64]struct{}, len(materialPetIDs))
+	for _, id := range materialPetIDs {
+		if id <= 0 || id == mainPetID {
+			return pkgerrors.ErrInvalidInput
+		}
+		if _, exists := seen[id]; exists {
+			return pkgerrors.ErrInvalidInput
+		}
+		seen[id] = struct{}{}
+	}
+	return nil
+}
+
+func (s *Service) fusePets(ctx context.Context, charID, mainPetID int64, materialPetIDs []int64) (*domainpet.Pet, error) {
+	if err := validatePetFusionIDs(mainPetID, materialPetIDs); err != nil {
+		return nil, err
+	}
+
 	mainPet, err := s.getPetAndValidate(ctx, charID, mainPetID)
 	if err != nil {
 		return nil, err
 	}
 
+	materials := make([]*domainpet.Pet, 0, len(materialPetIDs))
 	for _, materialPetID := range materialPetIDs {
-		if materialPetID == mainPetID {
-			continue
-		}
-
 		materialPet, err := s.petRepo.FindByID(ctx, materialPetID)
 		if err != nil {
-			s.logger.Warn("Failed to find material pet",
-				zap.Int64("pet_id", materialPetID),
-				zap.Error(err))
-			continue
+			return nil, err
 		}
-
-		if materialPet.CharacterID != charID {
-			continue
+		if materialPet == nil || materialPet.CharacterID != charID {
+			return nil, pkgerrors.ErrNotFound
 		}
-
-		mainPet.AbsorbPet(materialPet)
-
-		if err := s.petRepo.Delete(ctx, materialPetID); err != nil {
-			s.logger.Warn("Failed to delete material pet",
-				zap.Int64("pet_id", materialPetID),
-				zap.Error(err))
-		}
+		materials = append(materials, materialPet)
 	}
 
-	if err := s.petRepo.Save(ctx, mainPet); err != nil {
+	// Apply the original game formula only after every material has passed
+	// ownership and identity validation.
+	for _, materialPet := range materials {
+		mainPet.AbsorbPet(materialPet)
+	}
+
+	if err := s.petRepo.Fuse(ctx, mainPet, materialPetIDs); err != nil {
 		return nil, err
 	}
 
-	s.logger.Info("Senior pet fusion completed",
+	s.logger.Info("Pets fused atomically",
 		zap.Int64("character_id", charID),
 		zap.Int64("main_pet_id", mainPetID),
 		zap.Int("material_count", len(materialPetIDs)))

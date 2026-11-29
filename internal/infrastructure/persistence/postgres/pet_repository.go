@@ -240,3 +240,68 @@ func (r *PetRepository) scanPets(rows pgx.Rows) ([]*pet.Pet, error) {
 
 	return pets, nil
 }
+
+// Fuse persists the upgraded main pet and consumes all material pets in one
+// PostgreSQL transaction. A failed update or delete rolls the whole operation back.
+func (r *PetRepository) Fuse(ctx context.Context, mainPet *pet.Pet, materialPetIDs []int64) error {
+	if mainPet == nil || mainPet.ID <= 0 || len(materialPetIDs) == 0 {
+		return pkgerrors.ErrInvalidInput
+	}
+
+	seen := make(map[int64]struct{}, len(materialPetIDs))
+	for _, id := range materialPetIDs {
+		if id <= 0 || id == mainPet.ID {
+			return pkgerrors.ErrInvalidInput
+		}
+		if _, exists := seen[id]; exists {
+			return pkgerrors.ErrInvalidInput
+		}
+		seen[id] = struct{}{}
+	}
+
+	propertyJSON, err := json.Marshal(mainPet.Property)
+	if err != nil {
+		return pkgerrors.Wrap(err, "failed to encode fused pet properties")
+	}
+
+	tx, err := r.db.pool.Begin(ctx)
+	if err != nil {
+		return pkgerrors.Wrap(err, "failed to begin pet fusion transaction")
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	mainPet.UpdatedAt = time.Now()
+	var updated bool
+	err = tx.QueryRow(ctx,
+		"select player.update_character_pet($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27::jsonb, $28, $29, $30, $31, $32)",
+		mainPet.ID,
+		mainPet.TemplateID, mainPet.Name, mainPet.Level, mainPet.Experience,
+		mainPet.AptStrength, mainPet.AptAgility, mainPet.AptStamina, mainPet.AptIntelligence, mainPet.AptEnergy,
+		mainPet.AptStrengthEx, mainPet.AptAgilityEx, mainPet.AptStaminaEx, mainPet.AptIntelligenceEx, mainPet.AptEnergyEx,
+		mainPet.GrowRate, mainPet.GrowRateAdd, mainPet.UpgradeNum, mainPet.EvolutionLv, mainPet.Element,
+		mainPet.CurrentHP, mainPet.CurrentMP, mainPet.MaxHP, mainPet.MaxMP,
+		mainPet.IsFollowing, mainPet.IsMounting, propertyJSON, mainPet.UpdatedAt,
+		mainPet.AttrPoints, mainPet.MaxAttrPoints, mainPet.DistributedAttrPoints, mainPet.Life,
+	).Scan(&updated)
+	if err != nil {
+		return pkgerrors.Wrap(err, "failed to update main pet during fusion")
+	}
+	if !updated {
+		return pkgerrors.ErrNotFound
+	}
+
+	for _, materialPetID := range materialPetIDs {
+		var deleted bool
+		if err := tx.QueryRow(ctx, "select player.delete_character_pet($1)", materialPetID).Scan(&deleted); err != nil {
+			return pkgerrors.Wrap(err, "failed to consume material pet during fusion")
+		}
+		if !deleted {
+			return pkgerrors.ErrNotFound
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return pkgerrors.Wrap(err, "failed to commit pet fusion")
+	}
+	return nil
+}
