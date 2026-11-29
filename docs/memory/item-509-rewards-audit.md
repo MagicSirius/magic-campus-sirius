@@ -38,10 +38,10 @@ This is a keyword-derived candidate list, not a complete reward mapping. Some de
 
 ## Gift-bag validation findings
 
-- Item 4817 declares 10 choices but names only 9 pets in its description. Nine names resolve to exact base creature templates; the tenth remains unknown.
-- Item 5266 names five options, all resolved to creature template IDs 2073, 2075, 2076, 1671, and 2074.
-- Item 5978 names Camy (1088), Dê Con II (728), Loni (1151), and Pony Cam. The first three resolve exactly. The creature table contains Pony (1177) and Pony【Tiến Hóa】 (1427), but no exact Pony Cam template; neither is substituted automatically.
-- Item 6050 declares 12 blue pets but does not name them in the item description. Its options remain unverified.
+- Item 4817 declares 10 choices but names only 9 pets. The nine exact creature mappings are Thỏ Baby (903), Momo (776), Nhím Xanh (876), Kim Hổ (735), Công Chúa Ác Ma (722), Hoàng Tử Thiên Sứ (721), Kỳ Kỳ (1270), Hắc Nhân Mã (1672), and Đại Thánh Chí Tôn (2145). The tenth option is not present in the description and remains unknown. The server now rejects this incomplete choice list instead of offering an incomplete menu.
+- Item 5266 names five options, all resolved exactly to creature template IDs 2073 (Thiên Ma Chiến Tướng), 2075 (Thái Cổ Cự Nhân), 2076 (Mãng Xà Thượng Cổ), 1671 (Nai Xanh), and 2074 (Ma Nhãn). Regression coverage verifies all five choices.
+- Item 5978 names Camy (1088), Dê Con II (728), Loni (1151), and Pony Cam. The first three resolve exactly. The creature table contains Pony (1177) and Pony【Tiến Hóa】 (1427), but no exact Pony Cam template; neither is substituted automatically. The server rejects the incomplete list rather than awarding the wrong pet.
+- Item 6050 declares 12 blue pets but does not name them in the item description. Its options remain unverified; the server refuses to fabricate or auto-grant a guessed set.
 
 ## Decimal quality
 
