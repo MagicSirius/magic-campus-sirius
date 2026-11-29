@@ -59,6 +59,11 @@ const navItems: NavItem[] = [
         icon: Gift,
     },
     {
+        title: "Reward Catalog",
+        href: "/dashboard/reward-catalog",
+        icon: Gift,
+    },
+    {
         title: "Item Management",
         href: "/dashboard/items",
         icon: Package,
