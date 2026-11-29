@@ -49,7 +49,7 @@ func (s *Server) currentPortalAccount(r *http.Request) (string, string, error) {
 	if len(token) != 64 { return "", "", pgx.ErrNoRows }
 	session, err := s.authService.ValidateSession(r.Context(), token)
 	if err != nil || session == nil { return "", "", pgx.ErrNoRows }
-	return session.AccountID, session.Username, nil
+	return session.AccountID.String(), session.Username, nil
 }
 
 func (s *Server) accountRole(ctx context.Context, accountID string) (string, []string, error) {
