@@ -4,6 +4,10 @@ package item
 
 import (
 	"testing"
+	"encoding/json"
+
+	"mcgame-server/internal/gamedata"
+	"go.uber.org/zap"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
@@ -49,5 +53,36 @@ func TestBuildTBagPayload_SeparatesNormalAndMxAndIgnoresOtherBags(t *testing.T) 
 	}
 	if mx["curNum"] != 1 {
 		t.Fatalf("mx.curNum = %v, want 1 (one temp item with slot >= 100)", mx["curNum"])
+	}
+}
+
+func TestBuildTBagPayload_UsesEquippedUtilityBagCapacity(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	if err := manager.GetCache().LoadTable("TBL_ITEM_TEMPLATE", []json.RawMessage{
+		json.RawMessage(`{"id":2834,"type":517,"propl_num":20}`),
+	}); err != nil {
+		t.Fatalf("LoadTable() error = %v", err)
+	}
+	service := &Service{gameDataRec: manager}
+	char := &domainchar.Character{TempBagSlots: 1}
+	items := []*domainitem.Item{
+		{ID: 10, TemplateID: 2834, SlotType: domainitem.SlotTypeTempBag, SlotIndex: 80, StackCount: 1},
+		{ID: 11, TemplateID: 900, SlotType: domainitem.SlotTypeTempBag, SlotIndex: 1, StackCount: 4},
+	}
+
+	payload := service.BuildTBagPayload(char, items)
+	if got := payload["tempSlotNum"]; got != 20 {
+		t.Fatalf("tempSlotNum = %v, want 20 from the equipped 20-slot utility bag", got)
+	}
+	if got := payload["curNum"]; got != 1 {
+		t.Fatalf("curNum = %v, want 1 (container itself is not content)", got)
+	}
+	bags, ok := payload["tempBag"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("tempBag = %T, want map", payload["tempBag"])
+	}
+	bag, ok := bags["1"].(map[string]interface{})
+	if !ok || bag["tid"] != 2834 {
+		t.Fatalf("tempBag[1] = %#v, want container template 2834", bags["1"])
 	}
 }
