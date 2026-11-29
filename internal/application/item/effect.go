@@ -84,7 +84,9 @@ type GiftBoxChoice struct {
 	TableType int
 	ID        int
 	StackNum  int
-	Quality   int
+	// Quality is the creature grow rate, not a tenths-scaled integer.
+	// Keep it as float64 so values such as 1.63 survive the choice flow.
+	Quality float64
 }
 
 type TempBagItemData struct {

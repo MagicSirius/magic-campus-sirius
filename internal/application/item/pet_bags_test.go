@@ -19,6 +19,7 @@ import (
 
 type petBagTestPetService struct {
 	templateIDs        []int
+	awardQuality       float64
 	pets               []*domainpet.Pet
 	err                error
 	hasCapacity        bool
@@ -48,6 +49,11 @@ func (s *petBagTestPetService) ContractPets(ctx context.Context, charID int64, t
 }
 
 func (s *petBagTestPetService) ContractPetsWithQuality(ctx context.Context, charID int64, templateIDs []int, quality int) ([]*domainpet.Pet, error) {
+	return s.ContractPets(ctx, charID, templateIDs)
+}
+
+func (s *petBagTestPetService) ContractPetsWithAwardQuality(ctx context.Context, charID int64, templateIDs []int, quality float64) ([]*domainpet.Pet, error) {
+	s.awardQuality = quality
 	return s.ContractPets(ctx, charID, templateIDs)
 }
 
@@ -519,6 +525,30 @@ func TestUseItem_ChoiceBagReturnsGiftBoxData(t *testing.T) {
 	}
 	if len(data.Choices) != 3 {
 		t.Fatalf("expected 3 choices, got %d", len(data.Choices))
+	}
+}
+
+
+func TestQuestGiftBoxAutoContractPreservesFractionalQuality(t *testing.T) {
+	logger := zap.NewNop()
+	svc := NewService(newItemServiceTestRepo(), logger)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+
+	handler := &questItemEffectHandler{service: svc}
+	char := &domainchar.Character{ID: 1, Level: 80}
+	pets, err := handler.tryAutoContractPets(context.Background(), char, &GiftBoxData{
+		Choices: []*GiftBoxChoice{{TableType: 12, ID: 903, StackNum: 1, Quality: 1.63}},
+		GetNum:  1,
+	})
+	if err != nil {
+		t.Fatalf("tryAutoContractPets() error = %v", err)
+	}
+	if len(pets) != 1 {
+		t.Fatalf("contracted %d pets, want 1", len(pets))
+	}
+	if petService.awardQuality != 1.63 {
+		t.Fatalf("contracted grow rate = %.2f, want 1.63", petService.awardQuality)
 	}
 }
 
