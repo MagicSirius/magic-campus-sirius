@@ -1,11 +1,11 @@
 <config>
     <server>
         <name>Magic Campus Sirius</name>
-        <resource>https://magic-campus-client-production-5a8c6e57.up.railway.app/s/</resource>
+        <resource>https://magicampusirius.up.railway.app/s/</resource>
         <logic>interchange.proxy.rlwy.net:41276/master/test/</logic>
-        <reg>https://magic-campus-client-production-5a8c6e57.up.railway.app/register.html</reg>
-        <pay>https://magic-campus-client-production-5a8c6e57.up.railway.app/payment.html</pay>
-        <guide>https://magic-campus-client-production-5a8c6e57.up.railway.app/guide.html</guide>
-        <active>https://magic-campus-client-production-5a8c6e57.up.railway.app/events.html</active>
+        <reg>https://magicampusirius.up.railway.app/register.html</reg>
+        <pay>https://magicampusirius.up.railway.app/payment.html</pay>
+        <guide>https://magicampusirius.up.railway.app/guide.html</guide>
+        <active>https://magicampusirius.up.railway.app/events.html</active>
     </server>
 </config>
