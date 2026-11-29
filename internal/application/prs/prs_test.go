@@ -292,6 +292,23 @@ func TestExchangeChip_InsufficientCrystal(t *testing.T) {
 	}
 }
 
+func TestMoveChip_RejectsOutOfRangeSlots(t *testing.T) {
+	svc, _ := newTestService(t, &domainchar.Character{ID: 1})
+	ctx := context.Background()
+	if _, err := svc.MoveChip(ctx, 1, maxChipBagSlots+1, 1, directionToExc); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("bag source out of range: want ErrInvalidArgs, got %v", err)
+	}
+	if _, err := svc.MoveChip(ctx, 1, 1, excBagSlots+1, directionToExc); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("exchange target out of range: want ErrInvalidArgs, got %v", err)
+	}
+	if _, err := svc.MoveChip(ctx, 1, excBagSlots+1, 1, directionToChip); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("exchange source out of range: want ErrInvalidArgs, got %v", err)
+	}
+	if _, err := svc.MoveChip(ctx, 1, 1, maxChipBagSlots+1, directionToChip); !errors.Is(err, ErrInvalidArgs) {
+		t.Fatalf("bag target out of range: want ErrInvalidArgs, got %v", err)
+	}
+}
+
 func TestMoveChip_BetweenBags(t *testing.T) {
 	svc, _ := newTestService(t, &domainchar.Character{ID: 1})
 	ctx := context.Background()
