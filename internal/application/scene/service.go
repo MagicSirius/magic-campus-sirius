@@ -61,17 +61,22 @@ func NewService(
 
 // setFlyingState tracks transient flight animation state for players currently
 // represented in scene payloads. Reconnecting starts grounded by design.
-func (s *Service) setFlyingState(characterID int64, flying bool) {
+func (s *Service) setFlyingState(characterID int64, flying bool) bool {
 	s.flyingMu.Lock()
 	defer s.flyingMu.Unlock()
 	if s.flyingCharacters == nil {
 		s.flyingCharacters = make(map[int64]bool)
+	}
+	wasFlying := s.flyingCharacters[characterID]
+	if wasFlying == flying {
+		return false
 	}
 	if flying {
 		s.flyingCharacters[characterID] = true
 	} else {
 		delete(s.flyingCharacters, characterID)
 	}
+	return true
 }
 
 func (s *Service) isCharacterFlying(characterID int64) bool {
@@ -499,6 +504,7 @@ func (s *Service) GetMapNPCsForClient(ctx context.Context, mapID int) ([]NPCClie
 // BeginFlyingResult contains the result of beginning flying
 type BeginFlyingResult struct {
 	CharacterID int64
+	Changed     bool
 }
 
 // BeginFlying handles the request to start flying for a character
@@ -516,16 +522,18 @@ func (s *Service) BeginFlying(ctx context.Context, characterID int64) (*BeginFly
 		zap.Int64("character_id", characterID),
 		zap.String("character_name", char.Name),
 		zap.Int("map_id", char.MapID))
-	s.setFlyingState(characterID, true)
+	changed := s.setFlyingState(characterID, true)
 
 	return &BeginFlyingResult{
 		CharacterID: characterID,
+		Changed:     changed,
 	}, nil
 }
 
 // StopFlyingResult contains the result of stopping flying
 type StopFlyingResult struct {
 	CharacterID int64
+	Changed     bool
 }
 
 // StopFlying handles the request to stop flying for a character
@@ -543,9 +551,10 @@ func (s *Service) StopFlying(ctx context.Context, characterID int64) (*StopFlyin
 		zap.Int64("character_id", characterID),
 		zap.String("character_name", char.Name),
 		zap.Int("map_id", char.MapID))
-	s.setFlyingState(characterID, false)
+	changed := s.setFlyingState(characterID, false)
 
 	return &StopFlyingResult{
 		CharacterID: characterID,
+		Changed:     changed,
 	}, nil
 }
