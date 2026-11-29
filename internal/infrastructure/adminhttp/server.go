@@ -453,7 +453,6 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/admin/players/action", s.withAdminAuth(s.handlePlayerAction))
 	mux.HandleFunc("/api/admin/activities/broadcast", s.withAdminAuth(s.handleActivityBroadcast))
 	mux.HandleFunc("/health", s.handleHealth)
-	mux.HandleFunc("/api/register", s.handleRegister)
 
 	// Public game client assets (SWF, XML, images, and supporting files).
 	// The frontend directory is copied into /app/frontend by the Dockerfile.
