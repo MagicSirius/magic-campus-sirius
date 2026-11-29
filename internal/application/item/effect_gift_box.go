@@ -72,9 +72,9 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 	return result, nil
 }
 
-var giftBoxOneOfPattern = regexp.MustCompile(`1\\s+trong\\s+(\\d+)`)
-var giftBoxPetCountPattern = regexp.MustCompile(`chua\\s+(\\d+)\\s+pet`)
-var giftBoxLeadingNumberPattern = regexp.MustCompile(`^\\d+\\s+`)
+var giftBoxOneOfPattern = regexp.MustCompile(`1\s+trong\s+(\d+)`)
+var giftBoxPetCountPattern = regexp.MustCompile(`chua\s+(\d+)\s+pet`)
+var giftBoxLeadingNumberPattern = regexp.MustCompile(`^\d+\s+`)
 
 func buildGiftBoxChoices(description string, creatures []*models.CreatureTemplate, descriptionQuality float64) ([]*GiftBoxChoice, error) {
 	segments := giftBoxChoiceSegments(description)
@@ -114,7 +114,7 @@ func buildGiftBoxChoices(description string, creatures []*models.CreatureTemplat
 
 func giftBoxChoiceSegments(description string) []string {
 	parts := strings.FieldsFunc(description, func(r rune) bool {
-		return r == ',' || r == '/' || r == ';' || r == '\\n' || r == '(' || r == ')' || r == ':'
+		return r == ',' || r == '/' || r == ';' || r == '\n' || r == '(' || r == ')' || r == ':'
 	})
 	segments := make([]string, 0, len(parts))
 	for _, part := range parts {
