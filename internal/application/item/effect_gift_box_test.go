@@ -25,7 +25,8 @@ func TestParseDescriptionQualityPreservesDecimals(t *testing.T) {
 
 func TestMatchGiftBoxCreatureNamesUsesWholeNamesAndLongestOverlap(t *testing.T) {
 	creatures := []*models.CreatureTemplate{
-		{ID: 1512, Name: "Ác Ma"},
+		{ID: 1512, Name: " Ác Ma"},
+		{ID: 1513, Name: "Công Chúa Ác Ma"},
 		{ID: 722, Name: "Công Chúa Ác Ma"},
 		{ID: 776, Name: "Momo"},
 	}
@@ -62,9 +63,9 @@ func TestKnownIncompleteGiftBagsFailClosed(t *testing.T) {
 		id     int
 		actual int
 	}{
-		{4817, 9}, // description says 10; only nine names are present
-		{5266, 4}, // description says five; Ma Nhãn is not in the creature catalog
-		{6050, 0}, // description says twelve blue pets but supplies no names
+		{4817, 9},
+		{5266, 4},
+		{6050, 0},
 	}
 	for _, tt := range tests {
 		if err := validateGiftBoxChoiceCount(tt.id, tt.actual); err == nil {
