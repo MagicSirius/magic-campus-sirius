@@ -868,3 +868,21 @@ func mustQuestBattleJSON(t *testing.T, value interface{}) json.RawMessage {
 	}
 	return data
 }
+
+
+func TestQuestBattleMatchesNPC_LoopBossPairingAndLegacySubtype(t *testing.T) {
+	h := &Handler{questService: appquest.NewService(nil, zap.NewNop())}
+	legacyQuestIDs := []int{50, 5418, 5419}
+
+	if !h.questBattleMatchesNPC(14001, 475, legacyQuestIDs) {
+		t.Fatal("expected paired 200 Vòng round to match NPC even when its subtype contains other quest IDs")
+	}
+	for _, questID := range legacyQuestIDs {
+		if !h.questBattleMatchesNPC(questID, 475, legacyQuestIDs) {
+			t.Fatalf("expected legacy quest %d to keep matching NPC 475", questID)
+		}
+	}
+	if h.questBattleMatchesNPC(14002, 475, legacyQuestIDs) {
+		t.Fatal("expected unrelated loop quest 14002 not to match NPC 475")
+	}
+}
