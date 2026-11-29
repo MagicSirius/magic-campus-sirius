@@ -75,12 +75,12 @@ jobs:
               "game_payload": Path("work/payload-scripts"),
           }
           patterns = {
-              "RemoteObj construction": r"new\\s+RemoteObj",
+              "RemoteObj construction": r"new\s+RemoteObj",
               "RemoteNc references": r"RemoteNc",
-              "NetConnection construction": r"new\\s+NetConnection",
+              "NetConnection construction": r"new\s+NetConnection",
               "ExternalInterface references": r"ExternalInterface",
-              "Game/Core entry candidates": r"class\\s+\\w*(?:Game|Core|Main|App|Document)\\w*",
-              "connect invocations": r"\\.connect\\s*\\(",
+              "Game/Core entry candidates": r"class\s+\\w*(?:Game|Core|Main|App|Document)\\w*",
+              "connect invocations": r"\.connect\s*\\(",
               "RTMP/RTMPE endpoint strings": r"rtmpe?://",
               "AMF references": r"AMF[03]|ObjectEncoding",
           }
@@ -123,7 +123,7 @@ jobs:
           for label, hits in report["matches"].items():
               lines += ["", f"### {label} ({len(hits)})"]
               lines += [f"- [{h['source']}] `{h['file']}:{h['line']}` — {h['text']}" for h in hits[:200]]
-          Path("audit-report/README.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          Path("audit-report/README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           print(json.dumps({k: v["exported_file_count"] for k, v in report["files"].items()}))
           PY
           cp -R work/loader-scripts audit-report/bootstrap-loader-scripts
