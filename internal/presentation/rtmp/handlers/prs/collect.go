@@ -24,7 +24,7 @@ func (h *Handler) FreeCollect(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		h.logger.Warn("freePRSCollect failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
-	h.pushChipDraw(ctx, state, rewards)
+	h.pushChipDraw(ctx, charID, state, rewards)
 	return nil, nil
 }
 
@@ -84,7 +84,12 @@ func (h *Handler) SwapChipTimes(ctx *rtmp.RPCContext, args []interface{}) (inter
 	return nil, nil
 }
 
-func (h *Handler) pushChipDraw(ctx *rtmp.RPCContext, state *appprs.State, rewards []appprs.ChipReward) {
+func (h *Handler) pushChipDraw(ctx *rtmp.RPCContext, charID int64, state *appprs.State, rewards []appprs.ChipReward) {
+	if panel, err := h.service.GetPanel(ctx.Context, charID); err == nil {
+		h.push(ctx, "updatePRSPanel", panel)
+	} else {
+		h.logger.Warn("failed to refresh PRS currencies after collection", zap.Int64("char_id", charID), zap.Error(err))
+	}
 	h.push(ctx, "updatePRSChipBag", state.ChipBagWire())
 	h.pushChipRewards(ctx, rewards)
 }
