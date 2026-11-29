@@ -917,8 +917,28 @@ func (s *Service) validateMove(ctx context.Context, it *item.Item, toSlotType it
 		return nil
 	}
 
-	// Normal Temp Bag (Slots 0-99)
-	if toSlotIndex < 100 {
+	// The five utility-bag container positions are 80..84. A type-517
+	// container is placed here; the actual contents occupy the normal temp
+	// slots below 80. Do not treat the container itself as stored material.
+	if toSlotIndex >= 80 && toSlotIndex <= 84 {
+		tpl := s.gameDataRec.GetItem(it.TemplateID)
+		if tpl == nil || int(tpl.Type) != 517 {
+			return pkgerrors.ErrInvalidTempBagItem
+		}
+		if s.charRepo != nil {
+			ch, err := s.charRepo.FindByID(ctx, it.CharacterID)
+			if err != nil {
+				return err
+			}
+			if toSlotIndex-79 > ch.TempBagSlots {
+				return pkgerrors.ErrInvalidTempBagItem
+			}
+		}
+		return nil
+	}
+
+	// Normal Temp Bag (content slots 0-79)
+	if toSlotIndex < 80 {
 		tpl := s.gameDataRec.GetItem(it.TemplateID)
 		if tpl != nil {
 			// ITEM_KIND_MATERIAL = 6, ITEM_KIND_FEATHER = 14
@@ -927,7 +947,6 @@ func (s *Service) validateMove(ctx context.Context, it *item.Item, toSlotType it
 				return nil
 			}
 		}
-		// Also check equipment template (though usually not allowed in normal temp bag)
 		return pkgerrors.ErrInvalidTempBagItem
 	}
 
