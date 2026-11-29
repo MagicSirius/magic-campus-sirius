@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 
-	"mcgame-server/internal/application/pet"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
@@ -197,8 +196,3 @@ func sortGiftBoxMatches(matches []giftBoxCreatureMatch) {
 	}
 }
 
-// Keep this compile-time reference local to the item effect package: it
-// documents that pet contracts accept exact fractional grow rates.
-var _ interface {
-	ContractPetsWithAwardQuality(context.Context, int64, []int, float64) ([]*pet.Pet, error)
-}
