@@ -14,11 +14,9 @@
   <script>
     // The legacy client calls this via ActionScript ExternalInterface.
     // Keep the original public launch URL: ?user=SESSION_TOKEN&isExpand=true
-    function getLoginInfo() {
-      const token = new URLSearchParams(window.location.search).get('user') || '';
-      if (!/^[a-f0-9]{64}$/i.test(token)) return null;
-      return { user: token, pass: token, time: String(Date.now()), by_session: 'sirius_token' };
-    }
+    // Populated only after the backend confirms that the URL token is still valid.
+    window.siriusLoginInfo = null;
+    function getLoginInfo() { return window.siriusLoginInfo; }
     function getTgInfo() { return null; }
 
     window.RufflePlayer = window.RufflePlayer || {};
@@ -46,6 +44,24 @@
         return;
       }
       try {
+        status.textContent = 'Validando seu acesso ao Sirius...';
+        const validation = await fetch('/api/session/validate?token=' + encodeURIComponent(token), {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        const session = await validation.json();
+        if (!validation.ok || !session.ok || !session.username) {
+          throw new Error(session.message || 'Link expirado. Entre novamente no portal e gere outro token.');
+        }
+        // The legacy ActionScript client expects the account name in user,
+        // the session token in pass, and this explicit session marker.
+        window.siriusLoginInfo = {
+          user: session.username,
+          pass: token,
+          time: String(Date.now()),
+          by_session: 'sirius_token'
+        };
         if (!window.RufflePlayer || !window.RufflePlayer.newest) {
           throw new Error('Não foi possível carregar o emulador Ruffle. Verifique sua conexão e recarregue a página.');
         }
