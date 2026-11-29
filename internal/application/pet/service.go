@@ -578,36 +578,60 @@ func (s *Service) FusePets(ctx context.Context, charID int64, mainPetID, materia
 }
 
 func (s *Service) SeniorFusePets(ctx context.Context, charID int64, mainPetID int64, materialPetIDs []int64) (*domainpet.Pet, error) {
+	if len(materialPetIDs) != 4 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+
 	mainPet, err := s.getPetAndValidate(ctx, charID, mainPetID)
 	if err != nil {
 		return nil, err
 	}
 
+	// Validate the complete selection before mutating anything. The primary pet
+	// must never be treated as a material, and each of the four materials must
+	// be distinct and owned by the same character.
+	seen := map[int64]struct{}{mainPetID: {}}
+	materials := make([]*domainpet.Pet, 0, 4)
 	for _, materialPetID := range materialPetIDs {
-		if materialPetID == mainPetID {
-			continue
+		if materialPetID <= 0 {
+			return nil, pkgerrors.ErrInvalidInput
 		}
-
-		materialPet, err := s.petRepo.FindByID(ctx, materialPetID)
-		if err != nil {
-			s.logger.Warn("Failed to find material pet",
-				zap.Int64("pet_id", materialPetID),
-				zap.Error(err))
-			continue
+		if _, exists := seen[materialPetID]; exists {
+			return nil, pkgerrors.ErrInvalidInput
 		}
+		seen[materialPetID] = struct{}{}
 
-		if materialPet.CharacterID != charID {
-			continue
+		materialPet, findErr := s.petRepo.FindByID(ctx, materialPetID)
+		if findErr != nil {
+			return nil, findErr
 		}
+		if materialPet == nil || materialPet.CharacterID != charID {
+			return nil, pkgerrors.ErrNotFound
+		}
+		materials = append(materials, materialPet)
+	}
 
+	// The main pet receives all benefits. Only the four validated materials
+	// are deleted; a failed delete is surfaced instead of being silently ignored.
+	for _, materialPet := range materials {
 		mainPet.AbsorbPet(materialPet)
-
-		if err := s.petRepo.Delete(ctx, materialPetID); err != nil {
-			s.logger.Warn("Failed to delete material pet",
-				zap.Int64("pet_id", materialPetID),
-				zap.Error(err))
+	}
+	for _, materialPet := range materials {
+		if err := s.petRepo.Delete(ctx, materialPet.ID); err != nil {
+			return nil, err
 		}
 	}
+
+	// Successful senior fusion guarantees the purple growth tier (2.0 in the
+	// Flash colorByGrowRate bands). Fold the accumulated growth into GrowRate
+	// so it remains stable in both the live DTO and the next login snapshot.
+	growth := mainPet.GrowRate + mainPet.GrowRateAdd
+	if growth < 2.0 {
+		growth = 2.0
+	}
+	mainPet.GrowRate = growth
+	mainPet.GrowRateAdd = 0
+	mainPet.RecalculateStats()
 
 	if err := s.petRepo.Save(ctx, mainPet); err != nil {
 		return nil, err
@@ -616,7 +640,8 @@ func (s *Service) SeniorFusePets(ctx context.Context, charID int64, mainPetID in
 	s.logger.Info("Senior pet fusion completed",
 		zap.Int64("character_id", charID),
 		zap.Int64("main_pet_id", mainPetID),
-		zap.Int("material_count", len(materialPetIDs)))
+		zap.Int("material_count", len(materials)),
+		zap.Float64("grow_rate", mainPet.GrowRate))
 
 	return mainPet, nil
 }
