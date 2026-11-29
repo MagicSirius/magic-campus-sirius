@@ -156,13 +156,15 @@ func isQuestBattleNPCType(npcType creature.NPCType) bool {
 }
 
 func (h *Handler) questBattleMatchesNPC(questID, npcID int, questIDs []int) bool {
-	if len(questIDs) > 0 {
-		return slices.Contains(questIDs, questID)
-	}
+	// Explicit loop-boss pairings take precedence over legacy NPC subtype
+	// lists, which may contain unrelated quest IDs for the same NPC.
 	if h.questService != nil {
 		if pairedQuestID, ok := h.questService.LoopBossNpcQuest(npcID); ok {
 			return pairedQuestID == questID
 		}
+	}
+	if len(questIDs) > 0 {
+		return slices.Contains(questIDs, questID)
 	}
 	qTpl := h.gameData.GetQuest(questID)
 	if qTpl == nil {
