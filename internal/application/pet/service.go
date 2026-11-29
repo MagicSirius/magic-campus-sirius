@@ -897,6 +897,12 @@ func mergePetEquipmentBonuses(base, extra domainpet.EquipmentStatBonuses) domain
 	for propType, value := range extra.Float {
 		merged.AddFloat(propType, value)
 	}
+	for key, value := range base.Final {
+		merged.AddFinal(key, value)
+	}
+	for key, value := range extra.Final {
+		merged.AddFinal(key, value)
+	}
 	return merged
 }
 
