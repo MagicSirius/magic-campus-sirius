@@ -202,13 +202,17 @@ func chipBagToWire(bag map[int]ChipSlot) map[string]interface{} {
 }
 
 func (s *State) hasActivated(showID int) bool {
+	return s.hasActivatedAt(showID, 0)
+}
+
+func (s *State) hasActivatedAt(showID int, nowMs int64) bool {
 	for _, v := range s.ActArr {
 		if v == showID {
 			return true
 		}
 	}
-	_, limited := s.ActLimitObj[showID]
-	return limited
+	expiry, limited := s.ActLimitObj[showID]
+	return limited && (nowMs <= 0 || expiry > nowMs)
 }
 
 func (s *State) nextActArrIndex() int {
