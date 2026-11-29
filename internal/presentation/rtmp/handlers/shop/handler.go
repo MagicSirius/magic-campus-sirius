@@ -4,6 +4,7 @@
 package shop
 
 import (
+	appactivity "mcgame-server/internal/application/activity"
 	appquest "mcgame-server/internal/application/quest"
 	appshop "mcgame-server/internal/application/shop"
 	domainauth "mcgame-server/internal/domain/auth"
@@ -19,6 +20,7 @@ type Handler struct {
 	questService *appquest.Service
 	questNotify  *questhandler.QuestNotifyHelper
 	accountRepo  domainauth.AccountRepository
+	premiumService *appactivity.PremiumService
 }
 
 func NewHandler(logger *zap.Logger, shopService appshop.ShopService) *Handler {
@@ -38,6 +40,25 @@ func (h *Handler) SetQuestNotifyHelper(qnh *questhandler.QuestNotifyHelper) {
 
 func (h *Handler) SetAccountRepository(accountRepo domainauth.AccountRepository) {
 	h.accountRepo = accountRepo
+}
+
+func (h *Handler) SetPremiumService(service *appactivity.PremiumService) {
+	h.premiumService = service
+}
+
+func (h *Handler) pushPMExperience(ctx *rtmp.RPCContext, characterID int64) {
+	if h == nil || h.premiumService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	state, err := h.premiumService.GetPMState(ctx.Context, characterID)
+	if err != nil || state == nil {
+		h.logger.Warn("Failed to refresh VIP experience after gold spending", zap.Int64("character_id", characterID), zap.Error(err))
+		return
+	}
+	_ = ctx.Connection.SendCallback("addOrMinusPmExp", map[string]interface{}{
+		"pmLevel": state.PMLevel,
+		"nExp":    state.PMExp,
+	})
 }
 
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
