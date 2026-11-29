@@ -321,6 +321,16 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			existingByID[row.AchievementID] = row
 		}
 	}
+	requirementRows, err := s.repo.GetRequirementProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	requirementByID := make(map[int64]*domainachievement.RequirementProgress, len(requirementRows))
+	for _, row := range requirementRows {
+		if row != nil {
+			requirementByID[row.RequirementID] = row
+		}
+	}
 
 	now := time.Now().UTC()
 	for _, template := range s.gameDataManager.GetAllAchievements() {
@@ -333,42 +343,89 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 				namedRequirements = append(namedRequirements, requirement)
 			}
 		}
-		// A scalar progress row cannot remember which member of a multi-boss
-		// requirement set was defeated. Skip those achievements rather than
-		// incorrectly unlocking them after killing only one of several bosses.
-		if len(namedRequirements) != 1 ||
-			!strings.EqualFold(strings.TrimSpace(namedRequirements[0].Name), strings.TrimSpace(creature.Name)) {
+		if len(namedRequirements) == 0 {
 			continue
-		}
-		target := 1
-		if int(namedRequirements[0].Num) > 0 {
-			target = int(namedRequirements[0].Num)
 		}
 
-		current := existingByID[template.ID]
-		if current != nil && current.IsCompleted {
+		matched := false
+		for _, requirement := range namedRequirements {
+			if !strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
+				continue
+			}
+			matched = true
+			target := int(requirement.Num)
+			if target <= 0 {
+				target = 1
+			}
+			current := requirementByID[requirement.ID]
+			next := &domainachievement.RequirementProgress{
+				CharacterID: charID, AchievementID: template.ID, RequirementID: requirement.ID,
+				Progress: count, Target: target,
+			}
+			if current != nil {
+				next.Progress = current.Progress + count
+				next.IsCompleted = current.IsCompleted
+				next.CompletedAt = current.CompletedAt
+			}
+			if next.Progress >= target {
+				next.Progress = target
+				next.IsCompleted = true
+				if next.CompletedAt == nil {
+					next.CompletedAt = &now
+				}
+			}
+			if _, err := s.repo.UpsertRequirementProgress(ctx, next); err != nil {
+				return fmt.Errorf("update boss requirement %d for achievement %d: %w", requirement.ID, template.ID, err)
+			}
+			requirementByID[requirement.ID] = next
+		}
+		if !matched {
 			continue
 		}
-		next := &domainachievement.Progress{
-			CharacterID: charID, AchievementID: template.ID, Progress: count, Target: target,
+
+		allCompleted := true
+		totalProgress, totalTarget := 0, 0
+		for _, requirement := range namedRequirements {
+			target := int(requirement.Num)
+			if target <= 0 {
+				target = 1
+			}
+			totalTarget += target
+			current := requirementByID[requirement.ID]
+			if current == nil {
+				allCompleted = false
+				continue
+			}
+			totalProgress += current.Progress
+			if !current.IsCompleted {
+				allCompleted = false
+			}
 		}
-		if current != nil {
-			next.ID = current.ID
-			next.Progress = current.Progress + count
-			next.IsClaimed = current.IsClaimed
-			next.ClaimedAt = current.ClaimedAt
-			next.CompletedAt = current.CompletedAt
+
+		currentAchievement := existingByID[template.ID]
+		wasCompleted := currentAchievement != nil && currentAchievement.IsCompleted
+		if wasCompleted {
+			continue
 		}
-		unlocked := next.Progress >= target
-		if unlocked {
-			next.Progress = target
-			next.IsCompleted = true
-			next.CompletedAt = &now
+		nextAchievement := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: totalProgress,
+			Target: totalTarget, IsCompleted: allCompleted,
 		}
-		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+		if currentAchievement != nil {
+			nextAchievement.ID = currentAchievement.ID
+			nextAchievement.IsClaimed = currentAchievement.IsClaimed
+			nextAchievement.ClaimedAt = currentAchievement.ClaimedAt
+			nextAchievement.CompletedAt = currentAchievement.CompletedAt
+		}
+		if allCompleted && nextAchievement.CompletedAt == nil {
+			nextAchievement.CompletedAt = &now
+		}
+		updated, err := s.repo.UpsertProgress(ctx, nextAchievement)
+		if err != nil {
 			return fmt.Errorf("update boss achievement %d after creature %d: %w", template.ID, creatureID, err)
 		}
-		if unlocked {
+		existingByID[template.ID] = updated
+		if allCompleted {
 			s.announceUnlock(charID, template.Name)
 		}
 	}
