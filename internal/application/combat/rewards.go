@@ -19,6 +19,39 @@ const petExpShareRatio = 0.5
 
 const questItemDropRateMultiplier = 5
 
+
+func (s *Service) applyQuestKillProgress(ctx context.Context, battle *domcombat.Battle, winner domcombat.Side) {
+	if s.questService == nil || battle == nil || winner != domcombat.SidePlayer {
+		return
+	}
+
+	characterIDs := make(map[int64]struct{})
+	for _, participant := range battle.Participants {
+		if participant == nil || participant.Side != domcombat.SidePlayer || participant.EntityType != domcombat.ParticipantTypeCharacter || participant.EntityID <= 0 {
+			continue
+		}
+		characterIDs[participant.EntityID] = struct{}{}
+	}
+	if len(characterIDs) == 0 {
+		return
+	}
+
+	for _, enemy := range battle.GetParticipantsBySide(domcombat.SideEnemy) {
+		if enemy == nil || enemy.EntityType != domcombat.ParticipantTypeCreature || enemy.IsAlive || enemy.EntityID <= 0 {
+			continue
+		}
+		for characterID := range characterIDs {
+			if _, err := s.questService.OnMonsterKilled(ctx, characterID, int(enemy.EntityID)); err != nil {
+				s.logger.Warn("Failed to update quest kill progress",
+					zap.Int64("character_id", characterID),
+					zap.Int64("creature_id", enemy.EntityID),
+					zap.String("battle_id", battle.ID),
+					zap.Error(err))
+			}
+		}
+	}
+}
+
 func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.Battle, result *domcombat.BattleResult) {
 	if result.WinnerSide != domcombat.SidePlayer {
 		return

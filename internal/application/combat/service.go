@@ -468,6 +468,15 @@ func (s *Service) ProcessNPCTurn(ctx context.Context, battle *combat.Battle) []*
 }
 
 func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner combat.Side) *combat.BattleResult {
+	if battle == nil {
+		return nil
+	}
+	// Battle results are immutable once finalized. This guard also prevents
+	// repeated battlePlayEnd/disconnect cleanup from granting quest credit twice.
+	if battle.Result != nil {
+		return battle.Result
+	}
+
 	result := &combat.BattleResult{
 		WinnerSide:       winner,
 		ItemRewards:      make([]combat.ItemDrop, 0),
@@ -492,6 +501,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	}
 
 	s.applyCharacterRewards(ctx, battle, result)
+	s.applyQuestKillProgress(ctx, battle, winner)
 	if winner == combat.SidePlayer && s.questService != nil {
 		for _, participant := range survivingRewardParticipants(battle) {
 			if participant == nil || participant.EntityType != combat.ParticipantTypeCharacter {

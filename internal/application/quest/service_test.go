@@ -1714,3 +1714,62 @@ func TestIsDailyQuestTemplate_UsesDailySubcategoryFlag(t *testing.T) {
 		})
 	}
 }
+
+
+func TestCanAcceptQuest_ItemPrereqFailsClosedWithoutItemService(t *testing.T) {
+	logger := zap.NewNop()
+	manager := gamedata.NewManager(nil, logger)
+	questTpl := models.QuestTemplate{ID: 8199, MinLevel: 1, MaxLevel: 99, Gender: 2, ReqClass: "all", PreQuestType: 1}
+	preTpl := models.QuestPreTemplate{ID: 1, Qid: 8199, Kind: 1, Type: 29, ItemID: 555, Num: 1}
+	if err := manager.GetCache().LoadTable(models.TableQuest, []json.RawMessage{mustQuestJSON(t, questTpl)}); err != nil { t.Fatalf("load quest: %v", err) }
+	if err := manager.GetCache().LoadTable(models.TableQuestPre, []json.RawMessage{mustQuestJSON(t, preTpl)}); err != nil { t.Fatalf("load quest pre: %v", err) }
+
+	svc := NewService(nil, logger)
+	svc.SetGameDataManager(manager)
+	ok, reason := svc.CanAcceptQuestWithSnapshot(context.Background(), &domainchar.Character{ID: 1, Level: 5, Gender: 0, ClassID: 1}, manager.GetQuest(8199), nil, nil)
+	if ok { t.Fatalf("quest accepted without checking required item, reason=%q", reason) }
+	if reason != "Item requirement check unavailable" { t.Fatalf("reason = %q, want unavailable item check", reason) }
+}
+
+
+type questTestFailUpdateRepo struct {
+	*questTestQuestRepo
+	updateErr error
+}
+
+func (r *questTestFailUpdateRepo) Update(context.Context, *domainquest.QuestProgress) error {
+	return r.updateErr
+}
+
+func TestUpdateObjectiveProgress_ReturnsPersistenceFailure(t *testing.T) {
+	base := newQuestTestQuestRepo()
+	progress := &domainquest.QuestProgress{
+		CharacterID: 1,
+		QuestID:     9904,
+		Status:      domainquest.QuestStatusActive,
+		Objectives: []domainquest.Objective{{
+			Type: domainquest.ObjectiveKillMonster, Target: 157, Current: 0, Required: 1,
+		}},
+	}
+	if err := base.Save(context.Background(), progress); err != nil {
+		t.Fatalf("save quest progress: %v", err)
+	}
+	writeErr := errors.New("simulated quest progress persistence failure")
+	repo := &questTestFailUpdateRepo{questTestQuestRepo: base, updateErr: writeErr}
+	svc := NewService(repo, zap.NewNop())
+
+	updated, err := svc.OnMonsterKilled(context.Background(), 1, 157)
+	if !errors.Is(err, writeErr) {
+		t.Fatalf("OnMonsterKilled() error = %v, want persistence error", err)
+	}
+	if len(updated) != 0 {
+		t.Fatalf("updated quest count = %d, want 0 when persistence fails", len(updated))
+	}
+	stored, err := base.FindByCharacterAndQuest(context.Background(), 1, 9904)
+	if err != nil {
+		t.Fatalf("reload quest progress: %v", err)
+	}
+	if got := stored.Objectives[0].Current; got != 0 {
+		t.Fatalf("persisted objective current = %d, want 0", got)
+	}
+}

@@ -153,7 +153,7 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 		switch int(pre.Kind) {
 		case quest.RequireKindItem:
 			if s.itemService == nil {
-				continue
+				return false, "Item requirement check unavailable"
 			}
 			required := int(pre.Num)
 			if required <= 0 {
@@ -989,13 +989,17 @@ func (s *Service) UpdateObjectiveProgress(ctx context.Context, charID int64, obj
 	}
 
 	var updatedQuests []*quest.QuestProgress
+	var updateErr error
 
 	for _, qp := range quests {
 		if qp.UpdateObjective(objType, target, amount) {
 			if err := s.questRepo.Update(ctx, qp); err != nil {
 				s.logger.Warn("Failed to update quest progress",
 					zap.Int64("quest_progress_id", qp.ID),
+					zap.Int64("character_id", charID),
+					zap.Int("quest_id", qp.QuestID),
 					zap.Error(err))
+				updateErr = errors.Join(updateErr, err)
 				continue
 			}
 			updatedQuests = append(updatedQuests, qp)
@@ -1009,7 +1013,7 @@ func (s *Service) UpdateObjectiveProgress(ctx context.Context, charID int64, obj
 		}
 	}
 
-	return updatedQuests, nil
+	return updatedQuests, updateErr
 }
 
 func (s *Service) OnMonsterKilled(ctx context.Context, charID int64, monsterID int) ([]*quest.QuestProgress, error) {
