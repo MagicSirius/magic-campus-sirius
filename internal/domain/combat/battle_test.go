@@ -1421,3 +1421,9 @@ func TestBattleTryMarkStarInstanceResultProcessedPerCharacter(t *testing.T) {
 		t.Fatal("another party member must be processed independently")
 	}
 }
+
+func TestBattleTryMarkBossDailyRefundProcessedIsIdempotent(t *testing.T) {
+	b := NewBattle(BattleTypePVE, 1)
+	if !b.TryMarkBossDailyRefundProcessed() { t.Fatal("first refund should be allowed") }
+	if b.TryMarkBossDailyRefundProcessed() { t.Fatal("duplicate refund must be blocked") }
+}
