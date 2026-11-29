@@ -703,7 +703,10 @@ func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) er
 	return nil
 }
 
-// OnPetContracted refreshes pet-count achievements from the persisted pet collection.
+// OnPetContracted refreshes distinct-species collection progress from persisted pets.
+// The source catalogue also requires pets to be locked; lock-state support is not
+// represented in the current pet domain model, so this handler must not be merged
+// until that state is recovered and checked.
 func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 	if s == nil || s.repo == nil || s.gameDataManager == nil || s.petRepo == nil || charID <= 0 {
 		return nil
@@ -712,10 +715,10 @@ func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 	if err != nil {
 		return fmt.Errorf("load pets for collection achievements: %w", err)
 	}
-	petCount := 0
+	species := make(map[int]struct{}, len(pets))
 	for _, pet := range pets {
-		if pet != nil {
-			petCount++
+		if pet != nil && pet.TemplateID > 0 {
+			species[pet.TemplateID] = struct{}{}
 		}
 	}
 
@@ -749,7 +752,7 @@ func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 		if current != nil && current.IsCompleted {
 			continue
 		}
-		progress := petCount
+		progress := len(species)
 		if progress > target {
 			progress = target
 		}
