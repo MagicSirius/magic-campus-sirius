@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { createAdminClient } from "@/lib/supabase/admin"
+import { readDashboardSession } from "@/lib/server/admin-session"
 
 export const dynamic = "force-dynamic"
 
 export async function GET(request: NextRequest) {
+    const session = await readDashboardSession("players.read")
+    if (!session) return NextResponse.json({ ok: false, message: "Você não tem permissão para consultar jogadores." }, { status: 403 })
+
     const search = (request.nextUrl.searchParams.get("search") || "").trim()
     const id = request.nextUrl.searchParams.get("id") || ""
     const limit = Math.min(
