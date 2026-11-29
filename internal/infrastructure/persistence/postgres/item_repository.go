@@ -232,96 +232,78 @@ func (r *ItemRepository) MovePetEquipment(ctx context.Context, moves []item.Slot
 }
 
 func (r *ItemRepository) moveItemsInTransaction(ctx context.Context, tx pgx.Tx, moves []item.SlotMove) error {
-		type destination struct {
-			characterID int64
-			slotType    item.SlotType
-			slotIndex   int
-			key         string
+	type destination struct {
+		characterID int64
+		slotType    item.SlotType
+		slotIndex   int
+		key         string
+	}
+	destinations := make([]destination, 0, len(moves))
+	movedIDs := make(map[int64]struct{}, len(moves))
+	destinationKeys := make(map[string]struct{}, len(moves))
+	var characterID int64
+
+	for _, move := range moves {
+		if _, exists := movedIDs[move.ItemID]; exists {
+			return pkgerrors.ErrCannotEquip
 		}
-		destinations := make([]destination, 0, len(moves))
-		movedIDs := make(map[int64]struct{}, len(moves))
-		destinationKeys := make(map[string]struct{}, len(moves))
-		var characterID int64
-	
-		for _, move := range moves {
-			if _, exists := movedIDs[move.ItemID]; exists {
-				return pkgerrors.ErrCannotEquip
-			}
-			movedIDs[move.ItemID] = struct{}{}
-	
-			var itemCharacterID int64
-			if err := tx.QueryRow(ctx,
-				"select character_id from player.character_items where id = $1 for update",
-				move.ItemID,
-			).Scan(&itemCharacterID); err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					return pkgerrors.ErrItemNotFound
-				}
-				return pkgerrors.Wrap(err, "failed to lock item before moving")
-			}
-			if characterID == 0 {
-				characterID = itemCharacterID
-			} else if characterID != itemCharacterID {
-				return pkgerrors.ErrCannotEquip
-			}
-	
-			key := fmt.Sprintf("%d:%d:%d", itemCharacterID, move.SlotType, move.SlotIndex)
-			if _, exists := destinationKeys[key]; exists {
-				return pkgerrors.ErrCannotEquip
-			}
-			destinationKeys[key] = struct{}{}
-			destinations = append(destinations, destination{
-				characterID: itemCharacterID,
-				slotType: move.SlotType,
-				slotIndex: move.SlotIndex,
-				key: key,
-			})
-		}
-	
-		// Acquire advisory locks in a stable order to avoid deadlocks when two
-		// concurrent operations target overlapping sets of slots.
-		lockKeys := make([]string, 0, len(destinations))
-		for _, dst := range destinations {
-			lockKeys = append(lockKeys, dst.key)
-		}
-		sort.Strings(lockKeys)
-		for _, key := range lockKeys {
-			if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", key); err != nil {
-				return pkgerrors.Wrap(err, "failed to lock destination item slot")
-			}
-		}
-	
-		// A destination may already be occupied only if that occupant is also
-		// part of this same atomic batch and is moving elsewhere.
-		for _, dst := range destinations {
-			var occupantID int64
-			err := tx.QueryRow(ctx,
-				"select id from player.character_items where character_id = $1 and slot_type = $2 and slot_index = $3 for update",
-				dst.characterID, dst.slotType, dst.slotIndex,
-			).Scan(&occupantID)
-			if err == nil {
-				if _, movesAway := movedIDs[occupantID]; !movesAway {
-					return pkgerrors.ErrCannotEquip
-				}
-			} else if !errors.Is(err, pgx.ErrNoRows) {
-				return pkgerrors.Wrap(err, "failed to validate destination item slot")
-			}
-		}
-	
-		now := time.Now()
-		for _, move := range moves {
-			var moved bool
-			if err := tx.QueryRow(ctx,
-				"select player.move_character_item($1, $2, $3, $4)",
-				move.ItemID, move.SlotType, move.SlotIndex, now,
-			).Scan(&moved); err != nil {
-				return pkgerrors.Wrap(err, "failed to move item in transaction")
-			}
-			if !moved {
+		movedIDs[move.ItemID] = struct{}{}
+
+		var itemCharacterID int64
+		if err := tx.QueryRow(ctx,
+			"select character_id from player.character_items where id = $1 for update",
+			move.ItemID,
+		).Scan(&itemCharacterID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
 				return pkgerrors.ErrItemNotFound
 			}
+			return pkgerrors.Wrap(err, "failed to lock item before moving")
 		}
-	
+		if characterID == 0 {
+			characterID = itemCharacterID
+		} else if characterID != itemCharacterID {
+			return pkgerrors.ErrCannotEquip
+		}
+
+		key := fmt.Sprintf("%d:%d:%d", itemCharacterID, move.SlotType, move.SlotIndex)
+		if _, exists := destinationKeys[key]; exists {
+			return pkgerrors.ErrCannotEquip
+		}
+		destinationKeys[key] = struct{}{}
+		destinations = append(destinations, destination{
+			characterID: itemCharacterID,
+			slotType: move.SlotType,
+			slotIndex: move.SlotIndex,
+			key: key,
+		})
+	}
+
+	lockKeys := make([]string, 0, len(destinations))
+	for _, dst := range destinations {
+		lockKeys = append(lockKeys, dst.key)
+	}
+	sort.Strings(lockKeys)
+	for _, key := range lockKeys {
+		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", key); err != nil {
+			return pkgerrors.Wrap(err, "failed to lock destination item slot")
+		}
+	}
+
+	for _, dst := range destinations {
+		var occupantID int64
+		err := tx.QueryRow(ctx,
+			"select id from player.character_items where character_id = $1 and slot_type = $2 and slot_index = $3 for update",
+			dst.characterID, dst.slotType, dst.slotIndex,
+		).Scan(&occupantID)
+		if err == nil {
+			if _, movesAway := movedIDs[occupantID]; !movesAway {
+				return pkgerrors.ErrCannotEquip
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return pkgerrors.Wrap(err, "failed to validate destination item slot")
+		}
+	}
+
 	now := time.Now()
 	for _, move := range moves {
 		var moved bool
