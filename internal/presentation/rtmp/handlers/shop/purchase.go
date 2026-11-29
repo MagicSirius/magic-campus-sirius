@@ -37,6 +37,9 @@ func (h *Handler) BuyAmountItemClient(ctx *rtmp.RPCContext, args []interface{}) 
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currencyKey: res.NewMoney})
 	_ = ctx.Connection.SendCallback("onAddItem", res.ItemData)
 	sendPurchaseSlotUpdates(ctx, res)
+	if res.CurrencyType == 4 {
+		h.pushPMExperience(ctx, charID)
+	}
 
 	h.checkQuestUpdates(ctx, charID)
 
@@ -68,6 +71,9 @@ func (h *Handler) BuyItemClient(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	currencyKey := getCurrencyKey(res.CurrencyType)
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currencyKey: res.NewMoney})
+	if res.CurrencyType == 4 {
+		h.pushPMExperience(ctx, charID)
+	}
 
 	h.checkQuestUpdates(ctx, charID)
 
@@ -99,6 +105,9 @@ func (h *Handler) BuySystemItemClient(ctx *rtmp.RPCContext, args []interface{}) 
 
 	currencyKey := getCurrencyKey(res.CurrencyType)
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currencyKey: res.NewMoney})
+	if res.CurrencyType == 4 {
+		h.pushPMExperience(ctx, charID)
+	}
 
 	h.checkQuestUpdates(ctx, charID)
 
@@ -249,6 +258,9 @@ func (h *Handler) BuySystemItemMulti(ctx *rtmp.RPCContext, args []interface{}) (
 
 	currencyKey := getCurrencyKey(res.CurrencyType)
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{currencyKey: res.NewMoney})
+	if res.CurrencyType == 4 {
+		h.pushPMExperience(ctx, charID)
+	}
 
 	h.checkQuestUpdates(ctx, charID)
 
