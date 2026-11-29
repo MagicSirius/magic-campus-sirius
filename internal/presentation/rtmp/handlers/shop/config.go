@@ -73,6 +73,8 @@ func getCurrencyName(currencyType int) string {
 		return "Điểm Hoạt Động Đấu Trường Thú"
 	case 69:
 		return "Điểm ShowTime 2"
+	case 223:
+		return "Điểm đổi thưởng (Epoint)"
 	default:
 		return "Điểm"
 	}
@@ -94,6 +96,8 @@ func getCurrencyKey(currencyType int) string {
 		return "shopGold"
 	case 64:
 		return "mcbeans"
+	case 223:
+		return "exPoint"
 	case 0:
 		return "honor"
 	default:
