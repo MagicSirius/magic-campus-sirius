@@ -327,22 +327,22 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 		if template == nil || int(template.Enable) != 1 || int(template.Type) != 501 {
 			continue
 		}
-		matches := false
-		target := 1
+		namedRequirements := make([]*models.AchievementRequireTemplate, 0, 1)
 		for _, requirement := range s.requirementsFor(template.ID) {
-			if requirement == nil || int(requirement.Type) != 0 || strings.TrimSpace(requirement.Name) == "" {
-				continue
-			}
-			if strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
-				matches = true
-				if int(requirement.Num) > 0 {
-					target = int(requirement.Num)
-				}
-				break
+			if requirement != nil && int(requirement.Type) == 0 && strings.TrimSpace(requirement.Name) != "" {
+				namedRequirements = append(namedRequirements, requirement)
 			}
 		}
-		if !matches {
+		// A scalar progress row cannot remember which member of a multi-boss
+		// requirement set was defeated. Skip those achievements rather than
+		// incorrectly unlocking them after killing only one of several bosses.
+		if len(namedRequirements) != 1 ||
+			!strings.EqualFold(strings.TrimSpace(namedRequirements[0].Name), strings.TrimSpace(creature.Name)) {
 			continue
+		}
+		target := 1
+		if int(namedRequirements[0].Num) > 0 {
+			target = int(namedRequirements[0].Num)
 		}
 
 		current := existingByID[template.ID]
