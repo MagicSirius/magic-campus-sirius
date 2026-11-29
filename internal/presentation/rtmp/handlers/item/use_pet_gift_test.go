@@ -3,6 +3,7 @@
 package item
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -144,14 +145,14 @@ func TestItemHandler_SelMultiItemByIdx_PreservesFractionalPetQuality(t *testing.
 	if pending == nil || len(pending.Choices) != 2 {
 		t.Fatalf("pending gift choices = %#v, want 2 choices", pending)
 	}
-	if pending.Choices[0].Quality != 16.3 || pending.Choices[1].Quality != 16.3 {
+	if math.Abs(pending.Choices[0].Quality-16.3) > 1e-9 || math.Abs(pending.Choices[1].Quality-16.3) > 1e-9 {
 		t.Fatalf("choice qualities = %#v, want client q 16.3 for both", []float64{pending.Choices[0].Quality, pending.Choices[1].Quality})
 	}
 
 	if _, err := handler.SelMultiItemByIdx(ctx, []interface{}{float64(giftItem.ID), float64(0)}); err != nil {
 		t.Fatalf("SelMultiItemByIdx() error = %v", err)
 	}
-	if petService.awardQuality != 1.63 {
+	if math.Abs(petService.awardQuality-1.63) > 1e-9 {
 		t.Fatalf("ContractPetsWithAwardQuality() quality = %.4f, want 1.63", petService.awardQuality)
 	}
 }
