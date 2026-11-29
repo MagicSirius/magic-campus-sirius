@@ -195,6 +195,55 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	}
 }
 
+func TestLevelUpUnlocksReachedLevelMilestone(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1001, Award: 10, Type: 101, Enable: 1, Name: "Sơ Nhập Giang Hồ", Description: "Cấp độ người chơi đạt cấp 10"}),
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1002, Award: 20, Type: 101, Enable: 1, Name: "Tài Năng Xuất Hiện", Description: "Cấp độ người chơi đạt cấp 50"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 1, Aid: 1001, Type: 4}),
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 2, Aid: 1002, Type: 4}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil {
+		t.Fatalf("OnLevelUp() error = %v", err)
+	}
+	if len(repo.rows) != 2 {
+		t.Fatalf("persisted level progress rows = %d, want 2", len(repo.rows))
+	}
+	var level10, level50 *domainachievement.Progress
+	for _, row := range repo.rows {
+		switch row.AchievementID {
+		case 1001:
+			level10 = row
+		case 1002:
+			level50 = row
+		}
+	}
+	if level10 == nil || !level10.IsCompleted || level10.Progress != 10 {
+		t.Fatalf("level 10 progress = %#v, want completed at 10", level10)
+	}
+	if level50 == nil || level50.IsCompleted || level50.Progress != 10 || level50.Target != 50 {
+		t.Fatalf("level 50 progress = %#v, want 10/50 incomplete", level50)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Sơ Nhập Giang Hồ" {
+		t.Fatalf("level unlock notifications = %#v", notifier.payloads)
+	}
+}
+
 func TestBattleEndedTracksVictoryAchievement(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{
