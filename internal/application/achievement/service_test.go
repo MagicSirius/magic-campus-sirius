@@ -348,6 +348,16 @@ func TestMonsterKilledCompletesGroupedBossRequirementsFromPrerequisiteAchievemen
 			t.Fatalf("group requirement %d = %#v, want completed 4/4", id, row)
 		}
 	}
+	snapshot, err := service.LoadSnapshot(context.Background(), 99)
+	if err != nil {
+		t.Fatalf("LoadSnapshot() error = %v", err)
+	}
+	for _, id := range []string{"194", "195"} {
+		value, ok := snapshot.AchieveReqLog[id].(map[string]interface{})
+		if !ok || value["done"] != 4 || value["progress"] != 4 {
+			t.Fatalf("group requirement %s snapshot = %#v, want 4/4", id, snapshot.AchieveReqLog[id])
+		}
+	}
 }
 
 func TestMonsterKilledSkipsBossAchievementsWithUnsupportedGroupedRequirements(t *testing.T) {
