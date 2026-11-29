@@ -17,6 +17,7 @@ import {
     Shield,
     Swords,
     Users,
+    UserCog,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -41,6 +42,11 @@ const navItems: NavItem[] = [
                 icon: Settings,
             },
         ],
+    },
+    {
+        title: "Staff Management",
+        href: "/dashboard/staff",
+        icon: UserCog,
     },
     {
         title: "Player Management",
