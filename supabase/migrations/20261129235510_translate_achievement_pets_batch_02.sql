@@ -36,20 +36,6 @@ from (
         (62, 'Mascotes do tipo Humano'),
         (63, 'Mascotes do tipo Fera'),
         (64, 'Mascotes do tipo Planta'),
-        (65, 'Mascotes do tipo Demônio'),
-        (307, 'Y Tá MM'),
-        (308, 'Tiểu Lương Tử'),
-        (309, 'Kim Hổ'),
-        (310, 'Kim Ngưu'),
-        (311, 'Dứa Mật'),
-        (312, 'Nhím Xanh'),
-        (313, 'Tinh Linh Hộ Thú'),
-        (314, 'Momo'),
-        (315, 'Hoàng Tử Thiên Sứ'),
-        (316, 'Thiên Sứ Mít Ướt'),
-        (317, 'Công Chúa Ác Ma'),
-        (318, 'Đinh Long'),
-        (319, 'Thần Long Viễn Cổ'),
-        (343, 'Thỏ Baby')
+        (65, 'Mascotes do tipo Demônio')
 ) as translated(id, name)
 where requirement.id = translated.id;
