@@ -306,7 +306,10 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		cData["maxMovePnt"] = maxMovePnt
 	}
 	if showPetObj != nil {
+		// Keep showPetObj for scene consumers and expose the exact property
+		// name read by the Flash Player.data setter.
 		cData["showPetObj"] = showPetObj
+		cData["activePetObject"] = showPetObj
 	}
 	cData = appearance.Apply(cData)
 	cData["questLog"] = questLogStr
