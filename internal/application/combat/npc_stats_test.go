@@ -7,7 +7,7 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-func TestCalculateCreatureStatsDoesNotApplyPetGrowthToNPCs(t *testing.T) {
+func TestCalculateCreatureStatsPreservesCreatureGrowthAndAptitude(t *testing.T) {
 	creature := &models.CreatureTemplate{
 		ID: 2285, Name: "Buli", Life: 10000,
 		GrowBase: 2.5,
@@ -20,9 +20,12 @@ func TestCalculateCreatureStatsDoesNotApplyPetGrowthToNPCs(t *testing.T) {
 	got := CalculateCreatureStats(creature, 170)
 	base := stats.BuildBaseStats(stats.Profile{
 		SeedHP: 50, SeedMP: 20, SeedHit: 100, SeedSpeed: 100,
-		GrowthScale: 1,
-		Strength: 2000, Agility: 1200, Stamina: 2000,
-		Intelligence: 1600, Energy: 3500,
+		GrowthScale: 2.5,
+		Strength: 2000, AptStrength: 6250,
+		Agility: 1200, AptAgility: 5000,
+		Stamina: 2000, AptStamina: 6250,
+		Intelligence: 1600, AptIntelligence: 8750,
+		Energy: 3500, AptEnergy: 6250,
 	})
 	wantHP := int(float64(base.MaxHP) * stats.CreatureHPLevelMultiplier(170))
 
