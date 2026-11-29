@@ -100,6 +100,7 @@ var requiredGiftBoxChoiceCounts = map[int]int{
 	4786: 5,
 	4817: 10,
 	5266: 5,
+	5978: 4,
 	6050: 12,
 	6081: 9,
 	6082: 9,
