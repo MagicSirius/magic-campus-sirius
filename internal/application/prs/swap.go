@@ -28,6 +28,9 @@ func (s *Service) swap(ctx context.Context, charID int64, all bool) (*State, []C
 	if _, total := s.drawPool(); total <= 0 {
 		return nil, nil, ErrNoChipPool
 	}
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, nil, err
+	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, nil, err
