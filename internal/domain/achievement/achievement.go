@@ -34,3 +34,13 @@ type Snapshot struct {
 	TakeAchieveAwardLog map[string]interface{}
 	AchievementPoints   int
 }
+
+type RequirementProgress struct {
+	CharacterID   int64
+	AchievementID int64
+	RequirementID int64
+	Progress      int
+	Target        int
+	IsCompleted   bool
+	CompletedAt   *time.Time
+}
