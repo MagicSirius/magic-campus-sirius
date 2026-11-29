@@ -61,6 +61,7 @@ func newTestServiceSpe(t *testing.T) (*Service, *fakeItemConsumer) {
 		1: {ID: 1},
 	}}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
+	svc.SetNowFunc(func() time.Time { return time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC) })
 	ic := &fakeItemConsumer{}
 	svc.SetItemConsumer(ic)
 	return svc, ic
@@ -70,9 +71,7 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	svc, ic := newTestServiceSpe(t)
 	ctx := context.Background()
 
-	before := nowMs()
 	data, err := svc.ActiveShowSpe(ctx, 1, 11)
-	after := nowMs()
 	if err != nil {
 		t.Fatalf("ActiveShowSpe: %v", err)
 	}
@@ -86,10 +85,9 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	if !ok || expiry <= 0 {
 		t.Fatalf("actLimitObj[11] not set, got %d", expiry)
 	}
-	wantMin := before + int64(10080)*60000
-	wantMax := after + int64(10080)*60000
-	if expiry < wantMin || expiry > wantMax {
-		t.Fatalf("actLimitObj[11] = %d, want in [%d, %d]", expiry, wantMin, wantMax)
+	want := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC).UnixMilli() + int64(10080)*60000
+	if expiry != want {
+		t.Fatalf("actLimitObj[11] = %d, want %d", expiry, want)
 	}
 
 	actLimitObj, ok := data["actLimitObj"].(map[string]interface{})
@@ -98,6 +96,13 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	}
 	if len(actLimitObj) != 1 {
 		t.Fatalf("wire actLimitObj len = %d, want 1", len(actLimitObj))
+	}
+}
+
+func TestActiveShow_RejectsSpecialTab(t *testing.T) {
+	svc, _ := newTestServiceSpe(t)
+	if _, err := svc.ActiveShow(context.Background(), 1, 11); !errors.Is(err, ErrUnknownShow) {
+		t.Fatalf("tab=1 form through ActiveShow: want ErrUnknownShow, got %v", err)
 	}
 }
 
