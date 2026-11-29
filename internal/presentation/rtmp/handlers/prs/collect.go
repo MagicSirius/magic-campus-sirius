@@ -22,6 +22,7 @@ func (h *Handler) FreeCollect(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	state, rewards, err := h.service.FreeCollect(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("freePRSCollect failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.pushChipDraw(ctx, charID, state, rewards)
