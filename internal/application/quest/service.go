@@ -153,7 +153,7 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 		switch int(pre.Kind) {
 		case quest.RequireKindItem:
 			if s.itemService == nil {
-				continue
+				return false, "Item requirement check unavailable"
 			}
 			required := int(pre.Num)
 			if required <= 0 {
