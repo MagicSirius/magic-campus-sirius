@@ -159,8 +159,8 @@ func (h *Handler) questBattleMatchesNPC(questID, npcID int, questIDs []int) bool
 	// Explicit loop-boss pairings take precedence over legacy NPC subtype
 	// lists, which may contain unrelated quest IDs for the same NPC.
 	if h.questService != nil {
-		if pairedQuestID, ok := h.questService.LoopBossNpcQuest(npcID); ok {
-			return pairedQuestID == questID
+		if pairedQuestID, ok := h.questService.LoopBossNpcQuest(npcID); ok && pairedQuestID == questID {
+			return true
 		}
 	}
 	if len(questIDs) > 0 {
