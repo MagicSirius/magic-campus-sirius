@@ -3,7 +3,6 @@
 package npc
 
 import (
-	"fmt"
 	"strconv"
 
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -82,5 +81,5 @@ func (h *Handler) startSpiritualityLoop(ctx *rtmp.RPCContext, characterID int64)
 		zap.Int64("character_id", characterID),
 		zap.Int("quest_id", qp.QuestID),
 		zap.Int("loop_id", 7),
-		zap.String("message", fmt.Sprintf("round task %d", qp.QuestID)))
+		zap.Int("round_task", qp.QuestID))
 }
