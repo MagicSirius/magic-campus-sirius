@@ -151,6 +151,7 @@ func TestUnresolvedPetGiftBagDescriptionsDoNotInventOptions(t *testing.T) {
 		{ID: 2075, Name: "Thái Cổ Cự Nhân"},
 		{ID: 2076, Name: "Mãng Xà Thượng Cổ"},
 		{ID: 1671, Name: "Nai Xanh"},
+		{ID: 2074, Name: "Ma Nhãn"},
 		{ID: 1088, Name: "Camy"},
 		{ID: 728, Name: "Dê Con II"},
 		{ID: 1151, Name: "Loni"},
@@ -161,7 +162,7 @@ func TestUnresolvedPetGiftBagDescriptionsDoNotInventOptions(t *testing.T) {
 		description string
 		want        []int
 	}{
-		{5266, "Mở chọn nhận 1 trong 5 loại thuộc tính sau Lực (Thiên Ma Chiến Tướng), Nhẫn (Thái Cổ Cự Nhân), Trí (Mãng Xà Thượng Cổ), Xảo (Nai Xanh), Thần (Ma Nhãn)", []int{2073, 2075, 2076, 1671}},
+		{5266, "Mở chọn nhận 1 trong 5 loại thuộc tính sau Lực (Thiên Ma Chiến Tướng), Nhẫn (Thái Cổ Cự Nhân), Trí (Mãng Xà Thượng Cổ), Xảo (Nai Xanh), Thần (Ma Nhãn)", []int{2073, 2075, 2076, 1671, 2074}},
 		{5978, "Tự chọn 1 Camy / Dê Con II / Loni / Pony Cam", []int{1088, 728, 1151}},
 		{6050, "Chứa 12 pet lam (tự chọn 1 loại) và 1 Nội Đơn Tinh Linh", nil},
 	}
@@ -178,7 +179,11 @@ func TestUnresolvedPetGiftBagDescriptionsDoNotInventOptions(t *testing.T) {
 				t.Fatalf("bag %d choice %d has ID %d, want %d", tt.id, i, creature.ID, tt.want[i])
 			}
 		}
-		if err := validateGiftBoxChoiceCount(tt.id, len(got)); err == nil {
+		err = validateGiftBoxChoiceCount(tt.id, len(got))
+		if tt.id == 5266 && err != nil {
+			t.Fatalf("bag %d should be complete after restoring creature 2074: %v", tt.id, err)
+		}
+		if tt.id != 5266 && err == nil {
 			t.Fatalf("bag %d should remain blocked until missing options are recovered", tt.id)
 		}
 	}
