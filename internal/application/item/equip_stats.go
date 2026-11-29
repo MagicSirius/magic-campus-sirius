@@ -18,6 +18,7 @@ import (
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
 
 	"go.uber.org/zap"
 )
@@ -92,9 +93,23 @@ func equipStarMultiplier(starLevel int) float64 {
 	return equipStarMultipliers[starLevel]
 }
 
+// equipmentStatMultiplier returns the generic star multiplier for ordinary
+// equipment. Magic weapons (kind 8) persist their already-upgraded stat values
+// from TBL_ARTIFACT in mainPropNum1/mainPropNum2, so applying the generic
+// star multiplier again would double-scale their attributes.
+func equipmentStatMultiplier(eq *domainitem.Item, tpl *models.EquiptTemplateTemplate) float64 {
+	if eq == nil {
+		return 1
+	}
+	if tpl != nil && int(tpl.Kind) == 8 {
+		return 1
+	}
+	return equipStarMultiplier(eq.StarLevel)
+}
+
 func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
 	tpl := s.GetEquipmentTemplate(eq.TemplateID)
-	starMult := equipStarMultiplier(eq.StarLevel)
+	starMult := equipmentStatMultiplier(eq, tpl)
 
 	mainProp1 := equipPropertyInt(eq.Properties, "mainProp1")
 	mainPropNum1 := equipPropertyInt(eq.Properties, "mainPropNum1")
