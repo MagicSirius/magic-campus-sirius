@@ -41,7 +41,8 @@ const (
 )
 
 var (
-	ErrCharacterMissing    = errors.New("prs: không tìm thấy nhân vật")
+	ErrCharacterMissing    = errors.New("prs: não foi possível encontrar o personagem")
+	ErrLevelRequirement    = errors.New("prs: este sistema exige personagem de nível 50 ou superior")
 	ErrMaxTree             = errors.New("prs: cây chân hồn đã đạt tối đa")
 	ErrInsufficientStone   = errors.New("prs: không đủ chân hồn thạch")
 	ErrInsufficientCrystal = errors.New("prs: không đủ kết tinh thần dụ")
@@ -134,6 +135,17 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 	return char, nil
 }
 
+func (s *Service) loadEligibleChar(ctx context.Context, charID int64) (*domainchar.Character, error) {
+	char, err := s.loadChar(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	if char.Level < 50 {
+		return nil, ErrLevelRequirement
+	}
+	return char, nil
+}
+
 func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
@@ -143,7 +155,7 @@ func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interf
 }
 
 func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (map[string]interface{}, error) {
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +196,7 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 		return nil, ErrMaxTree
 	}
 
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +226,9 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 	defer s.mu.Unlock()
 	if fromPos <= 0 || toPos <= 0 {
 		return nil, ErrInvalidArgs
+	}
+	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
+		return nil, err
 	}
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
@@ -250,7 +265,7 @@ func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*
 	if err != nil {
 		return nil, nil, err
 	}
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
