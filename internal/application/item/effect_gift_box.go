@@ -18,7 +18,7 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-var descriptionQualityPattern = regexp.MustCompile(`(?i)(?:phẩm\\s+chất|pham\\s+chat)\\s+(\\d+(?:[.,]\\d+)?)`)
+var descriptionQualityPattern = regexp.MustCompile(`(?i)(?:phẩm\s+chất|pham\s+chat)\s+(\d+(?:[.,]\d+)?)`)
 
 func parseDescriptionQuality(description string) float64 {
 	m := descriptionQualityPattern.FindStringSubmatch(description)
