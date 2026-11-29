@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
@@ -135,6 +136,56 @@ func TestIsOwnedDress_RoutingPredicate(t *testing.T) {
 	}
 }
 
+func TestIsOwnedDress_ExcludesExpiredTimedDresses(t *testing.T) {
+	svc, _ := newDressTestService(t)
+	ctx := context.Background()
+	const charID = int64(17)
+	svc.SetNowFunc(func() time.Time { return time.UnixMilli(1000) })
+
+	// A deadline at 999 ms is expired; 1001 ms is still valid.
+	if err := svc.GrantDress(ctx, charID, 20, 999); err != nil {
+		t.Fatalf("grant expired dress: %v", err)
+	}
+	if err := svc.GrantDress(ctx, charID, 19, 1001); err != nil {
+		t.Fatalf("grant future dress: %v", err)
+	}
+	// Zero expiry is normalized to the permanent sentinel (1).
+	if err := svc.GrantDress(ctx, charID, 18, 0); err != nil {
+		t.Fatalf("grant permanent dress: %v", err)
+	}
+
+	for _, tc := range []struct {
+		id   int
+		want bool
+	}{
+		{20, false},
+		{19, true},
+		{18, true},
+	} {
+		got, err := svc.IsOwnedDress(ctx, charID, tc.id)
+		if err != nil {
+			t.Fatalf("IsOwnedDress(%d) error = %v", tc.id, err)
+		}
+		if got != tc.want {
+			t.Errorf("IsOwnedDress(%d) = %v, want %v", tc.id, got, tc.want)
+		}
+	}
+
+	list, err := svc.GetMountList(ctx, charID)
+	if err != nil {
+		t.Fatalf("GetMountList() error = %v", err)
+	}
+	mountList, ok := list["mountList"].([]int)
+	if !ok {
+		t.Fatalf("mountList type = %T, want []int", list["mountList"])
+	}
+	for _, id := range mountList {
+		if id == 20 {
+			t.Fatalf("expired dress 20 must not appear in mountList: %v", mountList)
+		}
+	}
+}
+
 func TestBeginStopMountDress(t *testing.T) {
 	svc, _ := newDressTestService(t)
 	ctx := context.Background()
@@ -181,6 +232,8 @@ func TestExpireDress_ClearsWornDress(t *testing.T) {
 	svc, _ := newDressTestService(t)
 	ctx := context.Background()
 	const charID = int64(13)
+	// Keep the fixture's timed dress valid until the explicit ExpireDress call.
+	svc.SetNowFunc(func() time.Time { return time.UnixMilli(1699999999000) })
 
 	if err := svc.GrantDress(ctx, charID, 20, 1700000000000); err != nil {
 		t.Fatalf("GrantDress error = %v", err)
