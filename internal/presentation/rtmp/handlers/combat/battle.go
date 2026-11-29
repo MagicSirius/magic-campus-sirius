@@ -404,6 +404,19 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	}
 	characterID, _ = strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if h.eventBus != nil && result.WinnerSide == combatdomain.SidePlayer &&
+		(battle.BattleType == combatdomain.BattleTypePVE || battle.BattleType == combatdomain.BattleTypeBoss) {
+		seenCreatures := make(map[int64]bool)
+		for _, participant := range battle.Participants {
+			if participant == nil || participant.Side != combatdomain.SideEnemy ||
+				participant.EntityType != combatdomain.ParticipantTypeCreature || participant.EntityID <= 0 ||
+				seenCreatures[participant.EntityID] {
+				continue
+			}
+			seenCreatures[participant.EntityID] = true
+			h.eventBus.EmitMonsterKilled(ctx.Context, characterID, participant.EntityID, 1)
+		}
+	}
 	rewardDTO := result.ToDTOForCharacter(characterID)
 	playerParticipant := battle.GetParticipant(fmt.Sprintf("%d", characterID))
 	if playerParticipant != nil {

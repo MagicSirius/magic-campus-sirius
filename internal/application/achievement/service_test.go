@@ -25,6 +25,13 @@ func (r *achievementTestRepo) GetProgressByCharacter(ctx context.Context, charac
 }
 
 func (r *achievementTestRepo) UpsertProgress(ctx context.Context, progress *domainachievement.Progress) (*domainachievement.Progress, error) {
+	for i, row := range r.rows {
+		if row != nil && row.AchievementID == progress.AchievementID {
+			r.rows[i] = progress
+			return progress, nil
+		}
+	}
+	r.rows = append(r.rows, progress)
 	return progress, nil
 }
 
@@ -109,15 +116,120 @@ func TestLoadSnapshotBuildsClientMaps(t *testing.T) {
 		t.Fatalf("TakeAchieveAwardLog[1001] = %v, want 1", got)
 	}
 
-	progressEntry, ok := snapshot.AchieveReqLog["1002"].(map[string]interface{})
+	progressEntry, ok := snapshot.AchieveReqLog["2"].(map[string]interface{})
 	if !ok {
-		t.Fatalf("AchieveReqLog[1002] type = %T, want map[string]interface{}", snapshot.AchieveReqLog["1002"])
+		t.Fatalf("AchieveReqLog[2] type = %T, want map[string]interface{}", snapshot.AchieveReqLog["2"])
 	}
 	if got := progressEntry["done"]; got != 8 {
-		t.Fatalf("AchieveReqLog[1002][done] = %v, want 8", got)
+		t.Fatalf("AchieveReqLog[2][done] = %v, want 8", got)
 	}
 	if got := progressEntry["progress"]; got != 3 {
-		t.Fatalf("AchieveReqLog[1002][progress] = %v, want 3", got)
+		t.Fatalf("AchieveReqLog[2][progress] = %v, want 3", got)
+	}
+}
+
+
+type achievementTestNotifier struct {
+	characterIDs []int64
+	methods      []string
+	payloads     []interface{}
+}
+
+func (n *achievementTestNotifier) BroadcastToCharacter(characterID int64, method string, payload interface{}) error {
+	n.characterIDs = append(n.characterIDs, characterID)
+	n.methods = append(n.methods, method)
+	n.payloads = append(n.payloads, payload)
+	return nil
+}
+
+func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 5042, Award: 10, Type: 504, Enable: 1, Name: "Mestre das Missões"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 248, Aid: 5042, Type: 1, Name: "Số lượng nhiệm vụ hoàn thành", Num: 2}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnQuestFinished(context.Background(), 99, 7001); err != nil {
+		t.Fatalf("first OnQuestFinished() error = %v", err)
+	}
+	if len(notifier.payloads) != 0 {
+		t.Fatalf("announcements after first quest = %d, want 0", len(notifier.payloads))
+	}
+	if err := service.OnQuestFinished(context.Background(), 99, 7002); err != nil {
+		t.Fatalf("second OnQuestFinished() error = %v", err)
+	}
+
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 {
+		t.Fatalf("persisted progress = %#v, want completed progress 2", repo.rows)
+	}
+	if len(notifier.payloads) != 1 {
+		t.Fatalf("announcements = %d, want exactly 1", len(notifier.payloads))
+	}
+	if notifier.methods[0] != "onSystemMidMsgOrNote" {
+		t.Fatalf("announcement method = %q, want onSystemMidMsgOrNote", notifier.methods[0])
+	}
+	if notifier.payloads[0] != "Conquista desbloqueada: Mestre das Missões" {
+		t.Fatalf("announcement = %v", notifier.payloads[0])
+	}
+
+	// Further quest completions must not announce an already completed achievement again.
+	if err := service.OnQuestFinished(context.Background(), 99, 7003); err != nil {
+		t.Fatalf("third OnQuestFinished() error = %v", err)
+	}
+	if len(notifier.payloads) != 1 {
+		t.Fatalf("announcements after third quest = %d, want 1", len(notifier.payloads))
+	}
+}
+
+func TestMonsterKilledUnlocksMatchingBossAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 5001, Award: 30, Type: 501, Enable: 1, Name: "Caçador de Chefes"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 190, Aid: 5001, Type: 0, Name: "Tà Thần", Num: 0}),
+	}
+	creatureRows := []json.RawMessage{
+		mustAchievementJSON(t, models.CreatureTemplate{ID: 9001, Name: "Tà Thần"}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+	if err := manager.GetCache().LoadTable("TBL_CREATURE", creatureRows); err != nil {
+		t.Fatalf("load creature table: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnMonsterKilled(context.Background(), 99, 9001, 1); err != nil {
+		t.Fatalf("OnMonsterKilled() error = %v", err)
+	}
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 1 {
+		t.Fatalf("persisted boss progress = %#v, want completed progress 1", repo.rows)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Caçador de Chefes" {
+		t.Fatalf("boss unlock notifications = %#v", notifier.payloads)
 	}
 }
 
