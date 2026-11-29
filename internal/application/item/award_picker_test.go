@@ -125,3 +125,31 @@ func TestItemAwardTemplate_IsGuaranteed(t *testing.T) {
 		})
 	}
 }
+
+
+func TestAwardPicker_BeginnerWingPackSelectsExactlyOneOfThreeBlueWings(t *testing.T) {
+	rows := []*models.ItemAwardTemplate{
+		{ID: 803001, ItemID: 2829, AwardID: 1676, Type: 19, Count: 1, Rate: 100, Quality: 10},
+		{ID: 803002, ItemID: 2829, AwardID: 1677, Type: 19, Count: 1, Rate: 100, Quality: 10},
+		{ID: 803003, ItemID: 2829, AwardID: 1678, Type: 19, Count: 1, Rate: 100, Quality: 10},
+	}
+	want := []int{1676, 1677, 1678}
+	for target, expected := range want {
+		calls := 0
+		picker := newAwardPicker(func(min, _ int) int {
+			calls++
+			if calls == 1 {
+				return min // all three rows have equal weight
+			}
+			return min + target
+		}, nil)
+		got := picker.Pick(2829, rows)
+		if len(got) != 1 {
+			t.Fatalf("target %d: picked %d awards, want exactly one", target, len(got))
+		}
+		if int(got[0].AwardID) != expected || int(got[0].Type) != 19 || int(got[0].Quality) != 10 {
+			t.Errorf("target %d: got award=%d type=%d quality=%v, want equipment %d blue quality 10",
+				target, int(got[0].AwardID), int(got[0].Type), got[0].Quality, expected)
+		}
+	}
+}
