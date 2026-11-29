@@ -580,3 +580,55 @@ func TestUseItem_SinglePetGiftAutoContractsFractionalQuality(t *testing.T) {
 		t.Fatalf("contracted template IDs = %v, want [903]", petService.templateIDs)
 	}
 }
+
+func TestUseItem_VerifiedSinglePetBagsGrantExactTemplateAndQuality(t *testing.T) {
+	logger := zap.NewNop()
+	repo := newItemServiceTestRepo()
+	svc := NewService(repo, logger)
+	manager := gamedata.NewManager(nil, logger)
+
+	cases := []struct {
+		bagID      int
+		petID      int
+		petName    string
+		description string
+	}{
+		{bagID: 1178, petID: 367, petName: "Tân Niên Kim Ngưu", description: "Chứa pet Kim Ngưu Bảo Bảo phẩm chất 1.5"},
+		{bagID: 1529, petID: 487, petName: "Thần Long Viễn Cổ", description: "Chứa pet Thần Long Viễn Cổ Bảo Bảo phẩm chất 1.5"},
+		{bagID: 1532, petID: 488, petName: "Dứa Mật", description: "Chứa pet Dứa Mật Bảo Bảo phẩm chất 1.5"},
+		{bagID: 1877, petID: 486, petName: "Đinh Long", description: "Chứa 1 pet Đinh Long Bảo Bảo phẩm chất 1.5"},
+		{bagID: 2262, petID: 776, petName: "Momo", description: "Chứa 1 pet Momo Bảo Bảo xanh lam phẩm chất 1.5"},
+	}
+	for _, tc := range cases {
+		loadItemTemplate(t, manager, models.ItemTemplateTemplate{
+			ID: tc.bagID, Name: "Verified pet bag", Type: 550, UseType: 1, Description: tc.description,
+		})
+		loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: int64(tc.petID), Name: tc.petName, GrowBase: 0.8})
+	}
+	// Include the same-name non-pet and evolved/event variants to prove the explicit
+	// bag registry does not choose them by substring.
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 455, Name: "Kim Ngưu", GrowBase: 0.8})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 1419, Name: "Momo【Tiến Hóa】", GrowBase: 0.8})
+	loadCreatureTemplate(t, manager, models.CreatureTemplate{ID: 1085, Name: "Momo【Quái Vật Sự Kiện Quốc Khánh】", GrowBase: 1.0})
+
+	svc.SetGameDataManager(manager)
+	petService := &petBagTestPetService{}
+	svc.SetPetService(petService)
+
+	for i, tc := range cases {
+		item := &domainitem.Item{
+			ID: int64(1000 + i), CharacterID: 1, TemplateID: tc.bagID,
+			ItemType: domainitem.ItemTypeConsumable, SlotType: domainitem.SlotTypeBag, SlotIndex: i, StackCount: 1,
+		}
+		repo.items[item.ID] = item
+		if _, _, err := svc.UseItem(context.Background(), &domainchar.Character{ID: 1, Level: 200}, item.ID, nil); err != nil {
+			t.Fatalf("UseItem(bag %d) error = %v", tc.bagID, err)
+		}
+		if len(petService.templateIDs) != 1 || petService.templateIDs[0] != tc.petID {
+			t.Fatalf("bag %d granted template IDs %v, want [%d]", tc.bagID, petService.templateIDs, tc.petID)
+		}
+		if petService.awardQuality != 1.5 {
+			t.Fatalf("bag %d awarded quality %.4f, want 1.5", tc.bagID, petService.awardQuality)
+		}
+	}
+}
