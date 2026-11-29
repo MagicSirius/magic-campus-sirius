@@ -24,6 +24,16 @@
     a.button:hover{transform:translateY(-2px);filter:brightness(1.08)}
     .primary{color:#25143b;background:linear-gradient(110deg,#ffe58d,#ffb84f);box-shadow:0 10px 32px #ffbd4c45}
     .secondary{color:#fff;background:#111743b8;border:1px solid #ffffff55;backdrop-filter:blur(12px)}
+    .auth-panel{width:min(480px,100%);margin-top:28px;padding:22px;border:1px solid #ffffff45;border-radius:18px;background:#090d35c9;backdrop-filter:blur(14px);box-shadow:0 18px 55px #0005}
+    .auth-panel h2{margin:0 0 14px;color:var(--gold);font-size:20px}
+    .auth-panel label{display:block;margin:12px 0 6px;font-size:13px;font-weight:700;color:#e6edff}
+    .auth-panel input{width:100%;padding:12px 13px;border:1px solid #68749e;border-radius:10px;background:#080d2a;color:#fff;font-size:15px}
+    .auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .auth-actions button{min-height:44px;padding:0 16px;border:0;border-radius:10px;font-weight:800;cursor:pointer}
+    .auth-primary{background:linear-gradient(110deg,#ffe58d,#ffb84f);color:#25143b}
+    .auth-secondary{background:#202954;color:#fff;border:1px solid #ffffff45!important}
+    #authStatus{min-height:22px;margin:12px 0 0;color:#dceaff;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+    #tokenValue{display:none;margin-top:10px;padding:10px;border-radius:8px;background:#05091f;color:#9feaff;font:12px ui-monospace,monospace;overflow-wrap:anywhere}
     .note{margin-top:28px;color:#c5cdec;font-size:12px;letter-spacing:.04em}
     footer{position:relative;z-index:1;max-width:1120px;width:100%;color:#b9c2e4;font-size:12px;padding-bottom:8px}
     @media(max-width:640px){body{padding:18px}.scene{background-position:58% center;background-image:linear-gradient(90deg,rgba(5,7,29,.84),rgba(5,7,29,.42)),linear-gradient(0deg,rgba(5,7,29,.86),transparent 65%),url('/s/sv/magic-campus-sirius-loading.jpg')}main{padding:32px 0}.intro{max-width:440px}}
@@ -35,13 +45,78 @@
     <div class="brand"><span class="star">✦</span> Magic Campus <strong>Sirius</strong></div>
     <h1>Um mundo de magia.<span>Uma nova aventura.</span></h1>
     <p class="intro">Prepare-se para explorar, fazer amizades e viver grandes aventuras no Magic Campus Sirius. Seu próximo capítulo começa aqui.</p>
+    <section class="auth-panel" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">Entrar na sua conta</h2>
+      <form id="loginForm">
+        <label for="loginUsername">Login</label>
+        <input id="loginUsername" name="username" autocomplete="username" minlength="3" maxlength="20" required>
+        <label for="loginPassword">Senha</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+        <div class="auth-actions">
+          <button class="auth-primary" id="loginButton" type="submit">Entrar</button>
+          <button class="auth-secondary" id="tokenButton" type="button" disabled>Gerar token de acesso</button>
+          <button class="auth-secondary" id="playButton" type="button" disabled>Jogar</button>
+        </div>
+      </form>
+      <p id="authStatus" role="status" aria-live="polite">Entre com sua conta para gerar o token e acessar o jogo.</p>
+      <code id="tokenValue"></code>
+    </section>
     <div class="actions">
-      <a class="button primary" href="/s/sv/GameLoaders.swf?isExpand=true">Entrar no jogo <span aria-hidden="true">&nbsp;➜</span></a>
       <a class="button secondary" href="/register.html">Criar conta</a>
       <a class="button secondary" href="/s/sv/magic-campus-sirius-loading.jpg" target="_blank" rel="noopener">Ver arte do Sirius</a>
     </div>
     <p class="note">Portal oficial do servidor • Cliente clássico Magic Campus</p>
   </main>
   <footer>© Magic Campus Sirius</footer>
+  <script>
+    (() => {
+      const form = document.getElementById('loginForm');
+      const loginButton = document.getElementById('loginButton');
+      const tokenButton = document.getElementById('tokenButton');
+      const playButton = document.getElementById('playButton');
+      const status = document.getElementById('authStatus');
+      const tokenValue = document.getElementById('tokenValue');
+      let accessToken = '';
+      let accountName = '';
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        loginButton.disabled = true;
+        status.textContent = 'Validando seus dados...';
+        tokenButton.disabled = true;
+        playButton.disabled = true;
+        tokenValue.style.display = 'none';
+        accessToken = '';
+        try {
+          const response = await fetch('/api/login', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({username: form.username.value, password: form.password.value})
+          });
+          const data = await response.json();
+          if (!response.ok || !data.ok || !data.token) throw new Error(data.message || 'Não foi possível entrar.');
+          accessToken = data.token;
+          accountName = data.username;
+          tokenButton.disabled = false;
+          playButton.disabled = false;
+          status.textContent = 'Login realizado como ' + accountName + '. Gere seu token para continuar.';
+          form.password.value = '';
+        } catch (error) {
+          status.textContent = error.message || 'Falha de conexão. Tente novamente.';
+        } finally {
+          loginButton.disabled = false;
+        }
+      });
+      tokenButton.addEventListener('click', () => {
+        if (!accessToken) return;
+        tokenValue.textContent = accessToken;
+        tokenValue.style.display = 'block';
+        status.textContent = 'Token de acesso gerado. Ele expira após 24 horas ou quando uma nova sessão substituir esta.';
+      });
+      playButton.addEventListener('click', () => {
+        if (!accessToken) return;
+        const gameURL = '/s/sv/GameLoaders.swf?user=' + encodeURIComponent(accessToken) + '&isExpand=true';
+        window.location.assign(gameURL);
+      });
+    })();
+  </script>
 </body>
 </html>
