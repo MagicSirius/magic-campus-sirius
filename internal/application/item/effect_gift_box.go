@@ -8,6 +8,7 @@ package item
 import (
 	"context"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -30,7 +31,7 @@ func parseDescriptionQuality(description string) float64 {
 	if err != nil || f <= 0 || f > 25 {
 		return 0
 	}
-	return f * 10
+	return math.Round(f*1000) / 100
 }
 
 type giftBoxEffectHandler struct {
@@ -143,7 +144,7 @@ func giftBoxChoiceSegments(description string) []string {
 				segment = segment[:index]
 			}
 		}
-		for _, prefix := range []string{"mo chon nhan ", "chon nhan ", "tu chon ", "chon "} {
+		for _, prefix := range []string{"mo chon nhan ", "chon nhan ", "tu chon ", "chon ", "pet "} {
 			segment = strings.TrimSpace(strings.TrimPrefix(segment, prefix))
 		}
 		for _, marker := range []string{" gom ", " sau ", " trong ", " pet "} {
