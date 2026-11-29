@@ -1027,27 +1027,43 @@ func (s *Service) OnNPCInteracted(ctx context.Context, charID int64, npcID int) 
 	return err
 }
 
-func (s *Service) OnLevelUp(ctx context.Context, charID int64, _, newLevel int) error {
+func (s *Service) OnLevelUp(ctx context.Context, charID int64, oldLevel, newLevel int) error {
+	if newLevel <= oldLevel {
+		return nil
+	}
+
 	quests, err := s.questRepo.FindActiveByCharacter(ctx, charID)
 	if err != nil {
 		return err
 	}
 
+	var updateErr error
 	for _, qp := range quests {
+		changed := false
 		for i := range qp.Objectives {
 			obj := &qp.Objectives[i]
-			if obj.Type == quest.ObjectiveReachLevel && newLevel >= obj.Target {
+			if obj.Type == quest.ObjectiveReachLevel && newLevel >= obj.Target && obj.Current < obj.Required {
 				obj.Current = obj.Required
+				changed = true
 			}
 		}
+		if !changed {
+			continue
+		}
 		if err := s.questRepo.Update(ctx, qp); err != nil {
-			s.logger.Warn("Failed to update quest progress",
+			s.logger.Warn("Failed to update quest progress after level up",
+				zap.Int64("character_id", charID),
 				zap.Int64("quest_progress_id", qp.ID),
+				zap.Int("old_level", oldLevel),
+				zap.Int("new_level", newLevel),
 				zap.Error(err))
+			if updateErr == nil {
+				updateErr = err
+			}
 		}
 	}
 
-	return nil
+	return updateErr
 }
 
 func (s *Service) OnBattleWon(ctx context.Context, charID int64, battleType int) error {
@@ -1384,6 +1400,16 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
+	}
+	if leveledUp {
+		if err := s.OnLevelUp(ctx, charID, oldLevel, char.Level); err != nil {
+			s.logger.Warn("Failed to update quest progress after quest reward level up",
+				zap.Int64("character_id", charID),
+				zap.Int("quest_id", questID),
+				zap.Int("old_level", oldLevel),
+				zap.Int("new_level", char.Level),
+				zap.Error(err))
+		}
 	}
 
 	var activePetReward map[string]interface{}
