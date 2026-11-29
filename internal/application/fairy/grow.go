@@ -120,6 +120,9 @@ func (s *Service) GrowUp(ctx context.Context, charID, fairyID int64, growType in
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
+	if growType != GrowTypeMoney {
+		s.grantGoldSpendPMExp(ctx, charID, int64(done*GrowCostGold))
+	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
