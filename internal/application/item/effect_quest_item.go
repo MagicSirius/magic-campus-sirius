@@ -110,10 +110,10 @@ func (h *questItemEffectHandler) tryAutoContractPets(ctx context.Context, char *
 		var contractErr error
 		if choice.Quality > 0 {
 			if awardQualityService, ok := petService.(petAwardQualityContractService); ok {
-				contracted, contractErr = awardQualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{choice.ID}, choice.Quality)
+				contracted, contractErr = awardQualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{choice.ID}, choice.Quality/10)
 			} else {
-				scaledQuality := int(choice.Quality*10 + 0.5)
-				if float64(scaledQuality)/10 != choice.Quality {
+				scaledQuality := int(choice.Quality + 0.5)
+				if float64(scaledQuality) != choice.Quality {
 					return nil, pkgerrors.ErrSystemError
 				}
 				contracted, contractErr = petService.ContractPetsWithQuality(ctx, char.ID, []int{choice.ID}, scaledQuality)
