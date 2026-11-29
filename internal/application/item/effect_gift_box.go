@@ -34,6 +34,28 @@ func parseDescriptionQuality(description string) float64 {
 	return math.Round(f*1000) / 100
 }
 
+// verifiedPetGiftChoices maps Sirius pet gift packs to exact creature templates
+// recovered from data.data_tbl_creature. Quality 1.5 is sent to Flash as q=15.
+// Item 1326 is a choose-one pack; the other entries each contain one fixed pet.
+var verifiedPetGiftChoices = map[int][]int{
+	1178: {455}, 1310: {91}, 1326: {19, 20}, 1398: {447},
+	1529: {487}, 1532: {488}, 1625: {87}, 1877: {486},
+	2019: {71}, 2084: {721}, 2085: {722}, 2262: {776},
+	2516: {876}, 2789: {903}, 2815: {953}, 3254: {1088},
+	3312: {1151}, 3402: {1177}, 3624: {1270}, 4190: {1672},
+	4840: {728}, 5233: {2071}, 5937: {2145}, 6132: {2221},
+}
+
+func verifiedPetGiftBoxChoices(itemID int) ([]*GiftBoxChoice, bool) {
+	templateIDs, ok := verifiedPetGiftChoices[itemID]
+	if !ok { return nil, false }
+	choices := make([]*GiftBoxChoice, 0, len(templateIDs))
+	for _, templateID := range templateIDs {
+		choices = append(choices, &GiftBoxChoice{TableType: 12, ID: templateID, StackNum: 1, Quality: 15})
+	}
+	return choices, true
+}
+
 type giftBoxEffectHandler struct {
 	gameData *gamedata.Manager
 }
@@ -45,6 +67,7 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	if int(tpl.Type) != 508 && int(tpl.Type) != 550 {
 		return false
 	}
+	if _, ok := verifiedPetGiftChoices(int(tpl.ID)); ok { return true }
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	return strings.Contains(text, " chon nhan ") ||
 		strings.Contains(text, " tu chon ") ||
@@ -55,6 +78,10 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
 	result := NewEffectResult()
 	result.ConsumeItem = false
+
+	if choices, ok := verifiedPetGiftBoxChoices(int(tpl.ID)); ok {
+		return &ItemEffectResult{ConsumeItem: false, GiftBox: &GiftBoxData{Choices: choices, GetNum: 1}}, nil
+	}
 
 	if h.gameData == nil {
 		return nil, fmt.Errorf("gamedata manager not available")
