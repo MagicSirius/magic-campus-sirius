@@ -188,6 +188,7 @@ func (s *Service) BuyFairy(ctx context.Context, charID int64, tid int) (map[stri
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, fmt.Errorf("fairy: deduct buy cost: %w", err)
 	}
+	s.grantGoldSpendPMExp(ctx, charID, FairyBuyGoldCost)
 	adopted := s.buildAdoptedFairy(tid, nextFairyID(state))
 	state.Fairies[adopted.ID] = adopted
 	if err := s.saveState(ctx, charID, state); err != nil {
