@@ -57,12 +57,12 @@ jobs:
               text_files.append((p, content))
 
           patterns = {
-              "RemoteObj construction": r"new\\s+RemoteObj",
+              "RemoteObj construction": r"new\s+RemoteObj",
               "RemoteNc references": r"RemoteNc",
-              "NetConnection construction": r"new\\s+NetConnection",
+              "NetConnection construction": r"new\s+NetConnection",
               "ExternalInterface login bridge": r"ExternalInterface",
-              "Game/Core entry candidates": r"class\\s+\\w*(?:Game|Core|Main|App|Document)\\w*",
-              "connect invocations": r"\\.connect\\s*\\(",
+              "Game/Core entry candidates": r"class\s+\w*(?:Game|Core|Main|App|Document)\w*",
+              "connect invocations": r"\.connect\s*\(",
           }
           report = {
               "exported_file_count": len(files),
@@ -91,7 +91,7 @@ jobs:
           for label, hits in report["matches"].items():
               lines += ["", f"### {label} ({len(hits)})"]
               lines += [f"- `{h['file']}:{h['line']}` — {h['text']}" for h in hits[:100]]
-          Path("audit-report/README.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          Path("audit-report/README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           print(f"Exported {len(files)} files; {len(text_files)} readable text files.")
           PY
           cp -R work/scripts audit-report/compiled-scripts
