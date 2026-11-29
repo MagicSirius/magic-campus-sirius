@@ -4,6 +4,7 @@ package pet
 
 import (
 	apppet "mcgame-server/internal/application/pet"
+	appactivity "mcgame-server/internal/application/activity"
 	"mcgame-server/internal/domain/auth"
 	gamedatamanager "mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -17,6 +18,7 @@ type Handler struct {
 	sceneManager    *rtmp.SceneManager
 	gameDataManager *gamedatamanager.Manager
 	logger          *zap.Logger
+	premiumService  *appactivity.PremiumService
 }
 
 func NewHandler(petService *apppet.Service, accountRepo auth.AccountRepository, logger *zap.Logger) *Handler {
@@ -25,6 +27,22 @@ func NewHandler(petService *apppet.Service, accountRepo auth.AccountRepository, 
 		accountRepo: accountRepo,
 		logger:      logger,
 	}
+}
+
+func (h *Handler) SetPremiumService(service *appactivity.PremiumService) {
+	h.premiumService = service
+}
+
+func (h *Handler) pushPMExperience(ctx *rtmp.RPCContext, characterID int64) {
+	if h == nil || h.premiumService == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
+	state, err := h.premiumService.GetPMState(ctx.Context, characterID)
+	if err != nil || state == nil {
+		h.logger.Warn("Failed to refresh VIP experience after pet gold spending", zap.Int64("character_id", characterID), zap.Error(err))
+		return
+	}
+	_ = ctx.Connection.SendCallback("addOrMinusPmExp", map[string]interface{}{"pmLevel": state.PMLevel, "nExp": state.PMExp})
 }
 
 func (h *Handler) SetSceneManager(sceneManager *rtmp.SceneManager) {
