@@ -217,67 +217,85 @@ func TestGoldCollect_DoesNotUseArenaPointForGold(t *testing.T) {
 	}
 }
 
-func TestSwapChip_RerollsExcSlotNetZero(t *testing.T) {
+func TestSwapChip_ConsumesThreeDifferentFragmentsForOne(t *testing.T) {
 	svc, _ := newCollectService(t, &domainchar.Character{ID: 1})
 	ctx := context.Background()
 	seed := defaultState()
 	seed.ExcBag[1] = ChipSlot{ChipID: 3, ChipNum: 2}
 	seed.ExcBag[2] = ChipSlot{ChipID: 5, ChipNum: 1}
+	seed.ExcBag[3] = ChipSlot{ChipID: 6, ChipNum: 3}
 	_ = svc.saveState(ctx, 1, seed)
 
 	state, rewards, err := svc.SwapChip(ctx, 1)
 	if err != nil {
 		t.Fatalf("SwapChip: %v", err)
 	}
-	if _, ok := state.ExcBag[1]; ok {
-		t.Fatalf("excBag[1] should be drained after swap")
+	if state.ExcBag[1].ChipNum != 1 || state.ExcBag[3].ChipNum != 2 {
+		t.Fatalf("one of each distinct fragment should be consumed, got %+v", state.ExcBag)
 	}
-	if state.ExcBag[2].ChipNum != 1 {
-		t.Fatalf("only the first exc slot should swap, excBag[2]=%+v", state.ExcBag[2])
+	if _, ok := state.ExcBag[2]; ok {
+		t.Fatalf("single fragment stack should be removed, got %+v", state.ExcBag[2])
 	}
 	total := 0
-	for _, r := range rewards {
-		total += r.Num
+	for _, r := range rewards { total += r.Num }
+	if total != 1 {
+		t.Fatalf("three fragments should yield one random fragment, got %d", total)
 	}
-	if total != 2 {
-		t.Fatalf("net-zero: 2 staged chips -> 2 rerolled, got %d", total)
-	}
-	if bagTotal(state.ChipBag) != 2 {
-		t.Fatalf("chipBag total = %d, want 2", bagTotal(state.ChipBag))
+	if bagTotal(state.ChipBag) != 1 {
+		t.Fatalf("chipBag total = %d, want 1", bagTotal(state.ChipBag))
 	}
 }
 
-func TestSwapChipTimes_RerollsAllExcSlots(t *testing.T) {
+func TestSwapChipTimes_ConsumesMaximumCompleteSets(t *testing.T) {
 	svc, _ := newCollectService(t, &domainchar.Character{ID: 1})
 	ctx := context.Background()
 	seed := defaultState()
 	seed.ExcBag[1] = ChipSlot{ChipID: 3, ChipNum: 2}
 	seed.ExcBag[2] = ChipSlot{ChipID: 5, ChipNum: 3}
+	seed.ExcBag[3] = ChipSlot{ChipID: 6, ChipNum: 4}
 	_ = svc.saveState(ctx, 1, seed)
 
 	state, rewards, err := svc.SwapChipTimes(ctx, 1)
 	if err != nil {
 		t.Fatalf("SwapChipTimes: %v", err)
 	}
-	if len(state.ExcBag) != 0 {
-		t.Fatalf("all exc slots should be drained, got %+v", state.ExcBag)
+	if state.ExcBag[2].ChipNum != 1 || state.ExcBag[3].ChipNum != 2 {
+		t.Fatalf("fast exchange should consume two complete sets, got %+v", state.ExcBag)
+	}
+	if _, ok := state.ExcBag[1]; ok {
+		t.Fatalf("first slot should be drained, got %+v", state.ExcBag[1])
 	}
 	total := 0
-	for _, r := range rewards {
-		total += r.Num
+	for _, r := range rewards { total += r.Num }
+	if total != 2 {
+		t.Fatalf("two complete sets should yield two fragments, got %d", total)
 	}
-	if total != 5 {
-		t.Fatalf("net-zero: 5 staged -> 5 rerolled, got %d", total)
+	if bagTotal(state.ChipBag) != 2 {
+		t.Fatalf("chipBag total = %d, want 2", bagTotal(state.ChipBag))
 	}
-	if bagTotal(state.ChipBag) != 5 {
-		t.Fatalf("chipBag total = %d, want 5", bagTotal(state.ChipBag))
+}
+
+func TestSwapChip_RequiresThreeDistinctFragmentTypes(t *testing.T) {
+	svc, _ := newCollectService(t, &domainchar.Character{ID: 1})
+	seed := defaultState()
+	seed.ExcBag[1] = ChipSlot{ChipID: 3, ChipNum: 2}
+	seed.ExcBag[2] = ChipSlot{ChipID: 3, ChipNum: 1}
+	seed.ExcBag[3] = ChipSlot{ChipID: 6, ChipNum: 1}
+	_ = svc.saveState(context.Background(), 1, seed)
+
+	if _, _, err := svc.SwapChip(context.Background(), 1); !errors.Is(err, ErrInvalidSwapSet) {
+		t.Fatalf("duplicate fragment types: want ErrInvalidSwapSet, got %v", err)
+	}
+	state, _ := svc.loadState(context.Background(), 1)
+	if bagTotal(state.ExcBag) != 4 {
+		t.Fatalf("invalid exchange must not consume fragments, got %+v", state.ExcBag)
 	}
 }
 
 func TestSwapChip_EmptyExcBagFails(t *testing.T) {
 	svc, _ := newCollectService(t, &domainchar.Character{ID: 1})
-	if _, _, err := svc.SwapChip(context.Background(), 1); !errors.Is(err, ErrInsufficientChips) {
-		t.Fatalf("empty exc bag: want ErrInsufficientChips, got %v", err)
+	if _, _, err := svc.SwapChip(context.Background(), 1); !errors.Is(err, ErrInvalidSwapSet) {
+		t.Fatalf("empty exc bag: want ErrInvalidSwapSet, got %v", err)
 	}
 }
 
