@@ -675,25 +675,51 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 		return nil, pkgerrors.ErrItemBroken
 	}
 
-	// For auto-selection (slot -1)
-	if equipSlot < 0 {
-		tpl := s.gameDataRec.GetEquipment(it.TemplateID)
-		if tpl == nil {
-			return nil, pkgerrors.ErrCannotEquip
-		}
-		// Map template position to EquipSlot (Position 1-indexed)
-		equipSlot = item.EquipSlot(int(tpl.Position) - 1)
+	tpl := s.GetEquipmentTemplate(it.TemplateID)
+	if tpl == nil {
+		return nil, pkgerrors.ErrCannotEquip
+	}
 
-		// Special handling for Ring (Position 8 -> Slots 7 or 8)
-		if equipSlot == item.EquipSlotRing1 {
-			existing1, _ := s.itemRepo.FindBySlot(ctx, charID, item.SlotTypeEquipped, 7)
+	// Flash character equipment uses 22 one-based SIDs (1..22), including
+	// special visual slots 14, 15..20, 21 and 22. The application stores the
+	// corresponding zero-based index. Pet gear (positions 50..57) is handled
+	// by the pet service and must never enter this path.
+	position := int(tpl.Position)
+	if position < 1 || position > 22 || float64(position) != tpl.Position || int(tpl.Kind) == 9 {
+		return nil, pkgerrors.ErrCannotEquip
+	}
+
+	// For auto-selection (slot -1), derive the internal zero-based slot from
+	// the template's one-based Flash position.
+	if equipSlot < 0 {
+		equipSlot = item.EquipSlot(position - 1)
+
+		// The second ring template position (8) can occupy either ring slot.
+		if position == 8 {
+			existing1, findErr := s.itemRepo.FindBySlot(ctx, charID, item.SlotTypeEquipped, 7)
+			if findErr != nil && !pkgerrors.Is(findErr, pkgerrors.ErrItemNotFound) {
+				return nil, findErr
+			}
 			if existing1 != nil {
-				existing2, _ := s.itemRepo.FindBySlot(ctx, charID, item.SlotTypeEquipped, 8)
+				existing2, findErr := s.itemRepo.FindBySlot(ctx, charID, item.SlotTypeEquipped, 8)
+				if findErr != nil && !pkgerrors.Is(findErr, pkgerrors.ErrItemNotFound) {
+					return nil, findErr
+				}
 				if existing2 == nil {
 					equipSlot = item.EquipSlot(8)
 				}
 			}
 		}
+	}
+
+	// The client may provide an explicit slot. Validate it against the item
+	// template before moving either the incoming item or the displaced item.
+	// Position 8 is the only template position allowed in both ring slots.
+	if int(equipSlot) < 0 || int(equipSlot) >= 22 {
+		return nil, pkgerrors.ErrCannotEquip
+	}
+	if int(equipSlot) != position-1 && !(position == 8 && (int(equipSlot) == 7 || int(equipSlot) == 8)) {
+		return nil, pkgerrors.ErrCannotEquip
 	}
 
 	existing, err := s.itemRepo.FindBySlot(ctx, charID, item.SlotTypeEquipped, int(equipSlot))
