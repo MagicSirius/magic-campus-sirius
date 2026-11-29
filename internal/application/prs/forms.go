@@ -66,7 +66,7 @@ func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (
 	if err != nil {
 		return nil, err
 	}
-	if state.hasActivated(showID) {
+	if state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
 		return nil, ErrAlreadyActivated
 	}
 	if s.itemConsumer == nil {
@@ -132,15 +132,17 @@ func (s *Service) UpdateActiveShow(ctx context.Context, charID int64, expiredSho
 		return err
 	}
 	changed := false
+	nowMs := s.nowFn().UnixMilli()
 	for _, showID := range expiredShowIDs {
-		if _, ok := state.ActLimitObj[showID]; ok {
-			delete(state.ActLimitObj, showID)
-			changed = true
+		expiry, ok := state.ActLimitObj[showID]
+		if !ok || expiry > nowMs {
+			continue
 		}
+		delete(state.ActLimitObj, showID)
+		changed = true
 		if state.UseSid == showID {
 			state.UseSid = 0
 			state.UseID = 0
-			changed = true
 		}
 	}
 	if !changed {
