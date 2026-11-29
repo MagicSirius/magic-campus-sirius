@@ -217,8 +217,14 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 	}
 	switch direction {
 	case directionToExc:
+		if fromPos > maxChipBagSlots || toPos > excBagSlots {
+			return nil, ErrInvalidArgs
+		}
 		swapChipSlots(state.ChipBag, fromPos, state.ExcBag, toPos)
 	case directionToChip:
+		if fromPos > excBagSlots || toPos > maxChipBagSlots {
+			return nil, ErrInvalidArgs
+		}
 		swapChipSlots(state.ExcBag, fromPos, state.ChipBag, toPos)
 	default:
 		return nil, ErrInvalidArgs
