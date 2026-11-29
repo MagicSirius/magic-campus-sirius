@@ -53,3 +53,27 @@ func TestSpiritualityCurrency_PersistsViaAccessor(t *testing.T) {
 		t.Fatalf("spirituality accessor not in GameKVCurrencyAccessors() — save would skip it")
 	}
 }
+
+func TestAddCurrency_Spirituality(t *testing.T) {
+	char := NewCharacter(uuid.New(), "tester", 1, 0)
+	char.Spirituality = "400000"
+
+	if err := char.AddCurrency(CurrencySpirituality, 20000); err != nil {
+		t.Fatalf("AddCurrency(spirituality) error = %v", err)
+	}
+	if char.Spirituality != "420000" {
+		t.Fatalf("Spirituality = %q, want 420000", char.Spirituality)
+	}
+
+	if err := char.AddCurrency(CurrencySpirituality, -1); err == nil {
+		t.Fatal("expected negative spirituality grant to fail")
+	}
+}
+
+func TestAddCurrency_SpiritualityRejectsInvalidBalance(t *testing.T) {
+	char := NewCharacter(uuid.New(), "tester", 1, 0)
+	char.Spirituality = "not-a-number"
+	if err := char.AddCurrency(CurrencySpirituality, 1); err == nil {
+		t.Fatal("expected invalid spirituality balance to fail")
+	}
+}
