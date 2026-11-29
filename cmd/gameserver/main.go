@@ -327,7 +327,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	dispatcher := rtmp.NewRPCDispatcher(log)
 
-	rtmpServer := rtmp.NewServer(cfg.RTMP, log, dispatcher)\n\tachievementService.SetNotifier(rtmpServer)
+	rtmpServer := rtmp.NewServer(cfg.RTMP, log, dispatcher)
+	achievementService.SetNotifier(rtmpServer)
 	rtmpServer.SetPlayerCache(playerCache)
 	rtmpServer.SetChatLinkResolver(chatfmt.NewGameDataLinkResolver(gameDataManager, itemRepo))
 
