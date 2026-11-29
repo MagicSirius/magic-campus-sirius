@@ -73,7 +73,7 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 }
 
 var giftBoxOneOfPattern = regexp.MustCompile(`1\\s+trong\\s+(\\d+)`)
-var giftBoxPetCountPattern = regexp.MustCompile(`(\\d+)\\s+pet`)
+var giftBoxPetCountPattern = regexp.MustCompile(`chua\\s+(\\d+)\\s+pet`)
 var giftBoxLeadingNumberPattern = regexp.MustCompile(`^\\d+\\s+`)
 
 func buildGiftBoxChoices(description string, creatures []*models.CreatureTemplate, descriptionQuality float64) ([]*GiftBoxChoice, error) {
