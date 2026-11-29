@@ -154,6 +154,74 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 	return result, nil
 }
 
+// OnBattleEnded tracks the catalogue's cumulative battle victories
+// (achievement type 401, requirement type 26).
+func (s *Service) OnBattleEnded(ctx context.Context, charID int64, battleType int, won bool) error {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || !won {
+		return nil
+	}
+
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+
+	rows, err := s.repo.GetProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	existingByID := make(map[int64]*domainachievement.Progress, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			existingByID[row.AchievementID] = row
+		}
+	}
+
+	now := time.Now().UTC()
+	for _, template := range s.gameDataManager.GetAllAchievements() {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 401 {
+			continue
+		}
+		target := 0
+		for _, requirement := range s.requirementsFor(template.ID) {
+			if requirement != nil && int(requirement.Type) == 26 &&
+				strings.EqualFold(strings.TrimSpace(requirement.Name), "Số lần thắng lợi") &&
+				int(requirement.Num) > target {
+				target = int(requirement.Num)
+			}
+		}
+		if target <= 0 {
+			continue
+		}
+
+		current := existingByID[template.ID]
+		if current != nil && current.IsCompleted {
+			continue
+		}
+		next := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: 1, Target: target,
+		}
+		if current != nil {
+			next.ID = current.ID
+			next.Progress = current.Progress + 1
+			next.IsClaimed = current.IsClaimed
+			next.ClaimedAt = current.ClaimedAt
+			next.CompletedAt = current.CompletedAt
+		}
+		unlocked := next.Progress >= target
+		if unlocked {
+			next.Progress = target
+			next.IsCompleted = true
+			next.CompletedAt = &now
+		}
+		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+			return fmt.Errorf("update battle achievement %d after battle type %d: %w", template.ID, battleType, err)
+		}
+		if unlocked {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+	return nil
+}
+
 // OnMonsterKilled completes boss-kill achievements whose requirement names the
 // defeated creature (catalogue type 501, requirement type 0).
 func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64, count int) error {
