@@ -233,7 +233,7 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return map[string]interface{}{"flag": false, "msg": err.Error()}, nil
 	}
 
-	h.logger.Info("Quest completed", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Any("rewards", rewards))
+	h.logger.Info("Quest completed", zap.Int64("character_id", characterID), zap.Int("quest_id", questID), zap.Any("rewards", rewards))\n\tif h.eventBus != nil {\n\t\th.eventBus.EmitQuestFinished(ctx.Context, characterID, int64(questID))\n\t}
 
 	if rewards != nil {
 		if consumed, ok := rewards["consumedItems"].([]map[string]interface{}); ok {
