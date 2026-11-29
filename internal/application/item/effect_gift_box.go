@@ -173,22 +173,24 @@ func matchGiftBoxCreatureNames(text string, creatures []*models.CreatureTemplate
 			if relative < 0 {
 				break
 			}
-			start := from + relative
-			end := start + len(needle)
-			if hasKnownCreatureNameQualifier(name, text[end:]) {
-				from = end
+			needleStart := from + relative
+			needleEnd := needleStart + len(needle)
+			if hasKnownCreatureNameQualifier(name, text[needleEnd:]) {
+				from = needleEnd
 				continue
 			}
 			if ambiguous[name] {
 				return nil, fmt.Errorf("ambiguous creature name %q in gift box description", name)
 			}
+			// Exclude the shared boundary spaces from the span. Adjacent options
+			// separated by commas normalize to one shared space and must both match.
 			matches = append(matches, giftBoxCreatureMatch{
 				creature: creature,
-				start:    start,
-				end:      end,
+				start:    needleStart + 1,
+				end:      needleEnd - 1,
 				name:     name,
 			})
-			from = start + 1
+			from = needleStart + 1
 		}
 	}
 
