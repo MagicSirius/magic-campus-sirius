@@ -305,17 +305,21 @@ func buildItemTestHandlerWithRepo(t *testing.T, char *domainchar.Character, item
 		t.Fatalf("load item template: %v", err)
 	}
 
-	equipmentTpl := models.EquiptTemplateTemplate{ID: 2001, Position: 1}
-	equipmentRaw, err := json.Marshal(equipmentTpl)
-	if err != nil {
-		t.Fatalf("marshal equipment template: %v", err)
+	equipmentTemplates := []models.EquiptTemplateTemplate{
+		{ID: 2001, Position: 1},
+		{ID: 2002, Position: 14, ResCode: 1414, WavCode: 1415},
+		{ID: 2003, Position: 22, ResCodeMale: 2222},
+		{ID: 2004, Position: 21, ResCodeMale: 2121},
 	}
-	flyerTpl := models.EquiptTemplateTemplate{ID: 2002, Position: 14, ResCode: 1414, WavCode: 1415}
-	flyerRaw, err := json.Marshal(flyerTpl)
-	if err != nil {
-		t.Fatalf("marshal flyer template: %v", err)
+	equipmentRaws := make([]json.RawMessage, 0, len(equipmentTemplates))
+	for _, template := range equipmentTemplates {
+		raw, err := json.Marshal(template)
+		if err != nil {
+			t.Fatalf("marshal equipment template %d: %v", template.ID, err)
+		}
+		equipmentRaws = append(equipmentRaws, raw)
 	}
-	if err := manager.GetCache().LoadTable(models.TableEquiptTemplate, []json.RawMessage{equipmentRaw, flyerRaw}); err != nil {
+	if err := manager.GetCache().LoadTable(models.TableEquiptTemplate, equipmentRaws); err != nil {
 		t.Fatalf("load equipment templates: %v", err)
 	}
 
@@ -370,6 +374,70 @@ func TestItemHandler_UnequipFlyer_SendsAppearanceOffCallback(t *testing.T) {
 	}
 	if got := payload["cid"]; got != char.ID {
 		t.Fatalf("callback cid = %#v, want %d", got, char.ID)
+	}
+}
+
+func TestItemHandler_WingAppearanceCallbacks(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
+	wing := &domainitem.Item{
+		ID: 301, CharacterID: 1, TemplateID: 2003,
+		ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeEquipped,
+		SlotIndex: 21, StackCount: 1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, wing)
+	transport := &itemCaptureTransport{}
+	ctx.Connection.SetTransport(transport)
+
+	handler.sendEquipAppearanceCallbacks(ctx, char, wing)
+	if len(transport.commands) != 1 || transport.commands[0].method != "onWingOn" {
+		t.Fatalf("wing equip callbacks = %#v, want one onWingOn", transport.commands)
+	}
+	payload, ok := transport.commands[0].args[0].(map[string]interface{})
+	if !ok || payload["resCode"] != int64(2222) || payload["cid"] != char.ID {
+		t.Fatalf("wing equip payload = %#v, want cid=%d resCode=2222", transport.commands[0].args[0], char.ID)
+	}
+
+	transport.commands = nil
+	wing.SlotType = domainitem.SlotTypeBag
+	handler.sendUnequipAppearanceCallbacks(ctx, char, wing)
+	if len(transport.commands) != 1 || transport.commands[0].method != "onWingOff" {
+		t.Fatalf("wing unequip callbacks = %#v, want one onWingOff", transport.commands)
+	}
+	payload, ok = transport.commands[0].args[0].(map[string]interface{})
+	if !ok || payload["cid"] != char.ID {
+		t.Fatalf("wing unequip payload = %#v, want cid=%d", transport.commands[0].args[0], char.ID)
+	}
+}
+
+func TestItemHandler_DressAppearanceCallbacks(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
+	dress := &domainitem.Item{
+		ID: 302, CharacterID: 1, TemplateID: 2004,
+		ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeEquipped,
+		SlotIndex: 20, StackCount: 1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, dress)
+	transport := &itemCaptureTransport{}
+	ctx.Connection.SetTransport(transport)
+
+	handler.sendEquipAppearanceCallbacks(ctx, char, dress)
+	if len(transport.commands) != 1 || transport.commands[0].method != "onEquipOn" {
+		t.Fatalf("dress equip callbacks = %#v, want one onEquipOn", transport.commands)
+	}
+	payload, ok := transport.commands[0].args[0].(map[string]interface{})
+	if !ok || payload["resCode"] != int64(2121) || payload["dressFlag"] != true {
+		t.Fatalf("dress equip payload = %#v, want resCode=2121 dressFlag=true", transport.commands[0].args[0])
+	}
+
+	transport.commands = nil
+	dress.SlotType = domainitem.SlotTypeBag
+	handler.sendUnequipAppearanceCallbacks(ctx, char, dress)
+	if len(transport.commands) != 1 || transport.commands[0].method != "onEquipOff" {
+		t.Fatalf("dress unequip callbacks = %#v, want one onEquipOff", transport.commands)
+	}
+	payload, ok = transport.commands[0].args[0].(map[string]interface{})
+	if !ok || payload["dressFlag"] != true {
+		t.Fatalf("dress unequip payload = %#v, want dressFlag=true", transport.commands[0].args[0])
 	}
 }
 
