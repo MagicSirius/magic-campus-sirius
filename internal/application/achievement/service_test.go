@@ -252,6 +252,18 @@ func TestMonsterKilledTracksEachRequirementBeforeUnlockingMultiBossAchievement(t
 	if len(notifier.payloads) != 0 {
 		t.Fatalf("announcements after first boss = %#v, want none", notifier.payloads)
 	}
+	snapshot, err := service.LoadSnapshot(context.Background(), 99)
+	if err != nil {
+		t.Fatalf("LoadSnapshot() after first boss error = %v", err)
+	}
+	firstRequirement, ok := snapshot.AchieveReqLog["201"].(map[string]interface{})
+	if !ok || firstRequirement["progress"] != 1 || firstRequirement["done"] != 1 {
+		t.Fatalf("first boss requirement snapshot = %#v, want 1/1", snapshot.AchieveReqLog["201"])
+	}
+	secondRequirement, ok := snapshot.AchieveReqLog["202"].(map[string]interface{})
+	if !ok || secondRequirement["progress"] != 0 || secondRequirement["done"] != 1 {
+		t.Fatalf("second boss requirement snapshot = %#v, want 0/1", snapshot.AchieveReqLog["202"])
+	}
 
 	if err := service.OnMonsterKilled(context.Background(), 99, 9002, 1); err != nil {
 		t.Fatalf("second OnMonsterKilled() error = %v", err)
