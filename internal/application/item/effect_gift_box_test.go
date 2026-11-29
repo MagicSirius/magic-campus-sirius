@@ -1,6 +1,7 @@
 package item
 
 import (
+	"math"
 	"testing"
 
 	"mcgame-server/internal/gamedata/models"
@@ -68,7 +69,7 @@ func TestBuildGiftBoxChoices_ResolvesAllFive5266PetOptions(t *testing.T) {
 }
 
 func TestParseDescriptionQuality_PreservesHundredthsInFlashScale(t *testing.T) {
-	if got := parseDescriptionQuality("pet phẩm chất 1.63"); got != 16.3 {
+	if got := parseDescriptionQuality("pet phẩm chất 1.63"); math.Abs(got-16.3) > 1e-9 {
 		t.Fatalf("parseDescriptionQuality() = %.4f, want 16.3 for Flash q", got)
 	}
 }
