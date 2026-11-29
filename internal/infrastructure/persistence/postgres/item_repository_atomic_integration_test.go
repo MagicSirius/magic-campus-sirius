@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -34,6 +35,7 @@ func TestItemRepositoryMoveItems_RollsBackAllMovesOnFailure(t *testing.T) {
 		"create schema player",
 		`create table player.character_items (
 			id bigint primary key,
+			character_id bigint not null,
 			slot_type integer not null,
 			slot_index integer not null,
 			updated_at timestamptz not null
@@ -48,7 +50,7 @@ func TestItemRepositoryMoveItems_RollsBackAllMovesOnFailure(t *testing.T) {
 			)
 			select exists(select 1 from upd);
 		$$`,
-		"insert into player.character_items values (7001, 0, 4, now()), (7002, 1, 2, now())",
+		"insert into player.character_items values (7001, 9001, 0, 4, now()), (7002, 9001, 1, 2, now()), (7003, 9001, 0, 5, now()), (7004, 9001, 0, 6, now())",
 	}
 	for _, statement := range setup {
 		if _, err := pool.Exec(ctx, statement); err != nil {
@@ -97,5 +99,49 @@ func TestItemRepositoryMoveItems_RollsBackAllMovesOnFailure(t *testing.T) {
 	if firstType != int(domainitem.SlotTypeBag) || firstIndex != 0 ||
 		secondType != int(domainitem.SlotTypeEquipped) || secondIndex != 20 {
 		t.Fatalf("committed batch slots = (%d,%d), (%d,%d)", firstType, firstIndex, secondType, secondIndex)
+	}
+
+	// A slot occupied by an item outside the move batch must be rejected.
+	if err := repo.MoveItem(ctx, 7001, domainitem.SlotTypeBag, 0); !pkgerrors.Is(err, pkgerrors.ErrCannotEquip) {
+		t.Fatalf("MoveItem() occupied destination error = %v, want ErrCannotEquip", err)
+	}
+
+	// Two concurrent requests for the same free destination must not both win.
+	start := make(chan struct{})
+	errs := make(chan error, 2)
+	var wg sync.WaitGroup
+	for _, id := range []int64{7003, 7004} {
+		wg.Add(1)
+		go func(itemID int64) {
+			defer wg.Done()
+			<-start
+			errs <- repo.MoveItem(ctx, itemID, domainitem.SlotTypeEquipped, 10)
+		}(id)
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	successes, conflicts := 0, 0
+	for err := range errs {
+		if err == nil {
+			successes++
+		} else if pkgerrors.Is(err, pkgerrors.ErrCannotEquip) {
+			conflicts++
+		} else {
+			t.Fatalf("concurrent MoveItem() unexpected error: %v", err)
+		}
+	}
+	if successes != 1 || conflicts != 1 {
+		t.Fatalf("concurrent slot claims: successes=%d conflicts=%d, want 1 each", successes, conflicts)
+	}
+	var occupants int
+	if err := pool.QueryRow(ctx,
+		"select count(*) from player.character_items where character_id = 9001 and slot_type = $1 and slot_index = 10",
+		domainitem.SlotTypeEquipped,
+	).Scan(&occupants); err != nil {
+		t.Fatalf("count concurrent slot occupants: %v", err)
+	}
+	if occupants != 1 {
+		t.Fatalf("concurrent destination has %d occupants, want exactly 1", occupants)
 	}
 }

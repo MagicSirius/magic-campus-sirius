@@ -42,6 +42,7 @@ func TestItemRepositoryMoveItem_PostgreSQLIntegration(t *testing.T) {
 		"create schema player",
 		`create table player.character_items (
 			id bigint primary key,
+			character_id bigint not null,
 			slot_type integer not null,
 			slot_index integer not null,
 			updated_at timestamptz not null
@@ -59,7 +60,7 @@ func TestItemRepositoryMoveItem_PostgreSQLIntegration(t *testing.T) {
 			)
 			select exists(select 1 from upd);
 		$$`,
-		"insert into player.character_items(id, slot_type, slot_index, updated_at) values (7001, 0, 4, now())",
+		"insert into player.character_items(id, character_id, slot_type, slot_index, updated_at) values (7001, 9001, 0, 4, now())",
 	}
 	for _, statement := range setupStatements {
 		if _, err := pool.Exec(ctx, statement); err != nil {
