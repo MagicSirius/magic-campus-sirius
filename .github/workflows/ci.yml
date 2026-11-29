@@ -17,6 +17,22 @@ jobs:
   game-server:
     name: Go tests and vet
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcgame_test
+          POSTGRES_PASSWORD: mcgame_test
+          POSTGRES_DB: mcgame_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mcgame_test -d mcgame_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_INTEGRATION_TEST_URL: postgres://mcgame_test:mcgame_test@localhost:5432/mcgame_test?sslmode=disable
     steps:
       - name: Checkout
         uses: actions/checkout@v4
