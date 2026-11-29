@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	appactivity "mcgame-server/internal/application/activity"
+	appauth "mcgame-server/internal/application/auth"
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/item"
 	"mcgame-server/internal/domain/pet"
