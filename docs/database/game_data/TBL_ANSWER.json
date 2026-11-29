@@ -11,7 +11,7 @@
       "d": "The Beatles",
       "id": "4642",
       "r": "C",
-      "t": "The day you went away do ban nhạc  nào sau đây trình bày?"
+      "t": "Qual banda interpreta a música “The Day You Went Away”?"
     },
     {
       "a": "Đàm Vĩnh Hưng",
@@ -20,16 +20,16 @@
       "d": "Khánh Phương",
       "id": "4641",
       "r": "D",
-      "t": "Khóc cho người đi là ca khúc do ca sĩ nào sau đay trình bày?"
+      "t": "A música “Khóc Cho Người Đi” é interpretada por qual cantor?"
     },
     {
-      "a": "Âm nhạc ",
-      "b": "Điện Ảnh",
-      "c": "Múa ",
-      "d": "Hội họa",
+      "a": "Música",
+      "b": "Cinema",
+      "c": "Dança",
+      "d": "Pintura",
       "id": "4640",
       "r": "A",
-      "t": "Grammy là giải thưởng của loại hình nghệ thuật nào sau đây?"
+      "t": "O Grammy é um prêmio de qual área artística?"
     },
     {
       "a": "Lệ Quyên",
@@ -38,7 +38,7 @@
       "d": "Thu Minh",
       "id": "4639",
       "r": "B",
-      "t": "Ca khúc Mình Yêu Nhau Đi do ca sĩ nào sau đây trình bày?"
+      "t": "Qual cantora interpreta a música “Mình Yêu Nhau Đi”?"
     },
     {
       "a": "Lương Bích Hữu",
@@ -47,7 +47,7 @@
       "d": "Hồ Ngọc Hà",
       "id": "4638",
       "r": "C",
-      "t": "Mai Hồng Ngọc là tên thật của ca sĩ nào sau đây?"
+      "t": "Mai Hồng Ngọc é o nome verdadeiro de qual cantora?"
     },
     {
       "a": "Scandinavia",
@@ -56,7 +56,7 @@
       "d": "Caucasus",
       "id": "4637",
       "r": "A",
-      "t": "Dãy núi nào già nhất ở châu Âu? "
+      "t": "Qual é a cadeia de montanhas mais antiga da Europa?"
     },
     {
       "a": "1985",
@@ -65,16 +65,16 @@
       "d": "1986",
       "id": "4636",
       "r": "C",
-      "t": "Vào năm nào Mỹ và Liên Xô tuyên bố chấm dứt chiến tranh lạnh ?"
+      "t": "Em que ano os Estados Unidos e a União Soviética declararam o fim da Guerra Fria?"
     },
     {
-      "a": "Lá đỏ",
+      "a": "Lá Vermelha",
       "b": "Diễm Xưa",
-      "c": "Cô gái mở đường",
-      "d": "Đất Nước",
+      "c": "A Garota que Abriu Caminho",
+      "d": "A Nação",
       "id": "4635",
       "r": "B",
-      "t": "Ca khúc nào trong các ca khúc sau đây là sáng tác của nhạc sĩ Trịnh Công Sơn?"
+      "t": "Qual das músicas a seguir foi composta pelo músico Trịnh Công Sơn?"
     },
     {
       "a": "Atomega",
@@ -83,16 +83,16 @@
       "d": "Da Vàng",
       "id": "4634",
       "r": "C",
-      "t": "Nhạc phẩm Đường đến đỉnh vinh quang do ban nhạc nào sau đây trình bày?"
+      "t": "Qual banda interpreta a música “Đường Đến Đỉnh Vinh Quang”?"
     },
     {
-      "a": "Đàn Nhị",
-      "b": "Đàn vĩ cầm",
-      "c": "Đàn Bầu",
-      "d": "Đàn đá",
+      "a": "Đàn Nhị (violino tradicional)",
+      "b": "Violino",
+      "c": "Đàn Bầu (instrumento de uma corda)",
+      "d": "Đàn Đá (instrumento de pedra)",
       "id": "4633",
       "r": "D",
-      "t": "Loại đàn nào được cho là cổ xưa nhất trong các loại đàn sau đây?"
+      "t": "Qual destes instrumentos é considerado o mais antigo?"
     },
     {
       "a": "Phạm Trần Thanh Duy",
@@ -101,34 +101,34 @@
       "d": "Nguyễn thị Duyên Anh",
       "id": "4632",
       "r": "B",
-      "t": "Ai là người đăng quang và trở thành thần tượng âm nhac Việt Nam năm 2008?"
+      "t": "Quem venceu e se tornou o ídolo da música vietnamita em 2008?"
     },
     {
       "a": "Đắk Lắk",
-      "b": "Sài Gòn",
+      "b": "Saigon",
       "c": "Huế",
-      "d": "Hà Nội",
+      "d": "Hanói",
       "id": "4631",
       "r": "A",
-      "t": "Cố nhạc sĩ Trịnh Công Sơn được sinh ra ở đâu?"
+      "t": "Em que cidade nasceu o saudoso músico Trịnh Công Sơn?"
     },
     {
-      "a": "Vòng nguyệt quế",
-      "b": "Hoa hướng dương",
-      "c": "Nhà du hành vũ trụ",
-      "d": "Chiếc máy thu hình",
+      "a": "Coroa de louros",
+      "b": "Girassol",
+      "c": "Astronauta",
+      "d": "Aparelho de televisão",
       "id": "4630",
       "r": "C",
-      "t": "Biểu tượng lâu đời nhất của giải thưởng âm nhạc MTV là ?"
+      "t": "Qual é o símbolo mais antigo do prêmio musical MTV?"
     },
     {
       "a": "Jazz",
       "b": "Rock",
-      "c": "R\u0026B",
-      "d": "Latin",
+      "c": "R&B",
+      "d": "Latino",
       "id": "4629",
       "r": "D",
-      "t": "Ca sĩ Ricky Martin chuyên trình bày thể loại nhạc gì?"
+      "t": "Qual estilo musical Ricky Martin costuma interpretar?"
     },
     {
       "a": "Nam Cao",
@@ -137,7 +137,7 @@
       "d": "Văn Cao",
       "id": "4628",
       "r": "D",
-      "t": "Quốc ca Việt Nam là sáng tác của nhạc sĩ nào?"
+      "t": "Qual compositor escreveu o hino nacional do Vietnã?"
     },
     {
       "a": "88.7 Mhz",
@@ -146,43 +146,43 @@
       "d": "120 Mhz",
       "id": "4627",
       "r": "B",
-      "t": "Chương trình FM Radio Làng sóng xanh được phát  ở tầng số?"
+      "t": "Em qual frequência é transmitido o programa de rádio FM “Làng Sóng Xanh”?"
     },
     {
-      "a": "Hò",
-      "b": "Chèo",
-      "c": "Opera",
+      "a": "Hò (canto tradicional)",
+      "b": "Chèo (teatro musical tradicional)",
+      "c": "Ópera",
       "d": "Pop",
       "id": "4626",
       "r": "A",
-      "t": "Thể loại nhạc nào quen thuộc đối với người nông dân Nam Bộ từ xưa?"
+      "t": "Qual estilo musical é tradicionalmente conhecido entre os agricultores do sul do Vietnã?"
     },
     {
-      "a": "Đàn Cò",
+      "a": "Đàn Cò (violino tradicional)",
       "b": "Đàn Nhị",
       "c": "Đàn Tơ-rưng",
-      "d": "Đàn dương cầm",
+      "d": "Piano",
       "id": "4625",
       "r": "A",
-      "t": "Một loại nhạc cụ của Việt Nam được mệnh danh là Violon 1 dây?"
+      "t": "Qual instrumento vietnamita é conhecido como o “violino de uma corda”?"
     },
     {
       "a": "Piano",
-      "b": "Trống",
-      "c": "Sáo",
-      "d": "Saxophone",
+      "b": "Bateria",
+      "c": "Flauta",
+      "d": "Saxofone",
       "id": "4624",
       "r": "D",
-      "t": "Trần Mạnh Tuấn là nghệ sĩ ……?"
+      "t": "Trần Mạnh Tuấn é um músico que toca qual instrumento?"
     },
     {
-      "a": "Violon",
-      "b": "Organ",
-      "c": "Đàn tranh",
+      "a": "Violino",
+      "b": "Órgão",
+      "c": "Đàn Tranh (cítara vietnamita)",
       "d": "Piano",
       "id": "4623",
       "r": "C",
-      "t": "Trong các loại nhạc cụ sau đây, nhạc cụ nào là nhạc cụ truyền thống của Việt Nam?"
+      "t": "Qual dos instrumentos a seguir é tradicional do Vietnã?"
     },
     {
       "a": "Michael Jackson",
@@ -968,8 +968,8 @@
       "t": "Chòm sao nào có 3 ngôi sao thẳng hàng?"
     },
     {
-      "a": "Hừng sáng \u0026 giữa trưa",
-      "b": "Trưa \u0026 chiều",
+      "a": "Hừng sáng & giữa trưa",
+      "b": "Trưa & chiều",
       "c": "Đầu chiều và cuối chiều",
       "d": "Sáng và cuối chiều",
       "id": "4535",
@@ -5435,7 +5435,7 @@
       "a": "Thủy thủ Popeye",
       "b": "Vịt Donald",
       "c": "Chuột Mickey",
-      "d": "Tom\u0026Jerry",
+      "d": "Tom&Jerry",
       "id": "4039",
       "r": "C",
       "t": "Năm 1928, nhân vật hoạt hình nào lần đầu tiên xuất hiện?"
@@ -7316,7 +7316,7 @@
       "a": "Thủy thủ Popeye",
       "b": "Vịt Donald",
       "c": "Chuột Mickey",
-      "d": "Tom\u0026Jerry",
+      "d": "Tom&Jerry",
       "id": "3830",
       "r": "C",
       "t": "Năm 1928, nhân vật hoạt hình nào lần đầu tiên xuất hiện"
@@ -9980,7 +9980,7 @@
       "a": "Mộc tinh",
       "b": "Kim tinh",
       "c": "Thủy tinh",
-      "d": "Thủy tinh\u0026Kim tinh",
+      "d": "Thủy tinh&Kim tinh",
       "id": "3531",
       "r": "D",
       "t": "Trong hệ mặt trời hành tinh nào không có mặt trăng?"
@@ -10915,7 +10915,7 @@
     {
       "a": "Jazz",
       "b": "Rock",
-      "c": "R\u0026B",
+      "c": "R&B",
       "d": "Latin",
       "id": "3426",
       "r": "D",
@@ -11759,8 +11759,8 @@
       "t": "Chòm sao nào có 3 ngôi sao thẳng hàng?"
     },
     {
-      "a": "Hừng sáng \u0026 giữa trưa",
-      "b": "Trưa \u0026 chiều",
+      "a": "Hừng sáng & giữa trưa",
+      "b": "Trưa & chiều",
       "c": "Đầu chiều và cuối chiều",
       "d": "Sáng và cuối chiều",
       "id": "3331",
@@ -16226,7 +16226,7 @@
       "a": "Thủy thủ Popeye",
       "b": "Vịt Donald",
       "c": "Chuột Mickey",
-      "d": "Tom\u0026Jerry",
+      "d": "Tom&Jerry",
       "id": "1527",
       "r": "C",
       "t": "Năm 1928, nhân vật hoạt hình nào lần đầu tiên xuất hiện?"
@@ -17531,7 +17531,7 @@
       "a": "Thủy thủ Popeye",
       "b": "Vịt Donald",
       "c": "Chuột Mickey",
-      "d": "Tom\u0026Jerry",
+      "d": "Tom&Jerry",
       "id": "1382",
       "r": "C",
       "t": "Năm 1928, nhân vật hoạt hình nào lần đầu tiên xuất hiện?"
@@ -18340,7 +18340,7 @@
     {
       "a": "Jazz",
       "b": "Rock",
-      "c": "R\u0026B",
+      "c": "R&B",
       "d": "Latin",
       "id": "1292",
       "r": "D",
@@ -20249,7 +20249,7 @@
       "a": "Thủy thủ Popeye",
       "b": "Vịt Donald",
       "c": "Chuột Mickey",
-      "d": "Tom\u0026Jerry",
+      "d": "Tom&Jerry",
       "id": "1081",
       "r": "C",
       "t": "Năm 1928, nhân vật hoạt hình nào lần đầu tiên xuất hiện"
@@ -23156,7 +23156,7 @@
       "a": "Mộc tinh",
       "b": "Kim tinh",
       "c": "Thủy tinh",
-      "d": "Thủy tinh\u0026Kim tinh",
+      "d": "Thủy tinh&Kim tinh",
       "id": "785",
       "r": "D",
       "t": "Trong hệ mặt trời hành tinh nào không có mặt trăng?"
@@ -24100,7 +24100,7 @@
     {
       "a": "Jazz",
       "b": "Rock",
-      "c": "R\u0026B",
+      "c": "R&B",
       "d": "Latin",
       "id": "681",
       "r": "D",
@@ -24935,8 +24935,8 @@
       "t": "Sao Hôm và sao Mai thực ra chỉ là 1 hành tinh trong hệ mặt trời. Đó là ?"
     },
     {
-      "a": "Hừng sáng \u0026 giữa trưa",
-      "b": "Trưa \u0026 chiều",
+      "a": "Hừng sáng & giữa trưa",
+      "b": "Trưa & chiều",
       "c": "Đầu chiều và cuối chiều",
       "d": "Sáng và cuối chiều",
       "id": "587",
@@ -29177,7 +29177,7 @@
       "a": "Thủy thủ Popeye",
       "b": "Vịt Donald",
       "c": "Chuột Mickey",
-      "d": "Tom\u0026Jerry",
+      "d": "Tom&Jerry",
       "id": "91",
       "r": "C",
       "t": "Năm 1928, nhân vật hoạt hình nào lần đầu tiên xuất hiện?"
@@ -30779,7 +30779,7 @@
       "a": "Mộc tinh",
       "b": "Kim tinh",
       "c": "Thủy tinh",
-      "d": "Thủy tinh\u0026Kim tinh",
+      "d": "Thủy tinh&Kim tinh",
       "id": "4733",
       "r": "D",
       "t": "Trong hệ mặt trời hành tinh nào không có mặt trăng?"
