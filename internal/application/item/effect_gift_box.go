@@ -76,11 +76,30 @@ var giftBoxOneOfPattern = regexp.MustCompile(`1\s+trong\s+(\d+)`)
 var giftBoxPetCountPattern = regexp.MustCompile(`chua\s+(\d+)\s+pet`)
 var giftBoxLeadingNumberPattern = regexp.MustCompile(`^\d+\s+`)
 
+var giftBoxCreatureNameAliases = map[string]int{
+	"kim nguu": 367,
+}
+
 func buildGiftBoxChoices(description string, creatures []*models.CreatureTemplate, descriptionQuality float64) ([]*GiftBoxChoice, error) {
 	segments := giftBoxChoiceSegments(description)
 	choices := make([]*GiftBoxChoice, 0, len(segments))
 	seen := make(map[int]struct{})
 	for _, segment := range segments {
+		if aliasID, ok := giftBoxCreatureNameAliases[segment]; ok {
+			for _, creature := range creatures {
+				if creature == nil || int(creature.ID) != aliasID {
+					continue
+				}
+				quality := descriptionQuality
+				if quality <= 0 {
+					quality = creature.GrowBase * 10
+				}
+				choices = append(choices, &GiftBoxChoice{TableType: 12, ID: aliasID, StackNum: 1, Quality: quality})
+				seen[aliasID] = struct{}{}
+				break
+			}
+			continue
+		}
 		for _, creature := range creatures {
 			if creature == nil || creature.ID <= 0 || strings.TrimSpace(creature.Name) == "" {
 				continue
@@ -133,6 +152,9 @@ func giftBoxChoiceSegments(description string) []string {
 			}
 		}
 		segment = strings.TrimSpace(giftBoxLeadingNumberPattern.ReplaceAllString(segment, ""))
+		if index := strings.Index(segment, " bao bao"); index >= 0 {
+			segment = segment[:index]
+		}
 		if segment != "" {
 			segments = append(segments, segment)
 		}
