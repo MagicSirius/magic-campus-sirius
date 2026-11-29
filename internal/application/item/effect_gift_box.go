@@ -30,7 +30,7 @@ func parseDescriptionQuality(description string) float64 {
 	if err != nil || f <= 0 || f > 25 {
 		return 0
 	}
-	return f
+	return f * 10
 }
 
 type giftBoxEffectHandler struct {
@@ -75,7 +75,7 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 		if strings.Contains(text, " "+normalized+" ") || strings.Contains(text, " pet "+normalized+" ") {
 			quality := descQuality
 			if quality <= 0 {
-				quality = creature.GrowBase
+				quality = creature.GrowBase * 10
 			}
 			choices = append(choices, &GiftBoxChoice{
 				TableType: 12,
