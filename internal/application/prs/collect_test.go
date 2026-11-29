@@ -110,6 +110,17 @@ func TestFreeCollect_ConsumesGuideAndAwardsStone(t *testing.T) {
 	}
 }
 
+func TestFreeCollect_RejectsCharactersBelowLevel50(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Level: 49, RealSoulWater: 1}
+	svc, charRepo := newCollectService(t, char)
+	if _, _, err := svc.FreeCollect(context.Background(), 1); !errors.Is(err, ErrLevelRequirement) {
+		t.Fatalf("below level 50: want ErrLevelRequirement, got %v", err)
+	}
+	if charRepo.chars[1].RealSoulWater != 1 || charRepo.chars[1].RealSoulStone != 0 {
+		t.Fatalf("level-rejected collection changed currencies: %+v", charRepo.chars[1])
+	}
+}
+
 func TestFreeCollect_RequiresCollectionGuide(t *testing.T) {
 	char := &domainchar.Character{ID: 1}
 	svc, charRepo := newCollectService(t, char)
