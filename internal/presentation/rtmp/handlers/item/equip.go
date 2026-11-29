@@ -139,7 +139,7 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		h.checkBagCapacityWarning(ctx, characterID)
 	}
 
-	if itAfter != nil && domainmw.IsMainPosition(itAfter.SlotIndex) && h.mwSkillGranter != nil {
+	if itAfter != nil && domainmw.IsMainEquipped(itAfter) && h.mwSkillGranter != nil {
 		if err := h.mwSkillGranter.GrantOnEquip(ctx.Context, characterID, itAfter); err != nil {
 			h.logger.Warn("MW grant skills on equip failed", zap.Error(err))
 		}
@@ -216,7 +216,7 @@ func (h *Handler) EquipOff(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		unequipID = unequipped.ID
 	}
 
-	if it != nil && domainmw.IsMainPosition(int(targetSlot)) && h.mwSkillGranter != nil {
+	if it != nil && domainmw.IsMainEquipped(it) && h.mwSkillGranter != nil {
 		if err := h.mwSkillGranter.RevokeOnUnequip(ctx.Context, characterID, it); err != nil {
 			h.logger.Warn("MW revoke skills on unequip failed", zap.Error(err))
 		}
