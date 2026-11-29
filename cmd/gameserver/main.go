@@ -532,6 +532,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemHandler.SetGroupPersonalLeaveHandler(groupHandler.LeaveGroupForPersonalTransport)
 
 	combatHandler := combathandler.NewHandler(combatService, sceneService, charService, battleService, questService, rtmpServer.GetSceneManager(), accountRepo, log)
+	combatHandler.SetEventBus(eventBus)
 	combatHandler.SetGameDataManager(gameDataManager)
 	combatHandler.SetGroupService(groupService)
 	combatHandler.SetRTMPServer(rtmpServer)
