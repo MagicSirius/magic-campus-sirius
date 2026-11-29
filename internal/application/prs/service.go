@@ -164,6 +164,8 @@ func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]int
 }
 
 func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -208,6 +210,8 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 }
 
 func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, direction int) (*State, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if fromPos <= 0 || toPos <= 0 {
 		return nil, ErrInvalidArgs
 	}
@@ -236,6 +240,8 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 }
 
 func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	tpl := s.gameData.GetPrsChip(chipID)
 	if tpl == nil {
 		return nil, nil, ErrUnknownChip
