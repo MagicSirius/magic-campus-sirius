@@ -108,10 +108,14 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 	if int(questTpl.IsRebirth) > 0 {
 		effectiveLevel = char.RebirthLvl
 	}
-	if int(questTpl.MinLevel) > 0 && effectiveLevel < int(questTpl.MinLevel) {
+	minLevel, maxLevel := int(questTpl.MinLevel), int(questTpl.MaxLevel)
+	if configuredMin, configuredMax, ok := predef.SiriusRewardLevelBounds(questID); ok {
+		minLevel, maxLevel = configuredMin, configuredMax
+	}
+	if minLevel > 0 && effectiveLevel < minLevel {
 		return false, "Level too low"
 	}
-	if int(questTpl.MaxLevel) > 0 && effectiveLevel > int(questTpl.MaxLevel) {
+	if maxLevel > 0 && effectiveLevel > maxLevel {
 		return false, "Level too high"
 	}
 
@@ -244,7 +248,12 @@ func (s *Service) EnrichQuestDTO(ctx context.Context, qp *quest.QuestProgress) m
 	data["moneyType"] = questTpl.MoneyType
 	data["finishNpc"] = questTpl.FinishNPC
 	data["startNpc"] = questTpl.StartNPC
-	data["minLevel"] = questTpl.MinLevel
+	minLevel, maxLevel := int(questTpl.MinLevel), int(questTpl.MaxLevel)
+	if configuredMin, configuredMax, ok := predef.SiriusRewardLevelBounds(int(questTpl.ID)); ok {
+		minLevel, maxLevel = configuredMin, configuredMax
+	}
+	data["minLevel"] = minLevel
+	data["maxLevel"] = maxLevel
 	data["reqClass"] = questTpl.ReqClass
 	data["at"] = questTpl.At
 
@@ -1205,6 +1214,9 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 			multiplier := predef.CallboardMultiplier(int(questTpl.Color))
 			totalExp = int64(float64(totalExp) * multiplier)
 			totalMoney = int64(float64(questTpl.MoneyNum) * multiplier)
+		}
+		if predef.IsSiriusRewardQuest(questID) {
+			totalExp, totalMoney = predef.CalcSiriusQuestRewards(char.Level)
 		}
 	}
 	_ = completionCount

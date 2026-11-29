@@ -1016,6 +1016,27 @@ func assertQuestRewardTypes(t *testing.T, itemDTO map[string]interface{}, expect
 	}
 }
 
+func TestCanAcceptQuestWithSnapshot_SiriusRewardQuestLevelRange(t *testing.T) {
+	svc := NewService(nil, zap.NewNop())
+	for _, tc := range []struct {
+		level int
+		want  bool
+	}{
+		{level: 49, want: false},
+		{level: 50, want: true},
+		{level: 100, want: true},
+		{level: 160, want: true},
+		{level: 161, want: false},
+	} {
+		tpl := &models.QuestTemplate{ID: 5004, MinLevel: 500, MaxLevel: 200, Gender: 2, ReqClass: "all"}
+		char := &domainchar.Character{ID: 1, Level: tc.level, Gender: 0, ClassID: 1}
+		got, reason := svc.CanAcceptQuestWithSnapshot(context.Background(), char, tpl, nil, nil)
+		if got != tc.want {
+			t.Fatalf("level %d: CanAcceptQuestWithSnapshot() = (%v, %q), want %v", tc.level, got, reason, tc.want)
+		}
+	}
+}
+
 func TestCanAcceptQuestWithSnapshot_GenderAndPrereqs(t *testing.T) {
 	logger := zap.NewNop()
 
