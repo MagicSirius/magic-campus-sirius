@@ -195,6 +195,44 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	}
 }
 
+func TestMonsterKilledUnlocksMatchingBossAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 5001, Award: 30, Type: 501, Enable: 1, Name: "Caçador de Chefes"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 190, Aid: 5001, Type: 0, Name: "Tà Thần", Num: 0}),
+	}
+	creatureRows := []json.RawMessage{
+		mustAchievementJSON(t, models.CreatureTemplate{ID: 9001, Name: "Tà Thần"}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+	if err := manager.GetCache().LoadTable("TBL_CREATURE", creatureRows); err != nil {
+		t.Fatalf("load creature table: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnMonsterKilled(context.Background(), 99, 9001, 1); err != nil {
+		t.Fatalf("OnMonsterKilled() error = %v", err)
+	}
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 1 {
+		t.Fatalf("persisted boss progress = %#v, want completed progress 1", repo.rows)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Caçador de Chefes" {
+		t.Fatalf("boss unlock notifications = %#v", notifier.payloads)
+	}
+}
+
 func TestClaimRewardMarksCompletedAchievementClaimed(t *testing.T) {
 	repo := &achievementTestRepo{rows: []*domainachievement.Progress{{
 		ID:            1,
