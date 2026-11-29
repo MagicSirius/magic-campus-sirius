@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
@@ -103,7 +103,7 @@ export default function StaffManagementPage() {
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {Object.entries(permissionLabels).map(([key, label]) => (
                             <div key={key} className="flex items-center gap-2 rounded-lg border p-3">
-                                <Checkbox id={key} checked={permissions.includes(key)} onCheckedChange={checked => togglePermission(key, checked === true)} />
+                                <Switch id={key} checked={permissions.includes(key)} onCheckedChange={(checked: boolean) => togglePermission(key, checked)} />
                                 <Label htmlFor={key}>{label}</Label>
                             </div>
                         ))}
