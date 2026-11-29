@@ -116,6 +116,7 @@ type Server struct {
 	statFeatureStore      StatFeatureStore
 	relationshipStore     RelationshipStore
 	activityService       *appactivity.StartedActivityService
+	authService           *appauth.Service
 	server                *http.Server
 }
 
@@ -158,6 +159,7 @@ func NewServer(
 	statFeatureStore StatFeatureStore,
 	relationshipStore RelationshipStore,
 	activityService *appactivity.StartedActivityService,
+	authService *appauth.Service,
 ) *Server {
 	return &Server{
 		config:                cfg,
@@ -177,6 +179,7 @@ func NewServer(
 		statFeatureStore:      statFeatureStore,
 		relationshipStore:     relationshipStore,
 		activityService:       activityService,
+		authService:           authService,
 	}
 }
 
