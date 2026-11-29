@@ -24,8 +24,7 @@ const (
 	CoeffCriticalFromAgility    = 0.10
 	DefaultGrowthScale          = 0.8
 
-	// NPC HP must follow the same linear level progression as NPC damage.
-	// Cubic scaling caused endgame bosses to gain thousands of times their base HP.
+	// Quadratic HP progression moderates high-level creature durability while retaining level scaling.
 	CreatureHPLevelExponent     = 2
 	CreatureHPLevelDivisor      = 100.0
 	CreatureDamageLevelExponent = 1
