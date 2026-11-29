@@ -42,7 +42,7 @@ func (r *PetRepository) create(ctx context.Context, p *pet.Pet) error {
 	p.CreatedAt = now
 	p.UpdatedAt = now
 
-	err = r.db.pool.QueryRow(ctx,
+	err = queryRow(ctx, r.db.pool,
 		"select player.create_character_pet($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27::jsonb, $28, $29, $30, $31, $32, $33)",
 		p.CharacterID, p.TemplateID, p.Name, p.Level, p.Experience,
 		p.AptStrength, p.AptAgility, p.AptStamina, p.AptIntelligence, p.AptEnergy,
@@ -69,7 +69,7 @@ func (r *PetRepository) update(ctx context.Context, p *pet.Pet) error {
 	p.UpdatedAt = time.Now()
 
 	var updated bool
-	err = r.db.pool.QueryRow(ctx,
+	err = queryRow(ctx, r.db.pool,
 		"select player.update_character_pet($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27::jsonb, $28, $29, $30, $31, $32)",
 		p.ID,
 		p.TemplateID, p.Name, p.Level, p.Experience,
