@@ -21,3 +21,19 @@ func TestFairyGiftItemToTidMatchesNPC1726Shop(t *testing.T) {
 		}
 	}
 }
+
+func TestNPC1726FairySkillBooksHaveLearningMappings(t *testing.T) {
+	skillBookIDs := []int{
+		3579, 3580, 3581, 3582,
+		3987, 3995, 3996, 3997, 3998,
+		4000, 4001, 4003, 4004, 4005, 4006, 4007, 4008,
+	}
+	for _, itemID := range skillBookIDs {
+		if skillID, ok := SkillItemToTblSkill[itemID]; !ok || skillID <= 0 {
+			t.Errorf("fairy skill book item %d has no TBL_SKILL mapping", itemID)
+		}
+	}
+	if ItemFairySkillUpItem != 3583 {
+		t.Fatalf("fairy skill upgrade book = %d, want 3583", ItemFairySkillUpItem)
+	}
+}
