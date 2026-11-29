@@ -53,6 +53,44 @@ var BasicGetMoney = [161]int64{
 	2758873,
 }
 
+const (
+	SiriusRewardQuestFirstID = 5004
+	SiriusRewardQuestLastID  = 5010
+	SiriusRewardMinLevel     = 50
+	SiriusRewardMaxLevel     = 160
+	SiriusQuestExpRate       = 0.30
+	SiriusQuestMoneyRate     = 0.12
+)
+
+// IsSiriusRewardQuest identifies the seven Wind Corridor quests whose legacy
+// data contains placeholder level/reward values.
+func IsSiriusRewardQuest(questID int) bool {
+	return questID >= SiriusRewardQuestFirstID && questID <= SiriusRewardQuestLastID
+}
+
+// SiriusRewardLevelBounds returns the intended level range for the seven
+// Wind Corridor quests. Their imported minLevel=500 is invalid for this
+// level-50-to-160 quest chain.
+func SiriusRewardLevelBounds(questID int) (int, int, bool) {
+	if !IsSiriusRewardQuest(questID) {
+		return 0, 0, false
+	}
+	return SiriusRewardMinLevel, SiriusRewardMaxLevel, true
+}
+
+// CalcSiriusQuestRewards calculates level-scaled EXP and silver for the
+// Wind Corridor quest chain using the game's original BASIC_GET tables.
+func CalcSiriusQuestRewards(level int) (exp, silver int64) {
+	if level < SiriusRewardMinLevel {
+		level = SiriusRewardMinLevel
+	}
+	if level > SiriusRewardMaxLevel {
+		level = SiriusRewardMaxLevel
+	}
+	return int64(math.Round(float64(BasicGetExp[level]) * SiriusQuestExpRate)),
+		int64(math.Round(float64(BasicGetMoney[level]) * SiriusQuestMoneyRate))
+}
+
 func CalcClassQuestExp(level, completionCount int) int64 {
 	if level < 0 || level > 160 {
 		level = 0
