@@ -186,15 +186,22 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 	if err != nil {
 		return nil, err
 	}
+	original := *char
 	if err := char.DeductCurrency(domainchar.CurrencyRealSoulStone, int(tpl.CostStone)); err != nil {
 		return nil, ErrInsufficientStone
 	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		*char = original
 		return nil, fmt.Errorf("prs: deduct soul stone: %w", err)
 	}
 
 	state.Tid = strconv.Itoa(nextTid)
 	if err := s.saveState(ctx, charID, state); err != nil {
+		*char = original
+		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
+			s.logger.Error("prs: failed to roll back soul stone after tree state save failure",
+				zap.Int64("char_id", charID), zap.Error(rollbackErr))
+		}
 		return nil, err
 	}
 	return s.panelWire(ctx, charID, state)
@@ -235,16 +242,23 @@ func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := char.DeductCurrency(domainchar.CurrencyRealSoulCrystal, int(tpl.CostCrystal)); err != nil {
-		return nil, nil, ErrInsufficientCrystal
-	}
 	if !addChipToBag(state.ChipBag, chipID, 1) {
 		return nil, nil, ErrChipBagFull
 	}
+	original := *char
+	if err := char.DeductCurrency(domainchar.CurrencyRealSoulCrystal, int(tpl.CostCrystal)); err != nil {
+		return nil, nil, ErrInsufficientCrystal
+	}
 	if err := s.charRepo.Update(ctx, char); err != nil {
+		*char = original
 		return nil, nil, fmt.Errorf("prs: deduct crystal: %w", err)
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
+		*char = original
+		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
+			s.logger.Error("prs: failed to roll back soul crystals after fragment exchange save failure",
+				zap.Int64("char_id", charID), zap.Error(rollbackErr))
+		}
 		return nil, nil, err
 	}
 	reward := &ChipReward{TableID: tpl.TableID(), ID: chipID, Num: 1}
