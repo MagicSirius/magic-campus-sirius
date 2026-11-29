@@ -193,6 +193,30 @@ func TestAddSoulTreeLvl_ProgressesAndCaps(t *testing.T) {
 	}
 }
 
+func TestGetPanelIncludesLiveSoulCurrencyBalances(t *testing.T) {
+	char := &domainchar.Character{ID: 1, RealSoulStone: 230, RealSoulCrystal: 1480, RealSoulWater: 4}
+	svc, _ := newTestService(t, char)
+	panel, err := svc.GetPanel(context.Background(), 1)
+	if err != nil {
+		t.Fatalf("GetPanel: %v", err)
+	}
+	if got := panel["realSoulStone"]; got != 230 {
+		t.Fatalf("realSoulStone = %v, want 230", got)
+	}
+	if got := panel["realSoulCrystal"]; got != 1480 {
+		t.Fatalf("realSoulCrystal = %v, want 1480", got)
+	}
+	if got := panel["realSoulWater"]; got != 4 {
+		t.Fatalf("realSoulWater = %v, want 4", got)
+	}
+	persisted := defaultState().toPersist()
+	for _, key := range []string{"realSoulStone", "realSoulCrystal", "realSoulWater"} {
+		if _, ok := persisted[key]; ok {
+			t.Fatalf("live currency %q must not be duplicated in PRS feature state", key)
+		}
+	}
+}
+
 func TestAddSoulTreeLvl_FollowsNextID(t *testing.T) {
 	char := &domainchar.Character{ID: 1, RealSoulStone: 1000}
 	svc, charRepo := newTestService(t, char)
