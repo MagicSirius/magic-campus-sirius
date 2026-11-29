@@ -37,6 +37,8 @@ func (h *Handler) GetCharDiaryData(ctx *rtmp.RPCContext, args []interface{}) (in
 	return state, nil
 }
 
+// GetNineBossRankByClient preserves the legacy three-part response envelope,
+// but does not fabricate players when no authoritative ranking provider exists.
 func (h *Handler) GetNineBossRankByClient(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	_, characterID, err := h.characterID(ctx, "GetNineBossRankByClient")
 	if err != nil {
@@ -62,7 +64,7 @@ func (h *Handler) GetNineBossRankByClient(ctx *rtmp.RPCContext, args []interface
 		}
 	}
 
-	h.logger.Debug("GetNineBossRankByClient: fetching nine boss rankings",
+	h.logger.Debug("GetNineBossRankByClient: no authoritative ranking provider configured",
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID),
 		zap.Int64("current_time", currentTime),
@@ -70,52 +72,32 @@ func (h *Handler) GetNineBossRankByClient(ctx *rtmp.RPCContext, args []interface
 		zap.Int64("last_cross_time", lastCrossTime))
 
 	now := time.Now().UnixMilli()
-	response := []interface{}{
+	return []interface{}{
 		nil,
 		map[string]interface{}{
 			"type": 1,
 			"time": now,
-			"rankObj": map[string]interface{}{
-				"1": map[string]interface{}{"rank": 1, "name": "Player1", "guild": "Guild1", "bossIndex": 1},
-				"2": map[string]interface{}{"rank": 2, "name": "Player2", "guild": "Guild2", "bossIndex": 2},
-			},
+			"rankObj": map[string]interface{}{},
 		},
 		map[string]interface{}{
 			"type": 2,
 			"time": now,
-			"rankObj": map[string]interface{}{
-				"1": map[string]interface{}{"rank": 1, "name": "CrossPlayer1", "guild": "CrossGuild1", "totalSec": 3600},
-				"2": map[string]interface{}{"rank": 2, "name": "CrossPlayer2", "guild": "CrossGuild2", "totalSec": 3300},
-			},
+			"rankObj": map[string]interface{}{},
 		},
-	}
-
-	h.logger.Info("GetNineBossRankByClient: returning nine boss rankings",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID))
-
-	return response, nil
+	}, nil
 }
 
+// GetGuildWarRank returns an empty ranking until guild-war results can be read
+// from an authoritative persisted source. Synthetic guilds are never exposed.
 func (h *Handler) GetGuildWarRank(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	_, characterID, err := h.characterID(ctx, "GetGuildWarRank")
 	if err != nil {
 		return nil, err
 	}
 
-	h.logger.Debug("GetGuildWarRank: fetching guild war rankings",
+	h.logger.Debug("GetGuildWarRank: no authoritative ranking provider configured",
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID))
 
-	response := map[string]interface{}{
-		"1": map[string]interface{}{"gid": 1, "guildName": "WarGuild1", "level": 10, "ln": "Leader1", "totalTime": 7200, "winNum": 15},
-		"2": map[string]interface{}{"gid": 2, "guildName": "WarGuild2", "level": 9, "ln": "Leader2", "totalTime": 5400, "winNum": 12},
-		"3": map[string]interface{}{"gid": 3, "guildName": "WarGuild3", "level": 8, "ln": "Leader3", "totalTime": 3600, "winNum": 10},
-	}
-
-	h.logger.Info("GetGuildWarRank: returning guild war rankings",
-		zap.Uint32("conn_id", ctx.ConnID),
-		zap.Int64("character_id", characterID))
-
-	return response, nil
+	return map[string]interface{}{}, nil
 }
