@@ -3,6 +3,7 @@
 package item
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -362,7 +363,7 @@ func TestAwardEffectHandler_Apply_PreservesFractionalPetAwardQuality(t *testing.
 	if err != nil {
 		t.Fatalf("Apply() error = %v", err)
 	}
-	if petService.awardQuality != 1.63 {
+	if math.Abs(petService.awardQuality-1.63) > 1e-9 {
 		t.Fatalf("award quality = %.4f, want 1.63", petService.awardQuality)
 	}
 	if petService.quality != 0 {
