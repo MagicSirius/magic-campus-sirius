@@ -101,14 +101,14 @@ jobs:
           patterns = {
               "NetConnection": r"NetConnection",
               "NetStream": r"NetStream",
-              "RemoteObj construction": r"new\\s+RemoteObj",
+              "RemoteObj construction": r"new\s+RemoteObj",
               "RemoteNc references": r"RemoteNc",
               "ExternalInterface": r"ExternalInterface",
               "RTMP or RTMPE URLs": r"rtmpe?://|rtmpte?://",
-              "connect invocations": r"\\.connect\\s*\\(",
+              "connect invocations": r"\.connect\s*\(",
               "setUser or setTicket": r"setUser|setTicket",
               "chooseCharactor": r"chooseCharactor",
-              "Core singleton": r"Core\\.getInstance",
+              "Core singleton": r"Core\.getInstance",
           }
           summary = {"variants": {}}
           for root in sorted(Path("work/exports").iterdir()):
