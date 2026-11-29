@@ -130,10 +130,6 @@ type giftBoxCreatureMatch struct {
 // matchGiftBoxCreatureNames matches complete normalized names, chooses the
 // longest name when matches overlap, and preserves their order in the text.
 func matchGiftBoxCreatureNames(text string, creatures []*models.CreatureTemplate) ([]*models.CreatureTemplate, error) {
-	type namedCreature struct {
-		creature *models.CreatureTemplate
-		name     string
-	}
 	byName := make(map[string]*models.CreatureTemplate)
 	ambiguous := make(map[string]bool)
 	for _, creature := range creatures {
