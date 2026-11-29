@@ -13,6 +13,7 @@ import (
 
 	appevents "mcgame-server/internal/application/events"
 	domainachievement "mcgame-server/internal/domain/achievement"
+	domaincombat "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
@@ -157,7 +158,7 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 // OnBattleEnded tracks the catalogue's cumulative battle victories
 // (achievement type 401, requirement type 26).
 func (s *Service) OnBattleEnded(ctx context.Context, charID int64, battleType int, won bool) error {
-	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || !won {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || !won || battleType != int(domaincombat.BattleTypeArena) {
 		return nil
 	}
 
