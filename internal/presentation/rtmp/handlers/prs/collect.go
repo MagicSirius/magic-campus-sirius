@@ -37,6 +37,7 @@ func (h *Handler) GoldCollect(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	state, rewards, err := h.service.GoldCollect(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("goldPRSCollect failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.pushChipDraw(ctx, state, rewards)
@@ -51,6 +52,7 @@ func (h *Handler) GoldCollectThree(ctx *rtmp.RPCContext, args []interface{}) (in
 	state, rewards, err := h.service.GoldCollectThree(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("goldPRSCollectThree failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.pushChipDraw(ctx, state, rewards)
@@ -65,6 +67,7 @@ func (h *Handler) SwapChip(ctx *rtmp.RPCContext, args []interface{}) (interface{
 	state, rewards, err := h.service.SwapChip(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("swapPRSChip failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.pushChipSwap(ctx, state, rewards)
@@ -79,6 +82,7 @@ func (h *Handler) SwapChipTimes(ctx *rtmp.RPCContext, args []interface{}) (inter
 	state, rewards, err := h.service.SwapChipTimes(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("swapPRSChipTimes failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.pushChipSwap(ctx, state, rewards)
