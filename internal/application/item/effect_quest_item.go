@@ -22,7 +22,22 @@ type questItemEffectHandler struct {
 	service        *Service
 }
 
+var confirmedKeyBagRewards = map[int]int{
+	1169: 1178,
+	1531: 1532,
+	1878: 1877,
+	2407: 2262,
+}
+
+func confirmedKeyBagTemplateID(keyTemplateID int) (int, bool) {
+	bagTemplateID, ok := confirmedKeyBagRewards[keyTemplateID]
+	return bagTemplateID, ok
+}
+
 func (h *questItemEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
+	if tpl == nil {
+		return false
+	}
 	t := int(tpl.Type)
 	return t == 508 || t == 509 || t == 550
 }
@@ -30,6 +45,24 @@ func (h *questItemEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) boo
 func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
 	if h.awardHandler != nil && h.awardHandler.CanHandle(tpl) {
 		return h.awardHandler.Apply(ctx, uctx, char, it, tpl)
+	}
+
+	if bagTemplateID, ok := confirmedKeyBagTemplateID(int(tpl.ID)); ok && int(tpl.Type) == 509 {
+		if h.service == nil {
+			return nil, pkgerrors.ErrSystemError
+		}
+		granted, err := h.service.AddItemWithBind(ctx, char.ID, bagTemplateID, domainitem.ItemTypeConsumable, 1, it.IsBound)
+		if err != nil {
+			return nil, err
+		}
+		result := NewEffectResult()
+		result.GrantedItems = append(result.GrantedItems, &GrantedItemResult{
+			TemplateID: bagTemplateID,
+			Count:      1,
+			IsBound:    it.IsBound,
+			Item:       granted,
+		})
+		return result, nil
 	}
 
 	if h.giftBoxHandler != nil && h.giftBoxHandler.CanHandle(tpl) {

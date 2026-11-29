@@ -225,3 +225,19 @@ Special item RPCs: `changeNameByCard`, `changeCharSex`, `useGoodCard`, `useWeddi
 Temp bag rewards: effect handlers can set `TempBagItems` in result, dispatched as `warnTemporaryBag` callback.
 
 Research: `docs/research/2026-04-08_01_USEITEM_HYBRID_ARCHITECTURE_RESEARCH.md`
+
+
+## Confirmed Type-509 Key Rewards
+
+The questItemEffectHandler has an explicit, evidence-backed key-to-bag fallback for four one-to-one relationships:
+
+- 1169 → 1178
+- 1531 → 1532
+- 1878 → 1877
+- 2407 → 2262
+
+The award-table handler is checked first, so recovered data_tbl_item_award rows take precedence over this compatibility fallback. When the fallback is used, the server grants one corresponding bag item, preserves the key's bound state, and consumes the key only after the bag grant succeeds. The bag then follows its own normal use handler.
+
+1528 → 1529 remains recorded as a verified relationship candidate but is not activated as a single fixed reward: the key description permits both Viễn Cổ Thần Long and Đinh Long, and the complete pool / rates are not recovered. No probabilities or alternate outputs are fabricated. Other ambiguous keys remain unsupported until their original reward definitions are recovered.
+
+Focused mapping coverage is in internal/application/item/effect_quest_item_test.go. Runtime build/test verification is still required before production rollout.
