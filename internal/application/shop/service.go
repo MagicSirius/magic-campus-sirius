@@ -357,15 +357,14 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 
 	// Check if using Points (special currency)
 	if shopSlot.Point > 0 {
-		// Using Points system
-		currencyType = 0 // Special: Points (not a standard currency type)
+		// The Shop "Diem" tab charges exchange points (exPoint), not Honor.
+		currencyType = character.CurrencyExPoint
 		cost = int64(shopSlot.Point) * int64(amount)
-
-		if char.Honor < int(cost) {
-			return nil, errors.New("not enough points")
+		if cost <= 0 || cost > int64(char.ExPoint) {
+			return nil, errors.New("not enough exchange points")
 		}
-		char.Honor -= int(cost)
-		newMoney = int64(char.Honor)
+		char.ExPoint -= int(cost)
+		newMoney = int64(char.ExPoint)
 	} else {
 		// Using Gold (Kim phiếu/Vàng)
 		// System shop ONLY accepts Gold, not Silver
@@ -623,10 +622,10 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		var pType int
 
 		if shopSlot.Point > 0 {
-			// Point Item
+			// The Shop "Diem" tab uses exchange points (exPoint), not Honor.
 			cost = int64(shopSlot.Point) * int64(req.Amount)
 			totalPoint += cost
-			pType = 0
+			pType = character.CurrencyExPoint
 		} else {
 			// Gold Item
 			cost = int64(shopSlot.Gold) * int64(req.Amount)
@@ -651,8 +650,8 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 	}
 
 	// 4. Check Balances
-	if int64(char.Honor) < totalPoint {
-		return nil, errors.New("not enough points")
+	if int64(char.ExPoint) < totalPoint {
+		return nil, errors.New("not enough exchange points")
 	}
 	if char.GoldBind < totalGoldBind {
 		return nil, errors.New("not enough gold bind")
@@ -663,7 +662,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 
 	// 5. Execution: Deduct & Add Items
 	// Deduct
-	char.Honor -= int(totalPoint)
+	char.ExPoint -= int(totalPoint)
 	char.GoldBind -= totalGoldBind
 	char.Gold -= totalGold
 
@@ -734,6 +733,9 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 	} else if totalGoldBind > 0 {
 		newMoney = char.GoldBind
 		currencyType = 3
+	} else if totalPoint > 0 {
+		newMoney = int64(char.ExPoint)
+		currencyType = character.CurrencyExPoint
 	} else {
 		newMoney = int64(char.Honor)
 		currencyType = 0
