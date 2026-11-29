@@ -57,7 +57,7 @@ func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
 		"flyerFrontResCode": "1415",
 		"wingResCode":       int(222201),
 		"star":              7,
-		"mountResCode":      0,
+		"mountResCode":      int64(0),
 	}
 	for key, want := range checks {
 		if got := payload[key]; got != want {
