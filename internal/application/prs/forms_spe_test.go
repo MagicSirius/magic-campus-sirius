@@ -99,6 +99,29 @@ func TestActiveShowSpe_SuccessConsumesItemAndSetsExpiry(t *testing.T) {
 	}
 }
 
+func TestReplaceShow_ExpiredFormCannotBeEquipped(t *testing.T) {
+	svc, _ := newTestServiceSpe(t)
+	ctx := context.Background()
+	seed := defaultState()
+	seed.ActLimitObj[11] = time.Date(2026, 6, 15, 9, 59, 0, 0, time.UTC).UnixMilli()
+	seed.UseSid = 11
+	seed.UseID = 11
+	if err := svc.saveState(ctx, 1, seed); err != nil {
+		t.Fatalf("save expired state: %v", err)
+	}
+
+	if _, err := svc.ReplaceShow(ctx, 1, 11); !errors.Is(err, ErrNotActivated) {
+		t.Fatalf("expired form: want ErrNotActivated, got %v", err)
+	}
+	state, err := svc.loadState(ctx, 1)
+	if err != nil {
+		t.Fatalf("load state: %v", err)
+	}
+	if state.UseSid != 0 || state.UseID != 0 {
+		t.Fatalf("expired equipped form should be cleared, useSid=%d useId=%d", state.UseSid, state.UseID)
+	}
+}
+
 func TestActiveShow_RejectsSpecialTab(t *testing.T) {
 	svc, _ := newTestServiceSpe(t)
 	if _, err := svc.ActiveShow(context.Background(), 1, 11); !errors.Is(err, ErrUnknownShow) {
