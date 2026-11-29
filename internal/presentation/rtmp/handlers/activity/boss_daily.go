@@ -95,6 +95,10 @@ func (h *Handler) BossDailyBattle(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, err
 	}
 
+	battle.BossDailyCharacterID = characterID
+	battle.BossDailyBossID = bossID
+	battle.BossDailyPreviousState = validation.PreviousState
+
 	if scheduleNID, tier, ok := h.bossDailyService.ResolveBossNIDByDailyID(context.Background(), bossID); ok {
 		battle.BossCtx = &combatdomain.BossContext{
 			BossNID: scheduleNID,

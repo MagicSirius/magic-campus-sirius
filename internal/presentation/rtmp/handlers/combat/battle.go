@@ -326,6 +326,14 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.combatService.EndBattle(ctx.Context, battle, winner)
 	}
 
+	if battle.BossDailyCharacterID > 0 && battle.Result != nil && battle.Result.WinnerSide != combatdomain.SidePlayer && h.bossDailyService != nil && battle.TryMarkBossDailyRefundProcessed() {
+		if err := h.bossDailyService.RollbackBossDailyBattle(ctx.Context, battle.BossDailyCharacterID, battle.BossDailyPreviousState); err != nil {
+			h.logger.Error("BossDaily battle attempt refund failed", zap.Int64("character_id", battle.BossDailyCharacterID), zap.Int("boss_id", battle.BossDailyBossID), zap.Error(err))
+		} else {
+			h.logger.Info("BossDaily battle attempt refunded after non-victory", zap.Int64("character_id", battle.BossDailyCharacterID), zap.Int("boss_id", battle.BossDailyBossID), zap.Int("winner", int(battle.Result.WinnerSide)))
+		}
+	}
+
 	characterID, parseErr := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if parseErr == nil {
 		updatedQuests, questKill := h.collectQuestKillUpdates(ctx.Context, characterID, battle)

@@ -20,6 +20,7 @@ const bossDailyDefaultTotal = 16
 
 type BossDailyBattleValidation struct {
 	State     *domainactivity.BossDailyState
+	PreviousState map[string]interface{}
 	CurrentDay string
 	CurrentTime int64
 	BossIDStr string
@@ -114,6 +115,7 @@ func (s *BossDailyService) ValidateBossDailyBattle(ctx context.Context, characte
 
 	now := s.nowFn()
 	state := domainactivity.FromMap(char.BossDaily)
+	previousState := state.ToMap()
 
 	currentDay := bossDailyCycleDay(now)
 	if state.IsNewDay(currentDay) {
@@ -177,11 +179,21 @@ func (s *BossDailyService) ValidateBossDailyBattle(ctx context.Context, characte
 
 	return &BossDailyBattleValidation{
 		State:       state,
+		PreviousState: previousState,
 		CurrentDay:  currentDay,
 		CurrentTime: currentTime,
 		BossIDStr:   bossIDStr,
 		Config:      config,
 	}, nil
+}
+
+
+func (s *BossDailyService) RollbackBossDailyBattle(ctx context.Context, characterID int64, previous map[string]interface{}) error {
+	if previous == nil { return errors.New("missing boss daily rollback snapshot") }
+	char, err := s.charRepo.FindByID(ctx, characterID)
+	if err != nil { return err }
+	char.BossDaily = previous
+	return s.charRepo.Update(ctx, char)
 }
 
 func (s *BossDailyService) CommitBossDailyState(ctx context.Context, characterID int64, state *domainactivity.BossDailyState) error {

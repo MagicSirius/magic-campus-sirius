@@ -604,6 +604,10 @@ type Battle struct {
 	WarMapSid                int
 	WarMapLevel              int
 	StarInstanceProcessed    map[int64]bool
+	BossDailyCharacterID     int64
+	BossDailyBossID          int
+	BossDailyPreviousState   map[string]interface{}
+	BossDailyRefundProcessed bool
 	BattleFieldID            string
 	PendingCommands          map[string]*BattleCommand
 	ProcessedActors          map[string]bool
@@ -818,6 +822,14 @@ func (b *Battle) AddAction(action *BattleAction) {
 
 // TryMarkStarInstanceResultProcessed prevents duplicate attempt refunds or rewards
 // when each party member acknowledges the same battle result more than once.
+func (b *Battle) TryMarkBossDailyRefundProcessed() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.BossDailyRefundProcessed { return false }
+	b.BossDailyRefundProcessed = true
+	return true
+}
+
 func (b *Battle) TryMarkStarInstanceResultProcessed(characterID int64) bool {
 	if characterID <= 0 {
 		return false
