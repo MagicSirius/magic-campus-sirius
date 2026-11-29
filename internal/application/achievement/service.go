@@ -359,61 +359,34 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 	}
 
 	now := time.Now().UTC()
-	for _, template := range s.gameDataManager.GetAllAchievements() {
+	templates := s.gameDataManager.GetAllAchievements()
+
+	// First update concrete boss requirements. Grouped requirements (type 15)
+	// are evaluated in a second pass after all individual boss achievements
+	// have been updated, so ordering in TBL_ACHIEVEMENT cannot affect results.
+	for _, template := range templates {
 		if template == nil || int(template.Enable) != 1 || int(template.Type) != 501 {
 			continue
 		}
-		allRequirements := s.requirementsFor(template.ID)
-		namedRequirements := make([]*models.AchievementRequireTemplate, 0, len(allRequirements))
-		supportedRequirementsOnly := len(allRequirements) > 0
-		for _, requirement := range allRequirements {
+		var matched []*models.AchievementRequireTemplate
+		var directRequirements []*models.AchievementRequireTemplate
+		for _, requirement := range s.requirementsFor(template.ID) {
 			if requirement == nil || int(requirement.Type) != 0 || strings.TrimSpace(requirement.Name) == "" {
-				supportedRequirementsOnly = false
-				break
+				continue
 			}
-			namedRequirements = append(namedRequirements, requirement)
-		}
-		// Some boss achievements depend on grouped achievements (requirement
-		// type 15). Do not mark those complete until that separate event family
-		// is implemented; counting only the named boss rows would be incorrect.
-		if !supportedRequirementsOnly || len(namedRequirements) == 0 {
-			continue
-		}
-
-		matchedRequirements := make([]*models.AchievementRequireTemplate, 0, len(namedRequirements))
-		for _, requirement := range namedRequirements {
+			directRequirements = append(directRequirements, requirement)
 			if strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
-				matchedRequirements = append(matchedRequirements, requirement)
+				matched = append(matched, requirement)
 			}
 		}
-		if len(matchedRequirements) == 0 {
+		if len(matched) == 0 {
 			continue
 		}
-
 		currentAchievement := existingByID[template.ID]
 		if currentAchievement != nil && currentAchievement.IsCompleted {
 			continue
 		}
-		if currentAchievement == nil {
-			totalTarget := 0
-			for _, requirement := range namedRequirements {
-				target := int(requirement.Num)
-				if target <= 0 {
-					target = 1
-				}
-				totalTarget += target
-			}
-			created, createErr := s.repo.UpsertProgress(ctx, &domainachievement.Progress{
-				CharacterID: charID, AchievementID: template.ID, Progress: 0, Target: totalTarget,
-			})
-			if createErr != nil {
-				return fmt.Errorf("initialize boss achievement %d: %w", template.ID, createErr)
-			}
-			currentAchievement = created
-			existingByID[template.ID] = created
-		}
-
-		for _, requirement := range matchedRequirements {
+		for _, requirement := range matched {
 			target := int(requirement.Num)
 			if target <= 0 {
 				target = 1
@@ -441,9 +414,11 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			requirementByID[requirement.ID] = next
 		}
 
-		allCompleted := true
+		// Keep the individual achievement aggregate in sync. For this first
+		// pass it only has direct, named boss requirements.
 		totalProgress, totalTarget := 0, 0
-		for _, requirement := range namedRequirements {
+		allCompleted := len(directRequirements) > 0
+		for _, requirement := range directRequirements {
 			target := int(requirement.Num)
 			if target <= 0 {
 				target = 1
@@ -459,8 +434,9 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 				allCompleted = false
 			}
 		}
-
-		currentAchievement = existingByID[template.ID]
+		if currentAchievement == nil && totalProgress == 0 {
+			continue
+		}
 		nextAchievement := &domainachievement.Progress{
 			CharacterID: charID, AchievementID: template.ID, Progress: totalProgress,
 			Target: totalTarget, IsCompleted: allCompleted,
@@ -479,11 +455,153 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			return fmt.Errorf("update boss achievement %d after creature %d: %w", template.ID, creatureID, err)
 		}
 		existingByID[template.ID] = updated
-		if allCompleted {
+		if allCompleted && (currentAchievement == nil || !currentAchievement.IsCompleted) {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+
+	// Second pass resolves grouped requirements from their prerequisite
+	// achievement records. Only the two groups present in the source catalog
+	// are supported here; unknown type-15 labels remain incomplete.
+	for _, template := range templates {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 501 {
+			continue
+		}
+		requirements := s.requirementsFor(template.ID)
+		if len(requirements) == 0 {
+			continue
+		}
+		type requirementState struct {
+			template *models.AchievementRequireTemplate
+			progress int
+			target   int
+			done     bool
+		}
+		states := make([]requirementState, 0, len(requirements))
+		supported := true
+		hasProgress := false
+		totalProgress, totalTarget := 0, 0
+		allCompleted := true
+		for _, requirement := range requirements {
+			if requirement == nil {
+				supported = false
+				break
+			}
+			state := requirementState{template: requirement}
+			switch int(requirement.Type) {
+			case 0:
+				state.target = int(requirement.Num)
+				if state.target <= 0 {
+					state.target = 1
+				}
+				if current := requirementByID[requirement.ID]; current != nil {
+					state.progress = current.Progress
+					state.done = current.IsCompleted
+				}
+			case 15:
+				childIDs, ok := groupedBossAchievementIDs(requirement.Name)
+				if !ok || len(childIDs) == 0 {
+					supported = false
+					break
+				}
+				state.target = len(childIDs)
+				state.done = true
+				for _, childID := range childIDs {
+					child := existingByID[childID]
+					if child != nil && child.IsCompleted {
+						state.progress++
+					} else {
+						state.done = false
+					}
+				}
+				if state.progress > 0 {
+					hasProgress = true
+				}
+				if state.done {
+					state.progress = state.target
+				}
+				current := requirementByID[requirement.ID]
+				next := &domainachievement.RequirementProgress{
+					CharacterID: charID, AchievementID: template.ID, RequirementID: requirement.ID,
+					Progress: state.progress, Target: state.target, IsCompleted: state.done,
+				}
+				if current != nil && current.IsCompleted && !state.done {
+					// Completion is monotonic: a previously completed prerequisite
+					// group must not regress if its source row later changes.
+					next.Progress = current.Progress
+					next.IsCompleted = true
+					next.CompletedAt = current.CompletedAt
+					state.progress, state.done = next.Progress, next.IsCompleted
+				}
+				if state.done && next.CompletedAt == nil {
+					next.CompletedAt = &now
+				}
+				if current == nil || current.Progress != next.Progress || current.IsCompleted != next.IsCompleted {
+					if _, err := s.repo.UpsertRequirementProgress(ctx, next); err != nil {
+						return fmt.Errorf("update grouped boss requirement %d for achievement %d: %w", requirement.ID, template.ID, err)
+					}
+					requirementByID[requirement.ID] = next
+				}
+			default:
+				supported = false
+			}
+			if !supported {
+				break
+			}
+			totalProgress += state.progress
+			totalTarget += state.target
+			if !state.done {
+				allCompleted = false
+			}
+			if state.progress > 0 {
+				hasProgress = true
+			}
+			states = append(states, state)
+		}
+		if !supported || len(states) != len(requirements) {
+			continue
+		}
+		currentAchievement := existingByID[template.ID]
+		if currentAchievement != nil && currentAchievement.IsCompleted {
+			continue
+		}
+		if currentAchievement == nil && !hasProgress {
+			continue
+		}
+		nextAchievement := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: totalProgress,
+			Target: totalTarget, IsCompleted: allCompleted,
+		}
+		if currentAchievement != nil {
+			nextAchievement.ID = currentAchievement.ID
+			nextAchievement.IsClaimed = currentAchievement.IsClaimed
+			nextAchievement.ClaimedAt = currentAchievement.ClaimedAt
+			nextAchievement.CompletedAt = currentAchievement.CompletedAt
+		}
+		if allCompleted && nextAchievement.CompletedAt == nil {
+			nextAchievement.CompletedAt = &now
+		}
+		updated, err := s.repo.UpsertProgress(ctx, nextAchievement)
+		if err != nil {
+			return fmt.Errorf("update grouped boss achievement %d after creature %d: %w", template.ID, creatureID, err)
+		}
+		existingByID[template.ID] = updated
+		if allCompleted && (currentAchievement == nil || !currentAchievement.IsCompleted) {
 			s.announceUnlock(charID, template.Name)
 		}
 	}
 	return nil
+}
+
+func groupedBossAchievementIDs(name string) ([]int64, bool) {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "đánh bại tứ thần":
+		return []int64{5001, 5002, 5003, 5004}, true
+	case "đánh bại tứ ma":
+		return []int64{5006, 5007, 5008, 5009}, true
+	default:
+		return nil, false
+	}
 }
 
 // OnQuestFinished tracks cumulative mission achievements (catalogue type 504,
