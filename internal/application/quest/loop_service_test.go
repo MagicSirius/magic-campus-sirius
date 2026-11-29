@@ -451,7 +451,7 @@ func TestAbandonQuest_Type1CancelGuardRejectsAndKeepsProgress(t *testing.T) {
 
 func TestCompleteQuest_DailyQuestAllowsRetakeOnlyAfterToday(t *testing.T) {
 	logger := zap.NewNop()
-	manager := newLoopTestManager(t, nil, []models.QuestTemplate{{ID: 950, Type: 6, AwardExpRe: 0}})
+	manager := newLoopTestManager(t, nil, []models.QuestTemplate{{ID: 950, Type: 6, Lm: 1, AwardExpRe: 0}})
 
 	charRepo := &questTestCharacterRepo{char: &domainchar.Character{ID: 1, Level: 10}}
 	itemService := appitem.NewService(newQuestTestItemRepo(), logger)

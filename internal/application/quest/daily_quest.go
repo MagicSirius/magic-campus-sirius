@@ -1,12 +1,10 @@
 // Open-sourced by BaoLT
 
-// Type-6 (Mỗi ngày) daily re-take semantics (plan §11.2). A completed daily
-// quest's character_quests row is deleted immediately (service.go
-// CompleteQuest), so "already completed" must be re-derived from
-// quest_history and is only true for completions made today; older
-// completions must not block re-take. Type-7 loop rounds never reach
-// quest_history at all (completeLoopChildQuest skips RecordHistory
-// entirely), so the loop-child exclusion below is a defensive backstop.
+// Activity quests (type=6) marked with lm > 0 are daily in the Flash client.
+// Other type-6 activity quests are not daily and must retain their permanent
+// completion gate. A completed daily quest's character_quests row is deleted
+// immediately, so re-take is derived from quest_history and is only blocked
+// for completions made today. Type-7 loop rounds never reach quest_history.
 package quest
 
 import (
@@ -14,6 +12,7 @@ import (
 	"sort"
 	"time"
 
+	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/gamedata/predef"
 )
 
@@ -23,6 +22,12 @@ import (
 // don't implement it simply fall back to the undated completed-ID list.
 type completionDateRepository interface {
 	GetCompletedQuestIDsWithDate(ctx context.Context, characterID int64) (map[int]time.Time, error)
+}
+
+// isDailyQuestTemplate mirrors QuestManager/QuestPanel: only type-6 activity
+// quests with a positive lm sub-category are displayed and refreshed as daily.
+func isDailyQuestTemplate(tpl *models.QuestTemplate) bool {
+	return tpl != nil && int(tpl.Type) == predef.QuestTypeDaily && tpl.Lm > 0
 }
 
 func startOfToday() time.Time {
@@ -64,7 +69,7 @@ func (s *Service) GetCompletedQuestIDs(ctx context.Context, charID int64) ([]int
 			if int(tpl.Type) == predef.QuestTypeLoop {
 				continue
 			}
-			if hasDates && int(tpl.Type) == predef.QuestTypeDaily {
+			if hasDates && isDailyQuestTemplate(tpl) {
 				continue
 			}
 		}
@@ -79,7 +84,7 @@ func (s *Service) GetCompletedQuestIDs(ctx context.Context, charID int64) ([]int
 				continue
 			}
 			tpl := s.gameDataManager.GetQuest(questID)
-			if tpl == nil || int(tpl.Type) != predef.QuestTypeDaily {
+			if !isDailyQuestTemplate(tpl) {
 				continue
 			}
 			if completedAt.Before(todayStart) {

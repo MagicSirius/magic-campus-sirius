@@ -1690,3 +1690,27 @@ func TestOnBattleWon_UpdatesMatchingBattleTypeObjective(t *testing.T) {
 		t.Fatalf("battle-win objective current = %d, want 1", got)
 	}
 }
+
+
+func TestIsDailyQuestTemplate_UsesDailySubcategoryFlag(t *testing.T) {
+	cases := []struct {
+		name string
+		tpl  *models.QuestTemplate
+		want bool
+	}{
+		{name: "daily category", tpl: &models.QuestTemplate{Type: 6, Lm: 1}, want: true},
+		{name: "another daily subcategory", tpl: &models.QuestTemplate{Type: 6, Lm: 2}, want: true},
+		{name: "activity without daily flag", tpl: &models.QuestTemplate{Type: 6, Lm: -1}, want: false},
+		{name: "activity zero flag", tpl: &models.QuestTemplate{Type: 6, Lm: 0}, want: false},
+		{name: "main quest", tpl: &models.QuestTemplate{Type: 2, Lm: 1}, want: false},
+		{name: "loop quest", tpl: &models.QuestTemplate{Type: 7, Lm: 1}, want: false},
+		{name: "nil template", tpl: nil, want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isDailyQuestTemplate(tc.tpl); got != tc.want {
+				t.Fatalf("isDailyQuestTemplate() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
