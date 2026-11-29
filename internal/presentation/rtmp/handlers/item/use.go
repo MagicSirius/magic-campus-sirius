@@ -424,10 +424,10 @@ func (h *Handler) SelMultiItemByIdx(ctx *rtmp.RPCContext, args []interface{}) (i
 			if awardQualityService, ok := petSvc.(interface {
 				ContractPetsWithAwardQuality(context.Context, int64, []int, float64) ([]*domainpet.Pet, error)
 			}); ok {
-				pets, contractErr = awardQualityService.ContractPetsWithAwardQuality(ctx.Context, characterID, []int{choice.ID}, choice.Quality)
+				pets, contractErr = awardQualityService.ContractPetsWithAwardQuality(ctx.Context, characterID, []int{choice.ID}, choice.Quality/10)
 			} else {
-				scaledQuality := int(choice.Quality*10 + 0.5)
-				if float64(scaledQuality)/10 != choice.Quality {
+				scaledQuality := int(choice.Quality + 0.5)
+				if float64(scaledQuality) != choice.Quality {
 					return -1, nil
 				}
 				pets, contractErr = petSvc.ContractPetsWithQuality(ctx.Context, characterID, []int{choice.ID}, scaledQuality)
