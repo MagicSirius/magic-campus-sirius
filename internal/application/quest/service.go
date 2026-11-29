@@ -711,7 +711,7 @@ func (s *Service) CompleteQuest(ctx context.Context, charID int64, questID int) 
 
 	if s.gameDataManager != nil {
 		questTpl := s.gameDataManager.GetQuest(questID)
-		if if isDailyQuestTemplate(questTpl) {
+		if isDailyQuestTemplate(questTpl) {
 			if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
 				s.logger.Warn("Failed to reset daily quest for re-take",
 					zap.Int64("character_id", charID), zap.Int("quest_id", questID), zap.Error(err))
