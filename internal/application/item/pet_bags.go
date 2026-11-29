@@ -49,6 +49,7 @@ func (s *Service) tryApplyPetBagEffect(ctx context.Context, char *character.Char
 	}
 
 	var pets []*domainpet.Pet
+	var err error
 	if reward, ok := verifiedPetBagRewards[int(tpl.ID)]; ok {
 		if qualityService, ok := s.petService.(petAwardQualityContractService); ok {
 			pets, err = qualityService.ContractPetsWithAwardQuality(ctx, char.ID, []int{reward.TemplateID}, reward.Quality)
