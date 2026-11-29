@@ -21,7 +21,7 @@ import (
 var descriptionQualityPattern = regexp.MustCompile(`pham chat\s+(\d+(?:[.,]\d+)?)`)
 
 func parseDescriptionQuality(description string) float64 {
-	m := descriptionQualityPattern.FindStringSubmatch(normalizePetSummonText(description))
+	m := descriptionQualityPattern.FindStringSubmatch(description)
 	if len(m) < 2 {
 		return 0
 	}
