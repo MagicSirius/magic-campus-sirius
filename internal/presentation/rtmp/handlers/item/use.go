@@ -92,6 +92,25 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	oldSID := it.CalculateSID()
 
+	if h.fairyService != nil {
+		if _, isFairyGift := appfairy.FairyGiftItemToTid[it.TemplateID]; isFairyGift {
+			adopted, adoptErr := h.fairyService.AdoptFromItem(ctx.Context, characterID, it.ID)
+			if adoptErr != nil {
+				return rtmp.ErrorToResponse(adoptErr), nil
+			}
+			if adopted.ItemDeleted {
+				ctx.Connection.SendCallback("onDelCharactorSlot", float64(it.ID), float64(oldSID))
+			} else if adopted.Item != nil {
+				ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(adopted.Item))
+			}
+			ctx.Connection.SendCallback("onAddFairy", adopted.Fairy)
+			if name, ok := adopted.Fairy["name"].(string); ok && name != "" {
+				ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Você recebeu a fada %s.", name))
+			}
+			return map[string]interface{}{"success": true, "itemId": it.ID}, nil
+		}
+	}
+
 	pendingBookUse, earlyResponse, handled := h.prepareBookUse(ctx, characterID, it)
 	if handled {
 		return earlyResponse, nil
