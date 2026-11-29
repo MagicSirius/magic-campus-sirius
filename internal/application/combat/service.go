@@ -492,6 +492,19 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	}
 
 	s.applyCharacterRewards(ctx, battle, result)
+	if winner == combat.SidePlayer && s.questService != nil {
+		for _, participant := range survivingRewardParticipants(battle) {
+			if participant == nil || participant.EntityType != combat.ParticipantTypeCharacter {
+				continue
+			}
+			if err := s.questService.OnBattleWon(ctx, participant.EntityID, int(battle.BattleType)); err != nil {
+				s.logger.Warn("Failed to update quest progress after battle victory",
+					zap.Int64("character_id", participant.EntityID),
+					zap.Int("battle_type", int(battle.BattleType)),
+					zap.Error(err))
+			}
+		}
+	}
 	s.applyPetRewards(ctx, battle, result)
 	s.applyPetLifeDrain(ctx, battle)
 	s.ApplyItemDrops(ctx, battle, result)
