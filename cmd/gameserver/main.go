@@ -711,6 +711,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	mountHandler := mounthandler.NewHandler(mountService, log)
 	mountHandler.RegisterHandlers(dispatcher)
 	mountHandler.SetSceneBroadcaster(rtmpServer.GetSceneManager())
+	mountHandler.SetDismountAppearance(itemService)
 	mountHandler.RegisterRiding(dispatcher, petHandler.BeginMounting, nil)
 
 	lottoService := applotto.NewService(statFeatureRepo, log)
