@@ -22,6 +22,8 @@ import (
 	"sort"
 
 	domainitem "mcgame-server/internal/domain/item"
+
+	"go.uber.org/zap"
 )
 
 // FreeFairyTid is the default free "angel" fairy (TBL_FAIRY_TEMPALTE id 1,
