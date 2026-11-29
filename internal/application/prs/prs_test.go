@@ -194,7 +194,7 @@ func TestAddSoulTreeLvl_ProgressesAndCaps(t *testing.T) {
 }
 
 func TestGetPanelIncludesLiveSoulCurrencyBalances(t *testing.T) {
-	char := &domainchar.Character{ID: 1, RealSoulStone: 230, RealSoulCrystal: 1480, RealSoulWater: 4}
+	char := &domainchar.Character{ID: 1, Gold: 999, RealSoulStone: 230, RealSoulCrystal: 1480, RealSoulWater: 4}
 	svc, _ := newTestService(t, char)
 	panel, err := svc.GetPanel(context.Background(), 1)
 	if err != nil {
@@ -208,6 +208,9 @@ func TestGetPanelIncludesLiveSoulCurrencyBalances(t *testing.T) {
 	}
 	if got := panel["realSoulWater"]; got != 4 {
 		t.Fatalf("realSoulWater = %v, want 4", got)
+	}
+	if got := panel["gold"]; got != int64(999) {
+		t.Fatalf("gold = %v, want 999", got)
 	}
 	persisted := defaultState().toPersist()
 	for _, key := range []string{"realSoulStone", "realSoulCrystal", "realSoulWater"} {
