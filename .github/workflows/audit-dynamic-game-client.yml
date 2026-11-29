@@ -1,0 +1,170 @@
+name: Audit dynamic GameLoader payload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decrypt-and-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/decoded work/exports audit-report
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Decode the three repository copies using the GameLoader XOR routine
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+
+          sources = {
+              "served_s_sv": "frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027",
+              "served_s": "frontend/s/6a41a5ba5c0006ab4e0c1321a2b05027",
+              "resource_res": "frontend/s/res/6a41a5ba5c0006ab4e0c1321a2b05027",
+          }
+          report = []
+          for name, rel in sources.items():
+              raw = Path(rel).read_bytes()
+              # ActionScript uses _loc7_++ in the while condition, so the
+              # first byte is XORed with 1, then 2, then 0, repeating.
+              decoded = bytes(value ^ ((index + 1) % 3) for index, value in enumerate(raw))
+              out = Path("work/decoded") / f"{name}.swf"
+              out.write_bytes(decoded)
+              signature = decoded[:3].decode("ascii", errors="replace")
+              report.append({
+                  "name": name,
+                  "source": rel,
+                  "raw_size": len(raw),
+                  "raw_sha256": hashlib.sha256(raw).hexdigest(),
+                  "decoded_size": len(decoded),
+                  "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                  "signature": signature,
+                  "valid_swf_signature": signature in {"FWS", "CWS", "ZWS"},
+                  "first_16_bytes_hex": decoded[:16].hex()
+              })
+          Path("audit-report/payload-variants.json").write_text(
+              json.dumps(report, indent=2), encoding="utf-8")
+          for row in report:
+              print(f"{row['name']}: {row['signature']} {row['decoded_size']} bytes "
+                    f"valid_swf={row['valid_swf_signature']} sha256={row['decoded_sha256']}")
+          if not any(row["valid_swf_signature"] for row in report):
+              raise SystemExit("No decoded payload has a valid SWF signature")
+          PY
+
+      - name: Export scripts from each valid decoded payload
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows = json.loads(Path("audit-report/payload-variants.json").read_text())
+          Path("work/valid-payloads.txt").write_text(
+              "\n".join(row["name"] for row in rows if row["valid_swf_signature"]) + "\n")
+          PY
+          while IFS= read -r name; do
+            mkdir -p "work/exports/$name"
+            java -Xmx4g -jar "$FFDEC_JAR" -export script "work/exports/$name" "work/decoded/$name.swf"
+            count="$(find "work/exports/$name" -type f | wc -l)"
+            echo "$name: $count exported files"
+            test "$count" -gt 0
+          done < work/valid-payloads.txt
+
+      - name: Build script inventory and search for connection bootstrap
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+
+          patterns = {
+              "NetConnection": r"NetConnection",
+              "NetStream": r"NetStream",
+              "RemoteObj construction": r"new\s+RemoteObj",
+              "RemoteNc references": r"RemoteNc",
+              "ExternalInterface": r"ExternalInterface",
+              "RTMP or RTMPE URLs": r"rtmpe?://|rtmpte?://",
+              "connect invocations": r"\.connect\s*\(",
+              "setUser or setTicket": r"setUser|setTicket",
+              "chooseCharactor": r"chooseCharactor",
+              "Core singleton": r"Core\.getInstance",
+          }
+          summary = {"variants": {}}
+          for root in sorted(Path("work/exports").iterdir()):
+              if not root.is_dir():
+                  continue
+              files = sorted(p for p in root.rglob("*") if p.is_file())
+              readable = []
+              for p in files:
+                  try:
+                      readable.append((p, p.read_text(encoding="utf-8", errors="replace")))
+                  except Exception:
+                      pass
+              hits = {}
+              for label, pattern in patterns.items():
+                  rx = re.compile(pattern, re.I)
+                  found = []
+                  for path, content in readable:
+                      for line_no, line in enumerate(content.splitlines(), 1):
+                          if rx.search(line):
+                              found.append({
+                                  "file": str(path.relative_to(root)),
+                                  "line": line_no,
+                                  "text": line.strip()[:400]
+                              })
+                  hits[label] = found
+              summary["variants"][root.name] = {
+                  "exported_file_count": len(files),
+                  "readable_file_count": len(readable),
+                  "matches": hits
+              }
+              lines = [f"# Dynamic client script audit: {root.name}", "",
+                       f"- Exported files: {len(files)}",
+                       f"- Readable files: {len(readable)}", ""]
+              for label, found in hits.items():
+                  lines += [f"## {label} ({len(found)})"]
+                  lines += [f"- `{x['file']}:{x['line']}` — {x['text']}" for x in found[:200]]
+                  lines.append("")
+              out = Path("audit-report") / f"{root.name}-scripts.md"
+              out.write_text("\n".join(lines), encoding="utf-8")
+          Path("audit-report/dynamic-client-script-inventory.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps({k: {"files": v["exported_file_count"],
+                               "matches": {m: len(h) for m, h in v["matches"].items()}}
+                            for k, v in summary["variants"].items()}, indent=2))
+          PY
+          cp -R work/decoded audit-report/decoded-payloads
+          cp -R work/exports audit-report/compiled-scripts
+
+      - name: Upload dynamic client audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: dynamic-game-client-audit
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Clean extraction workspace
+        if: always()
+        run: rm -rf work
