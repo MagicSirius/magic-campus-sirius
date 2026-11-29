@@ -120,3 +120,50 @@ func TestBuildGiftBoxChoices_StripsBảoBảoSuffixWithoutMatchingEventMob(t *te
 		t.Fatalf("choices = %#v, want only base pet Momo template 776", choices)
 	}
 }
+
+
+func TestVerifiedPetGiftBoxesExposeEveryExpectedChoice(t *testing.T) {
+	want := map[int][]int{
+		1178: {455}, 1310: {91}, 1326: {19, 20}, 1398: {447},
+		1529: {487}, 1532: {488}, 1625: {87}, 1877: {486},
+		2019: {71}, 2084: {721}, 2085: {722}, 2262: {776},
+		2516: {876}, 2789: {903}, 2815: {953}, 3254: {1088},
+		3312: {1151}, 3402: {1177}, 3624: {1270}, 4190: {1672},
+		4840: {728}, 5233: {2071}, 5937: {2145}, 6132: {2221},
+	}
+	if len(verifiedPetGiftChoices) != len(want) {
+		t.Fatalf("verified pet gift mappings = %d, want %d", len(verifiedPetGiftChoices), len(want))
+	}
+	handler := &giftBoxEffectHandler{}
+	for itemID, templateIDs := range want {
+		tpl := &models.ItemTemplateTemplate{ID: int64(itemID), Type: 550, UseType: 1}
+		if !handler.CanHandle(tpl) {
+			t.Errorf("gift item %d is not handled", itemID)
+		}
+		choices, ok := verifiedPetGiftBoxChoices(itemID)
+		if !ok || len(choices) != len(templateIDs) {
+			t.Errorf("item %d choices = %#v, want %v", itemID, choices, templateIDs)
+			continue
+		}
+		for i, choice := range choices {
+			if choice.TableType != 12 || choice.ID != templateIDs[i] || choice.StackNum != 1 || choice.Quality != 15 {
+				t.Errorf("item %d choice[%d] = %#v, want creature %d with q=15", itemID, i, choice, templateIDs[i])
+			}
+		}
+	}
+}
+
+func TestVerifiedPetGiftBoxApplyBuildsChoiceUIForValentinesPack(t *testing.T) {
+	handler := &giftBoxEffectHandler{}
+	result, err := handler.Apply(context.Background(), nil, &domainchar.Character{ID: 1}, nil,
+		&models.ItemTemplateTemplate{ID: 1326, Type: 550, UseType: 1})
+	if err != nil {
+		t.Fatalf("Apply() error = %v", err)
+	}
+	if result.GiftBox == nil || result.ConsumeItem || result.GiftBox.GetNum != 1 {
+		t.Fatalf("Apply() result = %#v, want one-of-two choice UI without consuming before selection", result)
+	}
+	if len(result.GiftBox.Choices) != 2 || result.GiftBox.Choices[0].ID != 19 || result.GiftBox.Choices[1].ID != 20 {
+		t.Fatalf("choices = %#v, want pet templates [19 20]", result.GiftBox.Choices)
+	}
+}
