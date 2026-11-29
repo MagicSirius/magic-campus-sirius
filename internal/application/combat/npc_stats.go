@@ -114,6 +114,7 @@ func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTem
 		SeedMP:          20,
 		SeedHit:         100,
 		SeedSpeed:       100,
+		GrowthScale:     max(1.0, creature.GrowBase),
 		Strength:        creature.AttStrength,
 		AptStrength:     creature.AptStrength,
 		Agility:         creature.AttAgility,
