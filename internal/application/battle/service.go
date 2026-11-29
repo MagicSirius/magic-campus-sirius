@@ -76,6 +76,8 @@ type Service struct {
 	config         Config
 	stopChan       chan struct{}
 	stopOnce       sync.Once
+	startOnce      sync.Once
+	workerWG       sync.WaitGroup
 	logger         *zap.Logger
 
 	mu    sync.RWMutex
@@ -106,39 +108,44 @@ func (s *Service) SetBattleFinisher(finisher BattleFinisher) {
 }
 
 func (s *Service) Start(ctx context.Context) {
-	checkTicker := time.NewTicker(s.config.CheckInterval)
-	cleanupTicker := time.NewTicker(s.config.CleanupInterval)
+	s.startOnce.Do(func() {
+		checkTicker := time.NewTicker(s.config.CheckInterval)
+		cleanupTicker := time.NewTicker(s.config.CleanupInterval)
 
-	go func() {
-		defer checkTicker.Stop()
-		defer cleanupTicker.Stop()
+		s.workerWG.Add(1)
+		go func() {
+			defer s.workerWG.Done()
+			defer checkTicker.Stop()
+			defer cleanupTicker.Stop()
 
-		for {
-			select {
-			case <-checkTicker.C:
-				s.checkTurnTimeouts(ctx)
-			case <-cleanupTicker.C:
-				s.cleanupStaleBattles(ctx)
-			case <-s.stopChan:
-				s.logger.Info("BattleService stopping")
-				return
-			case <-ctx.Done():
-				s.logger.Info("BattleService context cancelled")
-				return
+			for {
+				select {
+				case <-checkTicker.C:
+					s.checkTurnTimeouts(ctx)
+				case <-cleanupTicker.C:
+					s.cleanupStaleBattles(ctx)
+				case <-s.stopChan:
+					s.logger.Info("BattleService stopping")
+					return
+				case <-ctx.Done():
+					s.logger.Info("BattleService context cancelled")
+					return
+				}
 			}
-		}
-	}()
+		}()
 
-	s.logger.Info("BattleService started",
-		zap.Duration("check_interval", s.config.CheckInterval),
-		zap.Duration("turn_timeout", s.config.TurnTimeout),
-		zap.Duration("stale_timeout", s.config.StaleTimeout))
+		s.logger.Info("BattleService started",
+			zap.Duration("check_interval", s.config.CheckInterval),
+			zap.Duration("turn_timeout", s.config.TurnTimeout),
+			zap.Duration("stale_timeout", s.config.StaleTimeout))
+	})
 }
 
 func (s *Service) Stop() {
 	s.stopOnce.Do(func() {
 		close(s.stopChan)
 	})
+	s.workerWG.Wait()
 }
 
 func (s *Service) SetTurnDeadline(battleID string, participantID string, conn ...ConnectionSender) {
