@@ -26,7 +26,7 @@ func (s sceneAppearanceProviderStub) ApplyDressStateToAppearance(appearance appi
 func (s sceneAppearanceProviderStub) ApplyCharacterElementState(ctx context.Context, char *domainchar.Character) {}
 
 func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
-	service := NewService(nil, nil, nil, zap.NewNop())
+	service := NewService(nil, nil, nil, nil, zap.NewNop())
 	service.SetAppearanceProvider(sceneAppearanceProviderStub{
 		appearance: appitem.CharacterAppearance{
 			WeaponResCode:     30301,
