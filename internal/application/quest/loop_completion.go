@@ -78,16 +78,16 @@ func (s *Service) pickNextChild(ctx context.Context, charID int64, lid int, excl
 	return eligible[rand.Intn(len(eligible))]
 }
 
-// loopChildIsFightable reports whether every kill requirement of a round
-// targets a creature with a TBL_MAP_CREATURE spawn. The 12 "200 Vòng" kill
-// rounds (and every Trị An / Trừ Ma round) target createBoss-only creatures
-// the server cannot yet spawn; pickNextChild prefers fightable rounds and
-// only falls back to the raw pool when nothing else exists, so a 924-round
-// pool never deals a dead round while an all-boss pool keeps its current
-// behavior until a boss-encounter channel lands.
+// loopChildIsFightable reports whether every kill requirement can be
+// spawned either from a normal map spawn or through an explicit loop-boss
+// pairing. This keeps unpaired createBoss-only rounds out of random pools
+// while allowing the Trị An, Trừ Ma, and 200 Vòng boss encounters.
 func (s *Service) loopChildIsFightable(tpl *models.QuestTemplate) bool {
 	if tpl == nil || s.gameDataManager == nil {
 		return false
+	}
+	if _, pairedBoss := s.LoopBossSpec(int(tpl.ID)); pairedBoss {
+		return true
 	}
 	for _, req := range s.gameDataManager.GetQuestRequire(int(tpl.ID)) {
 		if req == nil {
