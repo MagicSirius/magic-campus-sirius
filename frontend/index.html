@@ -113,7 +113,7 @@
       });
       playButton.addEventListener('click', () => {
         if (!accessToken) return;
-        const gameURL = '/s/sv/GameLoaders.swf?user=' + encodeURIComponent(accessToken) + '&isExpand=true';
+        const gameURL = '/s/sv/play.html?user=' + encodeURIComponent(accessToken) + '&isExpand=true';
         window.location.assign(gameURL);
       });
     })();
