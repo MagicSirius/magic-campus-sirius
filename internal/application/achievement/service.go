@@ -73,6 +73,16 @@ func (s *Service) LoadSnapshot(ctx context.Context, charID int64) (domainachieve
 	if err != nil {
 		return snapshot, err
 	}
+	requirementRows, err := s.repo.GetRequirementProgressByCharacter(ctx, charID)
+	if err != nil {
+		return snapshot, err
+	}
+	requirementProgressByID := make(map[int64]*domainachievement.RequirementProgress, len(requirementRows))
+	for _, row := range requirementRows {
+		if row != nil {
+			requirementProgressByID[row.RequirementID] = row
+		}
+	}
 	for _, progress := range rows {
 		if progress == nil {
 			continue
@@ -104,12 +114,25 @@ func (s *Service) LoadSnapshot(ctx context.Context, charID int64) (domainachieve
 				continue
 			}
 			target := int(requirement.Num)
-			if progress.Target > 0 {
-				target = progress.Target
-			}
-			current := progress.Progress
-			if progress.IsCompleted && current < target {
-				current = target
+			current := 0
+			if requirementProgress := requirementProgressByID[requirement.ID]; requirementProgress != nil {
+				if requirementProgress.Target > 0 {
+					target = requirementProgress.Target
+				}
+				current = requirementProgress.Progress
+				if requirementProgress.IsCompleted && current < target {
+					current = target
+				}
+			} else if len(requirements) == 1 {
+				// Backward compatibility for progress saved before the
+				// per-requirement table was introduced.
+				current = progress.Progress
+				if progress.Target > 0 {
+					target = progress.Target
+				}
+				if progress.IsCompleted && current < target {
+					current = target
+				}
 			}
 			if current <= 0 && target <= 0 {
 				continue
