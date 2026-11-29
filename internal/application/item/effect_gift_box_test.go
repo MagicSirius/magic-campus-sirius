@@ -171,26 +171,14 @@ func TestVerifiedPetGiftBoxApplyBuildsChoiceUIForValentinesPack(t *testing.T) {
 }
 
 
-func TestVerifiedBeginnerWingGiftBoxOffersFourBlueWings(t *testing.T) {
+func TestBeginnerWingGiftPackUsesRandomAwardFlowNotSelectableGiftBox(t *testing.T) {
 	handler := &giftBoxEffectHandler{}
-	tpl := &models.ItemTemplateTemplate{ID: 2829, Type: 550, UseType: 1}
-	if !handler.CanHandle(tpl) {
-		t.Fatal("beginner wing gift pack 2829 is not handled")
+	tpl := &models.ItemTemplateTemplate{
+		ID: 2829, Type: 550, UseType: 1,
+		Name: "Túi Quà Cánh Sơ Cấp",
+		Description: "Ngẫu nhiên nhận được 1 trong 3 loại cánh (Thiên Sứ, Ác Ma hoặc Bích Không)",
 	}
-	result, err := handler.Apply(context.Background(), nil, &domainchar.Character{ID: 1}, nil, tpl)
-	if err != nil {
-		t.Fatalf("Apply() error = %v", err)
-	}
-	if result.GiftBox == nil || result.ConsumeItem || result.GiftBox.GetNum != 1 {
-		t.Fatalf("Apply() = %#v, want selectable one-of-four box without early consumption", result)
-	}
-	want := []int{1675, 1676, 1677, 1678}
-	if len(result.GiftBox.Choices) != len(want) {
-		t.Fatalf("wing choices = %d, want %d", len(result.GiftBox.Choices), len(want))
-	}
-	for i, choice := range result.GiftBox.Choices {
-		if choice.TableType != 19 || choice.ID != want[i] || choice.Quality != 10 || choice.StackNum != 1 {
-			t.Errorf("choice[%d] = %#v, want equipment %d with blue q=10", i, choice, want[i])
-		}
+	if handler.CanHandle(tpl) {
+		t.Fatal("beginner wing gift pack must use the random TBL_ITEM_AWARD flow, not the selectable gift-box UI")
 	}
 }
