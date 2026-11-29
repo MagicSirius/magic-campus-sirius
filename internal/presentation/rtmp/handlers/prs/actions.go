@@ -30,6 +30,7 @@ func (h *Handler) AddSoulTreeLvl(ctx *rtmp.RPCContext, args []interface{}) (inte
 	data, err := h.service.AddSoulTreeLvl(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("addSoulTreeLvl failed", zap.Int64("char_id", charID), zap.Error(err))
+		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
