@@ -55,6 +55,9 @@ func (h *Handler) PetOpenSlot(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	_ = ctx.Connection.SendCallback("onMinusMoney", float64(characterID), currencyType, float64(cost), float64(remaining))
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"petMaxNum": newSlotCount})
 	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Mất %d kim phiếu", cost))
+	if currencyType == "gold" {
+		h.pushPMExperience(ctx, characterID)
+	}
 
 	h.logger.Info("Pet slot opened",
 		zap.Int64("character_id", characterID),

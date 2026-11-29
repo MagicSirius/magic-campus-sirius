@@ -8,6 +8,7 @@ package pet
 import (
 	"context"
 
+	"mcgame-server/internal/application/activity"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
@@ -17,6 +18,10 @@ import (
 	"go.uber.org/zap"
 )
 
+type PMExperienceGrantor interface {
+	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
+}
+
 type Service struct {
 	petRepo              domainpet.Repository
 	itemRepo             domainitem.Repository
@@ -25,6 +30,7 @@ type Service struct {
 	soulProvider         PetSoulProvider
 	gameDataManager      *gamedata.Manager
 	logger               *zap.Logger
+	pmExpService          PMExperienceGrantor
 }
 
 const (
@@ -45,6 +51,19 @@ type FeatureBonusProvider interface {
 
 type PetSoulProvider interface {
 	PetSoulInfo(ctx context.Context, petID int64) map[string]interface{}
+}
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
+	s.pmExpService = service
+}
+
+func (s *Service) grantGoldSpendPMExp(ctx context.Context, charID int64, amount int64) {
+	if amount <= 0 || s.pmExpService == nil {
+		return
+	}
+	if _, err := s.pmExpService.ChangePMExp(ctx, charID, amount); err != nil && s.logger != nil {
+		s.logger.Error("Failed to grant VIP experience for pet gold spending", zap.Int64("character_id", charID), zap.Int64("gold_spent", amount), zap.Error(err))
+	}
 }
 
 func (s *Service) SetCharacterRepository(repo character.Repository) {
@@ -729,6 +748,9 @@ func (s *Service) OpenPetSlot(ctx context.Context, charID int64) (int, int, stri
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return char.PetMaxNum, 0, "", 0, err
+	}
+	if currencyType == "gold" {
+		s.grantGoldSpendPMExp(ctx, charID, int64(cost))
 	}
 
 	s.logger.Info("Pet slot opened",

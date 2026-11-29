@@ -9,6 +9,7 @@ import (
 	"math"
 	"sync"
 
+	"mcgame-server/internal/application/activity"
 	"mcgame-server/internal/application/item"
 	"mcgame-server/internal/domain/character"
 	pkgitem "mcgame-server/internal/domain/item"
@@ -19,6 +20,10 @@ import (
 )
 
 // ShopService handles business logic for NPC and system shops.
+type PMExperienceGrantor interface {
+	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
+}
+
 type ShopService interface {
 	BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
 	BuySystemItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
@@ -37,6 +42,7 @@ type ShopService interface {
 	SetItemService(svc *item.Service)
 	SetVIPShopRepository(repo VIPShopRepository)
 	SetLogger(logger *zap.Logger)
+	SetPMExperienceService(service PMExperienceGrantor)
 }
 
 type shopService struct {
@@ -45,6 +51,7 @@ type shopService struct {
 	itemService *item.Service
 	vipShopRepo VIPShopRepository
 	logger      *zap.Logger
+	pmExpService PMExperienceGrantor
 	vipMu       sync.Mutex
 	vipDynamic  []vipShopDynamicEntry
 }
@@ -61,6 +68,20 @@ func (s *shopService) SetVIPShopRepository(repo VIPShopRepository) {
 
 func (s *shopService) SetLogger(logger *zap.Logger) {
 	s.logger = logger
+}
+
+func (s *shopService) SetPMExperienceService(service PMExperienceGrantor) {
+	s.pmExpService = service
+}
+
+func (s *shopService) grantGoldSpendPMExp(ctx context.Context, characterID int64, currencyType int, cost int64) {
+	if currencyType != 4 || cost <= 0 || s.pmExpService == nil {
+		return
+	}
+	if _, err := s.pmExpService.ChangePMExp(ctx, characterID, cost); err != nil && s.logger != nil {
+		s.logger.Error("Failed to grant VIP experience for gold spending",
+			zap.Int64("character_id", characterID), zap.Int64("gold_spent", cost), zap.Error(err))
+	}
 }
 
 func (s *shopService) SetGameDataManager(mgr *gamedata.Manager) {
@@ -253,6 +274,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
+	s.grantGoldSpendPMExp(ctx, characterID, currencyType, cost)
 
 	return &BuyResult{
 		NewMoney:     newMoney, // In Special Currency case, client might ignore this or need specific field update
@@ -408,6 +430,7 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
+	s.grantGoldSpendPMExp(ctx, characterID, currencyType, cost)
 
 	// Determine table type for response
 	itemTableType := 29
@@ -698,6 +721,9 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 	// 6. Save Character
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
+	}
+	if totalGold > 0 {
+		s.grantGoldSpendPMExp(ctx, characterID, 4, totalGold)
 	}
 
 	var newMoney int64

@@ -69,6 +69,7 @@ func (s *shopService) buyVIPSlotItem(
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
+	s.grantGoldSpendPMExp(ctx, char.ID, vipShopCurrencyType, cost)
 
 	return &BuyResult{
 		NewMoney:     char.Gold,

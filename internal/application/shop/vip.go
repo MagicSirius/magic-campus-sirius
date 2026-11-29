@@ -131,6 +131,9 @@ func (s *shopService) RefreshVIPShopConfig(ctx context.Context, characterID int6
 		s.refundRefreshGold(ctx, char, decision.Cost)
 		return nil, ErrVIPShopRefreshCapReached
 	}
+	if decision.Cost > 0 {
+		s.grantGoldSpendPMExp(ctx, characterID, 4, decision.Cost)
+	}
 
 	return &VIPShopConfigResult{
 		Flag:        true,

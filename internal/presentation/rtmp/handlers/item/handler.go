@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	appbuff "mcgame-server/internal/application/buff"
+	appfairy "mcgame-server/internal/application/fairy"
 	appchar "mcgame-server/internal/application/character"
 	appgroup "mcgame-server/internal/application/group"
 	appitem "mcgame-server/internal/application/item"
@@ -47,6 +48,7 @@ type Handler struct {
 	charService             *appchar.Service
 	groupService            *appgroup.Service
 	petService              *apppet.Service
+	fairyService             *appfairy.Service
 	questService            *appquest.Service
 	skillService            *appskill.Service
 	buffService             *appbuff.Service
@@ -139,6 +141,10 @@ func (h *Handler) SetMWSkillUpdatePusher(fn func(ctx context.Context, conn *rtmp
 
 func (h *Handler) SetPetService(petService *apppet.Service) {
 	h.petService = petService
+}
+
+func (h *Handler) SetFairyService(fairyService *appfairy.Service) {
+	h.fairyService = fairyService
 }
 
 func (h *Handler) SetRTMPServer(server *rtmp.Server) {

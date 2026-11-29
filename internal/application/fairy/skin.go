@@ -71,6 +71,7 @@ func (s *Service) SetResList(ctx context.Context, charID int64, tid int) (map[st
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
+	s.grantGoldSpendPMExp(ctx, charID, SkinUnlockGoldCost)
 	skin.add(tid)
 	if err := s.saveSkinState(ctx, charID, skin); err != nil {
 		return nil, err

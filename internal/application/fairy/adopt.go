@@ -20,6 +20,10 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+
+	domainitem "mcgame-server/internal/domain/item"
+
+	"go.uber.org/zap"
 )
 
 // FreeFairyTid is the default free "angel" fairy (TBL_FAIRY_TEMPALTE id 1,
@@ -27,6 +31,59 @@ import (
 const FreeFairyTid = 1
 
 var ErrFairyAlreadyOwned = errors.New("tinh linh: đã sở hữu tinh linh này")
+
+// FairyGiftItemToTid maps the seven fixed fairy gift bags sold by NPC 1726
+// (shop 96) to their exact TBL_FAIRY_TEMPALTE IDs.
+var FairyGiftItemToTid = map[int]int{
+	3394: 2, // Rocky
+	3395: 3, // Băng Nữ Koura
+	3396: 4, // Puca
+	3397: 5, // Rồng Xanh Abu
+	3398: 6, // Yêu Tinh Nicole
+	3609: 7, // Tuần Lộc Miya
+	4030: 11, // Thần Chết
+}
+
+type AdoptItemResult struct {
+	Fairy       map[string]interface{}
+	Item        *domainitem.Item
+	ItemDeleted bool
+}
+
+// AdoptFromItem opens a fixed fairy gift bag. The bag is consumed only after the
+// fairy has been persisted; if consumption fails, the new fairy is rolled back.
+func (s *Service) AdoptFromItem(ctx context.Context, charID, itemID int64) (*AdoptItemResult, error) {
+	if s.items == nil {
+		return nil, ErrItemNotFound
+	}
+	bag, err := s.items.GetItemByID(ctx, charID, itemID)
+	if err != nil {
+		return nil, err
+	}
+	if bag == nil || bag.CharacterID != charID {
+		return nil, ErrItemNotFound
+	}
+	tid, ok := FairyGiftItemToTid[bag.TemplateID]
+	if !ok {
+		return nil, ErrItemNotFound
+	}
+	fairyDTO, err := s.Adopt(ctx, charID, tid)
+	if err != nil {
+		return nil, err
+	}
+	remaining, deleted, err := s.items.ConsumeItemStackByID(ctx, charID, itemID, 1)
+	if err != nil {
+		if rawID, ok := fairyDTO["id"]; ok {
+			if fairyID, valid := int64From(rawID); valid {
+				if rollbackErr := s.Delete(ctx, charID, fairyID); rollbackErr != nil && s.logger != nil {
+					s.logger.Error("Failed to roll back fairy adoption after gift bag consumption failed", zap.Int64("character_id", charID), zap.Int64("fairy_id", fairyID), zap.Error(rollbackErr))
+				}
+			}
+		}
+		return nil, err
+	}
+	return &AdoptItemResult{Fairy: fairyDTO, Item: remaining, ItemDeleted: deleted}, nil
+}
 
 func (s *Service) Adopt(ctx context.Context, charID int64, tid int) (map[string]interface{}, error) {
 	if tid <= 0 {
@@ -133,6 +190,7 @@ func (s *Service) BuyFairy(ctx context.Context, charID int64, tid int) (map[stri
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, fmt.Errorf("fairy: deduct buy cost: %w", err)
 	}
+	s.grantGoldSpendPMExp(ctx, charID, FairyBuyGoldCost)
 	adopted := s.buildAdoptedFairy(tid, nextFairyID(state))
 	state.Fairies[adopted.ID] = adopted
 	if err := s.saveState(ctx, charID, state); err != nil {

@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"time"
 
+	"mcgame-server/internal/application/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -79,6 +80,10 @@ type systemClock struct{}
 
 func (systemClock) Now() time.Time { return time.Now() }
 
+type PMExperienceGrantor interface {
+	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
+}
+
 type Service struct {
 	featureRepo domainfeature.Repository
 	charRepo    domainchar.Repository
@@ -87,6 +92,7 @@ type Service struct {
 	skillData   FairySkillData
 	clock       Clock
 	logger      *zap.Logger
+	pmExpService PMExperienceGrantor
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, items ItemPort, gameData *gamedata.Manager, logger *zap.Logger) *Service {
@@ -100,6 +106,22 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		gameData:    gameData,
 		clock:       systemClock{},
 		logger:      logger,
+	}
+}
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
+	if s != nil {
+		s.pmExpService = service
+	}
+}
+
+func (s *Service) grantGoldSpendPMExp(ctx context.Context, charID int64, amount int64) {
+	if amount <= 0 || s.pmExpService == nil {
+		return
+	}
+	if _, err := s.pmExpService.ChangePMExp(ctx, charID, amount); err != nil && s.logger != nil {
+		s.logger.Error("Failed to grant VIP experience for fairy gold spending",
+			zap.Int64("character_id", charID), zap.Int64("gold_spent", amount), zap.Error(err))
 	}
 }
 
