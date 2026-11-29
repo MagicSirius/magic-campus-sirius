@@ -15,6 +15,7 @@ type Repository interface {
 	FindByCharacterID(ctx context.Context, characterID int64) ([]*Pet, error)
 	FindFollowingPet(ctx context.Context, characterID int64) (*Pet, error)
 	Delete(ctx context.Context, id int64) error
+	Fuse(ctx context.Context, mainPet *Pet, materialPetIDs []int64) error
 	Count(ctx context.Context, characterID int64) (int, error)
 	UpdateFollowState(ctx context.Context, petID int64, isFollowing bool) error
 	ClearFollowing(ctx context.Context, characterID int64) error
