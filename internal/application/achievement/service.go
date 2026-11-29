@@ -6,6 +6,7 @@ package achievement
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -153,6 +154,79 @@ func (s *Service) ClaimReward(ctx context.Context, charID, achievementID int64) 
 		result.ClaimCount = 1
 	}
 	return result, nil
+}
+
+var levelRequirementPattern = regexp.MustCompile(`(?i)cấp\s*(\d+)`)
+
+// OnLevelUp tracks the character-level milestones in achievement type 101.
+// The original catalogue stores the threshold in the Vietnamese description,
+// while the linked requirement row (type 4) intentionally has no numeric value.
+func (s *Service) OnLevelUp(ctx context.Context, charID int64, oldLevel, newLevel int) error {
+	if s == nil || s.repo == nil || s.gameDataManager == nil || charID <= 0 || newLevel <= oldLevel {
+		return nil
+	}
+
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+
+	rows, err := s.repo.GetProgressByCharacter(ctx, charID)
+	if err != nil {
+		return err
+	}
+	existingByID := make(map[int64]*domainachievement.Progress, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			existingByID[row.AchievementID] = row
+		}
+	}
+
+	now := time.Now().UTC()
+	for _, template := range s.gameDataManager.GetAllAchievements() {
+		if template == nil || int(template.Enable) != 1 || int(template.Type) != 101 {
+			continue
+		}
+		if len(s.requirementsFor(template.ID)) == 0 {
+			continue
+		}
+		match := levelRequirementPattern.FindStringSubmatch(template.Description)
+		if len(match) != 2 {
+			continue
+		}
+		target, parseErr := strconv.Atoi(match[1])
+		if parseErr != nil || target <= 0 {
+			continue
+		}
+
+		current := existingByID[template.ID]
+		if current != nil && current.IsCompleted {
+			continue
+		}
+		next := &domainachievement.Progress{
+			CharacterID: charID, AchievementID: template.ID, Progress: newLevel, Target: target,
+		}
+		if current != nil {
+			next.ID = current.ID
+			next.IsClaimed = current.IsClaimed
+			next.ClaimedAt = current.ClaimedAt
+			next.CompletedAt = current.CompletedAt
+			if current.Progress > next.Progress {
+				next.Progress = current.Progress
+			}
+		}
+		unlocked := next.Progress >= target
+		if unlocked {
+			next.Progress = target
+			next.IsCompleted = true
+			next.CompletedAt = &now
+		}
+		if _, err := s.repo.UpsertProgress(ctx, next); err != nil {
+			return fmt.Errorf("update level achievement %d at level %d: %w", template.ID, newLevel, err)
+		}
+		if unlocked {
+			s.announceUnlock(charID, template.Name)
+		}
+	}
+	return nil
 }
 
 // OnBattleEnded tracks the catalogue's cumulative battle victories
