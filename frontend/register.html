@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b2c">
+<title>Criar conta • Magic Campus Sirius</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 15% 15%,#34236c,#090b2c 55%);font:16px Inter,Segoe UI,Arial,sans-serif;color:#fff}.panel{width:min(460px,100%);padding:34px;border:1px solid #ffffff30;border-radius:22px;background:#10163be8;box-shadow:0 24px 80px #0008}h1{margin:0 0 8px;color:#ffe08a}p{color:#cbd4f4;line-height:1.5}label{display:block;margin:18px 0 7px;font-weight:700}input{width:100%;padding:14px;border-radius:10px;border:1px solid #66709a;background:#080d2a;color:white;font-size:16px}button{width:100%;margin-top:24px;padding:15px;border:0;border-radius:11px;background:linear-gradient(110deg,#ffe58d,#ffb84f);font-weight:800;font-size:16px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#status{min-height:24px;margin-top:16px}a{color:#8feaff}
+</style></head>
+<body><main class="panel"><h1>Criar sua conta</h1><p>Cadastre seu login para entrar no Magic Campus Sirius. Use uma senha forte e guarde-a em segurança.</p>
+<form id="register"><label for="username">Login</label><input id="username" name="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" required>
+<label for="password">Senha</label><input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+<label for="email">E-mail (opcional)</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email">
+<button id="submit" type="submit">Criar conta</button></form><p id="status" role="status" aria-live="polite"></p><a href="/">← Voltar ao portal</a></main>
+<script>
+const form=document.getElementById('register'),button=document.getElementById('submit'),status=document.getElementById('status');
+form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;status.textContent='Criando sua conta...';
+try{const response=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:form.username.value,password:form.password.value,email:form.email.value})});const data=await response.json();status.textContent=data.message||'Não foi possível concluir o cadastro.';if(response.ok){form.reset();status.textContent+=' Agora você pode entrar no jogo.'}}
+catch(_){status.textContent='Falha de conexão. Tente novamente em instantes.'}finally{button.disabled=false}});
+</script></body></html>
