@@ -95,6 +95,10 @@ func (s *Service) contractPetsWithGrowRate(ctx context.Context, charID int64, te
 		createdPets = append(createdPets, newPet)
 	}
 
+	if s.eventBus != nil {
+		s.eventBus.EmitPetContracted(ctx, charID)
+	}
+
 	if s.logger != nil {
 		s.logger.Info("Pets contracted",
 			zap.Int64("character_id", charID),

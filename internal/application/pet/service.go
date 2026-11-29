@@ -10,6 +10,7 @@ import (
 
 	"mcgame-server/internal/application/activity"
 	"mcgame-server/internal/domain/character"
+	appevents "mcgame-server/internal/application/events"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata"
@@ -31,6 +32,7 @@ type Service struct {
 	gameDataManager      *gamedata.Manager
 	logger               *zap.Logger
 	pmExpService          PMExperienceGrantor
+	eventBus              *appevents.Bus
 }
 
 const (
@@ -51,6 +53,10 @@ type FeatureBonusProvider interface {
 
 type PetSoulProvider interface {
 	PetSoulInfo(ctx context.Context, petID int64) map[string]interface{}
+}
+
+func (s *Service) SetEventBus(bus *appevents.Bus) {
+	s.eventBus = bus
 }
 
 func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {

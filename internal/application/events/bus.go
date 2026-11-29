@@ -41,6 +41,10 @@ type LoginListener interface {
 	OnLogin(ctx context.Context, charID int64) error
 }
 
+type PetContractedListener interface {
+	OnPetContracted(ctx context.Context, charID int64) error
+}
+
 type Bus struct {
 	logger                 *zap.Logger
 	monsterKilledListeners []MonsterKilledListener
@@ -51,6 +55,7 @@ type Bus struct {
 	questFinishedListeners []QuestFinishedListener
 	gearStrengthListeners  []GearStrengthenedListener
 	loginListeners         []LoginListener
+	petContractedListeners []PetContractedListener
 }
 
 func NewBus(logger *zap.Logger) *Bus {
@@ -89,6 +94,9 @@ func (b *Bus) Register(listener interface{}) {
 	}
 	if typed, ok := listener.(LoginListener); ok {
 		b.loginListeners = append(b.loginListeners, typed)
+	}
+	if typed, ok := listener.(PetContractedListener); ok {
+		b.petContractedListeners = append(b.petContractedListeners, typed)
 	}
 }
 
@@ -184,6 +192,17 @@ func (b *Bus) EmitLogin(ctx context.Context, charID int64) {
 	for _, listener := range b.loginListeners {
 		if err := listener.OnLogin(ctx, charID); err != nil {
 			b.logError("login", charID, err)
+		}
+	}
+}
+
+func (b *Bus) EmitPetContracted(ctx context.Context, charID int64) {
+	if b == nil {
+		return
+	}
+	for _, listener := range b.petContractedListeners {
+		if err := listener.OnPetContracted(ctx, charID); err != nil {
+			b.logError("pet_contracted", charID, err)
 		}
 	}
 }
