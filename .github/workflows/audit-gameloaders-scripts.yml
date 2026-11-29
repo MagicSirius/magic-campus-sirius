@@ -1,0 +1,109 @@
+name: Audit GameLoaders compiled ActionScript
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/scripts
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export compiled scripts from GameLoaders.swf
+        run: |
+          set -euo pipefail
+          java -Xmx3g -jar "$FFDEC_JAR" -export script work/scripts frontend/s/sv/GameLoaders.swf
+          test "$(find work/scripts -type f | wc -l)" -gt 0
+
+      - name: Build class and initialization inventory
+        run: |
+          set -euo pipefail
+          mkdir -p audit-report
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+
+          root = Path("work/scripts")
+          files = sorted(p for p in root.rglob("*") if p.is_file())
+          text_files = []
+          for p in files:
+              try:
+                  content = p.read_text(encoding="utf-8", errors="replace")
+              except Exception:
+                  continue
+              text_files.append((p, content))
+
+          patterns = {
+              "RemoteObj construction": r"new\s+RemoteObj",
+              "RemoteNc references": r"RemoteNc",
+              "NetConnection construction": r"new\s+NetConnection",
+              "ExternalInterface login bridge": r"ExternalInterface",
+              "Game/Core entry candidates": r"class\s+\w*(?:Game|Core|Main|App|Document)\w*",
+              "connect invocations": r"\.connect\s*\(",
+          }
+          report = {
+              "exported_file_count": len(files),
+              "text_file_count": len(text_files),
+              "files": [str(p.relative_to(root)) for p in files],
+              "matches": {}
+          }
+          for label, pattern in patterns.items():
+              hits = []
+              rx = re.compile(pattern)
+              for p, content in text_files:
+                  for line_no, line in enumerate(content.splitlines(), 1):
+                      if rx.search(line):
+                          hits.append({"file": str(p.relative_to(root)), "line": line_no, "text": line.strip()[:300]})
+              report["matches"][label] = hits
+          Path("audit-report/compiled-script-inventory.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          lines = [
+              "# GameLoaders compiled script audit",
+              "",
+              f"- Exported files: {len(files)}",
+              f"- Readable text files: {len(text_files)}",
+              "",
+              "## Search hits"
+          ]
+          for label, hits in report["matches"].items():
+              lines += ["", f"### {label} ({len(hits)})"]
+              lines += [f"- `{h['file']}:{h['line']}` — {h['text']}" for h in hits[:100]]
+          Path("audit-report/README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(f"Exported {len(files)} files; {len(text_files)} readable text files.")
+          PY
+          cp -R work/scripts audit-report/compiled-scripts
+
+      - name: Upload compiled script audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: gameloaders-compiled-script-audit
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Clean extraction workspace
+        if: always()
+        run: rm -rf work
