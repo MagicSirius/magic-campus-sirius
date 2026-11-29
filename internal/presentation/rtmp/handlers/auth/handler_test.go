@@ -1479,3 +1479,42 @@ func cloneAuthMap(src map[string]interface{}) map[string]interface{} {
 	}
 	return dst
 }
+
+func TestBuildOnChooseCharactorPayload_ExposesFollowingPetUnderFlashFieldName(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
+	char.ID = 4099
+
+	petRepo := &authTestPetRepo{
+		pets: map[int64]*domainpet.Pet{
+			77: {
+				ID:          77,
+				CharacterID: char.ID,
+				TemplateID:  32,
+				Name:        "Sirius pet",
+				Level:       12,
+				IsFollowing: true,
+				Property:    map[string]interface{}{"finalHp": 700},
+			},
+		},
+	}
+	petService := apppet.NewService(petRepo, zap.NewNop())
+	h := NewHandler(nil, nil, nil, petService, nil, nil, nil, zap.NewNop())
+
+	payload := h.buildOnChooseCharactorPayload(context.Background(), char)
+	cData := payload["cData"].(map[string]interface{})
+
+	activePet, ok := cData["activePetObject"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("cData[activePetObject] type = %T, want map[string]interface{}", cData["activePetObject"])
+	}
+	if got := activePet["id"]; got != int64(77) {
+		t.Fatalf("activePetObject.id = %v, want 77", got)
+	}
+	if got := cData["showPetObj"]; got == nil {
+		t.Fatal("cData[showPetObj] is nil; scene compatibility alias must remain")
+	}
+	if got := cData["showPetId"]; got != int64(77) {
+		t.Fatalf("cData[showPetId] = %v, want 77", got)
+	}
+}
+
