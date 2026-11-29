@@ -12,29 +12,26 @@ import (
 	"strconv"
 	"strings"
 
+	"mcgame-server/internal/application/pet"
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 )
 
-var descriptionQualityPattern = regexp.MustCompile(`phẩm chất\s+(\d+(?:[.,]\d+)?)`)
+var descriptionQualityPattern = regexp.MustCompile(`pham chat\s+(\d+(?:[.,]\d+)?)`)
 
-func parseDescriptionQuality(description string) int {
-	m := descriptionQualityPattern.FindStringSubmatch(description)
+func parseDescriptionQuality(description string) float64 {
+	m := descriptionQualityPattern.FindStringSubmatch(normalizePetSummonText(description))
 	if len(m) < 2 {
 		return 0
 	}
 	s := strings.ReplaceAll(m[1], ",", ".")
 	f, err := strconv.ParseFloat(s, 64)
-	if err != nil || f <= 0 {
+	if err != nil || f <= 0 || f > 25 {
 		return 0
 	}
-	q := int(f*10 + 0.5)
-	if q <= 0 || q > 250 {
-		return 0
-	}
-	return q
+	return f
 }
 
 type giftBoxEffectHandler struct {
@@ -63,41 +60,145 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 		return nil, fmt.Errorf("gamedata manager not available")
 	}
 
-	creatures := h.gameData.GetAllCreatures()
 	text := normalizePetSummonText(tpl.Description)
 	descQuality := parseDescriptionQuality(tpl.Description)
+	creatures := h.gameData.GetAllCreatures()
+	matches, err := matchGiftBoxCreatureNames(text, creatures)
+	if err != nil {
+		return nil, err
+	}
 
-	choices := make([]*GiftBoxChoice, 0)
+	if expected, ok := requiredGiftBoxChoiceCounts[int(tpl.ID)]; ok && len(matches) != expected {
+		return nil, fmt.Errorf("gift box %d has %d verified creature choices; description/catalog requires %d; refusing incomplete selection", tpl.ID, len(matches), expected)
+	}
+	if len(matches) == 0 {
+		return nil, fmt.Errorf("no complete creature choices found in gift box %d description", tpl.ID)
+	}
+
+	choices := make([]*GiftBoxChoice, 0, len(matches))
+	for _, creature := range matches {
+		quality := descQuality
+		if quality <= 0 {
+			quality = creature.GrowBase
+		}
+		choices = append(choices, &GiftBoxChoice{
+			TableType: 12,
+			ID:        int(creature.ID),
+			StackNum:  1,
+			Quality:   quality,
+		})
+	}
+
+	result.GiftBox = &GiftBoxData{Choices: choices, GetNum: 1}
+	return result, nil
+}
+
+var requiredGiftBoxChoiceCounts = map[int]int{
+	2841: 3,
+	2842: 4,
+	3691: 11,
+	3847: 7,
+	4786: 5,
+	4817: 10,
+	5266: 5,
+	6050: 12,
+	6081: 9,
+	6082: 9,
+	6083: 9,
+	6084: 9,
+	6085: 9,
+	6086: 9,
+	6087: 9,
+	6088: 9,
+	6089: 9,
+}
+
+type giftBoxCreatureMatch struct {
+	creature *models.CreatureTemplate
+	start    int
+	end      int
+	name     string
+}
+
+// matchGiftBoxCreatureNames matches complete normalized names, chooses the
+// longest name when matches overlap, and preserves their order in the text.
+func matchGiftBoxCreatureNames(text string, creatures []*models.CreatureTemplate) ([]*models.CreatureTemplate, error) {
+	type namedCreature struct {
+		creature *models.CreatureTemplate
+		name     string
+	}
+	byName := make(map[string]*models.CreatureTemplate)
+	ambiguous := make(map[string]bool)
 	for _, creature := range creatures {
 		if creature == nil || creature.ID <= 0 || strings.TrimSpace(creature.Name) == "" {
 			continue
 		}
-		normalized := strings.TrimSpace(normalizePetSummonText(creature.Name))
-		if normalized == "" {
+		name := strings.TrimSpace(normalizePetSummonText(creature.Name))
+		if name == "" {
 			continue
 		}
-		if strings.Contains(text, " "+normalized+" ") || strings.Contains(text, " pet "+normalized+" ") {
-			quality := descQuality
-			if quality <= 0 {
-				quality = int(creature.GrowBase * 10)
+		if previous, exists := byName[name]; exists && previous.ID != creature.ID {
+			ambiguous[name] = true
+			continue
+		}
+		byName[name] = creature
+	}
+
+	matches := make([]giftBoxCreatureMatch, 0)
+	for name, creature := range byName {
+		needle := " " + name + " "
+		from := 0
+		for from < len(text) {
+			relative := strings.Index(text[from:], needle)
+			if relative < 0 {
+				break
 			}
-			choices = append(choices, &GiftBoxChoice{
-				TableType: 12,
-				ID:        int(creature.ID),
-				StackNum:  1,
-				Quality:   quality,
+			start := from + relative
+			end := start + len(needle)
+			if ambiguous[name] {
+				return nil, fmt.Errorf("ambiguous creature name %q in gift box description", name)
+			}
+			matches = append(matches, giftBoxCreatureMatch{
+				creature: creature,
+				start:    start,
+				end:      end,
+				name:     name,
 			})
+			from = start + 1
 		}
 	}
 
-	if len(choices) == 0 {
-		return nil, fmt.Errorf("no creature choices found in gift box description")
+	// Longest match wins when two creature names overlap. The start-position
+	// tie-break preserves the source description's option order.
+	sortGiftBoxMatches(matches)
+	selected := make([]*models.CreatureTemplate, 0, len(matches))
+	coveredUntil := -1
+	seenIDs := make(map[int64]bool)
+	for _, match := range matches {
+		if match.start < coveredUntil || seenIDs[match.creature.ID] {
+			continue
+		}
+		selected = append(selected, match.creature)
+		seenIDs[match.creature.ID] = true
+		coveredUntil = match.end
 	}
+	return selected, nil
+}
 
-	result.GiftBox = &GiftBoxData{
-		Choices: choices,
-		GetNum:  1,
+func sortGiftBoxMatches(matches []giftBoxCreatureMatch) {
+	for i := 1; i < len(matches); i++ {
+		for j := i; j > 0; j-- {
+			left, right := matches[j-1], matches[j]
+			if left.start < right.start || (left.start == right.start && len(left.name) >= len(right.name)) {
+				break
+			}
+			matches[j-1], matches[j] = matches[j], matches[j-1]
+		}
 	}
+}
 
-	return result, nil
+// Keep this compile-time reference local to the item effect package: it
+// documents that pet contracts accept exact fractional grow rates.
+var _ interface {
+	ContractPetsWithAwardQuality(context.Context, int64, []int, float64) ([]*pet.Pet, error)
 }
