@@ -128,7 +128,14 @@ func (h *Handler) EquipOn(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	}
 
 	if displaced != nil {
-		ctx.Connection.SendCallback("onMoveItem", float64(1+slotID), float64(displaced.CalculateSID()), float64(displaced.ID))
+		displacedFromSID := 1 + slotID
+		if itAfter != nil {
+			// EquipItem may auto-select the template slot when slotID is -1.
+			// Use the persisted destination, not the request argument, so the
+			// Flash callback always removes the displaced item from the real slot.
+			displacedFromSID = 1 + itAfter.SlotIndex
+		}
+		ctx.Connection.SendCallback("onMoveItem", float64(displacedFromSID), float64(displaced.CalculateSID()), float64(displaced.ID))
 		h.checkBagCapacityWarning(ctx, characterID)
 	}
 
