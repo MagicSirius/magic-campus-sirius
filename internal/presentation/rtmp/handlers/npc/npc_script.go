@@ -590,9 +590,21 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 	case "exchange_250", "exchange_25":
 		ctx.Connection.SendCallback("onNpcMsg", 937, "Tính năng đang phát triển")
 	case "view_spirit_points":
-		ctx.Connection.SendCallback("a", "Điểm thần tu 100")
-	case "quest_spirit_929", "auto_spirit_929":
-		ctx.Connection.SendCallback("onNpcMsg", 929, "Tính năng đang phát triển")
+		char, err := h.charService.GetByID(ctx.Context, characterID)
+		if err != nil {
+			h.logger.Warn("Failed to load character spirituality", zap.Int64("character_id", characterID), zap.Error(err))
+			ctx.Connection.SendCallback("a", "Não foi possível consultar seus pontos de Cultivo Espiritual.")
+			return nil, nil
+		}
+		points, parseErr := strconv.ParseInt(strings.TrimSpace(char.Spirituality), 10, 64)
+		if parseErr != nil || points < 0 {
+			points = 0
+		}
+		ctx.Connection.SendCallback("a", fmt.Sprintf("Pontos de Cultivo Espiritual: %d", points))
+	case "quest_spirit_929":
+		h.startSpiritualityLoop(ctx, characterID)
+	case "auto_spirit_929":
+		ctx.Connection.SendCallback("onNpcMsg", 929, "O modo automático de Cultivo Espiritual ainda não está disponível.")
 	case "hlvt_start":
 		if err := h.teleportToMap(ctx, characterID, 79); err != nil {
 			return nil, err

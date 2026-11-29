@@ -2,7 +2,7 @@
 
 // Loop-boss pairing table and per-character summon registry for boss
 // rounds in the repeatable loop quest families. Trị An uses order-item summons;
-// Trừ Ma and 200 Vòng use map-presence NPCs. The Trị An registry is in-memory
+// Spirituality, Trừ Ma, and 200 Vòng use map-presence NPCs. The Trị An registry is in-memory
 // only by design: the order item is never consumed, so re-using it re-summons
 // idempotently after a restart.
 package quest
@@ -26,6 +26,15 @@ type LoopBossSpec struct {
 }
 
 var loopBossByQuest = map[int]LoopBossSpec{
+	// Cultivo Espiritual (loop 929): five Thượng Cổ Ma Thần bosses are
+	// instantiated as NPCs on the dedicated map 200. They have no ordinary
+	// TBL_MAP_CREATURE spawn, so these explicit pairings keep rounds 7661–7665
+	// selectable and expose the matching boss NPC while each round is active.
+	7661: {NpcID: 1158, Maps: []int{200}},
+	7662: {NpcID: 1159, Maps: []int{200}},
+	7663: {NpcID: 1160, Maps: []int{200}},
+	7664: {NpcID: 1161, Maps: []int{200}},
+	7665: {NpcID: 1162, Maps: []int{200}},
 	// Trị An: use the non-consumed order item to summon the paired boss.
 	4671: {NpcID: 1143, ItemID: 2263},
 	7667: {NpcID: 2167, ItemID: 4843},
