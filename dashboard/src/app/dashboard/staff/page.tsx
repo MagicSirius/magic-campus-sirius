@@ -128,7 +128,7 @@ export default function StaffManagementPage() {
                                 <TableCell className="font-medium"><Shield className="mr-2 inline h-4 w-4" />{item.username}</TableCell>
                                 <TableCell>{item.email || "—"}</TableCell>
                                 <TableCell><div className="flex flex-wrap gap-1">{item.permissions.map(permission => <Badge key={permission} variant="secondary">{permissionLabels[permission] || permission}</Badge>)}</div></TableCell>
-                                <TableCell><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={saving} onClick={() => { setUsername(item.username); setPermissions(item.permissions); setEditingUsername(item.username) }}>Editar permissões</Button><Button size="sm" variant="destructive" disabled={saving} onClick={() => void save("none", item.username, [])}><UserRoundX className="mr-2 h-4 w-4" /> Remover cargo</Button></TableCell>
+                                <TableCell><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={saving} onClick={() => { setUsername(item.username); setPermissions(item.permissions); setEditingUsername(item.username) }}>Editar permissões</Button><Button size="sm" variant="destructive" disabled={saving} onClick={() => void save("none", item.username, [])}><UserRoundX className="mr-2 h-4 w-4" /> Remover cargo</Button></div></TableCell>
                             </TableRow>)}
                         </TableBody>
                     </Table>
