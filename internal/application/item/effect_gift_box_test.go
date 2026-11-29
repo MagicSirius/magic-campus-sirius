@@ -15,6 +15,9 @@ func TestParseDescriptionQualityPreservesDecimals(t *testing.T) {
 		{"phẩm chất 1,66", 1.66},
 		{"pham chat 1.87", 1.87},
 		{"Phẩm chất 1.9", 1.9},
+		{"Chứa 3 pet 1.9 gồm Thỏ Baby", 1.9},
+		{"phẩm chất cam 2.5", 2.5},
+		{"thần thú ảo hóa cam 2.5 sau", 2.5},
 	}
 	for _, tt := range tests {
 		if got := parseDescriptionQuality(tt.description); got != tt.want {
