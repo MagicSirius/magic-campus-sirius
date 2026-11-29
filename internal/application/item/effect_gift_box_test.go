@@ -65,6 +65,7 @@ func TestKnownIncompleteGiftBagsFailClosed(t *testing.T) {
 	}{
 		{4817, 9},
 		{5266, 4},
+		{5978, 3},
 		{6050, 0},
 	}
 	for _, tt := range tests {
