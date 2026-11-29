@@ -66,3 +66,40 @@ func TestSpiritualityCrystalEffectHandler_RejectsOtherItems(t *testing.T) {
 		t.Fatal("crystal ID with wrong item type must not be handled")
 	}
 }
+
+func TestSpiritualityCrystalEffectHandler_LuxuryBagGrantsRandomPoints(t *testing.T) {
+	h := &spiritualityCrystalEffectHandler{}
+	for i := 0; i < 100; i++ {
+		char := &character.Character{ID: 1, Level: 100, Spirituality: "0"}
+		tpl := &models.ItemTemplateTemplate{ID: luxurySpiritualityBagTemplateID, Type: 550}
+		result, err := h.Apply(context.Background(), nil, char, &domainitem.Item{ID: 1}, tpl)
+		if err != nil {
+			t.Fatalf("iteration %d: Apply() error = %v", i, err)
+		}
+		if len(result.GrantedCurrencies) != 1 {
+			t.Fatalf("iteration %d: expected one currency grant, got %#v", i, result.GrantedCurrencies)
+		}
+		got := result.GrantedCurrencies[0].Delta
+		if got < luxurySpiritualityBagMinPoints || got > luxurySpiritualityBagMaxPoints {
+			t.Fatalf("iteration %d: rolled %d outside [%d,%d]", i, got, luxurySpiritualityBagMinPoints, luxurySpiritualityBagMaxPoints)
+		}
+		if char.Spirituality != fmt.Sprintf("%d", got) {
+			t.Fatalf("iteration %d: persisted character balance %s, want %d", i, char.Spirituality, got)
+		}
+		if !result.ConsumeItem || !result.RefreshCharacterView || result.GrantedCurrencies[0].ClientKey != "spirituality" {
+			t.Fatalf("iteration %d: unexpected effect result %#v", i, result)
+		}
+	}
+}
+
+func TestRandomSpiritualityBagPoints_InclusiveBounds(t *testing.T) {
+	for i := 0; i < 100; i++ {
+		got, err := randomSpiritualityBagPoints()
+		if err != nil {
+			t.Fatalf("randomSpiritualityBagPoints() error = %v", err)
+		}
+		if got < 30000000 || got > 200000000 {
+			t.Fatalf("random roll %d outside inclusive bounds", got)
+		}
+	}
+}

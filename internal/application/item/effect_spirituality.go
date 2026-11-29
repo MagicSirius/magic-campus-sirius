@@ -3,7 +3,9 @@ package item
 
 import (
 	"context"
+	crand "crypto/rand"
 	"fmt"
+	"math/big"
 	"strconv"
 
 	"mcgame-server/internal/domain/character"
@@ -21,7 +23,12 @@ var spiritualityCrystalAmounts = map[int]int{
 	2994: 100000, // Kết Tinh Thần Tu C
 }
 
-const advancedSpiritualityCrystalTemplateID = 2480
+const (
+	advancedSpiritualityCrystalTemplateID = 2480
+	luxurySpiritualityBagTemplateID = 5903
+	luxurySpiritualityBagMinPoints = 30000000
+	luxurySpiritualityBagMaxPoints = 200000000
+)
 
 type spiritualityCrystalEffectHandler struct{}
 
@@ -32,7 +39,7 @@ func (h *spiritualityCrystalEffectHandler) CanHandle(tpl *models.ItemTemplateTem
 	if _, ok := spiritualityCrystalAmounts[int(tpl.ID)]; ok {
 		return true
 	}
-	return int(tpl.ID) == advancedSpiritualityCrystalTemplateID
+	return int(tpl.ID) == advancedSpiritualityCrystalTemplateID || int(tpl.ID) == luxurySpiritualityBagTemplateID
 }
 
 func (h *spiritualityCrystalEffectHandler) Apply(_ context.Context, _ *UseContext, char *character.Character,
@@ -53,6 +60,13 @@ func (h *spiritualityCrystalEffectHandler) Apply(_ context.Context, _ *UseContex
 			level = 160
 		}
 		amount = level * 2500
+	}
+	if int(tpl.ID) == luxurySpiritualityBagTemplateID {
+		var err error
+		amount, err = randomSpiritualityBagPoints()
+		if err != nil {
+			return nil, fmt.Errorf("roll luxury spirituality bag %d: %w", tpl.ID, err)
+		}
 	}
 	if amount <= 0 {
 		return nil, pkgerrors.ErrCannotUseItem
@@ -83,4 +97,16 @@ func spiritualityTotal(char *character.Character) float64 {
 		return 0
 	}
 	return float64(total)
+}
+
+
+// randomSpiritualityBagPoints returns an inclusive cryptographically secure
+// roll between 30,000,000 and 200,000,000 spirituality points.
+func randomSpiritualityBagPoints() (int, error) {
+	span := big.NewInt(int64(luxurySpiritualityBagMaxPoints - luxurySpiritualityBagMinPoints + 1))
+	value, err := crand.Int(crand.Reader, span)
+	if err != nil {
+		return 0, err
+	}
+	return luxurySpiritualityBagMinPoints + int(value.Int64()), nil
 }
