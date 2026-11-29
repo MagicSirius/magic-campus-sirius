@@ -1,12 +1,10 @@
 // Open-sourced by BaoLT
 
-// Loop-boss pairing table and per-character summon registry for the Trị An
-// (item-summon) and Trừ Ma (map-presence) loop-quest kill rounds. See
-// docs/plans/2026-07-05_01_LOOP_BOSS_SUMMON.md and
-// .claude/agent-memory/flash-client-researcher/reference_loop_boss_mechanism.md
-// for the client-contract research behind this table. The registry is
-// in-memory only by design: losing it on restart is fine because the order
-// item is never consumed on use, so re-using it re-summons idempotently.
+// Loop-boss pairing table and per-character summon registry for boss
+// rounds in the repeatable loop quest families. Trị An uses order-item summons;
+// Trừ Ma and 200 Vòng use map-presence NPCs. The Trị An registry is in-memory
+// only by design: the order item is never consumed, so re-using it re-summons
+// idempotently after a restart.
 package quest
 
 import (
@@ -28,11 +26,29 @@ type LoopBossSpec struct {
 }
 
 var loopBossByQuest = map[int]LoopBossSpec{
+	// Trị An: use the non-consumed order item to summon the paired boss.
 	4671: {NpcID: 1143, ItemID: 2263},
 	7667: {NpcID: 2167, ItemID: 4843},
+	// Trừ Ma: the boss is present on the specified maps while the round is active.
 	7668: {NpcID: 1173, Maps: []int{10, 38, 31}},
 	7669: {NpcID: 2169, Maps: []int{27}},
 	7670: {NpcID: 2168, Maps: []int{27}},
+	// 200 Vòng: twelve boss rounds previously had no map spawn and were
+	// filtered out of the round pool. Their existing NPC templates provide
+	// the scene position and click target; the quest requirement supplies
+	// the versioned creature ID used by the battle builder.
+	14001: {NpcID: 475, Maps: []int{3}},
+	14002: {NpcID: 473, Maps: []int{2}},
+	14003: {NpcID: 572, Maps: []int{2}},
+	14004: {NpcID: 478, Maps: []int{15}},
+	14005: {NpcID: 487, Maps: []int{17}},
+	14006: {NpcID: 488, Maps: []int{17}},
+	14007: {NpcID: 451, Maps: []int{26}},
+	14008: {NpcID: 460, Maps: []int{40}},
+	14009: {NpcID: 461, Maps: []int{40}},
+	14010: {NpcID: 599, Maps: []int{41}},
+	14011: {NpcID: 512, Maps: []int{34}},
+	14012: {NpcID: 486, Maps: []int{33}},
 }
 
 var loopBossByNPC = buildLoopBossByNPC()
