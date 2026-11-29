@@ -191,6 +191,37 @@ func (r *ItemRepository) MoveItem(ctx context.Context, id int64, slotType item.S
 	return nil
 }
 
+// MoveItems applies multiple slot changes in one PostgreSQL transaction.
+// If any item is missing or any update fails, every move is rolled back.
+func (r *ItemRepository) MoveItems(ctx context.Context, moves []item.SlotMove) error {
+	if len(moves) == 0 {
+		return nil
+	}
+	tx, err := r.db.pool.Begin(ctx)
+	if err != nil {
+		return pkgerrors.Wrap(err, "failed to begin item move transaction")
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	now := time.Now()
+	for _, move := range moves {
+		var moved bool
+		if err := tx.QueryRow(ctx,
+			"select player.move_character_item($1, $2, $3, $4)",
+			move.ItemID, move.SlotType, move.SlotIndex, now,
+		).Scan(&moved); err != nil {
+			return pkgerrors.Wrap(err, "failed to move item in transaction")
+		}
+		if !moved {
+			return pkgerrors.ErrItemNotFound
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return pkgerrors.Wrap(err, "failed to commit item move transaction")
+	}
+	return nil
+}
+
 func (r *ItemRepository) UpdateStack(ctx context.Context, id int64, stackCount int) error {
 	var updated bool
 	if err := r.db.pool.QueryRow(ctx, "select player.update_character_item_stack($1, $2, $3)", id, stackCount, time.Now()).Scan(&updated); err != nil {

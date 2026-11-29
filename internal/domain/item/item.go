@@ -55,6 +55,13 @@ const (
 	DefaultTempBagSlots    = 30  // 1 page * 30 slots (20 actually used: 80-99)
 )
 
+// SlotMove describes one item slot transition. Multiple moves are persisted atomically.
+type SlotMove struct {
+	ItemID    int64
+	SlotType  SlotType
+	SlotIndex int
+}
+
 type Item struct {
 	ID          int64
 	CharacterID int64

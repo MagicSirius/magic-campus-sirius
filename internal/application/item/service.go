@@ -727,22 +727,27 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 		return nil, err
 	}
 
+	moves := make([]item.SlotMove, 0, 2)
+	bagSlot := -1
 	if existing != nil {
 		maxBag := s.getMaxSlots(ctx, charID, item.SlotTypeBag)
-		emptySlot, err := s.itemRepo.FindFirstEmptySlot(ctx, charID, item.SlotTypeBag, maxBag)
+		bagSlot, err = s.itemRepo.FindFirstEmptySlot(ctx, charID, item.SlotTypeBag, maxBag)
 		if err != nil {
 			return nil, err
 		}
-
-		if err := s.itemRepo.MoveItem(ctx, existing.ID, item.SlotTypeBag, emptySlot); err != nil {
-			return nil, err
-		}
-		existing.SlotType = item.SlotTypeBag
-		existing.SlotIndex = emptySlot
+		moves = append(moves, item.SlotMove{
+			ItemID: existing.ID, SlotType: item.SlotTypeBag, SlotIndex: bagSlot,
+		})
 	}
-
-	if err := s.itemRepo.MoveItem(ctx, itemID, item.SlotTypeEquipped, int(equipSlot)); err != nil {
+	moves = append(moves, item.SlotMove{
+		ItemID: itemID, SlotType: item.SlotTypeEquipped, SlotIndex: int(equipSlot),
+	})
+	if err := s.moveItems(ctx, moves); err != nil {
 		return nil, err
+	}
+	if existing != nil {
+		existing.SlotType = item.SlotTypeBag
+		existing.SlotIndex = bagSlot
 	}
 
 	s.logger.Info("Item equipped",
@@ -751,6 +756,23 @@ func (s *Service) EquipItem(ctx context.Context, charID int64, itemID int64, equ
 		zap.Int("equip_slot", int(equipSlot)))
 
 	return existing, nil
+}
+
+// moveItems uses the PostgreSQL repository's atomic implementation when available.
+ // Lightweight test adapters and alternate repositories retain compatibility
+ // through the legacy MoveItem operation.
+func (s *Service) moveItems(ctx context.Context, moves []item.SlotMove) error {
+	if atomicRepo, ok := s.itemRepo.(interface {
+		MoveItems(context.Context, []item.SlotMove) error
+	}); ok {
+		return atomicRepo.MoveItems(ctx, moves)
+	}
+	for _, move := range moves {
+		if err := s.itemRepo.MoveItem(ctx, move.ItemID, move.SlotType, move.SlotIndex); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) UnequipItem(ctx context.Context, charID int64, equipSlot item.EquipSlot) (*item.Item, error) {
@@ -765,7 +787,9 @@ func (s *Service) UnequipItem(ctx context.Context, charID int64, equipSlot item.
 		return nil, err
 	}
 
-	if err := s.itemRepo.MoveItem(ctx, it.ID, item.SlotTypeBag, emptySlot); err != nil {
+	if err := s.moveItems(ctx, []item.SlotMove{{
+		ItemID: it.ID, SlotType: item.SlotTypeBag, SlotIndex: emptySlot,
+	}}); err != nil {
 		return nil, err
 	}
 
