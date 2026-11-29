@@ -27,8 +27,6 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
 		return nil, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	tpl := s.gameData.GetPrsShow(showID)
 	if tpl == nil || int(tpl.Tab) != 0 {
 		return nil, ErrUnknownShow
@@ -107,8 +105,6 @@ func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (in
 	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
 		return 0, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return 0, err
