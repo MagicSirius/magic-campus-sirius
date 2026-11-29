@@ -56,6 +56,27 @@ func (s *Service) movePetItems(ctx context.Context, moves []domainitem.SlotMove)
 	return nil
 }
 
+// persistPetEquipmentChange coordinates item movements and the pet save in
+// one PostgreSQL transaction when the repository supports the shared unit of work.
+// Alternate adapters retain the previous compensating behavior.
+func (s *Service) persistPetEquipmentChange(ctx context.Context, moves, rollback []domainitem.SlotMove, p *domainpet.Pet) error {
+	if coordinatedRepo, ok := s.itemRepo.(interface {
+		MovePetEquipment(context.Context, []domainitem.SlotMove, func(context.Context) error) error
+	}); ok {
+		return coordinatedRepo.MovePetEquipment(ctx, moves, func(txCtx context.Context) error {
+			return s.petRepo.Save(txCtx, p)
+		})
+	}
+	if err := s.movePetItems(ctx, moves); err != nil {
+		return err
+	}
+	if err := s.petRepo.Save(ctx, p); err != nil {
+		_ = s.movePetItems(ctx, rollback)
+		return err
+	}
+	return nil
+}
+
 func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, itemID int64) (*PetEquipOnResult, error) {
 	if s.petRepo == nil || s.itemRepo == nil || s.gameDataManager == nil {
 		return nil, pkgerrors.ErrSystemError
@@ -140,12 +161,13 @@ func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, i
 	moves = append(moves, domainitem.SlotMove{
 		ItemID: item.ID, SlotType: domainitem.SlotTypePetEquipped, SlotIndex: targetSlotIndex,
 	})
-	if err := s.movePetItems(ctx, moves); err != nil {
-		return nil, err
-	}
-	item.MoveTo(domainitem.SlotTypePetEquipped, targetSlotIndex)
-	if displaced != nil {
-		displaced.MoveTo(domainitem.SlotTypeBag, itemSnapshot.SlotIndex)
+	rollback := []domainitem.SlotMove{{
+		ItemID: itemSnapshot.ItemID, SlotType: itemSnapshot.SlotType, SlotIndex: itemSnapshot.SlotIndex,
+	}}
+	if displacedSnapshot != nil {
+		rollback = append(rollback, domainitem.SlotMove{
+			ItemID: displacedSnapshot.ItemID, SlotType: displacedSnapshot.SlotType, SlotIndex: displacedSnapshot.SlotIndex,
+		})
 	}
 
 	p.SetEquipmentItemID(slot, item.ID)
@@ -153,18 +175,13 @@ func (s *Service) EquipPetItem(ctx context.Context, charID int64, petID int64, i
 	s.syncPetSkillBonuses(p)
 	p.RecalculateStats()
 
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		rollback := []domainitem.SlotMove{{
-			ItemID: itemSnapshot.ItemID, SlotType: itemSnapshot.SlotType, SlotIndex: itemSnapshot.SlotIndex,
-		}}
-		if displacedSnapshot != nil {
-			rollback = append(rollback, domainitem.SlotMove{
-				ItemID: displacedSnapshot.ItemID, SlotType: displacedSnapshot.SlotType, SlotIndex: displacedSnapshot.SlotIndex,
-			})
-		}
-		_ = s.movePetItems(ctx, rollback)
+	if err := s.persistPetEquipmentChange(ctx, moves, rollback, p); err != nil {
 		*p = *petSnapshot
 		return nil, err
+	}
+	item.MoveTo(domainitem.SlotTypePetEquipped, targetSlotIndex)
+	if displaced != nil {
+		displaced.MoveTo(domainitem.SlotTypeBag, itemSnapshot.SlotIndex)
 	}
 
 	if groupAssigned {
@@ -225,26 +242,23 @@ func (s *Service) UnequipPetItem(ctx context.Context, charID int64, petID int64,
 		ToSID:   2101 + bagSlot,
 	}
 
-	if err := s.movePetItems(ctx, []domainitem.SlotMove{{
+	moves := []domainitem.SlotMove{{
 		ItemID: item.ID, SlotType: domainitem.SlotTypeBag, SlotIndex: bagSlot,
-	}}); err != nil {
-		return nil, err
-	}
-	item.MoveTo(domainitem.SlotTypeBag, bagSlot)
+	}}
+	rollback := []domainitem.SlotMove{{
+		ItemID: itemSnapshot.ItemID, SlotType: itemSnapshot.SlotType, SlotIndex: itemSnapshot.SlotIndex,
+	}}
 
 	p.SetEquipmentItemID(slot, 0)
 	s.syncPetEquipmentBonuses(ctx, p)
 	s.syncPetSkillBonuses(p)
 	p.RecalculateStats()
 
-	if err := s.petRepo.Save(ctx, p); err != nil {
-		_ = s.movePetItems(ctx, []domainitem.SlotMove{{
-			ItemID: itemSnapshot.ItemID, SlotType: itemSnapshot.SlotType, SlotIndex: itemSnapshot.SlotIndex,
-		}})
-		item.MoveTo(itemSnapshot.SlotType, itemSnapshot.SlotIndex)
+	if err := s.persistPetEquipmentChange(ctx, moves, rollback, p); err != nil {
 		*p = *petSnapshot
 		return nil, err
 	}
+	item.MoveTo(domainitem.SlotTypeBag, bagSlot)
 
 	s.logger.Info("Pet equipment unequipped",
 		zap.Int64("character_id", charID),
