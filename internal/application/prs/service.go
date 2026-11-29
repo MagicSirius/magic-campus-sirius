@@ -156,7 +156,14 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 		return nil, err
 	}
 	currentTid, _ := strconv.Atoi(state.Tid)
-	nextTid := currentTid + 1
+	nextTid := 1
+	if currentTid > 0 {
+		current := s.gameData.GetPrsTree(currentTid)
+		if current == nil || current.NextID <= 0 {
+			return nil, ErrMaxTree
+		}
+		nextTid = int(current.NextID)
+	}
 	tpl := s.gameData.GetPrsTree(nextTid)
 	if tpl == nil {
 		return nil, ErrMaxTree
