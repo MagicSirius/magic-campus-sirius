@@ -370,7 +370,20 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			continue
 		}
 
+		matchedRequirements := make([]*models.AchievementRequireTemplate, 0, len(namedRequirements))
+		for _, requirement := range namedRequirements {
+			if strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
+				matchedRequirements = append(matchedRequirements, requirement)
+			}
+		}
+		if len(matchedRequirements) == 0 {
+			continue
+		}
+
 		currentAchievement := existingByID[template.ID]
+		if currentAchievement != nil && currentAchievement.IsCompleted {
+			continue
+		}
 		if currentAchievement == nil {
 			totalTarget := 0
 			for _, requirement := range namedRequirements {
@@ -389,16 +402,8 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 			currentAchievement = created
 			existingByID[template.ID] = created
 		}
-		if currentAchievement != nil && currentAchievement.IsCompleted {
-			continue
-		}
 
-		matched := false
-		for _, requirement := range namedRequirements {
-			if !strings.EqualFold(strings.TrimSpace(requirement.Name), strings.TrimSpace(creature.Name)) {
-				continue
-			}
-			matched = true
+		for _, requirement := range matchedRequirements {
 			target := int(requirement.Num)
 			if target <= 0 {
 				target = 1
@@ -424,9 +429,6 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 				return fmt.Errorf("update boss requirement %d for achievement %d: %w", requirement.ID, template.ID, err)
 			}
 			requirementByID[requirement.ID] = next
-		}
-		if !matched {
-			continue
 		}
 
 		allCompleted := true
