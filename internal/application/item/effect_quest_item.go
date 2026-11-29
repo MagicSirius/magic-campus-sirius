@@ -32,6 +32,10 @@ func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, ch
 		return h.awardHandler.Apply(ctx, uctx, char, it, tpl)
 	}
 
+	if _, verified := verifiedPetBagRewards[int(tpl.ID)]; verified && h.petBagHandler != nil && h.petBagHandler.CanHandle(tpl) {
+		return h.petBagHandler.Apply(ctx, uctx, char, it, tpl)
+	}
+
 	if h.giftBoxHandler != nil && h.giftBoxHandler.CanHandle(tpl) {
 		result, err := h.giftBoxHandler.Apply(ctx, uctx, char, it, tpl)
 		if err != nil {
