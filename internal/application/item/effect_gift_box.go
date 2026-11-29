@@ -78,7 +78,7 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	if int(tpl.Type) != 508 && int(tpl.Type) != 550 {
 		return false
 	}
-	if _, ok := verifiedPetGiftChoices(int(tpl.ID)); ok { return true }
+	if _, ok := verifiedPetGiftChoices[int(tpl.ID)]; ok { return true }
 	if _, ok := verifiedWingGiftChoices[int(tpl.ID)]; ok { return true }
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	return strings.Contains(text, " chon nhan ") ||
