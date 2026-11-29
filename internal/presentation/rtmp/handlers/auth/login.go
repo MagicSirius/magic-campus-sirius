@@ -52,6 +52,27 @@ func (h *Handler) OnConnectAuth(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	username, _ := args[1].(string)
 	password, _ := args[2].(string)
+	bySession := ""
+	if len(args) > 4 {
+		bySession, _ = args[4].(string)
+	}
+
+	// Website-issued Sirius tokens travel in the legacy password slot. The
+	// browser bridge sets this explicit marker so ordinary MD5 logins retain
+	// their existing behavior and arbitrary passwords are never treated as tokens.
+	if bySession == "sirius_token" {
+		session, err := h.authService.ValidateSession(ctx.Context, password)
+		if err != nil || session == nil {
+			h.logger.Warn("OnConnectAuth: invalid website access token", zap.Error(err))
+			return nil, pkgerrors.ErrInvalidCredentials
+		}
+		username = session.Username
+		if ctx.Connection != nil {
+			ctx.Connection.SetSession(session.ID, session.AccountID.String(), session.Username)
+			h.sendSceneConnectCallbacks(ctx, session.Username, session.ID)
+		}
+		return nil, nil
+	}
 
 	if username == "" {
 		h.logger.Warn("OnConnectAuth: empty username")
@@ -72,9 +93,6 @@ func (h *Handler) OnConnectAuth(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	if ctx.Connection != nil {
 		ctx.Connection.SetSession(resp.SessionID, resp.AccountID, resp.Username)
-	}
-
-	if ctx.Connection != nil {
 		h.sendSceneConnectCallbacks(ctx, username, password)
 	}
 
