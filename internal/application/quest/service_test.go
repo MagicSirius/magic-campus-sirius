@@ -1714,3 +1714,19 @@ func TestIsDailyQuestTemplate_UsesDailySubcategoryFlag(t *testing.T) {
 		})
 	}
 }
+
+
+func TestCanAcceptQuest_ItemPrereqFailsClosedWithoutItemService(t *testing.T) {
+	logger := zap.NewNop()
+	manager := gamedata.NewManager(nil, logger)
+	questTpl := models.QuestTemplate{ID: 8199, MinLevel: 1, MaxLevel: 99, Gender: 2, ReqClass: "all", PreQuestType: 1}
+	preTpl := models.QuestPreTemplate{ID: 1, Qid: 8199, Kind: 1, Type: 29, ItemID: 555, Num: 1}
+	if err := manager.GetCache().LoadTable(models.TableQuest, []json.RawMessage{mustQuestJSON(t, questTpl)}); err != nil { t.Fatalf("load quest: %v", err) }
+	if err := manager.GetCache().LoadTable(models.TableQuestPre, []json.RawMessage{mustQuestJSON(t, preTpl)}); err != nil { t.Fatalf("load quest pre: %v", err) }
+
+	svc := NewService(nil, logger)
+	svc.SetGameDataManager(manager)
+	ok, reason := svc.CanAcceptQuestWithSnapshot(context.Background(), &domainchar.Character{ID: 1, Level: 5, Gender: 0, ClassID: 1}, manager.GetQuest(8199), nil, nil)
+	if ok { t.Fatalf("quest accepted without checking required item, reason=%q", reason) }
+	if reason != "Item requirement check unavailable" { t.Fatalf("reason = %q, want unavailable item check", reason) }
+}
