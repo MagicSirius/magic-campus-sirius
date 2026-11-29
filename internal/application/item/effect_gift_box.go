@@ -144,8 +144,19 @@ func matchGiftBoxCreatureNames(text string, creatures []*models.CreatureTemplate
 			continue
 		}
 		if previous, exists := byName[name]; exists && previous.ID != creature.ID {
-			ambiguous[name] = true
-			continue
+			previousIsClean := previous.Name == strings.TrimSpace(previous.Name)
+			currentIsClean := creature.Name == strings.TrimSpace(creature.Name)
+			switch {
+			case previousIsClean && !currentIsClean:
+				continue
+			case !previousIsClean && currentIsClean:
+				byName[name] = creature
+				delete(ambiguous, name)
+				continue
+			default:
+				ambiguous[name] = true
+				continue
+			}
 		}
 		byName[name] = creature
 	}
