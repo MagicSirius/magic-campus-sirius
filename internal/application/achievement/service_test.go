@@ -195,6 +195,46 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	}
 }
 
+func TestBattleEndedTracksVictoryAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 4001, Award: 5, Type: 401, Enable: 1, Name: "Thắng Lợi"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 151, Aid: 4001, Type: 26, Name: "Số lần thắng lợi", Num: 2}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+
+	if err := service.OnBattleEnded(context.Background(), 99, 1, false); err != nil {
+		t.Fatalf("loss OnBattleEnded() error = %v", err)
+	}
+	if len(repo.rows) != 0 {
+		t.Fatalf("progress after loss = %d rows, want 0", len(repo.rows))
+	}
+	for i := 0; i < 2; i++ {
+		if err := service.OnBattleEnded(context.Background(), 99, 1, true); err != nil {
+			t.Fatalf("win %d OnBattleEnded() error = %v", i+1, err)
+		}
+	}
+	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 {
+		t.Fatalf("persisted victory progress = %#v, want completed progress 2", repo.rows)
+	}
+	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Thắng Lợi" {
+		t.Fatalf("victory unlock notifications = %#v", notifier.payloads)
+	}
+}
+
 func TestMonsterKilledUnlocksMatchingBossAchievement(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{
