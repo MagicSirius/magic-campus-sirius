@@ -12,8 +12,8 @@ import (
 	"sort"
 	"time"
 
-	"mcgame-server/internal/gamedata/predef"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/internal/gamedata/predef"
 )
 
 // completionDateRepository is an optional capability of quest.Repository:
@@ -69,7 +69,7 @@ func (s *Service) GetCompletedQuestIDs(ctx context.Context, charID int64) ([]int
 			if int(tpl.Type) == predef.QuestTypeLoop {
 				continue
 			}
-			if hasDates && int(tpl.Type) == predef.QuestTypeDaily {
+			if hasDates && isDailyQuestTemplate(tpl) {
 				continue
 			}
 		}
