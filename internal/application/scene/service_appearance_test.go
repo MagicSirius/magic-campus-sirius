@@ -140,3 +140,71 @@ func TestGetCharacterForClient_ReflectsRuntimeFlyingState(t *testing.T) {
 		t.Fatalf("grounded scene entry isFlying = %#v, want false", got)
 	}
 }
+
+
+type flightTransitionCharacterRepo struct {
+	char *domainchar.Character
+}
+
+func (r flightTransitionCharacterRepo) FindByID(context.Context, int64) (*domainchar.Character, error) {
+	return r.char, nil
+}
+func (flightTransitionCharacterRepo) FindByAccountID(context.Context, uuid.UUID) ([]*domainchar.Character, error) {
+	return nil, nil
+}
+func (flightTransitionCharacterRepo) FindByMapID(context.Context, int) ([]*domainchar.Character, error) {
+	return nil, nil
+}
+func (flightTransitionCharacterRepo) FindByName(context.Context, string) (*domainchar.Character, error) {
+	return nil, nil
+}
+func (flightTransitionCharacterRepo) Create(context.Context, *domainchar.Character) error { return nil }
+func (flightTransitionCharacterRepo) Update(context.Context, *domainchar.Character) error { return nil }
+func (flightTransitionCharacterRepo) Delete(context.Context, int64) error { return nil }
+func (flightTransitionCharacterRepo) ExistsByName(context.Context, string) (bool, error) {
+	return false, nil
+}
+func (flightTransitionCharacterRepo) UpdatePosition(context.Context, int64, domainchar.Position) error {
+	return nil
+}
+func (flightTransitionCharacterRepo) UpdateStats(context.Context, int64, int, int, int) error {
+	return nil
+}
+
+func TestFlightTransitions_AreIdempotent(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "flight-transition", 1, 0)
+	char.ID = 88005
+	service := NewService(flightTransitionCharacterRepo{char: char}, nil, nil, nil, zap.NewNop())
+
+	firstTakeoff, err := service.BeginFlying(context.Background(), char.ID)
+	if err != nil {
+		t.Fatalf("first BeginFlying() error = %v", err)
+	}
+	if !firstTakeoff.Changed {
+		t.Fatal("first BeginFlying() Changed = false, want true")
+	}
+
+	duplicateTakeoff, err := service.BeginFlying(context.Background(), char.ID)
+	if err != nil {
+		t.Fatalf("duplicate BeginFlying() error = %v", err)
+	}
+	if duplicateTakeoff.Changed {
+		t.Fatal("duplicate BeginFlying() Changed = true, want false")
+	}
+
+	firstLanding, err := service.StopFlying(context.Background(), char.ID)
+	if err != nil {
+		t.Fatalf("first StopFlying() error = %v", err)
+	}
+	if !firstLanding.Changed {
+		t.Fatal("first StopFlying() Changed = false, want true")
+	}
+
+	duplicateLanding, err := service.StopFlying(context.Background(), char.ID)
+	if err != nil {
+		t.Fatalf("duplicate StopFlying() error = %v", err)
+	}
+	if duplicateLanding.Changed {
+		t.Fatal("duplicate StopFlying() Changed = true, want false")
+	}
+}
