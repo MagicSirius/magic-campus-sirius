@@ -45,3 +45,24 @@ func TestEquipItem_ReplacementLeavesBothItemsUnchangedWhenAtomicMoveFails(t *tes
 		t.Fatalf("incoming item changed after failed transaction: slot=(%d,%d)", got.SlotType, got.SlotIndex)
 	}
 }
+
+func TestUnequipItem_LeavesEquipmentUnchangedWhenAtomicMoveFails(t *testing.T) {
+	service, repo := newEquipmentValidationService(t, models.EquiptTemplateTemplate{
+		ID: 4300, Position: 3, Kind: 1,
+	}, nil)
+	repo.items[100].SlotType = domainitem.SlotTypeEquipped
+	repo.items[100].SlotIndex = 2
+	before := *repo.items[100]
+	service.itemRepo = &failingAtomicMoveRepo{
+		itemServiceTestRepo: repo,
+		err: errors.New("simulated transaction failure"),
+	}
+
+	if _, err := service.UnequipItem(context.Background(), 1, domainitem.EquipSlot(2)); err == nil {
+		t.Fatal("UnequipItem() expected atomic move failure")
+	}
+	if got := repo.items[100]; got.SlotType != before.SlotType || got.SlotIndex != before.SlotIndex {
+		t.Fatalf("equipment changed after failed unequip: slot=(%d,%d), want (%d,%d)",
+			got.SlotType, got.SlotIndex, before.SlotType, before.SlotIndex)
+	}
+}
