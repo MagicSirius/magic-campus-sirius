@@ -378,8 +378,11 @@ func TestMonsterKilledSkipsBossAchievementsWithUnsupportedGroupedRequirements(t 
 	if err := service.OnMonsterKilled(context.Background(), 99, 9003, 1); err != nil {
 		t.Fatalf("OnMonsterKilled() error = %v", err)
 	}
-	if len(repo.rows) != 0 || len(repo.requirementRows) != 0 {
-		t.Fatalf("progress for achievement with unsupported type-15 requirement = %#v / %#v, want none", repo.rows, repo.requirementRows)
+	if len(repo.rows) != 0 {
+		t.Fatalf("parent achievement progress = %#v, want no completion while grouped requirement is unsupported", repo.rows)
+	}
+	if len(repo.requirementRows) != 1 || repo.requirementRows[0].RequirementID != 326 || !repo.requirementRows[0].IsCompleted {
+		t.Fatalf("direct boss requirement progress = %#v, want only direct requirement 326 completed", repo.requirementRows)
 	}
 }
 
