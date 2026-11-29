@@ -209,7 +209,7 @@ func TestActiveShowSpe_NilConsumerRejectsActivation(t *testing.T) {
 	_ = mgr.GetCache().LoadTable(models.TablePrsShow, raw)
 	_ = mgr.GetCache().LoadTable(models.TablePrsTree, nil)
 	_ = mgr.GetCache().LoadTable(models.TablePrsChip, nil)
-	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{1: {ID: 1}}}
+	charRepo := &fakeCharRepo{chars: map[int64]*domainchar.Character{1: {ID: 1, Level: 50}}}
 	svc := NewService(newFakeRepo(), charRepo, mgr, zap.NewNop())
 
 	if _, err := svc.ActiveShowSpe(context.Background(), 1, 11); !errors.Is(err, ErrItemConsumerUnavailable) {
