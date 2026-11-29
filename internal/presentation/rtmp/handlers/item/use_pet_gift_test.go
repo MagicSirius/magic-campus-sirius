@@ -144,8 +144,8 @@ func TestItemHandler_SelMultiItemByIdx_PreservesFractionalPetQuality(t *testing.
 	if pending == nil || len(pending.Choices) != 2 {
 		t.Fatalf("pending gift choices = %#v, want 2 choices", pending)
 	}
-	if pending.Choices[0].Quality != 1.63 || pending.Choices[1].Quality != 1.63 {
-		t.Fatalf("choice qualities = %#v, want 1.63 for both", []float64{pending.Choices[0].Quality, pending.Choices[1].Quality})
+	if pending.Choices[0].Quality != 16.3 || pending.Choices[1].Quality != 16.3 {
+		t.Fatalf("choice qualities = %#v, want client q 16.3 for both", []float64{pending.Choices[0].Quality, pending.Choices[1].Quality})
 	}
 
 	if _, err := handler.SelMultiItemByIdx(ctx, []interface{}{float64(giftItem.ID), float64(0)}); err != nil {
