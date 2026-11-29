@@ -2930,6 +2930,21 @@ package com.qeedoo.ui.view.compDragable
         public function updatePRSPanel(_arg_1:Object):void
         {
             _prsInfo = _arg_1;
+            if (_core.player != null)
+            {
+                if (_arg_1.hasOwnProperty("realSoulStone"))
+                {
+                    _core.player.realSoulStone = Number(_arg_1.realSoulStone);
+                };
+                if (_arg_1.hasOwnProperty("realSoulCrystal"))
+                {
+                    _core.player.realSoulCrystal = Number(_arg_1.realSoulCrystal);
+                };
+                if (_arg_1.hasOwnProperty("realSoulWater"))
+                {
+                    _core.player.realSoulWater = Number(_arg_1.realSoulWater);
+                };
+            };
             var _local_2:Object = _arg_1["chipBag"];
             var _local_3:Object = _arg_1["excBag"];
             var _local_4:Number = Number(_arg_1["tid"]);
