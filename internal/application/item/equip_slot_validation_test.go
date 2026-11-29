@@ -46,7 +46,7 @@ func TestEquipItem_ValidatesExplicitSlotAgainstTemplatePosition(t *testing.T) {
 		kind     float64
 		slot     domainitem.EquipSlot
 	}{
-		{name: "weapon", position: 3, slot: domainitem.EquipSlotWeapon},
+		{name: "weapon", position: 1, slot: domainitem.EquipSlotWeapon},
 		{name: "flyer special slot", position: 14, slot: 13},
 		{name: "magic weapon main slot", position: 15, slot: 14},
 		{name: "dress special slot", position: 21, slot: 20},
@@ -76,7 +76,7 @@ func TestEquipItem_RejectsMismatchedExplicitSlotWithoutMovingItems(t *testing.T)
 		ID: 3002, Position: 3, Kind: 1,
 	}, &occupiedSlot)
 
-	if _, err := service.EquipItem(context.Background(), 1, 100, domainitem.EquipSlotHelmet); !pkgerrors.Is(err, pkgerrors.ErrCannotEquip) {
+	if _, err := service.EquipItem(context.Background(), 1, 100, domainitem.EquipSlotWeapon); !pkgerrors.Is(err, pkgerrors.ErrCannotEquip) {
 		t.Fatalf("EquipItem() error = %v, want ErrCannotEquip", err)
 	}
 	if got := repo.items[100]; got.SlotType != domainitem.SlotTypeBag || got.SlotIndex != 0 {
