@@ -15,6 +15,7 @@ import (
 	appscene "mcgame-server/internal/application/scene"
 	appskill "mcgame-server/internal/application/skill"
 	appstarinstance "mcgame-server/internal/application/starinstance"
+	appactivity "mcgame-server/internal/application/activity"
 	"mcgame-server/internal/domain/auth"
 	combatdomain "mcgame-server/internal/domain/combat"
 	"mcgame-server/internal/gamedata"
@@ -35,6 +36,7 @@ type Handler struct {
 	itemService         *appitem.Service
 	petService          *apppet.Service
 	starInstanceService *appstarinstance.Service
+	bossDailyService    *appactivity.BossDailyService
 	skillAdapter        combatdomain.SkillGetter
 	skillOwnership      skillOwnershipChecker
 	sceneManager        *rtmp.SceneManager
@@ -95,6 +97,8 @@ func (h *Handler) SetItemService(itemService *appitem.Service) {
 func (h *Handler) SetPetService(petService *apppet.Service) {
 	h.petService = petService
 }
+
+func (h *Handler) SetBossDailyService(svc *appactivity.BossDailyService) { h.bossDailyService = svc }
 
 func (h *Handler) SetStarInstanceService(svc *appstarinstance.Service) {
 	h.starInstanceService = svc
