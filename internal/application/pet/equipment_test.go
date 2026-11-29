@@ -5,6 +5,7 @@ package pet
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	domainitem "mcgame-server/internal/domain/item"
@@ -315,6 +316,56 @@ func TestEquipPetItemReplacesExistingEquipmentIntoFreedBagSlot(t *testing.T) {
 	oldItem := itemRepo.items[9000]
 	if oldItem.SlotType != domainitem.SlotTypeBag || oldItem.SlotIndex != 5 {
 		t.Fatalf("old item slot = (%d,%d), want (%d,5)", oldItem.SlotType, oldItem.SlotIndex, domainitem.SlotTypeBag)
+	}
+}
+
+func TestEquipPetItemRestoresItemsWhenPetSaveFails(t *testing.T) {
+	petRepo := &openSkillPetRepo{
+		saveErr: errors.New("simulated pet persistence failure"),
+		pets: map[int64]*domainpet.Pet{
+			2484410: {
+				ID: 2484410, CharacterID: 1, TemplateID: 1001,
+				Level: 20, AptStrength: 10, AptAgility: 10, AptStamina: 10,
+				AptIntelligence: 10, AptEnergy: 10, GrowRate: 1,
+				Property: map[string]interface{}{"equ1": int64(9000), "equipGroup": 0},
+				CreatureData: map[string]interface{}{"id": 1001, "classIds": 3, "qLevel": 1},
+			},
+		},
+	}
+	itemRepo := &petEquipmentItemRepo{
+		items: map[int64]*domainitem.Item{
+			9000: {
+				ID: 9000, CharacterID: 1, TemplateID: 5002,
+				ItemType: domainitem.ItemTypeEquipment,
+				SlotType: domainitem.SlotTypePetEquipped, SlotIndex: 0, StackCount: 1,
+			},
+			9001: {
+				ID: 9001, CharacterID: 1, TemplateID: 5001,
+				ItemType: domainitem.ItemTypeEquipment,
+				SlotType: domainitem.SlotTypeBag, SlotIndex: 5, StackCount: 1,
+			},
+		},
+	}
+	service := NewService(petRepo, zap.NewNop())
+	service.SetItemRepository(itemRepo)
+	service.SetGameDataManager(newPetEquipmentGameData(t))
+
+	if _, err := service.EquipPetItem(context.Background(), 1, 2484410, 9001); err == nil {
+		t.Fatal("EquipPetItem() expected pet persistence failure")
+	}
+
+	if got := itemRepo.items[9000]; got.SlotType != domainitem.SlotTypePetEquipped || got.SlotIndex != 0 {
+		t.Fatalf("displaced item not restored: slot=(%d,%d), want pet-equipped/0", got.SlotType, got.SlotIndex)
+	}
+	if got := itemRepo.items[9001]; got.SlotType != domainitem.SlotTypeBag || got.SlotIndex != 5 {
+		t.Fatalf("incoming item not restored: slot=(%d,%d), want bag/5", got.SlotType, got.SlotIndex)
+	}
+	if itemRepo.batchCalls != 2 {
+		t.Fatalf("atomic batch calls = %d, want forward and compensating batches", itemRepo.batchCalls)
+	}
+	storedPet := petRepo.pets[2484410]
+	if got := storedPet.EquipmentItemID(1); got != 9000 {
+		t.Fatalf("stored pet equipment = %d, want original item 9000", got)
 	}
 }
 
