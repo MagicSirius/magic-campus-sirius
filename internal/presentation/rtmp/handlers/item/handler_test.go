@@ -39,6 +39,29 @@ func (s *itemStubNetConn) SetDeadline(t time.Time) error      { return nil }
 func (s *itemStubNetConn) SetReadDeadline(t time.Time) error  { return nil }
 func (s *itemStubNetConn) SetWriteDeadline(t time.Time) error { return nil }
 
+type itemCapturedCommand struct {
+	method string
+	args   []interface{}
+}
+
+type itemCaptureTransport struct {
+	commands []itemCapturedCommand
+}
+
+func (t *itemCaptureTransport) WriteCommand(_ context.Context, method string, args []interface{}) error {
+	copied := append([]interface{}(nil), args...)
+	t.commands = append(t.commands, itemCapturedCommand{method: method, args: copied})
+	return nil
+}
+func (t *itemCaptureTransport) WriteCommandSync(ctx context.Context, method string, args []interface{}) error {
+	return t.WriteCommand(ctx, method, args)
+}
+func (t *itemCaptureTransport) WriteResult(context.Context, int64, interface{}) error { return nil }
+func (t *itemCaptureTransport) WriteError(context.Context, int64, error) error { return nil }
+func (t *itemCaptureTransport) Kind() string { return "test" }
+func (t *itemCaptureTransport) Close() error { return nil }
+
+
 type itemTestCharacterRepo struct {
 	char *domainchar.Character
 }
@@ -403,6 +426,43 @@ func TestItemHandler_EquipOn_AcceptsNumericStringItemID(t *testing.T) {
 	}
 	if success, ok := result["success"].(bool); !ok || !success {
 		t.Fatalf("expected success=true, got %#v", result["success"])
+	}
+}
+
+func TestItemHandler_EquipOn_AutoSlotReplacementUsesResolvedSlotSID(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
+	existing := &domainitem.Item{
+		ID: 200, CharacterID: 1, TemplateID: 2001, ItemType: domainitem.ItemTypeEquipment,
+		SlotType: domainitem.SlotTypeEquipped, SlotIndex: 0, StackCount: 1,
+	}
+	incoming := &domainitem.Item{
+		ID: 201, CharacterID: 1, TemplateID: 2001, ItemType: domainitem.ItemTypeEquipment,
+		SlotType: domainitem.SlotTypeBag, SlotIndex: 1, StackCount: 1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, existing, incoming)
+	transport := &itemCaptureTransport{}
+	ctx.Connection.SetTransport(transport)
+
+	if _, err := handler.EquipOn(ctx, []interface{}{float64(incoming.ID)}); err != nil {
+		t.Fatalf("EquipOn() error = %v", err)
+	}
+
+	var displacedMove *itemCapturedCommand
+	for i := range transport.commands {
+		if transport.commands[i].method == "onMoveItem" &&
+			len(transport.commands[i].args) == 3 &&
+			transport.commands[i].args[2] == float64(existing.ID) {
+			displacedMove = &transport.commands[i]
+		}
+	}
+	if displacedMove == nil {
+		t.Fatal("expected onMoveItem callback for displaced equipment")
+	}
+	if got := displacedMove.args[0]; got != float64(1) {
+		t.Fatalf("displaced item source SID = %v, want 1 (resolved equipment slot)", got)
+	}
+	if got := displacedMove.args[1]; got != float64(2101) {
+		t.Fatalf("displaced item destination SID = %v, want 2101 (first bag slot)", got)
 	}
 }
 
