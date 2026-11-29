@@ -216,15 +216,18 @@ func TestBattleEndedTracksVictoryAchievement(t *testing.T) {
 	service.SetGameDataManager(manager)
 	service.SetNotifier(notifier)
 
-	if err := service.OnBattleEnded(context.Background(), 99, 1, false); err != nil {
-		t.Fatalf("loss OnBattleEnded() error = %v", err)
+	if err := service.OnBattleEnded(context.Background(), 99, 3, false); err != nil {
+		t.Fatalf("arena loss OnBattleEnded() error = %v", err)
+	}
+	if err := service.OnBattleEnded(context.Background(), 99, 1, true); err != nil {
+		t.Fatalf("non-arena win OnBattleEnded() error = %v", err)
 	}
 	if len(repo.rows) != 0 {
-		t.Fatalf("progress after loss = %d rows, want 0", len(repo.rows))
+		t.Fatalf("progress after loss/non-arena win = %d rows, want 0", len(repo.rows))
 	}
 	for i := 0; i < 2; i++ {
-		if err := service.OnBattleEnded(context.Background(), 99, 1, true); err != nil {
-			t.Fatalf("win %d OnBattleEnded() error = %v", i+1, err)
+		if err := service.OnBattleEnded(context.Background(), 99, 3, true); err != nil {
+			t.Fatalf("arena win %d OnBattleEnded() error = %v", i+1, err)
 		}
 	}
 	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 {
