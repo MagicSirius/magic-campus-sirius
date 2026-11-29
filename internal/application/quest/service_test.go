@@ -1596,3 +1596,97 @@ func TestGetActiveQuests_SyncsSubmitPetObjective(t *testing.T) {
 		t.Fatalf("expected pet objective synced to 1, got %d", current)
 	}
 }
+
+
+func TestOnLevelUp_UpdatesOnlyReachedLevelObjectives(t *testing.T) {
+	ctx := context.Background()
+	repo := newQuestTestQuestRepo()
+	progress := &domainquest.QuestProgress{
+		CharacterID: 1,
+		QuestID:     9901,
+		Status:      domainquest.QuestStatusActive,
+		Objectives: []domainquest.Objective{
+			{Type: domainquest.ObjectiveReachLevel, Target: 10, Current: 0, Required: 1},
+			{Type: domainquest.ObjectiveReachLevel, Target: 20, Current: 0, Required: 1},
+			{Type: domainquest.ObjectiveKillMonster, Target: 157, Current: 0, Required: 3},
+		},
+	}
+	if err := repo.Save(ctx, progress); err != nil {
+		t.Fatalf("save quest progress: %v", err)
+	}
+
+	svc := NewService(repo, zap.NewNop())
+	if err := svc.OnLevelUp(ctx, 1, 9, 12); err != nil {
+		t.Fatalf("OnLevelUp() error = %v", err)
+	}
+
+	stored, err := repo.FindByCharacterAndQuest(ctx, 1, 9901)
+	if err != nil {
+		t.Fatalf("reload quest progress: %v", err)
+	}
+	if got := stored.Objectives[0].Current; got != 1 {
+		t.Fatalf("level 10 objective current = %d, want 1", got)
+	}
+	if got := stored.Objectives[1].Current; got != 0 {
+		t.Fatalf("level 20 objective current = %d, want 0", got)
+	}
+	if got := stored.Objectives[2].Current; got != 0 {
+		t.Fatalf("kill objective current = %d, want 0", got)
+	}
+}
+
+func TestOnLevelUp_IgnoresNonIncreasingLevel(t *testing.T) {
+	ctx := context.Background()
+	repo := newQuestTestQuestRepo()
+	progress := &domainquest.QuestProgress{
+		CharacterID: 1,
+		QuestID:     9902,
+		Status:      domainquest.QuestStatusActive,
+		Objectives: []domainquest.Objective{{
+			Type: domainquest.ObjectiveReachLevel, Target: 10, Current: 0, Required: 1,
+		}},
+	}
+	if err := repo.Save(ctx, progress); err != nil {
+		t.Fatalf("save quest progress: %v", err)
+	}
+
+	svc := NewService(repo, zap.NewNop())
+	if err := svc.OnLevelUp(ctx, 1, 10, 10); err != nil {
+		t.Fatalf("OnLevelUp() error = %v", err)
+	}
+	stored, err := repo.FindByCharacterAndQuest(ctx, 1, 9902)
+	if err != nil {
+		t.Fatalf("reload quest progress: %v", err)
+	}
+	if got := stored.Objectives[0].Current; got != 0 {
+		t.Fatalf("objective current = %d, want 0", got)
+	}
+}
+
+func TestOnBattleWon_UpdatesMatchingBattleTypeObjective(t *testing.T) {
+	ctx := context.Background()
+	repo := newQuestTestQuestRepo()
+	progress := &domainquest.QuestProgress{
+		CharacterID: 1,
+		QuestID:     9903,
+		Status:      domainquest.QuestStatusActive,
+		Objectives: []domainquest.Objective{{
+			Type: domainquest.ObjectiveWinBattle, Target: 2, Current: 0, Required: 2,
+		}},
+	}
+	if err := repo.Save(ctx, progress); err != nil {
+		t.Fatalf("save quest progress: %v", err)
+	}
+
+	svc := NewService(repo, zap.NewNop())
+	if err := svc.OnBattleWon(ctx, 1, 2); err != nil {
+		t.Fatalf("OnBattleWon() error = %v", err)
+	}
+	stored, err := repo.FindByCharacterAndQuest(ctx, 1, 9903)
+	if err != nil {
+		t.Fatalf("reload quest progress: %v", err)
+	}
+	if got := stored.Objectives[0].Current; got != 1 {
+		t.Fatalf("battle-win objective current = %d, want 1", got)
+	}
+}
