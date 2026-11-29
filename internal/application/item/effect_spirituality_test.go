@@ -2,6 +2,7 @@ package item
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"mcgame-server/internal/domain/character"
@@ -21,15 +22,15 @@ func TestSpiritualityCrystalEffectHandler_AppliesKnownCrystals(t *testing.T) {
 	}
 	h := &spiritualityCrystalEffectHandler{}
 	for _, tt := range tests {
-		t.Run(string(rune(tt.templateID)), func(t *testing.T) {
+		t.Run(fmt.Sprintf("template_%d", tt.templateID), func(t *testing.T) {
 			char := &character.Character{ID: 1, Level: 100, Spirituality: "1000"}
 			tpl := &models.ItemTemplateTemplate{ID: int64(tt.templateID), Type: 550}
 			result, err := h.Apply(context.Background(), nil, char, &domainitem.Item{ID: 1}, tpl)
 			if err != nil {
 				t.Fatalf("Apply() error = %v", err)
 			}
-			if got, want := char.Spirituality, "1000"; got == want {
-				t.Fatal("expected spirituality balance to increase")
+			if got, want := char.Spirituality, fmt.Sprintf("%d", 1000+tt.amount); got != want {
+				t.Fatalf("spirituality balance = %s, want %s", got, want)
 			}
 			if len(result.GrantedCurrencies) != 1 || result.GrantedCurrencies[0].Delta != int64(tt.amount) {
 				t.Fatalf("granted currencies = %#v, want delta %d", result.GrantedCurrencies, tt.amount)
