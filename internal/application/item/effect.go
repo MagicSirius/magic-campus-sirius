@@ -84,7 +84,7 @@ type GiftBoxChoice struct {
 	TableType int
 	ID        int
 	StackNum  int
-	Quality   int
+	Quality   float64 // Flash client q value: pet grow rate multiplied by 10
 }
 
 type TempBagItemData struct {
