@@ -195,6 +195,39 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	}
 }
 
+func TestMonsterKilledDoesNotPrematurelyUnlockMultiBossAchievement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 5005, Type: 501, Enable: 1, Name: "Cuộc Chiến Tử Vong"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 201, Aid: 5005, Type: 0, Name: "Tà Thần"}),
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 202, Aid: 5005, Type: 0, Name: "Tử Thần"}),
+	}
+	creatureRows := []json.RawMessage{
+		mustAchievementJSON(t, models.CreatureTemplate{ID: 9001, Name: "Tà Thần"}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil {
+		t.Fatalf("load achievement table: %v", err)
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil {
+		t.Fatalf("load achievement requirements: %v", err)
+	}
+	if err := manager.GetCache().LoadTable("TBL_CREATURE", creatureRows); err != nil {
+		t.Fatalf("load creature table: %v", err)
+	}
+
+	repo := &achievementTestRepo{}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(manager)
+	if err := service.OnMonsterKilled(context.Background(), 99, 9001, 1); err != nil {
+		t.Fatalf("OnMonsterKilled() error = %v", err)
+	}
+	if len(repo.rows) != 0 {
+		t.Fatalf("progress after defeating only one required boss = %#v, want no premature unlock", repo.rows)
+	}
+}
+
 func TestLevelUpUnlocksReachedLevelMilestone(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{
