@@ -41,8 +41,8 @@ jobs:
             "vui lòng","liên kết","quá hạn","mật khẩu","máy chủ","kết nối",
             "chiến đấu","bang hội","kinh nghiệm","sức mạnh","tấn công","phòng thủ",
             "vàng","bạc","đá quý","nâng cấp","mua","bán","sử dụng","nhận được",
-            "đã","đang","những","các","của","trong","với","cho","không","một",
-            "này","đó","khi","bạn","tôi","chúng","hãy","để","từ","và","là"
+            "đăng ký","đổi tên","xóa bỏ","thời gian","hệ thống","thông báo",
+            "điểm số","cấp độ","trạng thái","vật nuôi","thời trang","kho đồ"
           ]
           lexicon = sorted(set(lexicon), key=len, reverse=True)
           lex_re = re.compile(r"(?<![\w])(?:" + "|".join(map(re.escape, lexicon)) + r")(?![\w])", re.I)
