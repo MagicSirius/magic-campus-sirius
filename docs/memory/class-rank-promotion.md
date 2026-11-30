@@ -29,14 +29,19 @@ Both functions are `language sql`, `security invoker`, `set search_path to ''`. 
 
 ## Promotion semantics
 
-`internal/application/quest/service.go:applyRewards`:
+The original promotion quests in the current Sirius game-data catalog are **type 1**, not type 3. The Flash client uses these quest chains:
 
-1. Detects `questTpl.Type == predef.QuestTypeClass` (3).
-2. For class quests, EXP and money use the dynamic formula `predef.CalcClassQuestExp(char.Level, char.QuestN)` / `predef.CalcClassQuestMoney(...)` — pre-bump `QuestN`, matching the client's `CLASS_QUEST_MONEY_EXP_NUM` table (`[0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5]`).
-3. Always increments `char.QuestN`.
-4. If class quest, bumps `char.ClassRank` (clamped at `classRankMax = 5` — silent skip at ceiling).
-5. Adds `rewards["classRankUp"] = newRank` only when the rank actually changed.
-6. `s.charRepo.Update(ctx, char)` persists both columns via `upsertCharacterClassProgress`.
+| Rank | Class-specific quest | Shared quests required |
+|---|---|---|
+| 1 | 686 (class 1), 687 (2), 688 (3), 690 (4), 689 (5), 691 (6) | none |
+| 2 | 143 (class 1), 287 (2), 639 (3), 640 (4), 643 (5), 644 (6) | 645 and 677 |
+| 3 | 2464 (class 1), 2465 (2), 2466 (3), 2467 (4), 2468 (5), 2469 (6) | 2470 and 2471 |
+
+A rank is awarded only after the class-specific 3-1 quest and both shared 3-2 / 3-3 quests for that stage are recorded as completed. The FinishQuest path evaluates durable completed-quest history plus the quest being completed, then persists the highest fully completed rank. It does not increment the rank for an unrelated type-3 quest.
+
+The idempotent migration 20261130143000_backfill_class_rank_from_promotion_quests.sql recovers existing ranks from both player.quest_history and completed rows in player.character_quests. It only raises class_rank; it never lowers a rank or changes quest_n.
+
+Type-3 quests continue to use the legacy class-quest EXP / money formula. That reward classification is separate from the type-1 promotion chains above.
 
 ## Skill-learn gate
 
