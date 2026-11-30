@@ -56,6 +56,30 @@ func (r *testRepository) PPVEChallengeNextFloor(_ context.Context, _ int64, _ in
 	return nil, nil
 }
 
+func TestAggregateCharacterStatBonusesAccumulatesAwakeningLevels(t *testing.T) {
+	repo := &testRepository{
+		progression: &domainfeature.CharacterProgression{CharacterID: 7, AwakenLevel: 2},
+	}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TableAwakening: {
+			{"id": 1, "prop1": 1, "prop_num1": 1959, "prop2": -1, "prop_num2": 0},
+			{"id": 2, "prop1": 4, "prop_num1": 490, "prop2": 5, "prop_num2": 392},
+		},
+	}))
+
+	bonuses := service.AggregateCharacterStatBonuses(context.Background(), 7)
+	if got, want := bonuses.Flat[domainchar.PropMaxHP], 1959; got != want {
+		t.Fatalf("awakening HP bonus = %d, want %d (level 1 bonus must remain at level 2)", got, want)
+	}
+	if got, want := bonuses.Flat[domainchar.PropAttack], 490; got != want {
+		t.Fatalf("awakening attack bonus = %d, want %d", got, want)
+	}
+	if got, want := bonuses.Flat[domainchar.PropMagicAttack], 392; got != want {
+		t.Fatalf("awakening magic attack bonus = %d, want %d", got, want)
+	}
+}
+
 func TestAggregateCharacterStatBonusesAppliesMultipleSystems(t *testing.T) {
 	repo := &testRepository{
 		progression: &domainfeature.CharacterProgression{
