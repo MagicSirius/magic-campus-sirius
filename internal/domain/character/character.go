@@ -97,6 +97,7 @@ const (
 	CurrencyStoneSealPoint  = 239
 	CurrencyStarPnt         = 240
 	CurrencySpirituality    = 241
+	CurrencyExpBattle      = 242 // Private KV ID; Flash player field: expBattle
 )
 
 const (
@@ -167,6 +168,7 @@ type Character struct {
 
 	// Currencies - Battle & Arena
 	ArenaPoints      int // ID 1 - Battle/Arena Points
+	ExpBattle        int64 // ID 242 - Battle merit points used by profession/title progression
 	PetArenaPoint    int // ID 19 - Pet Arena Points
 	PetArenaActPoint int // ID 65 - Pet Arena Activity Points
 
@@ -838,6 +840,7 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"pmExp":           c.PMExp,
 		// Currency Fields
 		"arenaPoints":      c.ArenaPoints,
+		"expBattle":        c.ExpBattle,
 		"petArenaPoint":    c.PetArenaPoint,
 		"petArenaActPoint": c.PetArenaActPoint,
 		"dogMedal":         c.DogMedal,
@@ -1389,6 +1392,11 @@ func (c *Character) AddCurrency(currencyType int, amount int) error {
 	switch currencyType {
 	case CurrencyArenaPoint:
 		c.ArenaPoints += amount
+	case CurrencyExpBattle:
+		if int64(amount) > int64(^uint64(0)>>1)-c.ExpBattle {
+			return errors.New("battle experience balance overflow")
+		}
+		c.ExpBattle += int64(amount)
 	case CurrencyPetArena:
 		c.PetArenaPoint += amount
 	case CurrencyPetArenaAct:
