@@ -211,7 +211,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		"attLastPoint":        strconv.Itoa(char.AttrPoints),
 		"cl":                  strconv.Itoa(char.ClassRank),
 		"expRe":               strconv.FormatInt(char.RebirthExp, 10),
-		"expBattle":           "0",
+		"expBattle":           strconv.FormatInt(char.ExpBattle, 10),
 		"exPoint":             strconv.Itoa(char.ExPoint),
 		"chival":              strconv.FormatInt(char.Chivalry, 10),
 		"SpeT":                0,
