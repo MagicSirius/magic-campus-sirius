@@ -60,7 +60,7 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 					{"label": "Fácil", "func": fmt.Sprintf("abyss_dungeon_enter_%d_1", npcID)},
 					{"label": "Normal", "func": fmt.Sprintf("abyss_dungeon_enter_%d_2", npcID)},
 					{"label": "Pesadelo", "func": fmt.Sprintf("abyss_dungeon_enter_%d_3", npcID)},
-					{"label": "Como participar?", "func": fmt.Sprintf("abyss_dungeon_guide_%d", npcID)},
+					{"label": "Como Participar?", "func": fmt.Sprintf("abyss_dungeon_guide_%d", npcID)},
 				}
 				if err := ctx.Connection.SendCallbackSync("onList", npcID, "Labirinto das Chamas do Abismo", "Escolha a dificuldade. O líder inicia a exploração; todos os participantes ativos precisam estar no nível 90 ou superior.", options); err != nil {
 					h.logger.Error("Failed to open abyss dungeon NPC menu", zap.Int("npc_id", npcID), zap.Error(err))
