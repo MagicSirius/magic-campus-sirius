@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { HTTP_STATUS } from "@/constants/http-status"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
 
 const ALLOWED_STATUS = ["online", "offline", "maintenance"] as const
 
@@ -99,6 +100,14 @@ export async function PATCH(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     const { id: idParam } = await params
     const id = parseID(idParam)
     if (id === null) return badRequest("invalid id")
@@ -171,6 +180,14 @@ export async function DELETE(
     _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     const { id: idParam } = await params
     const id = parseID(idParam)
     if (id === null) return badRequest("invalid id")
