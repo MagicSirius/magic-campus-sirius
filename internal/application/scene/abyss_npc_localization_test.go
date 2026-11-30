@@ -8,7 +8,7 @@ func TestLocalizedAbyssNPCName(t *testing.T) {
 		original string
 		want     string
 	}{
-		{200, "Sử Giả Mở Phụ Bản", "Guardião de Entrada das Masmorras"},
+		{200, "Sứ Giả Mở Phụ Bản", "Emissário de Abertura de Masmorras"},
 		{1559, "Sứ Giả Dịch Chuyển Thâm Uyên", "Emissário de Teletransporte do Abismo"},
 		{1560, "Linh Hồn Công Chúa Kamera", "Alma da Princesa Kamera"},
 		{1568, "Linh Hồn Công Chúa Kamera", "Alma da Princesa Kamera"},
