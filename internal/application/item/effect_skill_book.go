@@ -84,7 +84,7 @@ func (h *skillBookEffectHandler) resolveSkillID(tpl *models.ItemTemplateTemplate
 		// Skill books are used for ordinary character skills. Life, guild,
 		// training, and magic-weapon skills have their own learning RPCs.
 		switch int(skill.UseEnv) {
-		case 3, 4, 5, 6:
+		case 3, 4, 5:
 			continue
 		}
 		skillName := normalizeSkillBookName(skill.Name)

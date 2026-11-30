@@ -291,3 +291,34 @@ func (h *Handler) PetBook(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		"n":  result.RemainingStack,
 	}, nil
 }
+
+
+func (h *Handler) PetUpSkill(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if err := requireArgs(args, 2); err != nil {
+		return nil, nil
+	}
+	characterID, err := currentCharacterID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	petID, err := parseInt64Arg(args[0])
+	if err != nil {
+		return nil, nil
+	}
+	slot, err := parseIntArg(args[1])
+	if err != nil {
+		return nil, nil
+	}
+	result, err := h.petService.UpgradePetSkill(ctx.Context, characterID, petID, slot)
+	if err != nil {
+		h.logger.Warn("Pet skill upgrade failed",
+			zap.Int64("character_id", characterID),
+			zap.Int64("pet_id", petID),
+			zap.Int("slot", slot),
+			zap.Error(err))
+		return nil, nil
+	}
+	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(result.SkillID))
+	sendPetPropRefresh(ctx, result.Pet)
+	return nil, nil
+}

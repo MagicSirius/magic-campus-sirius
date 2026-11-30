@@ -1199,12 +1199,10 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 	}
 	oldLevel := char.Level
 
-	isClassQuest := false
 	if questTpl != nil {
 		questType := int(questTpl.Type)
 		switch questType {
 		case predef.QuestTypeClass:
-			isClassQuest = true
 			totalExp = predef.CalcClassQuestExp(char.Level, char.QuestN)
 			totalMoney = predef.CalcClassQuestMoney(char.Level, char.QuestN)
 		default:
@@ -1411,8 +1409,15 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 
 	oldClassRank := char.ClassRank
 	char.QuestN++
-	if isClassQuest && char.ClassRank < classRankMax {
-		char.ClassRank++
+	if isClassProgressionQuestID(questID) {
+		completedIDs, completedErr := s.GetCompletedQuestIDs(ctx, charID)
+		if completedErr != nil {
+			return nil, completedErr
+		}
+		completedIDs = append(completedIDs, questID)
+		if recoveredRank := classRankFromCompletedQuestIDs(char.ClassID, completedIDs); recoveredRank > char.ClassRank {
+			char.ClassRank = min(recoveredRank, classRankMax)
+		}
 	}
 
 	if err := s.charRepo.Update(ctx, char); err != nil {
