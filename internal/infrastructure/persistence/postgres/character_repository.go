@@ -168,7 +168,9 @@ func (r *CharacterRepository) Update(ctx context.Context, char *character.Charac
 	}
 
 	upsertCharacterCurrencies(ctx, r.db.pool, char)
-	upsertCharacterClassProgress(ctx, r.db.pool, char)
+	if err := upsertCharacterClassProgress(ctx, r.db.pool, char); err != nil {
+		return err
+	}
 
 	return nil
 }

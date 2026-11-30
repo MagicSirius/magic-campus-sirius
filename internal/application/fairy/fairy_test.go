@@ -487,7 +487,7 @@ func TestOnSkill_TeachesAndConsumesBook(t *testing.T) {
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	seedFairy(t, repo, 1, f)
-	items.items[600] = &domainitem.Item{ID: 600, TemplateID: 3577, StackCount: 1}
+	items.items[600] = &domainitem.Item{ID: 600, CharacterID: 1, TemplateID: 3577, SlotType: domainitem.SlotTypeBag, StackCount: 1}
 
 	res, err := svc.OnSkill(context.Background(), 1, 7, 600)
 	if err != nil {
@@ -512,7 +512,7 @@ func TestOnSkill_RejectsUnknownTemplateID(t *testing.T) {
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	seedFairy(t, repo, 1, f)
-	items.items[600] = &domainitem.Item{ID: 600, TemplateID: 9999, StackCount: 1}
+	items.items[600] = &domainitem.Item{ID: 600, CharacterID: 1, TemplateID: 9999, SlotType: domainitem.SlotTypeBag, StackCount: 1}
 
 	res, err := svc.OnSkill(context.Background(), 1, 7, 600)
 	if err == nil || res.Flag {
@@ -622,19 +622,22 @@ func TestUpSkill_ErrorOnUnlearnedSlot(t *testing.T) {
 	}
 }
 
-func TestUpSkill_NoSkillData_EchoesCurrentID(t *testing.T) {
-	svc, repo, _, _, _ := newTestService(&domainchar.Character{ID: 1})
+func TestUpSkill_NoSkillData_FailsWithoutConsumingBooks(t *testing.T) {
+	svc, repo, _, items, _ := newTestService(&domainchar.Character{ID: 1})
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	f.SkillFlag["s1"] = 5917
 	seedFairy(t, repo, 1, f)
 
 	res, err := svc.UpSkill(context.Background(), 1, 7, 1)
-	if err != nil {
-		t.Fatalf("UpSkill no skill data: %v", err)
+	if !errors.Is(err, ErrSkillFailed) {
+		t.Fatalf("UpSkill without skill data: want ErrSkillFailed, got %v", err)
 	}
-	if !res.Flag || res.Sindex != "s1" || res.Skill != 5917 {
-		t.Fatalf("UpSkill result (no skill data): %+v", res)
+	if res == nil || res.Flag {
+		t.Fatalf("UpSkill without skill data must not report success: %+v", res)
+	}
+	if len(items.consumedByTemplate) != 0 {
+		t.Fatal("no books should be consumed without skill data")
 	}
 }
 
