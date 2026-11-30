@@ -95,6 +95,9 @@ func (s *shopService) SetItemService(svc *item.Service) {
 // BuyItem is the main entry point for buying items from NPC shops.
 // It supports basic currencies (Money, Gold) AND special currencies via PType1/PType2.
 func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error) {
+	if amount <= 0 {
+		return nil, errors.New("purchase amount must be positive")
+	}
 	if s.charRepo == nil {
 		return nil, errors.New("character repository not initialized")
 	}
@@ -175,7 +178,9 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	if shopSlot.PType1 > 0 {
 		// --- SPECIAL CURRENCY LOGIC (PType1) ---
 		currencyType = int(shopSlot.PType1)
-		cost = int64(shopSlot.PNum1) * int64(amount)
+		unitPrice := applyShopCurrencyDiscount(int64(shopSlot.PNum1), currencyType)
+		cost, err = calculateShopTotal(unitPrice, amount)
+		if err != nil { return nil, err }
 
 		if err := char.DeductCurrency(currencyType, int(cost)); err != nil {
 			return nil, err
@@ -193,7 +198,9 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 			currencyType = 3
 		}
 
-		cost = int64(shopGold) * int64(amount)
+		unitPrice := applyShopCurrencyDiscount(int64(shopGold), currencyType)
+		cost, err = calculateShopTotal(unitPrice, amount)
+		if err != nil { return nil, err }
 
 		switch currencyType {
 		case 3: // GoldBind
@@ -218,7 +225,8 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 			currencyType = 1
 		}
 
-		cost = int64(shopMoney) * int64(amount)
+		cost, err = calculateShopTotal(int64(shopMoney), amount)
+		if err != nil { return nil, err }
 
 		switch currencyType {
 		case 1: // MoneyBind (Silver Bound)
@@ -242,7 +250,9 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	// 3a. Calculate Cost for PType2 (Secondary Cost)
 	if shopSlot.PType2 > 0 {
 		currencyType2 := int(shopSlot.PType2)
-		cost2 := int64(shopSlot.PNum2) * int64(amount)
+		unitPrice2 := applyShopCurrencyDiscount(int64(shopSlot.PNum2), currencyType2)
+		cost2, err := calculateShopTotal(unitPrice2, amount)
+		if err != nil { return nil, err }
 
 		if err := char.DeductCurrency(currencyType2, int(cost2)); err != nil {
 			return nil, err
@@ -295,6 +305,9 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 }
 
 func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error) {
+	if amount <= 0 {
+		return nil, errors.New("purchase amount must be positive")
+	}
 	// BuySystemItem handles purchases from system shops (e.g., SystemShopPanel, ConsumPanel)
 	// Only supports: Gold (Vàng/Kim phiếu) and Points (Điểm thưởng)
 
@@ -359,7 +372,9 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 	if shopSlot.Point > 0 {
 		// The Shop "Diem" tab charges exchange points (exPoint), not Honor.
 		currencyType = character.CurrencyExPoint
-		cost = int64(shopSlot.Point) * int64(amount)
+		unitPrice := applyShopCurrencyDiscount(int64(shopSlot.Point), character.CurrencyExPoint)
+		cost, err = calculateShopTotal(unitPrice, amount)
+		if err != nil { return nil, err }
 		if cost <= 0 || cost > int64(char.ExPoint) {
 			return nil, errors.New("not enough exchange points")
 		}
@@ -379,8 +394,9 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 			currencyType = 3
 		}
 
-		costPerItem := int64(shopSlot.Gold)
-		cost = costPerItem * int64(amount)
+		costPerItem := applyShopCurrencyDiscount(int64(shopSlot.Gold), currencyType)
+		cost, err = calculateShopTotal(costPerItem, amount)
+		if err != nil { return nil, err }
 
 		// Deduct Gold
 		switch currencyType {
@@ -555,6 +571,12 @@ func (s *shopService) SetCharacterRepository(repo character.Repository) {
 }
 
 func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64, purchases []PurchaseRequest) (*BuySystemItemMultiResult, error) {
+	if s.charRepo == nil || s.gameDataRec == nil || s.itemService == nil {
+		return nil, errors.New("shop dependencies not initialized")
+	}
+	if len(purchases) == 0 {
+		return nil, errors.New("no purchase items supplied")
+	}
 	// 1. Load Character
 	char, err := s.charRepo.FindByID(ctx, characterID)
 	if err != nil {
@@ -623,12 +645,16 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 
 		if shopSlot.Point > 0 {
 			// The Shop "Diem" tab uses exchange points (exPoint), not Honor.
-			cost = int64(shopSlot.Point) * int64(req.Amount)
+			unitPrice := applyShopCurrencyDiscount(int64(shopSlot.Point), character.CurrencyExPoint)
+			cost, err = calculateShopTotal(unitPrice, req.Amount)
+			if err != nil { return nil, err }
 			totalPoint += cost
 			pType = character.CurrencyExPoint
 		} else {
 			// Gold Item
-			cost = int64(shopSlot.Gold) * int64(req.Amount)
+			unitPrice := applyShopCurrencyDiscount(int64(shopSlot.Gold), goldType)
+			cost, err = calculateShopTotal(unitPrice, req.Amount)
+			if err != nil { return nil, err }
 			if goldType == 3 {
 				totalGoldBind += cost
 			} else {
