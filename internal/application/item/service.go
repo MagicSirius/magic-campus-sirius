@@ -1238,13 +1238,6 @@ func (s *Service) applyItemEffect(ctx context.Context, uctx *UseContext, char *c
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
-	// Pet growth potions are identified by their canonical template IDs.
-	// Do this before generic type dispatch so catalog variations cannot route
-	// them into the unrelated pet-life restoration behavior.
-	if IsPetExperienceItem(int(tpl.ID)) {
-		return (&petFuncHandler{itemService: s}).Apply(ctx, uctx, char, it, tpl)
-	}
-
 	if expansion := (&slotExpansionEffectHandler{}); expansion.CanHandle(tpl) {
 		return expansion.Apply(ctx, uctx, char, it, tpl)
 	}
