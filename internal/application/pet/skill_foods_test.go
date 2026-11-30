@@ -8,8 +8,8 @@ import (
 
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
-	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
