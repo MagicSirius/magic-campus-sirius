@@ -1,0 +1,42 @@
+name: Inspect Flash client package format
+
+on:
+  push:
+    branches:
+      - fix/line-numbering-1-to-8
+    paths:
+      - ".github/workflows/patch-flash-line-numbering.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/line-numbering-1-to-8
+      - name: Decode BUS container and inspect payload
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, zlib, struct
+          p = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
+          data = p.read_bytes()
+          print("BUS_HEADER", data[:8].hex(" "), "size", len(data))
+          for offset in range(4, 17):
+              try:
+                  dec = zlib.decompress(data[offset:])
+                  out = Path(f"/tmp/bus-payload-offset-{offset}.bin")
+                  out.write_bytes(dec)
+                  print("ZLIB_OK", "offset", offset, "size", len(dec),
+                        "header", dec[:96].hex(" "),
+                        "ascii", repr(dec[:48]),
+                        "sha256", hashlib.sha256(dec).hexdigest())
+                  print("SWF_MARKERS", {m.decode(): dec.find(m) for m in (b"FWS",b"CWS",b"ZWS",b"LineSelectCanvas",b"GameLoader")})
+              except Exception as e:
+                  print("ZLIB_NO", offset, str(e)[:100])
+          PY
