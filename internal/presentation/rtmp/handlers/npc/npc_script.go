@@ -83,6 +83,30 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			ctx.Connection.SendCallback("onNpcMsg", npcID, "Somente o líder da equipe pode iniciar o labirinto.")
 			return nil, nil
 		}
+
+		// The historical guide requires at least three level-90+ participants.
+		// Validate the whole active party before moving anyone, so a low-level
+		// member cannot be pulled into the dungeon by the leader.
+		eligibleMembers := make([]int64, 0, len(group.Members))
+		for _, member := range group.Members {
+			if member.AFK {
+				continue
+			}
+			partyChar, getErr := h.charService.GetByID(ctx.Context, member.CharID)
+			if getErr != nil {
+				return nil, getErr
+			}
+			if partyChar == nil || partyChar.Level < 90 {
+				ctx.Connection.SendCallback("onNpcMsg", npcID, "Todos os participantes ativos precisam estar no nível 90 ou superior.")
+				return nil, nil
+			}
+			eligibleMembers = append(eligibleMembers, member.CharID)
+		}
+		if len(eligibleMembers) < 3 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário formar uma equipe com pelo menos 3 participantes ativos.")
+			return nil, nil
+		}
+
 		if err := h.teleportToMap(ctx, characterID, 517); err != nil {
 			return nil, err
 		}
