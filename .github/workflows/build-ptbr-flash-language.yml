@@ -136,7 +136,6 @@ jobs:
           print(f'Compiled PT-BR Language class verified: {len(s):,} characters')
           PY
           python3 tools/flash-language/audit_ptbr.py work/verify/scripts/com/qeedoo/game/config/Language.as
-          PY
       - name: Re-encrypt the verified game payload
         run: |
           set -euo pipefail
