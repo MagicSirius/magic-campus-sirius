@@ -2,7 +2,12 @@
 
 package shop
 
-import "fmt"
+import (
+	"fmt"
+
+	"mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata/models"
+)
 
 const globalShopDiscountPercent int64 = 40
 
@@ -40,4 +45,36 @@ func calculateShopTotal(unitPrice int64, amount int) (int64, error) {
 		return 0, fmt.Errorf("shop price overflow")
 	}
 	return unitPrice * int64(amount), nil
+}
+
+
+// shopSlotClientDTO emits the Flash client's camelCase slot fields. Prices
+// shown in gold, Epoint and supported secondary-currency fields match the
+// amount charged by BuyItem / BuySystemItem.
+func shopSlotClientDTO(slot *models.ShopSlotTemplate) map[string]interface{} {
+	baseGold := int64(slot.Gold)
+	basePoint := int64(slot.Point)
+	pNum1 := int64(slot.PNum1)
+	pNum2 := int64(slot.PNum2)
+	return map[string]interface{}{
+		"id":       slot.ID,
+		"amount":   int(slot.Amount),
+		"gold":     applyGlobalShopDiscount(baseGold),
+		"gt":       int(slot.Gt),
+		"itemId":   int(slot.ItemID),
+		"money":    int64(slot.Money),
+		"pNum1":    applyShopCurrencyDiscount(pNum1, int(slot.PType1)),
+		"pNum2":    applyShopCurrencyDiscount(pNum2, int(slot.PType2)),
+		"pType1":   int(slot.PType1),
+		"pType2":   int(slot.PType2),
+		"point":    applyShopCurrencyDiscount(basePoint, character.CurrencyExPoint),
+		"position": int(slot.Position),
+		"priceAll": baseGold,
+		"quality":  int(slot.Quality),
+		"r":        slot.R,
+		"sale":     slot.Sale,
+		"sid":      int(slot.Sid),
+		"st":       int(slot.St),
+		"type":     int(slot.Type),
+	}
 }
