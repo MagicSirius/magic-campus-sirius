@@ -32,64 +32,64 @@ type NavItem = {
 
 const navItems: NavItem[] = [
     {
-        title: "Lines",
+        title: "Linhas",
         href: "/dashboard",
         icon: Network,
         children: [
             {
-                title: "Game Config",
+                title: "Configurações do jogo",
                 href: "/dashboard/game-config",
                 icon: Settings,
             },
         ],
     },
     {
-        title: "Staff Management",
+        title: "Gerenciamento da equipe",
         href: "/dashboard/staff",
         icon: UserCog,
     },
     {
-        title: "Player Management",
+        title: "Gerenciamento de jogadores",
         href: "/dashboard/players",
         icon: Users,
     },
     {
-        title: "Gift Codes",
+        title: "Códigos de presente",
         href: "/dashboard/gift-codes",
         icon: Gift,
     },
     {
-        title: "Item Management",
+        title: "Gerenciamento de itens",
         href: "/dashboard/items",
         icon: Package,
     },
     {
-        title: "Box Items",
+        title: "Caixas e sacolas",
         href: "/dashboard/box-items",
         icon: PackageOpen,
     },
     {
-        title: "Drop Tables",
+        title: "Tabelas de recompensas",
         href: "/dashboard/loot",
         icon: Swords,
     },
     {
-        title: "Boss Loot",
+        title: "Recompensas de chefes",
         href: "/dashboard/boss-loot",
         icon: Swords,
     },
     {
-        title: "Activities",
+        title: "Atividades",
         href: "/dashboard/activities",
         icon: CalendarDays,
     },
     {
-        title: "Daily Sign-In Rewards",
+        title: "Recompensas de login diário",
         href: "/dashboard/daily-signin-rewards",
         icon: CalendarCheck,
     },
     {
-        title: "Scene Items",
+        title: "Itens de cenário",
         href: "/dashboard/scene-items",
         icon: MapPin,
     },
@@ -123,7 +123,7 @@ export function Sidebar({ adminUser, isADM, canReadPlayers }: SidebarProps) {
                 {!collapsed ? (
                     <div className="flex items-center gap-2">
                         <Shield className="h-6 w-6 text-primary" />
-                        <span className="text-lg font-bold">GM Dashboard</span>
+                        <span className="text-lg font-bold">ADM Sirius</span>
                     </div>
                 ) : null}
                 <Button
@@ -155,7 +155,7 @@ export function Sidebar({ adminUser, isADM, canReadPlayers }: SidebarProps) {
             <div className="border-t p-4">
                 {!collapsed ? (
                     <div className="text-xs text-muted-foreground">
-                        <p>Logged in as:</p>
+                        <p>Conectado como:</p>
                         <p className="font-medium text-foreground">
                             {adminUser}
                         </p>
