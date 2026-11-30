@@ -12,10 +12,11 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
-// Luthebao's GamePredef.PET_GROW_ITEM_ADD_EXP values.
-// 2144 is the Sirius catalog ID for the same A-grade potion (Luthebao ID 1585).
+// Values copied from Luthebao's GamePredef.PET_GROW_ITEM_ADD_EXP.
 var petGrowthItemExperience = map[int]int64{
-	2144: 300000,
+	961:  30000,
+	962:  150000,
+	964:  300000,
 	1585: 300000,
 	1586: 2000000,
 	1587: 6400000,
