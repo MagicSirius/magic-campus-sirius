@@ -92,6 +92,14 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			if member.AFK {
 				continue
 			}
+			// Count only members who can actually be moved with the leader.
+			// Offline group entries remain in the persisted roster but cannot
+			// join this run and must not satisfy the minimum party size.
+			if member.CharID != characterID {
+				if h.rtmpServer == nil || h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(member.CharID, 10)) == nil {
+					continue
+				}
+			}
 			partyChar, getErr := h.charService.GetByID(ctx.Context, member.CharID)
 			if getErr != nil {
 				return nil, getErr
