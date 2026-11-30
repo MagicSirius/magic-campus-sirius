@@ -675,6 +675,10 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		}{shopSlot, itemTpl, equipTpl, itemName, itemKind, req.Amount, cost, pType})
 	}
 
+	if len(itemsToAdd) == 0 {
+		return nil, errors.New("no valid purchase items supplied")
+	}
+
 	// 4. Check Balances
 	if int64(char.ExPoint) < totalPoint {
 		return nil, errors.New("not enough exchange points")
