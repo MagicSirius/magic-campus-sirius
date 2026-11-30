@@ -88,6 +88,18 @@ jobs:
           mkdir -p work/import/scripts/com/qeedoo/game/config
           cp work/export/scripts/com/qeedoo/game/config/Language.as \
             work/import/scripts/com/qeedoo/game/config/Language.as
+      - name: Diagnose generated ActionScript around parser failure
+        run: |
+          set -euo pipefail
+          echo 'Generated Language.as lines 7988-8002:'
+          nl -ba work/import/scripts/com/qeedoo/game/config/Language.as | sed -n '7988,8002p'
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('work/import/scripts/com/qeedoo/game/config/Language.as')
+          s = p.read_text(encoding='utf-8')
+          print(f'Generated source lines: {len(s.splitlines())}')
+          print('Tail:', repr(s[-300:]))
+          PY
       - name: Import ActionScript into a separate SWF build
         run: |
           set -euo pipefail
