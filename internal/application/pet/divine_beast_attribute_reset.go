@@ -159,7 +159,12 @@ func distributedAptitudeAllocations(p *domainpet.Pet) (map[string]int, bool, err
 	if present == 0 {
 		return values, false, nil
 	}
-	if present != len(distributedAptitudeLedger) || total != p.DistributedAttrPoints {
+	// Some existing game records count distributed points at a different
+	// scale than the per-attribute aptitude ledger. The ledger is the
+	// authoritative source for which Apt*Ex bonuses to remove; the stored
+	// DistributedAttrPoints remains the authoritative amount to return.
+	// Reject only impossible ledgers that exceed the stored distributed pool.
+	if present != len(distributedAptitudeLedger) || total > p.DistributedAttrPoints {
 		return nil, false, pkgerrors.ErrInvalidInput
 	}
 	return values, true, nil

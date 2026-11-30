@@ -121,6 +121,11 @@ func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, 
 
 	result, err := h.petService.ResetDivineBeastAttributePoints(ctx.Context, characterID, petID, itemID)
 	if err != nil {
+		h.logger.Warn("Divine beast attribute reset failed",
+			zap.Int64("character_id", characterID),
+			zap.Int64("pet_id", petID),
+			zap.Int64("item_id", itemID),
+			zap.Error(err))
 		return map[string]interface{}{"f": false}, nil
 	}
 

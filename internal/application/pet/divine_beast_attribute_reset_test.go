@@ -153,3 +153,39 @@ func TestAllocateAttributePointsTracksPerStatAllocationForReset(t *testing.T) {
 		}
 	}
 }
+
+func TestResetDivineBeastAttributePointsAcceptsTrackedLedgerBelowLegacyCounter(t *testing.T) {
+	petRepo := &openSkillPetRepo{pets: map[int64]*domainpet.Pet{
+		102: {
+			ID: 102, CharacterID: 1, TemplateID: 1003, Level: 20,
+			AttrPoints: 0, DistributedAttrPoints: 220, MaxAttrPoints: 220,
+			AptIntelligenceEx: 110,
+			CreatureData: map[string]interface{}{"id": 1003, "classIds": 10},
+			Property: map[string]interface{}{
+				"distributedAptStrength": 0,
+				"distributedAptAgility": 0,
+				"distributedAptStamina": 0,
+				"distributedAptIntelligence": 110,
+				"distributedAptEnergy": 0,
+			},
+		},
+	}}
+	itemRepo := &bookSkillItemRepo{items: map[int64]*domainitem.Item{
+		2117: {ID: 2117, CharacterID: 1, TemplateID: 1526, StackCount: 1},
+	}}
+	service := newDivineBeastResetService(t, petRepo, itemRepo)
+
+	result, err := service.ResetDivineBeastAttributePoints(context.Background(), 1, 102, 2117)
+	if err != nil {
+		t.Fatalf("ResetDivineBeastAttributePoints() legacy counter mismatch error = %v", err)
+	}
+	if result.ReturnedPoints != 220 || result.Pet.AttrPoints != 220 || result.Pet.DistributedAttrPoints != 0 {
+		t.Fatalf("points returned/free/distributed = %d/%d/%d, want 220/220/0", result.ReturnedPoints, result.Pet.AttrPoints, result.Pet.DistributedAttrPoints)
+	}
+	if result.Pet.AptIntelligenceEx != 0 {
+		t.Fatalf("apt_intelligence_ex = %d, want 0", result.Pet.AptIntelligenceEx)
+	}
+	if _, ok := itemRepo.items[2117]; ok {
+		t.Fatal("reset item should be consumed")
+	}
+}
