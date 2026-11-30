@@ -90,11 +90,7 @@ func (h *Handler) SwapChipTimes(ctx *rtmp.RPCContext, args []interface{}) (inter
 }
 
 func (h *Handler) pushChipDraw(ctx *rtmp.RPCContext, charID int64, state *appprs.State, rewards []appprs.ChipReward) {
-	if panel, err := h.service.GetPanel(ctx.Context, charID); err == nil {
-		h.push(ctx, "updatePRSPanel", panel)
-	} else {
-		h.logger.Warn("failed to refresh PRS currencies after collection", zap.Int64("char_id", charID), zap.Error(err))
-	}
+	h.pushPanelRefresh(ctx, charID)
 	h.push(ctx, "updatePRSChipBag", state.ChipBagWire())
 	h.pushChipRewards(ctx, rewards)
 }
