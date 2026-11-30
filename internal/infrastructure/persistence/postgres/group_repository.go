@@ -226,10 +226,6 @@ func (r *GroupRepository) loadGroupChildren(ctx context.Context, g *domaingroup.
 	return g, nil
 }
 
-type groupTx interface {
-	Exec(context.Context, string, ...interface{}) (pgconn.CommandTag, error)
-}
-
 func writeGroupMembers(ctx context.Context, tx pgx.Tx, g *domaingroup.Group) error {
 	for _, m := range g.Members {
 		_, err := tx.Exec(ctx, `
