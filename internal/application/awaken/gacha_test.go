@@ -203,8 +203,20 @@ func TestAwaken_MissAccruesPity(t *testing.T) {
 		t.Fatalf("progression must NOT be written on miss, calls=%d", prog.calls)
 	}
 	got := stateFromMap(featRepo.charStates[1][0].State)
-	if got.AwakenAdd != AwakenPityStepPercent {
-		t.Fatalf("persisted awakenAdd = %d, want %d", got.AwakenAdd, AwakenPityStepPercent)
+	if got.AwakenAdd != 5 {
+		t.Fatalf("persisted awakenAdd = %d, want 5 after first miss", got.AwakenAdd)
+	}
+
+	reply, err = svc.Awaken(context.Background(), 1, false)
+	if err != nil {
+		t.Fatalf("second Awaken: %v", err)
+	}
+	if reply["success"] != false || reply["awakenAdd"] != 10 {
+		t.Fatalf("second miss reply = %+v, want success=false and awakenAdd=10", reply)
+	}
+	got = stateFromMap(featRepo.charStates[1][0].State)
+	if got.AwakenAdd != 10 {
+		t.Fatalf("persisted awakenAdd = %d, want 10 after second miss", got.AwakenAdd)
 	}
 }
 
