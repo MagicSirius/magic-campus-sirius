@@ -134,7 +134,7 @@ func (s *Service) initEffectHandlers() {
 
 	s.typeHandlers = map[int]ItemEffectHandler{
 		500: &scrollEffectHandler{},
-		501: &potionEffectHandler{},
+		501: &potionEffectHandler{itemService: s},
 		502: &foodEffectHandler{},
 		503: &gemSocketHandler{itemService: s},
 		504: &starStoneEffectHandler{itemService: s},
