@@ -841,8 +841,7 @@ func (c *PlayerCache) SaveAndEvictHotState(ctx context.Context, charID int64) er
 				zap.Int64("char_id", charID),
 				zap.Error(err))
 		}
-		// Hot state is transient and Redis is cleared on disconnect. Persist
-		// the latest vitals before removing it so login cannot restore stale HP.
+		// Persist transient vitals before deleting the hot state from Redis.
 		state := buf.Get()
 		if state != nil {
 			char, err := c.charRepo.FindByID(ctx, charID)
@@ -865,7 +864,6 @@ func (c *PlayerCache) SaveAndEvictHotState(ctx context.Context, charID int64) er
 
 	return nil
 }
-
 func (c *PlayerCache) GetHotStateIDs() []int64 {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
