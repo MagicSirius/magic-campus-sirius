@@ -53,6 +53,9 @@ func (s *Service) ResetPetQuality(ctx context.Context, charID, petID, itemID int
 		return nil, err
 	}
 	before := p.GrowRate
+	if isMaxPetGrowRate(before) {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
 	after, err := randomGrowRateInSameColor(before)
 	if err != nil {
 		return nil, pkgerrors.ErrSystemError
@@ -78,6 +81,17 @@ func (s *Service) ResetPetQuality(ctx context.Context, charID, petID, itemID int
 	}
 
 	return &PetQualityResetResult{Pet: p, Before: before, After: after, RemainingStack: remaining}, nil
+}
+
+// The Flash panel disables the reset button when growRate is exactly one of
+// the upper thresholds for green, blue, purple, or orange pets.
+func isMaxPetGrowRate(rate float64) bool {
+	for _, threshold := range domainpet.PetGrowRateBands[1:] {
+		if math.Abs(rate-threshold) < 0.0000001 {
+			return true
+		}
+	}
+	return false
 }
 
 func randomGrowRateInSameColor(current float64) (float64, error) {
