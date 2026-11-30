@@ -20,7 +20,7 @@ import (
 	appskill "mcgame-server/internal/application/skill"
 	"mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/gamedata"
-	redisstore "mcgame-server/internal/infrastructure/persistence/postgres"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
 
