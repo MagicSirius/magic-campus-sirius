@@ -86,7 +86,7 @@ function EntryRow({
             onSaved(updated)
             toast.success(`${entry.key} updated`)
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "save failed")
+            toast.error(error instanceof Error ? error.message : "Falha ao salvar")
         } finally {
             setBusy(false)
         }
@@ -152,7 +152,7 @@ function NewEntryForm({
 
     async function submit() {
         if (!key.trim()) {
-            toast.error("Key is required")
+            toast.error("A chave é obrigatória")
             return
         }
         if (value.trim() === "") {
@@ -172,9 +172,9 @@ function NewEntryForm({
             setKey("")
             setValue("")
             setDescription("")
-            toast.success("Key added")
+            toast.success("Chave adicionada")
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "create failed")
+            toast.error(error instanceof Error ? error.message : "Falha ao criar")
         } finally {
             setBusy(false)
         }
@@ -184,7 +184,7 @@ function NewEntryForm({
         <div className="grid gap-3 rounded-md border bg-muted/30 p-4">
             <div className="grid grid-cols-12 gap-3">
                 <div className="col-span-3">
-                    <Label className="text-xs">Key</Label>
+                    <Label className="text-xs">Chave</Label>
                     <Input
                         value={key}
                         onChange={event => setKey(event.target.value)}
@@ -192,7 +192,7 @@ function NewEntryForm({
                     />
                 </div>
                 <div className="col-span-5">
-                    <Label className="text-xs">Value (JSON)</Label>
+                    <Label className="text-xs">Valor (JSON)</Label>
                     <Input
                         value={value}
                         onChange={event => setValue(event.target.value)}
@@ -201,7 +201,7 @@ function NewEntryForm({
                     />
                 </div>
                 <div className="col-span-3">
-                    <Label className="text-xs">Description</Label>
+                    <Label className="text-xs">Descrição</Label>
                     <Input value={description} onChange={event => setDescription(event.target.value)} />
                 </div>
                 <div className="col-span-1 flex items-end">
@@ -213,7 +213,7 @@ function NewEntryForm({
             {group === "tuning" ? (
                 <div className="grid grid-cols-12 gap-3">
                     <div className="col-span-3">
-                        <Label className="text-xs">Category</Label>
+                        <Label className="text-xs">Categoria</Label>
                         <Select value={category} onValueChange={value => setCategory(value as TuningCategory)}>
                             <SelectTrigger>
                                 <SelectValue />
@@ -243,7 +243,7 @@ function GroupTab({ group }: { group: GameConfigGroup }) {
             const fetched = await gameConfigService.list(group)
             setEntries(visibleEntries(group, fetched))
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to load")
+            toast.error(error instanceof Error ? error.message : "Falha ao carregar")
         } finally {
             setLoading(false)
         }
@@ -277,9 +277,9 @@ function GroupTab({ group }: { group: GameConfigGroup }) {
             <NewEntryForm group={group} onCreated={handleSaved} />
 
             {loading ? (
-                <p className="text-sm text-muted-foreground">Loading…</p>
+                <p className="text-sm text-muted-foreground">Carregando…</p>
             ) : entries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No keys yet.</p>
+                <p className="text-sm text-muted-foreground">Nenhuma chave cadastrada.</p>
             ) : (
                 <div className="space-y-4">
                     {Object.entries(grouped).map(([bucket, items]) => (
@@ -311,7 +311,7 @@ export default function GameConfigPage() {
     return (
         <div className="space-y-6 p-6">
             <div>
-                <h1 className="text-2xl font-bold">Game Config</h1>
+                <h1 className="text-2xl font-bold">Configurações do jogo</h1>
                 <p className="text-sm text-muted-foreground">
                     Server controls, game tuning, and GM/security knobs. Every save broadcasts to the running
                     Go server via Postgres NOTIFY.
@@ -320,7 +320,7 @@ export default function GameConfigPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Runtime config</CardTitle>
+                    <CardTitle>Configuração em tempo real</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Tabs defaultValue="server" className="space-y-4">
