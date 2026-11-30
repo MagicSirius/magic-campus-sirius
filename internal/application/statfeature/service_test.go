@@ -616,3 +616,31 @@ func loadTestManager(t *testing.T, tables map[string][]map[string]interface{}) *
 
 	return manager
 }
+
+
+func TestAggregateCharacterStatBonusesAppliesCumulativeExplorerMedalLevels(t *testing.T) {
+	repo := &testRepository{
+		characterState: []*domainfeature.CharacterFeatureState{
+			{
+				CharacterID: 21,
+				FeatureKey:  domainfeature.FeatureExplorerMedal,
+				State:       map[string]interface{}{"info": "2|1170"},
+			},
+		},
+	}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TableExplorerMedal: {
+			{"id": 1, "prop_type1": 1, "prop_num1": 1200, "prop_type2": 14, "prop_num2": 0.135},
+			{"id": 2, "prop_type1": 1, "prop_num1": 1440, "prop_type2": 14, "prop_num2": 0.090},
+		},
+	}))
+
+	bonuses := service.AggregateCharacterStatBonuses(context.Background(), 21)
+	if got, want := bonuses.Flat[domainchar.PropMaxHP], 2640; got != want {
+		t.Fatalf("cumulative explorer medal HP bonus = %d, want %d", got, want)
+	}
+	if got, want := bonuses.Float[domainchar.PropDefy], 22.5; got != want {
+		t.Fatalf("cumulative explorer medal defy bonus = %v, want %v (0.135 + 0.090 normalized to percentage points)", got, want)
+	}
+}
