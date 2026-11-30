@@ -68,28 +68,45 @@ func (s *Service) OnSkill(ctx context.Context, charID, fairyID, skillBookSlotID 
 	if err != nil {
 		return nil, err
 	}
-	if item == nil {
+	if item == nil || item.CharacterID != charID || item.SlotType != domainitem.SlotTypeBag || item.StackCount <= 0 {
 		return &SkillResult{Flag: false, Code: 2}, ErrItemNotFound
 	}
 	skillID, mapped := SkillItemToTblSkill[item.TemplateID]
 	if !mapped {
 		return &SkillResult{Flag: false, Code: 2}, ErrItemNotFound
 	}
+	learnedTemplate := (*models.SkillTemplate)(nil)
+	if s.skillData != nil {
+		learnedTemplate = s.skillData.GetSkill(skillID)
+	}
 	for _, learned := range f.SkillFlag {
 		if learned == skillID {
 			return &SkillResult{Flag: false, Code: 1}, ErrSkillDuplicate
+		}
+		if learnedTemplate != nil && s.skillData != nil {
+			existingTemplate := s.skillData.GetSkill(learned)
+			if existingTemplate != nil &&
+				((learnedTemplate.CodeName != "" && learnedTemplate.CodeName == existingTemplate.CodeName) ||
+					(learnedTemplate.Name != "" && learnedTemplate.Name == existingTemplate.Name)) {
+				return &SkillResult{Flag: false, Code: 1}, ErrSkillDuplicate
+			}
 		}
 	}
 	sindex := s.nextSkillSlot(f)
 	if sindex == "" {
 		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
 	}
-	if _, _, err := s.items.ConsumeItemStackByID(ctx, charID, skillBookSlotID, 1); err != nil {
-		return &SkillResult{Flag: false, Code: 2}, err
-	}
+
+	previous := stateFromMap(state.toPersist())
 	f.SkillFlag[sindex] = skillID
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
+	}
+	if _, _, err := s.items.ConsumeItemStackByID(ctx, charID, skillBookSlotID, 1); err != nil {
+		if rollbackErr := s.saveState(ctx, charID, previous); rollbackErr != nil {
+			return nil, fmt.Errorf("fairy: consume skill book failed: %w (state rollback failed: %v)", err, rollbackErr)
+		}
+		return &SkillResult{Flag: false, Code: 2}, err
 	}
 	return &SkillResult{Flag: true, ID: fairyID, Sindex: sindex, Skill: skillID}, nil
 }
@@ -112,7 +129,7 @@ func (s *Service) UpSkill(ctx context.Context, charID, fairyID int64, skillIndex
 		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
 	}
 	if s.skillData == nil {
-		return &SkillResult{Flag: true, ID: fairyID, Sindex: sindex, Skill: currentID}, nil
+		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
 	}
 	cur := s.skillData.GetSkill(currentID)
 	if cur == nil {
@@ -135,16 +152,20 @@ func (s *Service) UpSkill(ctx context.Context, charID, fairyID int64, skillIndex
 	if int(cur.Level) == 2 {
 		bookCount = 3
 	}
-	ok2, err := s.items.ConsumeItemsByTemplateID(ctx, charID, ItemFairySkillUpItem, bookCount)
-	if err != nil {
-		return &SkillResult{Flag: false, Code: 2}, err
-	}
-	if !ok2 {
-		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
-	}
+	previous := stateFromMap(state.toPersist())
 	f.SkillFlag[sindex] = newID
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
+	}
+	ok2, err := s.items.ConsumeItemsByTemplateID(ctx, charID, ItemFairySkillUpItem, bookCount)
+	if err != nil || !ok2 {
+		if rollbackErr := s.saveState(ctx, charID, previous); rollbackErr != nil {
+			return nil, fmt.Errorf("fairy: consume skill upgrade book failed: %v (state rollback failed: %w)", err, rollbackErr)
+		}
+		if err != nil {
+			return &SkillResult{Flag: false, Code: 2}, err
+		}
+		return &SkillResult{Flag: false, Code: 2}, ErrSkillFailed
 	}
 	return &SkillResult{Flag: true, ID: fairyID, Sindex: sindex, Skill: newID}, nil
 }
