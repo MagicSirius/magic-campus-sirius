@@ -109,7 +109,16 @@ func (s *shopService) GetShopConfig(ctx context.Context, shopID int) (*ShopConfi
 		if slot == nil {
 			continue
 		}
-		out = append(out, shopSlotClientDTO(slot))
+		// Match BuyItem's item-template fallback so the displayed price cannot
+		// differ from the amount charged when TBL_SHOP_SLOT has no price.
+		displaySlot := *slot
+		if displaySlot.Gold == 0 && displaySlot.Money == 0 && int(displaySlot.Type) != 19 {
+			if itemTpl := s.gameDataRec.GetItem(int(displaySlot.ItemID)); itemTpl != nil {
+				displaySlot.Gold = itemTpl.Gold
+				displaySlot.Money = itemTpl.Price
+			}
+		}
+		out = append(out, shopSlotClientDTO(&displaySlot))
 	}
 	return &ShopConfigResult{ShopID: shopID, Name: shopTemplate.Name, Slots: out}, nil
 }
