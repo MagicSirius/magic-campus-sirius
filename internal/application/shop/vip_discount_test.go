@@ -39,7 +39,7 @@ func TestApplyDiscount(t *testing.T) {
 		pmLevel  int
 		expected int64
 	}{
-		{"non-vip pays full price", 1000, 0, 1000},
+		{"non-vip receives global 40% discount", 1000, 0, 600},
 		{"vip1 receives global 40% floor", 1000, 1, 600},
 		{"vip5 receives global 40% floor", 1000, 5, 600},
 		{"vip9 retains stronger VIP 50%", 1000, 9, 500},
