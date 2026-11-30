@@ -24,6 +24,28 @@ func NewAchievementRepository(db *Database) *AchievementRepository {
 	return &AchievementRepository{db: db}
 }
 
+
+func (r *AchievementRepository) BackfillCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RetroactiveUnlock, error) {
+	rows, err := r.db.pool.Query(ctx, "select achievement_id, achievement_name from player.backfill_character_achievements($1)", characterID)
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to backfill retroactive character achievements")
+	}
+	defer rows.Close()
+
+	unlocks := make([]*domainachievement.RetroactiveUnlock, 0)
+	for rows.Next() {
+		unlock := &domainachievement.RetroactiveUnlock{}
+		if scanErr := rows.Scan(&unlock.AchievementID, &unlock.Name); scanErr != nil {
+			return nil, pkgerrors.Wrap(scanErr, "failed to scan retroactive achievement unlock")
+		}
+		unlocks = append(unlocks, unlock)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to iterate retroactive achievement unlocks")
+	}
+	return unlocks, nil
+}
+
 func (r *AchievementRepository) GetProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.Progress, error) {
 	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_achievements($1)", characterID)
 	if err != nil {
