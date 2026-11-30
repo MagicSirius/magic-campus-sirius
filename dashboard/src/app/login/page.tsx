@@ -36,18 +36,14 @@ export default async function LoginPage() {
             <div className="relative z-10 grid w-full max-w-5xl gap-10 lg:grid-cols-[1.1fr_0.9fr]">
                 <section className="space-y-6 self-center">
                     <p className="text-sm font-medium uppercase tracking-[0.35em] text-cyan-300/80">
-                        Game Master Access
+                        Acesso de Game Master
                     </p>
                     <div className="space-y-4">
                         <h1 className="max-w-2xl text-4xl font-semibold leading-tight text-white md:text-5xl">
-                            Sign in to the admin dashboard for realtime
-                            operations.
+                            Painel administrativo do Magic Campus Sirius
                         </h1>
                         <p className="max-w-xl text-base leading-7 text-slate-300">
-                            After signing in, your session is managed by
-                            Supabase Auth and automatically proxied to the game
-                            server admin APIs, including the realtime player
-                            list and HTTP admin chat.
+                            Acompanhe os jogadores e administre o servidor em tempo real com uma sessão segura.
                         </p>
                     </div>
 
@@ -57,17 +53,15 @@ export default async function LoginPage() {
                                 Supabase Auth
                             </p>
                             <p className="mt-2 leading-6">
-                                Sign in with email and password. Sessions are
-                                securely managed via Supabase SSR.
+                                Entre com e-mail e senha. Sua sessão é gerenciada com segurança.
                             </p>
                         </div>
                         <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
                             <p className="font-medium text-white">
-                                Protected dashboard flow
+                                Área administrativa protegida
                             </p>
                             <p className="mt-2 leading-6">
-                                `/dashboard` will automatically redirect to this
-                                page if you are not signed in.
+                                O painel exige autenticação para permitir o acesso.
                             </p>
                         </div>
                     </div>
