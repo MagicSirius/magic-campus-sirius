@@ -38,7 +38,7 @@ type petFuncHandler struct {
 }
 
 func (h *petFuncHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
-	return int(tpl.Type) == 507
+	return int(tpl.Type) == 507 || IsPetExperienceItem(int(tpl.ID))
 }
 
 func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
