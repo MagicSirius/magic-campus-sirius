@@ -55,7 +55,7 @@ jobs:
           test -n "$ABCE"
           test -n "$RABCDASM"
           "$ABCE" /tmp/game-original.swf
-          find /tmp -maxdepth 1 -type f -name 'game-original-*.abc' -exec mv {} /tmp/abc-work/ \\;
+          python3 -c 'from pathlib import Path; import shutil; fs=list(Path("/tmp").glob("game-original-*.abc")); print("ABC exports:", fs); [shutil.move(str(f), "/tmp/abc-work/"+f.name) for f in fs]'
           cd /tmp/abc-work
           echo "ABC files:"
           find . -type f -name '*.abc' -print
