@@ -345,7 +345,7 @@ func (h *Handler) teleportToPosition(ctx *rtmp.RPCContext, characterID int64, ma
 	channelID := ctx.Connection.GetChannelID()
 
 	if oldRoomID != 0 && oldRoomID != mapID {
-		h.sceneManager.BroadcastToScene(channelID, oldRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, oldRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
 		ctx.Connection.SetSceneInfo(mapID, characterID)
 		h.sceneManager.MoveToScene(channelID, oldRoomID, mapID, ctx.Connection)
 	} else if oldRoomID == 0 {
@@ -373,7 +373,7 @@ func (h *Handler) teleportToPosition(ctx *rtmp.RPCContext, characterID int64, ma
 		char.PosX = x
 		char.PosY = y
 		playerData := h.sceneService.GetCharacterForClient(char)
-		h.sceneManager.BroadcastToScene(channelID, mapID, ctx.ConnID, "onScenePlayerEntered", playerData)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, mapID, ctx.ConnID, "onScenePlayerEntered", playerData)
 
 		h.groupTransportDeps().FollowLeaderToMap(ctx.Context, characterID, oldRoomID, mapID, x, y)
 	}

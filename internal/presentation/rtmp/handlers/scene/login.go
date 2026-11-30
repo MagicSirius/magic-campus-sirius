@@ -270,12 +270,12 @@ func (h *Handler) CreateChars(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			zap.Int("new_room_id", newMapID))
 
 		channelID := ctx.Connection.GetChannelID()
-		h.sceneManager.BroadcastToScene(channelID, currentRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, currentRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
 		ctx.Connection.SetSceneInfo(newMapID, characterID)
 		h.sceneManager.MoveToScene(channelID, currentRoomID, newMapID, ctx.Connection)
 
 		playerData := h.sceneService.GetCharacterForClient(char)
-		h.sceneManager.BroadcastToScene(channelID, newMapID, ctx.ConnID, "onScenePlayerEntered", playerData)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, newMapID, ctx.ConnID, "onScenePlayerEntered", playerData)
 	} else if currentRoomID == 0 {
 		ctx.Connection.SetSceneInfo(newMapID, characterID)
 		h.sceneManager.AddToScene(ctx.Connection.GetChannelID(), newMapID, ctx.Connection)
@@ -294,7 +294,7 @@ func (h *Handler) CreateChars(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 
-	channelCharIDs := h.sceneManager.GetSceneCharacterIDs(ctx.Connection.GetChannelID(), newMapID)
+	channelCharIDs := h.sceneManager.GetSceneCharacterIDsForConnection(ctx.Connection, ctx.Connection.GetChannelID(), newMapID)
 	result := make(map[string]interface{}, len(nearbyChars)+1)
 
 	selfData := h.sceneService.GetCharacterForClient(char)

@@ -94,7 +94,7 @@ func (h *Handler) UpdatePosition(ctx *rtmp.RPCContext, args []interface{}) (inte
 		"route":      [][]int{{x, y}},
 	}
 	h.attachGroupMovementState(ctx.Context, characterID, posUpdate)
-	h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onCR", posUpdate)
+	h.sceneManager.BroadcastToConnectionScene(ctx.Connection, ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onCR", posUpdate)
 
 	return nil, nil
 }
@@ -177,7 +177,7 @@ func (h *Handler) UpdatePositionRun(ctx *rtmp.RPCContext, args []interface{}) (i
 		posUpdate["route"] = [][]int{{x, y}}
 	}
 	h.attachGroupMovementState(ctx.Context, characterID, posUpdate)
-	h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onCR", posUpdate)
+	h.sceneManager.BroadcastToConnectionScene(ctx.Connection, ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onCR", posUpdate)
 
 	return nil, nil
 }
@@ -246,7 +246,7 @@ func (h *Handler) ToMovable(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if isRoomChange {
 		channelID := ctx.Connection.GetChannelID()
-		h.sceneManager.BroadcastToScene(channelID, oldRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, oldRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
 		ctx.Connection.SetSceneInfo(targetMapID, characterID)
 		h.sceneManager.MoveToScene(channelID, oldRoomID, targetMapID, ctx.Connection)
 
@@ -274,7 +274,7 @@ func (h *Handler) ToMovable(ctx *rtmp.RPCContext, args []interface{}) (interface
 			char.PosX = targetX
 			char.PosY = targetY
 			playerData := h.sceneService.GetCharacterForClient(char)
-			h.sceneManager.BroadcastToScene(channelID, targetMapID, ctx.ConnID, "onScenePlayerEntered", playerData)
+			h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, targetMapID, ctx.ConnID, "onScenePlayerEntered", playerData)
 		}
 
 		h.groupTransportDeps().FollowLeaderToMap(ctx.Context, characterID, oldRoomID, targetMapID, targetX, targetY)
@@ -286,7 +286,7 @@ func (h *Handler) ToMovable(ctx *rtmp.RPCContext, args []interface{}) (interface
 		_ = rtmputils.UpsertSocialPresence(ctx.Context, h.presenceStore, characterID, "", targetMapID, targetX, targetY, ctx.Connection.GetChannelID())
 
 		posUpdate := map[string]interface{}{"cid": characterID, "posX": targetX, "posY": targetY}
-		h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), targetMapID, ctx.ConnID, "onCharTeleport", posUpdate)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, ctx.Connection.GetChannelID(), targetMapID, ctx.ConnID, "onCharTeleport", posUpdate)
 	}
 
 	return map[string]interface{}{
@@ -338,7 +338,7 @@ func (h *Handler) ToSafe(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	}
 
 	posUpdate := map[string]interface{}{"cid": characterID, "posX": safeX, "posY": safeY}
-	h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentRoomID, ctx.ConnID, "onCharTeleport", posUpdate)
+	h.sceneManager.BroadcastToConnectionScene(ctx.Connection, ctx.Connection.GetChannelID(), currentRoomID, ctx.ConnID, "onCharTeleport", posUpdate)
 
 	h.logger.Info("Teleport to safe zone",
 		zap.Uint32("conn_id", ctx.ConnID),
@@ -432,7 +432,7 @@ func (h *Handler) BeginFlying(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	currentMapID, _ := ctx.Connection.GetSceneInfo()
 	if currentMapID > 0 {
-		h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onBeginFlying", callbackData)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onBeginFlying", callbackData)
 	}
 
 	if err := ctx.Connection.SendCallback("onBeginFlying", callbackData); err != nil {
@@ -471,7 +471,7 @@ func (h *Handler) StopFlying(ctx *rtmp.RPCContext, args []interface{}) (interfac
 
 	currentMapID, _ := ctx.Connection.GetSceneInfo()
 	if currentMapID > 0 {
-		h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onStopFlying", callbackData)
+		h.sceneManager.BroadcastToConnectionScene(ctx.Connection, ctx.Connection.GetChannelID(), currentMapID, ctx.ConnID, "onStopFlying", callbackData)
 	}
 
 	if err := ctx.Connection.SendCallback("onStopFlying", callbackData); err != nil {

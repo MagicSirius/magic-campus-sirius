@@ -81,3 +81,78 @@ func TestSceneManagerRejectsInvalidInstanceIDs(t *testing.T) {
 		t.Fatalf("invalid instance changed connection state to %d", got)
 	}
 }
+
+
+func TestSceneManagerEnterAndLeaveInstanceUpdatesPublicMembership(t *testing.T) {
+	manager := NewSceneManager()
+	conn := newSceneTestConnection(30)
+	conn.SetSceneInfo(23, 3030)
+	manager.AddToScene(1, 23, conn)
+
+	manager.EnterInstance(1, 517, 7001, conn)
+	if got := manager.GetScenePlayerCount(1, 23); got != 0 {
+		t.Fatalf("old public room count = %d, want 0", got)
+	}
+	if got := manager.GetInstancePlayerCount(1, 517, 7001); got != 1 {
+		t.Fatalf("private room count = %d, want 1", got)
+	}
+	if mapID, charID := conn.GetSceneInfo(); mapID != 517 || charID != 3030 {
+		t.Fatalf("scene info = (%d,%d), want (517,3030)", mapID, charID)
+	}
+
+	manager.MoveToInstance(1, 517, 518, 7001, conn)
+	if got := manager.GetInstancePlayerCount(1, 517, 7001); got != 0 {
+		t.Fatalf("old floor count = %d, want 0", got)
+	}
+	if got := manager.GetInstancePlayerCount(1, 518, 7001); got != 1 {
+		t.Fatalf("new floor count = %d, want 1", got)
+	}
+	if mapID, _ := conn.GetSceneInfo(); mapID != 518 {
+		t.Fatalf("scene map after floor transition = %d, want 518", mapID)
+	}
+
+	manager.LeaveInstance(1, 518, 23, conn)
+	if got := manager.GetInstancePlayerCount(1, 518, 7001); got != 0 {
+		t.Fatalf("private room after exit = %d, want 0", got)
+	}
+	if got := manager.GetScenePlayerCount(1, 23); got != 1 {
+		t.Fatalf("public room after exit = %d, want 1", got)
+	}
+	if got := conn.GetSceneInstanceID(); got != 0 {
+		t.Fatalf("instance id after exit = %d, want 0", got)
+	}
+}
+
+func TestSceneManagerDisconnectRemovesPrivateMembership(t *testing.T) {
+	manager := NewSceneManager()
+	conn := newSceneTestConnection(31)
+	conn.SetSceneInfo(517, 3131)
+	manager.EnterInstance(1, 517, 7002, conn)
+
+	manager.RemoveFromScene(1, 517, conn.ID)
+
+	if got := manager.GetInstancePlayerCount(1, 517, 7002); got != 0 {
+		t.Fatalf("private room after disconnect = %d, want 0", got)
+	}
+	if got := conn.GetSceneInstanceID(); got != 0 {
+		t.Fatalf("instance id after disconnect = %d, want 0", got)
+	}
+}
+
+func TestSceneManagerScenePopulationIsScopedToConnection(t *testing.T) {
+	manager := NewSceneManager()
+	partyA := newSceneTestConnection(32)
+	partyB := newSceneTestConnection(33)
+	partyA.SetSceneInfo(517, 3232)
+	partyB.SetSceneInfo(517, 3333)
+	manager.EnterInstance(1, 517, 7003, partyA)
+	manager.EnterInstance(1, 517, 7004, partyB)
+
+	idsA := manager.GetSceneCharacterIDsForConnection(partyA, 1, 517)
+	if _, ok := idsA[3232]; !ok {
+		t.Fatal("party A character missing from its private scene")
+	}
+	if _, ok := idsA[3333]; ok {
+		t.Fatal("party B character leaked into party A private scene")
+	}
+}
