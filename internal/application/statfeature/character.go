@@ -56,12 +56,17 @@ func (s *Service) applyAwakeningBonus(bonuses *domainchar.EquipmentStatBonuses, 
 	if bonuses == nil || awakenLevel <= 0 || s.gameDataManager == nil {
 		return
 	}
-	template := s.gameDataManager.GetAwakening(awakenLevel)
-	if template == nil {
-		return
+	// TBL_AWAKENING stores the bonus granted at each progression step.
+	// Aggregate every unlocked row; applying only the current row caused the
+	// previous awakening bonuses to disappear as soon as the next level unlocked.
+	for level := 1; level <= awakenLevel; level++ {
+		template := s.gameDataManager.GetAwakening(level)
+		if template == nil {
+			continue
+		}
+		applyCharacterPropBonus(bonuses, int(template.Prop1), template.PropNum1)
+		applyCharacterPropBonus(bonuses, int(template.Prop2), template.PropNum2)
 	}
-	applyCharacterPropBonus(bonuses, int(template.Prop1), template.PropNum1)
-	applyCharacterPropBonus(bonuses, int(template.Prop2), template.PropNum2)
 }
 
 func (s *Service) applySoulBonus(bonuses *domainchar.EquipmentStatBonuses, soulLevel int) {
