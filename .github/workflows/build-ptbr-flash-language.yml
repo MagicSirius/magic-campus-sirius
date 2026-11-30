@@ -49,10 +49,35 @@ jobs:
       - name: Install Apache Flex SDK for ActionScript import
         run: |
           set -euo pipefail
-          curl --fail --location --silent --show-error --retry 3 \
-            https://dlcdn.apache.org/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip \
-            -o work/flex-sdk.zip
           mkdir -p work/flex-sdk
+          FLEX_ZIP_URLS=(
+            "https://downloads.apache.org/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip"
+            "https://archive.apache.org/dist/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip"
+          )
+          downloaded=false
+          for url in "${FLEX_ZIP_URLS[@]}"; do
+            echo "Trying Apache Flex SDK mirror: $url"
+            if curl --fail --location --silent --show-error --retry 2 --retry-all-errors \
+              --connect-timeout 20 --max-time 600 "$url" -o work/flex-sdk.zip; then
+              downloaded=true
+              break
+            fi
+          done
+          if [ "$downloaded" != true ]; then
+            echo "Unable to download Apache Flex SDK from the official distribution or archive mirrors."
+            exit 1
+          fi
+          # Verify the archive against the checksum published alongside the official Apache release.
+          checksum_url="https://downloads.apache.org/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip.md5"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 20 --max-time 60 "$checksum_url" -o work/flex-sdk.zip.md5
+          expected_md5="$(awk '{print $1}' work/flex-sdk.zip.md5)"
+          actual_md5="$(md5sum work/flex-sdk.zip | awk '{print $1}')"
+          if [ -z "$expected_md5" ] || [ "$actual_md5" != "$expected_md5" ]; then
+            echo "Apache Flex SDK checksum mismatch (expected $expected_md5, got $actual_md5)."
+            exit 1
+          fi
+          unzip -tq work/flex-sdk.zip
           unzip -q work/flex-sdk.zip -d work/flex-sdk
           FLEX_CONFIG="$(find work/flex-sdk -type f -path '*/frameworks/flex-config.xml' -print -quit)"
           test -n "$FLEX_CONFIG"
