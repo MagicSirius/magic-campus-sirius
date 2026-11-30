@@ -3,7 +3,8 @@
 package pet
 
 import (
-	"errors"\n\t"fmt"
+	"errors"
+	"fmt"
 	"strconv"
 
 	apppet "mcgame-server/internal/application/pet"
