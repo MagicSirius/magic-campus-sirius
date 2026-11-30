@@ -13,6 +13,7 @@ import (
 
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -49,6 +50,34 @@ func (h *Handler) InitEMPanel(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		zap.Int("score", score))
 
 	return response, nil
+}
+
+func (h *Handler) refreshExplorerMedalCharacterStats(ctx *rtmp.RPCContext, characterID int64) {
+	if h == nil || h.itemService == nil || h.characterRepo == nil {
+		if h != nil && h.logger != nil {
+			h.logger.Warn("Explorer medal: stat refresh dependencies are not configured",
+				zap.Int64("character_id", characterID))
+		}
+		return
+	}
+
+	char, err := h.characterRepo.FindByID(ctx.Context, characterID)
+	if err != nil {
+		h.logger.Warn("Explorer medal: failed to load character for stat refresh",
+			zap.Int64("character_id", characterID),
+			zap.Error(err))
+		return
+	}
+	if char == nil {
+		h.logger.Warn("Explorer medal: character not found for stat refresh",
+			zap.Int64("character_id", characterID))
+		return
+	}
+
+	// Reuse the same live UPP refresh path used by equipment and other
+	// progression systems. This rebuilds the full property payload, including
+	// all cumulative explorer medal bonuses, rather than sending only currency.
+	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
 }
 
 func (h *Handler) LevelUpEMedal(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -93,6 +122,7 @@ func (h *Handler) LevelUpEMedal(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 	panelResponse := []interface{}{result.Level, result.PropMap, result.Score, 0}
 	h.sendActivityCallback(ctx, "updateEMPanel", panelResponse)
+	h.refreshExplorerMedalCharacterStats(ctx, characterID)
 
 	h.logger.Info("LevelUpEMedal: level up successful",
 		zap.Uint32("conn_id", ctx.ConnID),
@@ -177,8 +207,8 @@ func (h *Handler) LevelUpEMedalByGold(ctx *rtmp.RPCContext, args []interface{}) 
 		return nil, err
 	}
 
-	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
 	_ = ctx.Connection.SendCallback("updateEMPanel", []interface{}{result.Level, result.PropMap, result.Score, 0})
+	h.refreshExplorerMedalCharacterStats(ctx, characterID)
 	h.logger.Info("LevelUpEMedalByGold: level up successful",
 		zap.Uint32("conn_id", ctx.ConnID),
 		zap.Int64("character_id", characterID),
