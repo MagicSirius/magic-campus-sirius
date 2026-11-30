@@ -6,6 +6,8 @@ package item
 import (
 	"strconv"
 
+	"mcgame-server/pkg/errors"
+
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -279,4 +281,65 @@ func (h *Handler) OneKeyOpenAllMXTemp(ctx *rtmp.RPCContext, args []interface{}) 
 	})
 	_ = ctx.Connection.SendCallback("updateTempBags", tBagData)
 	return tBagData, nil
+}
+
+ 
+// SetTempBag equips a type-517 utility bag into one of the five unlocked
+// utility-bag positions. The Flash client sends (source SID, target index).
+func (h *Handler) SetTempBag(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if len(args) < 2 {
+		return nil, errors.ErrInvalidArgs
+	}
+	parseIndex := func(value interface{}) (int, bool) {
+		switch v := value.(type) {
+		case float64:
+			return int(v), true
+		case int:
+			return v, true
+		case int32:
+			return int(v), true
+		case int64:
+			return int(v), true
+		default:
+			return 0, false
+		}
+	}
+	fromSID, ok := parseIndex(args[0])
+	if !ok {
+		return nil, errors.ErrInvalidArgs
+	}
+	toIndex, ok := parseIndex(args[1])
+	if !ok || toIndex < 80 || toIndex > 84 {
+		return nil, errors.ErrInvalidArgs
+	}
+	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return nil, errors.ErrUnauthorized
+	}
+	fromType, fromIndex := domainitem.ParseSID(fromSID)
+	if fromType != domainitem.SlotTypeBag {
+		return nil, errors.ErrInvalidArgs
+	}
+	it, err := h.itemService.GetItemInSlot(ctx.Context, characterID, fromType, fromIndex)
+	if err != nil || it == nil {
+		return rtmp.ErrorToResponse(errors.ErrItemNotFound), nil
+	}
+	tpl := h.itemService.GetItemTemplate(it.TemplateID)
+	if tpl == nil || int(tpl.Type) != 517 {
+		return rtmp.ErrorToResponse(errors.ErrInvalidTempBagItem), nil
+	}
+	if err := h.itemService.MoveItem(ctx.Context, characterID, it.ID, domainitem.SlotTypeTempBag, toIndex); err != nil {
+		return rtmp.ErrorToResponse(err), nil
+	}
+	char, err := h.charService.GetByID(ctx.Context, characterID)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.itemService.GetAllItems(ctx.Context, characterID)
+	if err != nil {
+		return nil, err
+	}
+	_ = ctx.Connection.SendCallback("updateTempBags", h.buildTBagData(char, items))
+	h.sendInventoryUpdate(ctx, characterID)
+	return map[string]interface{}{"success": true}, nil
 }

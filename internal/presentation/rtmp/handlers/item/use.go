@@ -150,6 +150,12 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	case 325: // backpack expansion
 		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 			"bagSlotNum": char.BagSlotNum,
+			"bagSlots":   char.MaxBagSlots(),
+		})
+	case 326: // pet inventory expansion
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+			"petMaxNum": char.PetMaxNum,
+			"petSlots":  char.PetMaxNum,
 		})
 	}
 

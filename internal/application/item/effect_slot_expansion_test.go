@@ -12,7 +12,7 @@ import (
 
 func TestSlotExpansionEffectHandler_CanHandleOnlyExpansionBooks(t *testing.T) {
 	h := &slotExpansionEffectHandler{}
-	for _, id := range []int{warehouseExpansionBookTemplateID, bagExpansionBookTemplateID} {
+	for _, id := range []int{warehouseExpansionBookTemplateID, bagExpansionBookTemplateID, petBagExpansionBookTemplateID} {
 		if !h.CanHandle(&models.ItemTemplateTemplate{ID: int64(id)}) {
 			t.Fatalf("expected template %d to be handled", id)
 		}
@@ -80,5 +80,47 @@ func TestSlotExpansionEffectHandler_RejectsMaximumWithoutConsuming(t *testing.T)
 				t.Fatal("slot counts changed after rejected expansion")
 			}
 		})
+	}
+}
+
+func TestSlotExpansionEffectHandler_ExpandsPetInventory(t *testing.T) {
+	h := &slotExpansionEffectHandler{}
+	char := &character.Character{PetMaxNum: 35, PetSlots: 35}
+	result, err := h.Apply(context.Background(), nil, char, &domainitem.Item{TemplateID: petBagExpansionBookTemplateID}, &models.ItemTemplateTemplate{ID: petBagExpansionBookTemplateID})
+	if err != nil {
+		t.Fatalf("Apply() error = %v", err)
+	}
+	if char.PetMaxNum != 36 || char.PetSlots != 36 {
+		t.Fatalf("pet slots = max:%d alias:%d, want 36/36", char.PetMaxNum, char.PetSlots)
+	}
+	if !result.ConsumeItem || !result.RefreshCharacterView {
+		t.Fatal("successful pet slot expansion must consume the book and request a view refresh")
+	}
+}
+
+func TestSlotExpansionEffectHandler_RejectsPetInventoryMaximum(t *testing.T) {
+	h := &slotExpansionEffectHandler{}
+	char := &character.Character{PetMaxNum: maxPetSlotsFromBook, PetSlots: maxPetSlotsFromBook}
+	_, err := h.Apply(context.Background(), nil, char, &domainitem.Item{TemplateID: petBagExpansionBookTemplateID}, &models.ItemTemplateTemplate{ID: petBagExpansionBookTemplateID})
+	if !pkgerrors.Is(err, pkgerrors.ErrCannotUseItem) {
+		t.Fatalf("Apply() error = %v, want ErrCannotUseItem", err)
+	}
+	if char.PetMaxNum != maxPetSlotsFromBook {
+		t.Fatalf("pet slots changed at maximum: %d", char.PetMaxNum)
+	}
+}
+
+func TestSlotExpansionEffectHandler_OpensSeventhBackpackPage(t *testing.T) {
+	h := &slotExpansionEffectHandler{}
+	char := &character.Character{BagSlotNum: 6, BagSlots: 6 * character.SlotsPerBag}
+	result, err := h.Apply(context.Background(), nil, char, &domainitem.Item{TemplateID: bagExpansionBookTemplateID}, &models.ItemTemplateTemplate{ID: bagExpansionBookTemplateID})
+	if err != nil {
+		t.Fatalf("Apply() error = %v", err)
+	}
+	if char.BagSlotNum != 7 || char.MaxBagSlots() != 7*character.SlotsPerBag {
+		t.Fatalf("bag pages/slots = %d/%d, want 7/%d", char.BagSlotNum, char.MaxBagSlots(), 7*character.SlotsPerBag)
+	}
+	if !result.ConsumeItem {
+		t.Fatal("successful seventh-page expansion must consume the book")
 	}
 }

@@ -15,14 +15,16 @@ import (
 const (
 	warehouseExpansionBookTemplateID = 324
 	bagExpansionBookTemplateID       = 325
+	petBagExpansionBookTemplateID    = 326
 	maxWarehousePages                = 5
-	maxBagPages                      = 6
+	maxBagPages                      = 7
+	maxPetSlotsFromBook              = 84
 )
 
 type slotExpansionEffectHandler struct{}
 
 func (h *slotExpansionEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
-	return tpl != nil && (tpl.ID == warehouseExpansionBookTemplateID || tpl.ID == bagExpansionBookTemplateID)
+	return tpl != nil && (tpl.ID == warehouseExpansionBookTemplateID || tpl.ID == bagExpansionBookTemplateID || tpl.ID == petBagExpansionBookTemplateID)
 }
 
 func (h *slotExpansionEffectHandler) Apply(_ context.Context, _ *UseContext, char *character.Character, _ *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
@@ -46,6 +48,17 @@ func (h *slotExpansionEffectHandler) Apply(_ context.Context, _ *UseContext, cha
 		}
 		char.SetBagSlotNum(char.BagSlotNum + 1)
 		result.Message = fmt.Sprintf("Mochila expandida: %d/%d espaços.", char.BagSlotNum, maxBagPages)
+	case petBagExpansionBookTemplateID:
+		if char.PetMaxNum <= 0 {
+			char.PetMaxNum = char.PetSlots
+		}
+		if char.PetMaxNum >= maxPetSlotsFromBook {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		char.PetMaxNum++
+		char.PetSlots = char.PetMaxNum
+		char.NormalizeSlotFields()
+		result.Message = fmt.Sprintf("Espaço de mascotes expandido: %d/%d.", char.PetMaxNum, maxPetSlotsFromBook)
 	}
 
 	result.RefreshCharacterView = true

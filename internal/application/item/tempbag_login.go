@@ -13,50 +13,80 @@ import (
 
 func (s *Service) BuildTBagPayload(char *domainchar.Character, items []*domainitem.Item) map[string]interface{} {
 	tempList := make(map[string]interface{})
+	tempBag := make(map[string]interface{})
+	mxTempBag := make(map[string]interface{})
 	normalItemCount := 0
 	mxItemCount := 0
+	normalCapacity := 0
+	mxCapacity := 0
 
 	for _, it := range items {
 		if it == nil || it.SlotType != domainitem.SlotTypeTempBag {
 			continue
 		}
-		tempList[strconv.Itoa(it.SlotIndex)] = s.BuildClientItemDTO(it)
+		// Slots 80..84 are the five equipped utility-bag containers, not
+		// content slots. The client expects tempBag[1..5].tid for these.
+		if it.SlotIndex >= 80 && it.SlotIndex <= 84 {
+			slot := it.SlotIndex - 79
+			tpl := s.GetItemTemplate(it.TemplateID)
+			capacity := 0
+			if tpl != nil && int(tpl.Type) == 517 {
+				capacity = int(tpl.ProplNum)
+			}
+			if capacity < 0 {
+				capacity = 0
+			}
+			normalCapacity += capacity
+			entry := map[string]interface{}{"tid": it.TemplateID, "ot": 0}
+			if it.Properties != nil {
+				if ot, ok := it.Properties["ot"]; ok {
+					entry["ot"] = ot
+				}
+			}
+			tempBag[strconv.Itoa(slot)] = entry
+			continue
+		}
 		if it.SlotIndex >= 100 {
 			mxItemCount++
+			mxCapacity++
 		} else {
 			normalItemCount++
 		}
+		tempList[strconv.Itoa(it.SlotIndex)] = s.BuildClientItemDTO(it)
 	}
 
-	normalCount := char.TempBagSlots
-	mxCount := char.MxTempBagSlots
-
-	tempbagNum := min(max(normalCount, 0), 5)
-	mxTempbagNum := min(max(mxCount, 0), 5)
-
+	normalCount := 0
+	mxCount := 0
+	if char != nil {
+		normalCount = min(max(char.TempBagSlots, 0), 5)
+		mxCount = min(max(char.MxTempBagSlots, 0), 5)
+	}
+	// Do not advertise content slots beyond the total capacity of equipped
+	// utility bags. Empty unlocked bag positions contribute no storage.
+	if normalCapacity < 0 {
+		normalCapacity = 0
+	}
+	// MX storage retains its existing unlock-based capacity model; utility
+	// bags in the normal bag positions do not alter the separate MX storage.
+	mxCapacity = 12
 	slotCapacity := []int{6, 6, 12, 12, 12}
-	extraSlots := 0
-	for i := 0; i < normalCount && i < 5; i++ {
-		extraSlots += slotCapacity[i]
-	}
-	mxExtraSlots := 0
-	for i := 0; i < mxCount && i < 5; i++ {
-		mxExtraSlots += slotCapacity[i]
+	for i := 0; i < mxCount && i < len(slotCapacity); i++ {
+		mxCapacity += slotCapacity[i]
 	}
 
 	return map[string]interface{}{
 		"tempList":    tempList,
-		"tempBag":     map[string]interface{}{},
-		"tempSlotNum": extraSlots,
-		"tempbagNum":  tempbagNum,
+		"tempBag":     tempBag,
+		"tempSlotNum": normalCapacity,
+		"tempbagNum":  normalCount,
 		"curNum":      normalItemCount,
 		"ot":          0,
 		"dire":        0,
 		"mx": map[string]interface{}{
-			"tempSlotNum": 12 + mxExtraSlots,
-			"tempbagNum":  mxTempbagNum,
+			"tempSlotNum": mxCapacity,
+			"tempbagNum":  mxCount,
 			"curNum":      mxItemCount,
-			"tempBag":     map[string]interface{}{},
+			"tempBag":     mxTempBag,
 			"tempList":    map[string]interface{}{},
 		},
 	}

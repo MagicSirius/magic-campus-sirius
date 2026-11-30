@@ -200,6 +200,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("checkEquipEdit", h.CheckEquipEdit)
 	dispatcher.Register("checkLimitWingEffect", h.CheckLimitWingEffect)
 	dispatcher.Register("getTBag", h.GetTBag)
+	dispatcher.Register("setTempBag", h.SetTempBag)
 	dispatcher.Register("openTempSlot", h.OpenTempSlot)
 	dispatcher.Register("openmxTempSlot", h.MxOpenSlot)
 	dispatcher.Register("mxBagSort", h.MxBagSort)
