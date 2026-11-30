@@ -4,12 +4,13 @@ on:
     branches:
       - main
       - flash/export-awaken-language-source
+      - fix/supabase-migration-history-sync
 permissions:
   contents: read
 jobs:
   export-language-class:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -33,7 +34,7 @@ jobs:
           Path("work/game.swf").write_bytes(decoded)
           assert decoded[:3] in (b"FWS",b"CWS",b"ZWS"), decoded[:3]
           PY
-          java -Xmx5g -jar "$FFDEC_JAR" -export script work/scripts work/game.swf
+          java -Xmx6g -Xss64m -jar "$FFDEC_JAR" -timeout 300 -exportFileTimeout 900 -exportTimeout 2400 -export script work/scripts work/game.swf
           cp work/scripts/com/qeedoo/game/config/Language.as audit-report/source/Language.as
       - name: Extract complete Awakening language block
         run: |
