@@ -155,7 +155,7 @@ function ItemSlot({
                     type="button"
                     onClick={onAdd}
                     className="group flex aspect-square items-center justify-center rounded-md border border-dashed border-border/50 bg-muted/10 text-muted-foreground/60 transition hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
-                    aria-label="Add item to this slot"
+                    aria-label="Adicionar item neste espaço"
                 >
                     <Plus className="h-4 w-4 opacity-0 transition group-hover:opacity-100" />
                 </button>
@@ -241,7 +241,7 @@ function ItemSlot({
                         Object.keys(item.properties).length > 0 && (
                             <div className="mt-1 border-t border-border/40 pt-1">
                                 <p className="text-[10px] font-medium text-muted-foreground">
-                                    Properties
+                                    Propriedades
                                 </p>
                                 <div className="grid max-h-40 grid-cols-2 gap-x-3 overflow-y-auto text-[10px]">
                                     {Object.entries(item.properties)
@@ -351,7 +351,7 @@ function EquipmentPanel({
         <Card>
             <CardHeader className="pb-3">
                 <CardTitle className="text-base">
-                    Equipment (Trang bị)
+                    Equipamentos
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -369,7 +369,7 @@ function EquipmentPanel({
                     </div>
                     <div className="flex items-center justify-center text-xs text-muted-foreground">
                         <div className="flex h-full w-28 items-center justify-center rounded-md border border-dashed border-border/40 bg-muted/10">
-                            Nhân vật
+                            Personagem
                         </div>
                     </div>
                     <div className="space-y-2">
@@ -573,7 +573,7 @@ function ItemEditDialog({
         }
 
         if (Object.keys(payload).length <= 1) {
-            toast.error("No changes to apply")
+            toast.error("Nenhuma alteração para aplicar")
             return
         }
 
@@ -631,39 +631,39 @@ function ItemEditDialog({
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
                     <div>
-                        <span className="text-muted-foreground">Template:</span>{" "}
+                        <span className="text-muted-foreground">Modelo:</span>{" "}
                         {item.templateId}
                     </div>
                     <div>
-                        <span className="text-muted-foreground">Type:</span>{" "}
+                        <span className="text-muted-foreground">Tipo:</span>{" "}
                         {item.itemType} ({getItemTypeLabel(item.itemType)})
                     </div>
                     <div>
-                        <span className="text-muted-foreground">Slot:</span>{" "}
+                        <span className="text-muted-foreground">Espaço:</span>{" "}
                         {item.slotType}/{item.slotIndex} (sid {item.sid})
                     </div>
                     <div>
-                        <span className="text-muted-foreground">Color:</span>{" "}
+                        <span className="text-muted-foreground">Cor:</span>{" "}
                         {item.colorCode}
                     </div>
                     <div>
-                        <span className="text-muted-foreground">PreName:</span>{" "}
+                        <span className="text-muted-foreground">Prefixo:</span>{" "}
                         {item.preNameType}
                         {item.preNameType > 0 &&
                             ` (${COLOR_PREFIX[item.preNameType]?.prefix ?? ""})`}
                     </div>
                     <div>
-                        <span className="text-muted-foreground">Stack:</span>{" "}
+                        <span className="text-muted-foreground">Quantidade:</span>{" "}
                         {item.stackCount}
                     </div>
                     <div>
-                        <span className="text-muted-foreground">Bound:</span>{" "}
+                        <span className="text-muted-foreground">Vinculado:</span>{" "}
                         {item.isBound ? "Yes" : "No"}
                     </div>
                     {item.durability != null && (
                         <div className="col-span-2">
                             <span className="text-muted-foreground">
-                                Durability:
+                                Durabilidade:
                             </span>{" "}
                             {item.durability}/{item.maxDurability ?? "?"}
                         </div>
@@ -672,7 +672,7 @@ function ItemEditDialog({
 
                 <div className="grid grid-cols-2 gap-3 pt-2">
                     <div className="space-y-1">
-                        <Label className="text-xs">Stack Count</Label>
+                        <Label className="text-xs">Quantidade</Label>
                         <Input
                             type="number"
                             placeholder={String(item.stackCount)}
@@ -681,7 +681,7 @@ function ItemEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Color Code (0-5)</Label>
+                        <Label className="text-xs">Código de cor (0-5)</Label>
                         <Input
                             type="number"
                             placeholder={String(item.colorCode)}
@@ -690,7 +690,7 @@ function ItemEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">PreName Type (0-5)</Label>
+                        <Label className="text-xs">Tipo de prefixo (0-5)</Label>
                         <Input
                             type="number"
                             placeholder={String(item.preNameType)}
@@ -699,7 +699,7 @@ function ItemEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Enchant Level</Label>
+                        <Label className="text-xs">Nível de encantamento</Label>
                         <Input
                             type="number"
                             placeholder={String(item.enchantLevel)}
@@ -708,7 +708,7 @@ function ItemEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Star Level</Label>
+                        <Label className="text-xs">Nível de estrelas</Label>
                         <Input
                             type="number"
                             placeholder={String(item.starLevel)}
@@ -719,7 +719,7 @@ function ItemEditDialog({
                     {item.durability != null && (
                         <>
                             <div className="space-y-1">
-                                <Label className="text-xs">Durability</Label>
+                                <Label className="text-xs">Durabilidade</Label>
                                 <Input
                                     type="number"
                                     placeholder={String(item.durability)}
@@ -731,7 +731,7 @@ function ItemEditDialog({
                             </div>
                             <div className="space-y-1">
                                 <Label className="text-xs">
-                                    Max Durability
+                                    Durabilidade máxima
                                 </Label>
                                 <Input
                                     type="number"
@@ -747,7 +747,7 @@ function ItemEditDialog({
                         </>
                     )}
                     <div className="col-span-2 flex items-center justify-between rounded-md border border-border/40 px-3 py-2">
-                        <Label className="text-xs">Bound</Label>
+                        <Label className="text-xs">Vinculado</Label>
                         <Switch
                             checked={isBound ?? item.isBound}
                             onCheckedChange={v => setIsBound(v)}
@@ -757,7 +757,7 @@ function ItemEditDialog({
 
                 <div className="space-y-1 rounded-md border border-border/40 p-2">
                     <div className="flex items-center justify-between">
-                        <Label className="text-xs">Properties (JSON)</Label>
+                        <Label className="text-xs">Propriedades (JSON)</Label>
                         <div className="flex items-center gap-2 text-[11px]">
                             <Button
                                 type="button"
@@ -775,7 +775,7 @@ function ItemEditDialog({
                                     setPropertiesError("")
                                 }}
                             >
-                                Load current
+                                Carregar valores atuais
                             </Button>
                             <Button
                                 type="button"
@@ -787,14 +787,14 @@ function ItemEditDialog({
                                     setPropertiesError("")
                                 }}
                             >
-                                Clear
+                                Limpar
                             </Button>
                             <label className="flex items-center gap-1">
                                 <Switch
                                     checked={replaceProperties}
                                     onCheckedChange={setReplaceProperties}
                                 />
-                                <span>Replace</span>
+                                <span>Substituir</span>
                             </label>
                         </div>
                     </div>
@@ -845,7 +845,7 @@ function ItemEditDialog({
                             onClick={handleUpdate}
                             disabled={action.isPending}
                         >
-                            Apply
+                            Aplicar
                         </Button>
                     </div>
                 </DialogFooter>
@@ -877,7 +877,7 @@ export function ItemsTab({ playerId }: ItemsTabProps) {
     if (isLoading) {
         return (
             <div className="py-12 text-center text-muted-foreground">
-                Loading inventory...
+                Carregando inventário...
             </div>
         )
     }
@@ -897,7 +897,7 @@ export function ItemsTab({ playerId }: ItemsTabProps) {
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-3">
-                        <CardTitle className="text-base">Túi đồ</CardTitle>
+                        <CardTitle className="text-base">Mochila</CardTitle>
                         <div className="flex items-center gap-2">
                             <Badge variant="secondary" className="font-mono">
                                 {
