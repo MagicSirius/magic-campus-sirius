@@ -2,6 +2,11 @@ name: Audit GameLoaders and game payload ActionScript
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - inspect/awakening-flash-assets
+    paths:
+      - ".github/workflows/audit-gameloaders-scripts.yml"
 
 permissions:
   contents: read
