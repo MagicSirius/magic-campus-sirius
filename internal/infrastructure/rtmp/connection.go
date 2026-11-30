@@ -48,6 +48,7 @@ type Connection struct {
 	closeChan               chan struct{}
 	closeOnce               sync.Once
 	currentMapID            int
+	currentSceneInstanceID  int64
 	currentChannelID        int
 	characterIDNum          int64
 	viewedFarmCharacterID   int64
@@ -256,6 +257,18 @@ func (c *Connection) GetSceneInfo() (int, int64) {
 	c.mutex.RLock()
 	defer c.mutex.RUnlock()
 	return c.currentMapID, c.characterIDNum
+}
+
+func (c *Connection) SetSceneInstanceID(instanceID int64) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.currentSceneInstanceID = instanceID
+}
+
+func (c *Connection) GetSceneInstanceID() int64 {
+	c.mutex.RLock()
+	defer c.mutex.RUnlock()
+	return c.currentSceneInstanceID
 }
 
 func (c *Connection) GetCharacterID() int64 {
