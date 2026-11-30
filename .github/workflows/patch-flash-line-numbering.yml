@@ -1,4 +1,4 @@
-name: Inspect Flash client package format
+name: Patch Flash line numbering
 
 on:
   push:
@@ -6,35 +6,32 @@ on:
       - fix/line-numbering-1-to-8
     paths:
       - ".github/workflows/patch-flash-line-numbering.yml"
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  decode-client:
+  patch-client:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: fix/line-numbering-1-to-8
-      - name: Decode XOR-protected CWS game module
+      - name: Decode, patch and verify game SWF
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/ffdec /tmp/decompiled
+          mkdir -p /tmp/ffdec /tmp/decompiled /tmp/verify
           python3 - <<'PY'
           from pathlib import Path
           src = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
-          # The Flash bootstrap's DisplayLoader reverses this exact XOR stream:
-          # byte 1 XOR 1, byte 2 XOR 2, byte 3 XOR 0, repeating.
           decoded = bytes(b ^ ((i + 1) % 3) for i, b in enumerate(src))
-          print("DECODED_HEADER", decoded[:16].hex(" "))
           if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
-              raise SystemExit("Decoded asset is not an SWF; refusing to modify it")
-          out = Path("/tmp/game-module.swf")
-          out.write_bytes(decoded)
-          print("Decoded SWF:", len(decoded), "bytes")
+              raise SystemExit("Decoded payload is not SWF; refusing to continue")
+          Path("/tmp/game-original.swf").write_bytes(decoded)
+          print("Decoded original SWF:", len(decoded), "bytes")
           PY
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
@@ -42,7 +39,42 @@ jobs:
           unzip -q /tmp/ffdec.zip -d /tmp/ffdec
           FFDEC_JAR="$(find /tmp/ffdec -name ffdec.jar -print -quit)"
           test -n "$FFDEC_JAR"
-          java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/decompiled /tmp/game-module.swf
-          echo "===== Line selector scripts ====="
-          find /tmp/decompiled -type f -iname '*LineSelect*' -print
-          grep -RniE "LineSelectCanvas|Number\(.*id.*\).*\+ *1|getBtnText" /tmp/decompiled || true
+          java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/decompiled /tmp/game-original.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("/tmp/decompiled/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as")
+          if not p.is_file():
+              raise SystemExit("LineSelectCanvas source missing from decoded SWF")
+          s = p.read_text(encoding="utf-8-sig")
+          old = "GamePredef.SERVER_NAME + (Number(param1.id) + 1) + Language.MINIMAPCANVAS_S[5]"
+          new = "GamePredef.SERVER_NAME + Number(param1.id) + Language.MINIMAPCANVAS_S[5]"
+          count = s.count(old)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one visual line label expression, found {count}")
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          print("Patched exactly one visual label expression; connection ID logic untouched.")
+          PY
+          java -Xmx4g -jar "$FFDEC_JAR" -importScript /tmp/game-original.swf /tmp/game-patched.swf /tmp/decompiled
+          test -s /tmp/game-patched.swf
+          java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/verify /tmp/game-patched.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("/tmp/verify/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as")
+          s = p.read_text(encoding="utf-8-sig")
+          if "GamePredef.SERVER_NAME + (Number(param1.id) + 1)" in s:
+              raise SystemExit("Verification failed: old +1 label remains")
+          if "GamePredef.SERVER_NAME + Number(param1.id)" not in s:
+              raise SystemExit("Verification failed: patched label not found")
+          # Reapply the exact XOR transform used by DisplayLoader's source package.
+          swf = Path("/tmp/game-patched.swf").read_bytes()
+          encoded = bytes(b ^ ((i + 1) % 3) for i, b in enumerate(swf))
+          target = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
+          target.write_bytes(encoded)
+          print("Verified patched SWF and re-encoded client asset:", len(encoded), "bytes")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
+          git commit -m "fix(client): display game lines from 1 to 8"
+          git push origin HEAD:fix/line-numbering-1-to-8
