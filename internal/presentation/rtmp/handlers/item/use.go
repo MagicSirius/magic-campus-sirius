@@ -125,6 +125,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		if tpl := h.gameData.GetItem(it.TemplateID); tpl != nil && int(tpl.Type) == 507 {
 			uctx.PetID = targetID
 		}
+		if appitem.IsPetExperienceItem(it.TemplateID) {
+			uctx.PetID = targetID
+		}
 	}
 	usedItem, result, err := h.itemService.UseItem(ctx.Context, char, it.ID, uctx)
 	if err != nil {
