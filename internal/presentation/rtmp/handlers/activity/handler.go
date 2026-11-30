@@ -64,6 +64,7 @@ type Handler struct {
 	logger           *zap.Logger
 	rewardStates     sync.Map
 	sendCombineMu    sync.Mutex
+	explorerMedalMu  sync.Mutex
 	sendCombineBuy   map[int64]map[string]int
 	rtmpServer       *rtmp.Server
 	startedActSvc    *appactivity.StartedActivityService
