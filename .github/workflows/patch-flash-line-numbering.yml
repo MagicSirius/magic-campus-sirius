@@ -18,21 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: fix/line-numbering-1-to-8
-      - name: Inspect BUS container header
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          p = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
-          data = p.read_bytes()
-          print("BUS_HEADER", data[:64].hex(" "))
-          print("SIZE", len(data), "SHA256", hashlib.sha256(data).hexdigest())
-          print("PRINTABLE_STRINGS")
-          import re
-          for s in re.findall(rb"[ -~]{6,}", data):
-              print(s[:200].decode("ascii", "replace"))
-          PY
-      - name: Decompile the actual Flash bootstrap SWF
+      - name: Decompile bootstrap and inspect loader logic
         shell: bash
         run: |
           set -euo pipefail
@@ -42,9 +28,10 @@ jobs:
             -o /tmp/ffdec.zip
           unzip -q /tmp/ffdec.zip -d /tmp/ffdec
           FFDEC_JAR="$(find /tmp/ffdec -name ffdec.jar -print -quit)"
-          test -n "$FFDEC_JAR"
           java -Xmx3g -jar "$FFDEC_JAR" -export script /tmp/bootstrap frontend/s/sv/GameLoaders.swf
-          echo "Exported bootstrap ActionScript:"
-          find /tmp/bootstrap -type f | sort
-          echo "References to BUS, asset URLs, and resource loading:"
-          grep -RniE "BUS|assets|loadBytes|URLStream|ByteArray|\.swf|resource|hash" /tmp/bootstrap || true
+          for f in /tmp/bootstrap/scripts/ByteLoader.as /tmp/bootstrap/scripts/DisplayLoader.as /tmp/bootstrap/scripts/GameLoader.as /tmp/bootstrap/scripts/GameLoader_LoaderClass.as; do
+            echo "===== $f ====="
+            cat "$f"
+          done
+          echo "===== SWF binary embedded resource markers ====="
+          strings -a frontend/s/sv/GameLoaders.swf | grep -Ei 'assets|BUS|swf|loader|resource|\.bin|\.dat' | head -100 || true
