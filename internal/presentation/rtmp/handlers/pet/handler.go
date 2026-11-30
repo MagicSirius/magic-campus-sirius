@@ -82,6 +82,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("petPzXsd", h.PetPzXsd)
 	dispatcher.Register("petXsd", h.PetXsd)
 	dispatcher.Register("petBook", h.PetBook)
+	dispatcher.Register("petUpSkill", h.PetUpSkill)
 	dispatcher.Register("petDelSkill", h.PetDelSkill)
 	dispatcher.Register("petOpenSkill", h.PetOpenSkill)
 	dispatcher.Register("petEquipOn", h.PetEquipOn)
