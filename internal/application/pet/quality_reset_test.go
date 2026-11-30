@@ -104,3 +104,22 @@ func TestRandomGrowRateInSameColorPreservesEveryTier(t *testing.T) {
 		}
 	}
 }
+
+func TestResetPetQualityRejectsFlashMaxThresholdWithoutConsuming(t *testing.T) {
+	petRepo := &openSkillPetRepo{pets: map[int64]*domainpet.Pet{
+		900: {ID: 900, CharacterID: 1, TemplateID: 1001, GrowRate: 1.3, CreatureData: map[string]interface{}{"id": 1001}},
+	}}
+	itemRepo := &bookSkillItemRepo{items: map[int64]*domainitem.Item{
+		901: {ID: 901, CharacterID: 1, TemplateID: 1870, StackCount: 1},
+	}}
+	service := NewService(petRepo, zap.NewNop())
+	service.SetItemRepository(itemRepo)
+	service.SetGameDataManager(petQualityResetGameData(t))
+
+	if _, err := service.ResetPetQuality(context.Background(), 1, 900, 901); err == nil {
+		t.Fatal("ResetPetQuality() error = nil, want max-quality rejection")
+	}
+	if itemRepo.items[901].StackCount != 1 {
+		t.Fatalf("max-quality rejection consumed item; stack = %d, want 1", itemRepo.items[901].StackCount)
+	}
+}
