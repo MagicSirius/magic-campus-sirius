@@ -109,8 +109,9 @@ begin
                           where q.character_id = f.id), r.num::integer),
                    r.num::integer
             from character_facts f
-            join data.data_tbl_achievement a on a.type = 504 and a.enable = 1
-            join data.data_tbl_achievement_require r on r.aid = a.id and r.type = 1 and r.num > 0
+            join data.data_tbl_achievement a on a.id between 5042 and 5045 and a.type = 504 and a.enable = 1
+            join data.data_tbl_achievement_require r on r.aid = a.id and r.type = 1
+                 and lower(coalesce(r.name,'')) in ('số lượng nhiệm vụ hoàn thành','quantidade de missões concluídas') and r.num > 0
 
             union all
 
