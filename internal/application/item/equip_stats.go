@@ -111,6 +111,10 @@ func equipmentStatMultiplier(eq *domainitem.Item, tpl *models.EquiptTemplateTemp
 
 func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
 	tpl := s.GetEquipmentTemplate(eq.TemplateID)
+	if tpl != nil && int(tpl.Kind) == domainmw.ItemKind {
+		s.aggregateMagicWeaponBaseStats(eq, tpl, bonuses)
+		return
+	}
 	starMult := equipmentStatMultiplier(eq, tpl)
 
 	mainProp1 := equipPropertyInt(eq.Properties, "mainProp1")
@@ -154,6 +158,71 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 		propNum2 = int(tpl.PropNum2)
 	}
 	addEquipmentPropBonus(bonuses, prop2, propNum2)
+}
+
+// aggregateMagicWeaponBaseStats applies the dedicated Divine Artifact stat fields.
+ // Magic weapons persist upgraded values as JSON numbers (and older records may
+ // contain numeric strings); use the domain accessors so every supported encoding
+ // is interpreted consistently. Sub-weapon refinement rolls are stored in flag.
+func (s *Service) aggregateMagicWeaponBaseStats(eq *domainitem.Item, tpl *models.EquiptTemplateTemplate, bonuses *character.EquipmentStatBonuses) {
+	if eq == nil || tpl == nil || bonuses == nil {
+		return
+	}
+
+	mainProp1 := domainmw.PropInt(eq, domainmw.PropKeyMainProp1)
+	mainPropNum1 := domainmw.PropFloat(eq, domainmw.PropKeyMainPropNum1)
+	if mainProp1 <= 0 {
+		mainProp1 = int(tpl.MainProp1)
+	}
+	if mainPropNum1 == 0 {
+		mainPropNum1 = tpl.MainPropNum1
+	}
+	addEquipmentPropBonusFloat(bonuses, mainProp1, mainPropNum1)
+
+	mainProp2 := domainmw.PropInt(eq, domainmw.PropKeyMainProp2)
+	mainPropNum2 := domainmw.PropFloat(eq, domainmw.PropKeyMainPropNum2)
+	if mainProp2 <= 0 {
+		mainProp2 = int(tpl.MainProp2)
+	}
+	if mainPropNum2 == 0 {
+		mainPropNum2 = tpl.MainPropNum2
+	}
+	addEquipmentPropBonusFloat(bonuses, mainProp2, mainPropNum2)
+
+	prop1 := domainmw.PropInt(eq, domainmw.PropKeyProp1)
+	propNum1 := domainmw.PropFloat(eq, domainmw.PropKeyPropNum1)
+	if prop1 <= 0 {
+		prop1 = int(tpl.Prop1)
+	}
+	if propNum1 == 0 {
+		propNum1 = tpl.PropNum1
+	}
+	addEquipmentPropBonusFloat(bonuses, prop1, propNum1)
+
+	prop2 := domainmw.PropInt(eq, domainmw.PropKeyProp2)
+	propNum2 := domainmw.PropFloat(eq, domainmw.PropKeyPropNum2)
+	if prop2 <= 0 {
+		prop2 = int(tpl.Prop2)
+	}
+	if propNum2 == 0 {
+		propNum2 = tpl.PropNum2
+	}
+	addEquipmentPropBonusFloat(bonuses, prop2, propNum2)
+
+	addEquipmentPropBonusFloat(bonuses, mainProp1, domainmw.PropFloat(eq, domainmw.PropKeyBindMainPNum1))
+	addEquipmentPropBonusFloat(bonuses, mainProp2, domainmw.PropFloat(eq, domainmw.PropKeyBindMainPNum2))
+
+	if int(tpl.Type) != domainmw.ItemTypeSub {
+		return
+	}
+	flag := domainmw.ParseSubFlag(domainmw.PropString(eq, domainmw.PropKeyFlag))
+	for index := 0; index < 3; index++ {
+		slot := flag.Get(index)
+		if slot == nil {
+			continue
+		}
+		addEquipmentPropBonusFloat(bonuses, slot.PropType, slot.PropVal)
+	}
 }
 
 // aggregateSublimationStats applies the two level-based bonuses stored in
