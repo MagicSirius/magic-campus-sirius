@@ -20,7 +20,8 @@ FORBIDDEN = (
     "trưởng thành Tinh Linh", "Tất cả", "Hướng dẫn:", "Espírito khí",
     "Sau khi giải tán bang hội", "Sau khi rời khỏi bang hội", "Mở/Fechar",
     "Lượt còn lại:", "Với chức năng này", "vui lòng chờ", "bảng xếp hạng",
-    "kỹ năng", "bang hội", "nhiệm vụ bang hội", "Tất cả thông tin",\n    "Missões hiện tại:", "Nível cần:", "Nível tối thiểu:", "Fechar giao diện hiện tại",
+    "kỹ năng", "bang hội", "nhiệm vụ bang hội", "Tất cả thông tin",
+    "Missões hiện tại:", "Nível cần:", "Nível tối thiểu:", "Fechar giao diện hiện tại",
 )
 VIETNAMESE_LETTERS = re.compile(r"[ăđơưĂĐƠƯ]")
 
@@ -42,7 +43,7 @@ def main():
         if VIETNAMESE_LETTERS.search(line):
             failures.append(f"line {number}: Vietnamese-specific character outside approved proper-name/data lines")
     if failures:
-        print("\\n".join(failures), file=sys.stderr)
+        print("\n".join(failures), file=sys.stderr)
         raise SystemExit(1)
     print(f"PT-BR language audit passed: {args.source} ({len(text.splitlines())} lines checked)")
 
