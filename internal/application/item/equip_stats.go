@@ -46,6 +46,7 @@ func (s *Service) AggregateEquipmentStats(ctx context.Context, charID int64) cha
 			s.aggregateActiveSetStats(eq, activeList, &bonuses)
 			}
 			s.aggregateMakerSetStats(ctx, charID, &bonuses)
+			aggregateEquipmentStarSetBonuses(equipment, &bonuses)
 		}
 	}
 
@@ -379,4 +380,69 @@ func addEquipmentPropBonus(bonuses *character.EquipmentStatBonuses, rawProp, val
 	}
 
 	bonuses.AddFlat(statProp, value)
+}
+
+
+// aggregateEquipmentStarSetBonuses applies the character-wide star-set bonus.
+// The set consists of the 12 standard character equipment positions (slots 0–11);
+// special slots such as flyers, magic weapons, feathers, dress and wings do not
+// count toward this set. A tier is active only when every standard slot is
+// occupied by an equipment item at or above that star level.
+const (
+	starSetRequiredPieces = 12
+	starSetFirstSlot      = 0
+	starSetLastSlot       = 11
+)
+
+func aggregateEquipmentStarSetBonuses(equipment []*domainitem.Item, bonuses *character.EquipmentStatBonuses) {
+	if bonuses == nil {
+		return
+	}
+
+	starBySlot := make(map[int]int, starSetRequiredPieces)
+	duplicateSlot := false
+	for _, eq := range equipment {
+		if eq == nil || eq.SlotType != domainitem.SlotTypeEquipped || !eq.IsEquipment() {
+			continue
+		}
+		if eq.SlotIndex < starSetFirstSlot || eq.SlotIndex > starSetLastSlot {
+			continue
+		}
+		if _, exists := starBySlot[eq.SlotIndex]; exists {
+			duplicateSlot = true
+			break
+		}
+		starBySlot[eq.SlotIndex] = eq.StarLevel
+	}
+
+	if duplicateSlot || len(starBySlot) != starSetRequiredPieces {
+		return
+	}
+
+	minStarLevel := 10
+	for slot := starSetFirstSlot; slot <= starSetLastSlot; slot++ {
+		starLevel, exists := starBySlot[slot]
+		if !exists {
+			return
+		}
+		if starLevel < minStarLevel {
+			minStarLevel = starLevel
+		}
+	}
+
+	var hpPct, attackPct, magicAttackPct int
+	switch {
+	case minStarLevel >= 10:
+		hpPct, attackPct, magicAttackPct = 30, 15, 15
+	case minStarLevel >= 9:
+		hpPct, attackPct, magicAttackPct = 20, 10, 10
+	case minStarLevel >= 8:
+		hpPct, attackPct, magicAttackPct = 10, 5, 5
+	default:
+		return
+	}
+
+	bonuses.AddPercent(character.PropMaxHP, hpPct)
+	bonuses.AddPercent(character.PropAttack, attackPct)
+	bonuses.AddPercent(character.PropMagicAttack, magicAttackPct)
 }
