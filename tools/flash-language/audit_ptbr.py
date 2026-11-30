@@ -39,9 +39,9 @@ def main():
             continue
         found = [phrase for phrase in FORBIDDEN if phrase.casefold() in line.casefold()]
         if found:
-            failures.append(f"line {number}: residual Vietnamese phrase(s): {', '.join(found)}")
+            failures.append(f"line {number} [{key or 'unkeyed'}]: residual Vietnamese phrase(s): {', '.join(found)} | {stripped[:500]}")
         if VIETNAMESE_LETTERS.search(line):
-            failures.append(f"line {number}: Vietnamese-specific character outside approved proper-name/data lines")
+            failures.append(f"line {number} [{key or 'unkeyed'}]: Vietnamese-specific character outside approved proper-name/data lines | {stripped[:500]}")
     if failures:
         print("\n".join(failures), file=sys.stderr)
         raise SystemExit(1)
