@@ -20,7 +20,7 @@ FORBIDDEN = (
     "trưởng thành Tinh Linh", "Tất cả", "Hướng dẫn:", "Espírito khí",
     "Sau khi giải tán bang hội", "Sau khi rời khỏi bang hội", "Mở/Fechar",
     "Lượt còn lại:", "Với chức năng này", "vui lòng chờ", "bảng xếp hạng",
-    "kỹ năng", "bang hội", "nhiệm vụ bang hội", "Tất cả thông tin",
+    "kỹ năng", "bang hội", "nhiệm vụ bang hội", "Tất cả thông tin",\n    "Missões hiện tại:", "Nível cần:", "Nível tối thiểu:", "Fechar giao diện hiện tại",
 )
 VIETNAMESE_LETTERS = re.compile(r"[ăđơưĂĐƠƯ]")
 
