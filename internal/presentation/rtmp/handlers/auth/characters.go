@@ -56,6 +56,8 @@ func (h *Handler) ShowCharacterInfo(ctx *rtmp.RPCContext, args []interface{}) (i
 	}
 	if h.itemService != nil {
 		h.itemService.ApplyCharacterElementState(ctx.Context, char)
+		h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
+		h.itemService.ApplyCharacterStarSetState(ctx.Context, char)
 	}
 
 	return h.buildShowCharacterInfoPayload(ctx, char), nil
@@ -257,6 +259,12 @@ func parseClassID(charData map[string]interface{}) int {
 
 func (h *Handler) buildShowCharacterInfoPayload(ctx *rtmp.RPCContext, char *character.Character) map[string]interface{} {
 	data := char.ToDTO()
+	// CharactorInfoPanel.onShowChaInfo reads these fields from the top-level
+	// data object returned by showChaInfo (not from the scene player payload).
+	// Keep them explicit so third-party inspection renders both equipment sets.
+	data["makerActive"] = char.MakerActive
+	data["qualityType"] = char.QualityType
+	data["starType"] = char.StarType
 	data["cl"] = char.ClassRank
 	data["qn"] = char.QuestN
 	data["t"] = 0
