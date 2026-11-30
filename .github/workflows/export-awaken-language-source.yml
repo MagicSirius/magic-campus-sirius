@@ -26,33 +26,72 @@ jobs:
           mkdir -p work/ffdec work/scripts audit-report/source
           curl --fail --location --silent --show-error --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
           unzip -q work/ffdec.zip -d work/ffdec
-          echo "FFDEC_JAR=$(find work/ffdec -name ffdec.jar -print -quit)" >> "$GITHUB_ENV"
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
       - name: Decode and export scripts
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          raw=Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
-          decoded=bytes(v ^ (i % 3) for i,v in enumerate(raw,start=1))
+          raw = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(raw, start=1))
           Path("work/game.swf").write_bytes(decoded)
-          assert decoded[:3] in (b"FWS",b"CWS",b"ZWS"), decoded[:3]
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Invalid SWF signature: {decoded[:3]!r}")
+          print(f"Decoded SWF: {len(decoded)} bytes")
           PY
           java -Xmx5g -jar "$FFDEC_JAR" -export script work/scripts work/game.swf
-          cp work/scripts/scripts/com/qeedoo/game/config/Language.as audit-report/source/Language.as      - name: Extract complete Awakening language block
+      - name: Find and export the class containing AWAKEN_PANEL
         run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path("work/scripts")
+          matches = []
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8", errors="replace")
+              except OSError:
+                  continue
+              if "AWAKEN_PANEL" in content:
+                  matches.append((path, content))
+          if not matches:
+              raise SystemExit("FFDec export completed, but no exported file contains AWAKEN_PANEL")
+          matches.sort(key=lambda pair: (0 if "Language" in pair[0].name else 1, len(pair[1])))
+          source, content = matches[0]
+          Path("audit-report/source/Language.as").write_text(content, encoding="utf-8")
+          Path("audit-report/source/source-path.txt").write_text(str(source), encoding="utf-8")
+          report = [{"path": str(path), "awakening_occurrences": text.count("AWAKEN_PANEL")} for path, text in matches]
+          Path("audit-report/source/matches.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"Selected {source}; {len(matches)} files contain AWAKEN_PANEL")
+          PY
+      - name: Extract all 23 indexed Awakening entries
+        run: |
+          set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           import re
-          p=Path("audit-report/source/Language.as")
-          text=p.read_text(encoding="utf-8",errors="replace")
-          lines=text.splitlines()
-          indices=[i for i,line in enumerate(lines) if re.search(r'AWAKEN_PANEL\[(?:[0-9]|1[0-9]|2[0-2])\]\s*=',line)]
-          if len(indices)<23:
-              raise SystemExit(f"Expected 23 indexed assignments, found {len(indices)}")
-          lo,hi=min(indices),max(indices)
-          out="\n".join(lines[max(0,lo-3):min(len(lines),hi+18)])
-          Path("audit-report/awakening-language-block.txt").write_text(out,encoding="utf-8")
-          print(f"Extracted Language.as lines {lo+1}-{hi+1}")
+          p = Path("audit-report/source/Language.as")
+          lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+          pattern = re.compile(r"AWAKEN_PANEL\[(\d+)\]\s*=")
+          indexed = {}
+          for i, line in enumerate(lines):
+              for match in pattern.finditer(line):
+                  index = int(match.group(1))
+                  if 0 <= index <= 22:
+                      indexed.setdefault(index, []).append(i)
+          missing = sorted(set(range(23)) - set(indexed))
+          if missing:
+              raise SystemExit(f"Missing AWAKEN_PANEL indexes: {missing}; found {sorted(indexed)}")
+          selected = sorted({line for positions in indexed.values() for line in positions})
+          lo, hi = min(selected), max(selected)
+          block = "\n".join(lines[max(0, lo-3):min(len(lines), hi+18)])
+          Path("audit-report/awakening-language-block.txt").write_text(block, encoding="utf-8")
+          print(f"Extracted indexes 0..22 from lines {lo+1}-{hi+1}")
           PY
       - uses: actions/upload-artifact@v4
         with:
