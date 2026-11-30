@@ -153,15 +153,15 @@ export default function ItemsPage() {
     const itemSummaryText = useMemo(() => {
         if (!result) {
             return loading
-                ? "Đang tải dữ liệu vật phẩm..."
-                : "Không có dữ liệu vật phẩm."
+                ? "Carregando dados dos itens..."
+                : "Nenhum dado de item."
         }
 
-        return `Tìm thấy ${result.total} vật phẩm | Trang ${result.page}/${Math.max(result.totalPages, 1)} | Đã tải ${result.itemCount} mẫu vật phẩm`
+        return `Encontrados ${result.total} itens | Página ${result.page}/${Math.max(result.totalPages, 1)} | Carregados ${result.itemCount} modelos de itens`
     }, [result, loading])
 
     const itemMetaText = result
-        ? `File icon: ${result.iconCount} | Thư mục icon: ${result.iconDirectory} | Cập nhật lúc: ${new Date(result.lastRefresh).toLocaleString("vi-VN")}`
+        ? `File icon: ${result.iconCount} | Pasta de ícones: ${result.iconDirectory} | Atualizado em: ${new Date(result.lastRefresh).toLocaleString("pt-BR")}`
         : ""
 
     const rowStart =
@@ -177,15 +177,15 @@ export default function ItemsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 className="text-xl font-semibold">
-                        Trình duyệt vật phẩm
+                        Catálogo de itens
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Tìm mẫu vật phẩm và kiểm tra icon.
+                        Pesquise modelos de itens e confira seus ícones.
                     </p>
                 </div>
                 <Button type="button" onClick={refreshData} disabled={loading}>
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Tải lại dữ liệu
+                    Recarregar dados
                 </Button>
             </div>
 
