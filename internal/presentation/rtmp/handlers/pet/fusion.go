@@ -3,7 +3,7 @@
 package pet
 
 import (
-	"errors"
+	"errors"\n\t"fmt"
 	"strconv"
 
 	apppet "mcgame-server/internal/application/pet"
@@ -305,8 +305,19 @@ func (h *Handler) PetUpSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if err != nil {
 		return nil, nil
 	}
-	slot, err := parseIntArg(args[1])
+	clientSlot, err := parseIntArg(args[1])
 	if err != nil {
+		return nil, nil
+	}
+	// Flash PetPanel.upSkill sends a zero-based index (0..14) because it
+	// addresses petData["skill" + index]. Server pet properties are skill1..skill15.
+	slot, err := petSkillSlotFromClientIndex(clientSlot)
+	if err != nil {
+		h.logger.Warn("Pet skill upgrade received invalid client slot",
+			zap.Int64("character_id", characterID),
+			zap.Int64("pet_id", petID),
+			zap.Int("client_slot", clientSlot),
+			zap.Error(err))
 		return nil, nil
 	}
 	result, err := h.petService.UpgradePetSkill(ctx.Context, characterID, petID, slot)
@@ -321,4 +332,11 @@ func (h *Handler) PetUpSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	_ = ctx.Connection.SendCallback("onUpdatePet", float64(result.Pet.ID), result.SlotKey, float64(result.SkillID))
 	sendPetPropRefresh(ctx, result.Pet)
 	return nil, nil
+}
+
+func petSkillSlotFromClientIndex(index int) (int, error) {
+	if index < 0 || index >= 15 {
+		return 0, fmt.Errorf("pet skill client index %d is outside 0..14", index)
+	}
+	return index + 1, nil
 }
