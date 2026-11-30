@@ -48,7 +48,7 @@ def collapse_string_concat(expression):
             elif char == ")":
                 depth -= 1
                 if depth < 0:
-                    raise RuntimeError("Unbalanced closing parenthesis in FFDec string expression")
+                    return expression
             else:
                 # Not a pure literal-concatenation expression (e.g. a single-quoted
                 # ActionScript expression); leave it untouched for FFDec.
@@ -65,15 +65,13 @@ def collapse_string_concat(expression):
         elif char == ")":
             depth -= 1
             if depth < 0:
-                raise RuntimeError("Unbalanced closing parenthesis in FFDec string expression")
+                return expression
         else:
             return expression
     if len(values) < 2:
         return expression
     if pluses != len(values) - 1 or depth != 0:
-        raise RuntimeError(
-            f"Unexpected concatenation structure: strings={len(values)}, pluses={pluses}, depth={depth}"
-        )
+        return expression
     return json.dumps("".join(values), ensure_ascii=False)
 
 def main():
