@@ -1556,13 +1556,13 @@ package com.qeedoo.ui.view.compDragable
                     ResCacher.getInstance().removeEventListener("complete", onLoadSwf);
                     selectSwf = (_arg_1.target.current_complete_loader.content as MovieClip);
                     selectSwf.gotoAndStop(stepIndex);
-                    if (selectSwf.parent != swfHolder) { swfHolder.addChild(selectSwf); };
+                    ((diffScene) && (swfHolder.addChild(selectSwf)));
                 };
                 ResCacher.getInstance().addEventListener("complete", onLoadSwf);
                 return;
             };
             selectSwf.gotoAndStop(stepIndex);
-            if (selectSwf.parent != swfHolder) { swfHolder.addChild(selectSwf); };
+            ((diffScene) && (swfHolder.addChild(selectSwf)));
         }
 
         private function updateTotal():void
