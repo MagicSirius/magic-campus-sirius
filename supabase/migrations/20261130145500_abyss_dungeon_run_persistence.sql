@@ -60,8 +60,10 @@ as $function$
 declare
     v_run_id bigint;
 begin
-    if p_group_id <= 0 or p_leader_character_id <= 0
-       or p_channel_id <= 0 or p_difficulty not between 1 and 3 then
+    if p_group_id is null or p_group_id <= 0
+       or p_leader_character_id is null or p_leader_character_id <= 0
+       or p_channel_id is null or p_channel_id <= 0
+       or p_difficulty is null or p_difficulty not between 1 and 3 then
         raise exception 'invalid abyss dungeon run arguments' using errcode = '22023';
     end if;
 
@@ -117,8 +119,12 @@ language plpgsql
 set search_path to ''
 as $function$
 declare
-    v_stored boolean := false;
+    v_rows integer := 0;
 begin
+    if p_run_id is null or p_run_id <= 0 or p_character_id is null or p_character_id <= 0 then
+        raise exception 'invalid abyss dungeon member arguments' using errcode = '22023';
+    end if;
+
     insert into player.abyss_dungeon_run_members (run_id, character_id, left_at, last_seen_at)
     select r.id, p_character_id, null, now()
     from player.abyss_dungeon_runs r
@@ -127,8 +133,8 @@ begin
       and r.expires_at > now()
     on conflict (run_id, character_id) do update
         set left_at = null, last_seen_at = now();
-    get diagnostics v_stored = row_count;
-    return v_stored;
+    get diagnostics v_rows = row_count;
+    return v_rows > 0;
 end;
 $function$;
 
@@ -143,7 +149,7 @@ language plpgsql
 set search_path to ''
 as $function$
 declare
-    v_updated boolean := false;
+    v_rows integer := 0;
 begin
     if p_current_floor not between 1 and 4
        or p_status not in ('active', 'completed', 'failed', 'abandoned', 'expired')
@@ -160,8 +166,8 @@ begin
     where id = p_run_id
       and status = 'active'
       and expires_at > now();
-    get diagnostics v_updated = row_count;
-    return v_updated;
+    get diagnostics v_rows = row_count;
+    return v_rows > 0;
 end;
 $function$;
 
