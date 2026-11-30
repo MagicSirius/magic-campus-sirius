@@ -45,6 +45,7 @@ func (h *Handler) sendExpCallbacksWithEquipment(ctx *rtmp.RPCContext, char *doma
 	if h.itemService != nil {
 		h.itemService.ApplyCharacterElementState(ctx.Context, char)
 		h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
+		h.itemService.ApplyCharacterStarSetState(ctx.Context, char)
 		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
 		rtmputils.SendExpAndLevelUpCallbacksWithEquipment(ctx.Connection, char, expGained, leveledUp, &bonuses)
 	} else {
