@@ -67,6 +67,7 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
     { key: "honor", label: "Danh vọng (Honor)", group: "Primary", dtoKey: "honor" },
 
     { key: "btPnt", label: "Điểm Đấu Trường", group: "Battle", dtoKey: "arenaPoints" },
+    { key: "expBattle", label: "Chiến Tích / Điểm PK", group: "Battle", dtoKey: "expBattle" },
     { key: "dogM", label: "Huy Chương Cẩu", group: "Battle", dtoKey: "dogMedal" },
     { key: "cbM", label: "Huy Chương Achilles", group: "Battle", dtoKey: "achillesMedal" },
     { key: "act", label: "Huy Chương Liên Minh", group: "Battle", dtoKey: "groupPvpMedal" },
