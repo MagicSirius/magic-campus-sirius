@@ -306,18 +306,19 @@ func (h *Handler) PetUpSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if err != nil {
 		return nil, nil
 	}
-	clientSlot, err := parseIntArg(args[1])
+	slot, err := parseIntArg(args[1])
 	if err != nil {
 		return nil, nil
 	}
-	// Flash PetPanel.upSkill sends a zero-based index (0..14) because it
-	// addresses petData["skill" + index]. Server pet properties are skill1..skill15.
-	slot, err := petSkillSlotFromClientIndex(clientSlot)
+	// Flash PetPanel.upSkill adds selectedTabIndex*5 to the button index
+	// (buttons are 1..5), so it sends the actual 1-based property suffix 1..15.
+	// The persisted pet properties use the same skill1..skill15 suffixes.
+	slot, err = validatePetSkillClientSlot(slot)
 	if err != nil {
 		h.logger.Warn("Pet skill upgrade received invalid client slot",
 			zap.Int64("character_id", characterID),
 			zap.Int64("pet_id", petID),
-			zap.Int("client_slot", clientSlot),
+			zap.Int("client_slot", slot),
 			zap.Error(err))
 		return nil, nil
 	}
@@ -335,9 +336,9 @@ func (h *Handler) PetUpSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	return nil, nil
 }
 
-func petSkillSlotFromClientIndex(index int) (int, error) {
-	if index < 0 || index >= 15 {
-		return 0, fmt.Errorf("pet skill client index %d is outside 0..14", index)
+func validatePetSkillClientSlot(slot int) (int, error) {
+	if slot < 1 || slot > 15 {
+		return 0, fmt.Errorf("pet skill client slot %d is outside 1..15", slot)
 	}
-	return index + 1, nil
+	return slot, nil
 }
