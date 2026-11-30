@@ -3,6 +3,7 @@ package pet
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"testing"
 
 	domainitem "mcgame-server/internal/domain/item"
@@ -74,7 +75,7 @@ func TestRerollPetAptitudeNormalItemUsesEightyToOneTwentyPercentOfTemplate(t *te
 	if itemRepo.items[901].StackCount != 1 || result.RemainingStack != 1 {
 		t.Fatalf("item stack = %d, remaining = %d, want 1", itemRepo.items[901].StackCount, result.RemainingStack)
 	}
-	if got := petRepo.pets[900].CreatureData["aptStrength"]; got != result.After && got != stringInt(result.After) {
+	if got := petRepo.pets[900].CreatureData["aptStrength"]; got != strconv.Itoa(result.After) {
 		t.Fatalf("CreatureData aptStrength = %#v, want %d", got, result.After)
 	}
 }
@@ -117,6 +118,3 @@ func TestRerollPetAptitudeHighGradeRejectsAtMaximumWithoutConsuming(t *testing.T
 	}
 }
 
-func stringInt(value int) string {
-	return strconv.Itoa(value)
-}
