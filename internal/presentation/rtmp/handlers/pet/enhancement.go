@@ -83,6 +83,17 @@ func (h *Handler) EnsurePetEat(ctx *rtmp.RPCContext, args []interface{}) (interf
 	return map[string]interface{}{"success": true}, nil
 }
 
+// petStarResult applies the original one-at-a-time pet star progression rules.
+func petStarResult(currentStars int, success, protectionActive bool) int {
+	if success {
+		return currentStars + 1
+	}
+	if currentStars >= 8 && !protectionActive {
+		return 0
+	}
+	return currentStars
+}
+
 func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 2 || h.itemService == nil || h.gameDataManager == nil {
 		return nil, pkgerrors.ErrInvalidArgs
@@ -162,13 +173,16 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	previous := *p
 	if success {
-		p.UpgradeNum++
+		// Each use advances exactly one star, never more than one level.
+		p.UpgradeNum = petStarResult(p.UpgradeNum, true, protectionActive)
 		p.GrowRateAdd += starTemplate.ProplNum / 100
 		p.RecalculateStats()
-	} else if !protectionActive && p.UpgradeNum >= 8 {
-		// Without an active protection charge, a failed attempt from +9
-		// onward removes one star. An active blessing preserves the stars.
-		p.UpgradeNum--
+	} else {
+		// +1 through +8 retain their current stars on failure. Attempts
+		// to reach +9 through +12 reset to zero unless a protection
+		// charge is active; protection preserves the stars but the
+		// attempt still fails and must be repeated.
+		p.UpgradeNum = petStarResult(p.UpgradeNum, false, protectionActive)
 	}
 
 	if err := h.petService.Save(ctx.Context, p); err != nil {
