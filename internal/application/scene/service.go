@@ -500,7 +500,7 @@ func (s *Service) GetMapNPCsForClient(ctx context.Context, mapID int) ([]NPCClie
 			NID:        npcID,
 			X:          posX,
 			Y:          posY,
-			Name:       npc.Name,
+			Name:       localizedAbyssNPCName(npcID, npc.Name),
 			ResCode:    resCode,
 			Type:       int(npc.Type),
 		}
