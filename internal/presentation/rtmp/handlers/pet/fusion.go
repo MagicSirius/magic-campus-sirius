@@ -4,6 +4,7 @@ package pet
 
 import (
 	"errors"
+	"strconv"
 
 	apppet "mcgame-server/internal/application/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -155,22 +156,31 @@ func (h *Handler) PetPzXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, err
 	}
 
-	p, err := h.petService.UseCultivationItem(ctx.Context, characterID, petID, itemID)
+	result, err := h.petService.ResetPetQuality(ctx.Context, characterID, petID, int64(itemID))
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{"f": false}, nil
 	}
 
-	// Keep the open Flash pet panel synchronized without requiring relogin.
-	sendPetAttributeRefresh(ctx, p)
+	// The Flash PetFuncPanel.onPzXsd contract expects f/p/t/num/i/n/before/after.
+	// Keep both the open pet panel and the bag synchronized immediately.
+	sendPetAttributeRefresh(ctx, result.Pet)
 
-	h.logger.Info("Pet cultivation item used",
+	h.logger.Info("Pet quality reset performed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
-		zap.Int("item_id", itemID))
+		zap.Int("item_id", itemID),
+		zap.Float64("before", result.Before),
+		zap.Float64("after", result.After))
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
+		"f":      true,
+		"p":      petID,
+		"t":      "growRate",
+		"num":    strconv.FormatFloat(result.After, 'f', 3, 64),
+		"i":      itemID,
+		"n":      result.RemainingStack,
+		"before": result.Before,
+		"after":  result.After,
 	}, nil
 }
 
