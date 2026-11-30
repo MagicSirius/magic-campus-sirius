@@ -113,12 +113,12 @@ export default function EventsPage() {
                     <DialogTrigger asChild>
                         <Button>
                             <Plus className="h-4 w-4 mr-2" />
-                            Create new event
+                            Criar novo evento
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle>Create new event</DialogTitle>
+                            <DialogTitle>Criar novo evento</DialogTitle>
                             <DialogDescription>
                                 Set up information and configuration for the new
                                 event
@@ -126,17 +126,17 @@ export default function EventsPage() {
                         </DialogHeader>
                         <div className="space-y-4 py-4">
                             <div>
-                                <Label htmlFor="event-name">Event name</Label>
+                                <Label htmlFor="event-name">Nome do evento</Label>
                                 <Input
                                     id="event-name"
-                                    placeholder="Enter event name..."
+                                    placeholder="Digite o nome do evento..."
                                 />
                             </div>
                             <div>
-                                <Label htmlFor="event-type">Event type</Label>
+                                <Label htmlFor="event-type">Tipo de evento</Label>
                                 <Select>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select event type" />
+                                        <SelectValue placeholder="Selecione o tipo de evento" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {Object.entries(EVENT_TYPES).map(
@@ -154,27 +154,27 @@ export default function EventsPage() {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label>Start time</Label>
+                                    <Label>Início</Label>
                                     <DatePicker
                                         value={eventStartDate}
                                         onChange={setEventStartDate}
-                                        placeholder="Select start date"
+                                        placeholder="Selecione a data inicial"
                                     />
                                 </div>
                                 <div>
-                                    <Label>End time</Label>
+                                    <Label>Fim</Label>
                                     <DatePicker
                                         value={eventEndDate}
                                         onChange={setEventEndDate}
-                                        placeholder="Select end date"
+                                        placeholder="Selecione a data final"
                                     />
                                 </div>
                             </div>
                             <div>
-                                <Label htmlFor="description">Description</Label>
+                                <Label htmlFor="description">Descrição</Label>
                                 <Textarea
                                     id="description"
-                                    placeholder="Describe the event..."
+                                    placeholder="Descreva o evento..."
                                 />
                             </div>
                         </div>
@@ -186,7 +186,7 @@ export default function EventsPage() {
                                 Cancel
                             </Button>
                             <Button onClick={handleCreateEvent}>
-                                Create event
+                                Criar evento
                             </Button>
                         </div>
                     </DialogContent>
@@ -197,7 +197,7 @@ export default function EventsPage() {
                 <Card>
                     <CardContent className="py-8">
                         <p className="text-sm text-muted-foreground text-center">
-                            No events configured.
+                            Nenhum evento configurado.
                         </p>
                     </CardContent>
                 </Card>
@@ -264,7 +264,7 @@ export default function EventsPage() {
 
                                     <div className="pt-4 border-t">
                                         <p className="text-sm font-medium mb-3">
-                                            Schedule configuration
+                                            Configuração de horários
                                         </p>
                                         <div className="space-y-2">
                                             {event.schedule.map(
@@ -379,37 +379,37 @@ export default function EventsPage() {
                     </DialogHeader>
                     <Tabs defaultValue="info">
                         <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="info">Info</TabsTrigger>
+                            <TabsTrigger value="info">Informações</TabsTrigger>
                             <TabsTrigger value="schedule">
                                 Schedule & Rates
                             </TabsTrigger>
                         </TabsList>
                         <TabsContent value="info" className="space-y-4">
                             <div>
-                                <Label>Event name</Label>
+                                <Label>Nome do evento</Label>
                                 <Input defaultValue={selectedEvent?.name} />
                             </div>
                             <div>
-                                <Label>Description</Label>
+                                <Label>Descrição</Label>
                                 <Textarea
                                     defaultValue={selectedEvent?.description}
                                 />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label>Start time</Label>
+                                    <Label>Início</Label>
                                     <DatePicker
                                         value={eventStartDate}
                                         onChange={setEventStartDate}
-                                        placeholder="Select start date"
+                                        placeholder="Selecione a data inicial"
                                     />
                                 </div>
                                 <div>
-                                    <Label>End time</Label>
+                                    <Label>Fim</Label>
                                     <DatePicker
                                         value={eventEndDate}
                                         onChange={setEventEndDate}
-                                        placeholder="Select end date"
+                                        placeholder="Selecione a data final"
                                     />
                                 </div>
                             </div>
@@ -423,7 +423,7 @@ export default function EventsPage() {
                                     <CardContent className="pt-6">
                                         <div className="space-y-4">
                                             <div>
-                                                <Label>Day of week</Label>
+                                                <Label>Dia da semana</Label>
                                                 <Select
                                                     defaultValue={schedule.dayOfWeek.toString()}
                                                 >
@@ -446,7 +446,7 @@ export default function EventsPage() {
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div>
-                                                    <Label>Start hour</Label>
+                                                    <Label>Hora inicial</Label>
                                                     <Input
                                                         type="number"
                                                         min="0"
@@ -457,7 +457,7 @@ export default function EventsPage() {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <Label>End hour</Label>
+                                                    <Label>Hora final</Label>
                                                     <Input
                                                         type="number"
                                                         min="0"
@@ -512,7 +512,7 @@ export default function EventsPage() {
                             ))}
                             <Button variant="outline" className="w-full">
                                 <Plus className="h-4 w-4 mr-2" />
-                                Add new time slot
+                                Adicionar horário
                             </Button>
                         </TabsContent>
                     </Tabs>
@@ -523,7 +523,7 @@ export default function EventsPage() {
                         >
                             Cancel
                         </Button>
-                        <Button onClick={handleSaveEvent}>Save changes</Button>
+                        <Button onClick={handleSaveEvent}>Salvar alterações</Button>
                     </div>
                 </DialogContent>
             </Dialog>
