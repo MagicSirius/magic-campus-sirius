@@ -100,6 +100,14 @@ func (s *Service) GetPetList(ctx context.Context, charID int64) ([]*domainpet.Pe
 
 	for _, p := range pets {
 		s.enrichPet(ctx, p)
+		// Persist the recalculated stats for pets that already have stars.
+		// Quality-pill multipliers are stored in GrowRateAdd; recalculating
+		// on list load makes the retroactive bonus durable for existing pets.
+		if p != nil && p.UpgradeNum > 0 {
+			if err := s.petRepo.Save(ctx, p); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	return pets, nil
