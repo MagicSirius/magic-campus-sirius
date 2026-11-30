@@ -3,8 +3,13 @@
 package pet
 
 import (
+	cryptorand "crypto/rand"
+	"math/big"
+
+	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
+	pkgerrors "mcgame-server/pkg/errors"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
@@ -79,8 +84,8 @@ func (h *Handler) EnsurePetEat(ctx *rtmp.RPCContext, args []interface{}) (interf
 }
 
 func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 1); err != nil {
-		return nil, err
+	if len(args) < 2 || h.itemService == nil {
+		return nil, pkgerrors.ErrInvalidArgs
 	}
 
 	characterID, err := currentCharacterID(ctx)
@@ -88,26 +93,127 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, err
 	}
 	petID, err := parseInt64Arg(args[0])
-	if err != nil {
-		return nil, err
+	if err != nil || petID <= 0 {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	starItemID, err := parseInt64Arg(args[1])
+	if err != nil || starItemID <= 0 {
+		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	p, err := h.petService.UpgradeStar(ctx.Context, characterID, petID)
+	var safeItemID int64
+	if len(args) >= 3 && args[2] != nil {
+		safeItemID, err = parseInt64Arg(args[2])
+		if err != nil {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
+	}
+
+	starItem, err := h.itemService.GetItemByID(ctx.Context, characterID, starItemID)
+	if err != nil || starItem == nil || starItem.CharacterID != characterID ||
+		starItem.SlotType != domainitem.SlotTypeBag || starItem.StackCount < 1 || starItem.TemplateID != 408 {
+		return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
+	}
+	starTemplate := h.gameDataManager.GetItem(starItem.TemplateID)
+	if starTemplate == nil || int(starTemplate.Type) != 507 ||
+		int(starTemplate.PropType) != 3 || starTemplate.ProplNum <= 0 {
+		return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
+	}
+
+	var safeItem *domainitem.Item
+	if safeItemID > 0 {
+		safeItem, err = h.itemService.GetItemByID(ctx.Context, characterID, safeItemID)
+		if err != nil || safeItem == nil || safeItem.CharacterID != characterID ||
+			safeItem.SlotType != domainitem.SlotTypeBag || safeItem.StackCount < 1 || safeItem.TemplateID != 2276 {
+			return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
+		}
+		safeTemplate := h.gameDataManager.GetItem(safeItem.TemplateID)
+		if safeTemplate == nil || int(safeTemplate.Type) != 507 ||
+			int(safeTemplate.PropType) != 6 || safeTemplate.ProplNum < 1 {
+			return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
+		}
+	}
+
+	p, err := h.petService.GetPetDetail(ctx.Context, characterID, petID)
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+	if p.UpgradeNum < 0 || p.UpgradeNum >= domainpet.MaxPetStars {
+		return rtmp.ErrorToResponse(pkgerrors.ErrInvalidInput), nil
+	}
 
-	// Push the updated pet fields to the active Flash session immediately.
+	// Match the original Flash client's PET_STAR_SUCCESS table. The index is
+	// the star level being attempted (current stars + 1).
+	successRates := [...]int{100, 100, 100, 90, 80, 70, 60, 50, 30, 30, 30, 30, 20}
+	nextStar := p.UpgradeNum + 1
+	if nextStar >= len(successRates) {
+		return rtmp.ErrorToResponse(pkgerrors.ErrInvalidInput), nil
+	}
+	roll, err := cryptorand.Int(cryptorand.Reader, big.NewInt(100))
+	if err != nil {
+		return nil, err
+	}
+	success := int(roll.Int64()) < successRates[nextStar]
+
+	previous := *p
+	if success {
+		p.UpgradeNum++
+		p.GrowRateAdd += starTemplate.ProplNum / 100
+		p.RecalculateStats()
+	} else if safeItem == nil && p.UpgradeNum >= 8 {
+		// The original client warns players from 8 stars onward when no
+		// protection item is slotted; a failed unprotected attempt loses one star.
+		p.UpgradeNum--
+	}
+
+	if err := h.petService.Save(ctx.Context, p); err != nil {
+		return rtmp.ErrorToResponse(err), nil
+	}
+	if err := h.itemService.ConsumeItemByID(ctx.Context, characterID, starItemID); err != nil {
+		_ = h.petService.Save(ctx.Context, &previous)
+		return rtmp.ErrorToResponse(err), nil
+	}
+	if safeItemID > 0 {
+		if err := h.itemService.ConsumeItemByID(ctx.Context, characterID, safeItemID); err != nil {
+			_ = h.petService.Save(ctx.Context, &previous)
+			_, _ = h.itemService.AddItemWithBind(ctx.Context, characterID, starItem.TemplateID, domainitem.ItemTypeConsumable, 1, starItem.IsBound)
+			return rtmp.ErrorToResponse(err), nil
+		}
+	}
+
+	remaining := func(itemID int64) int {
+		if itemID <= 0 {
+			return 0
+		}
+		item, getErr := h.itemService.GetItemByID(ctx.Context, characterID, itemID)
+		if getErr != nil || item == nil {
+			return 0
+		}
+		return item.StackCount
+	}
+	starSafeNum := 0
+	if safeItemID > 0 {
+		starSafeNum = remaining(safeItemID)
+	}
+
 	sendPetAttributeRefresh(ctx, p)
-
-	h.logger.Info("Pet star upgraded",
+	h.logger.Info("Pet star enhancement completed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
-		zap.Int("stars", p.UpgradeNum))
+		zap.Int("stars", p.UpgradeNum),
+		zap.Bool("success", success),
+		zap.Bool("protected", safeItemID > 0))
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDTO(),
+		"petId":       p.ID,
+		"starNum":     p.UpgradeNum,
+		"growRateAdd": p.GrowRateAdd,
+		"starSlotId":  starItemID,
+		"num":         remaining(starItemID),
+		"starSafeNum": starSafeNum,
+		"flag":        success,
+		"success":     true,
+		"pet":         p.ToDTO(),
 	}, nil
 }
 
