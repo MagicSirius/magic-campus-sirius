@@ -1315,6 +1315,10 @@ func (s *Service) effectResultToMap(r *ItemEffectResult) map[string]interface{} 
 
 // UseMultiItem uses multiple instances of a stackable item
 func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, slotID int64, count int, targetType int, petID int64) (map[string]interface{}, error) {
+	if count <= 0 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+
 	// Find item by slot ID (could be item ID or slot index)
 	it, err := s.itemRepo.FindByID(ctx, slotID)
 	if err != nil {
@@ -1354,15 +1358,22 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 
 	totalHPHealed := 0
 	totalMPRestored := 0
+	updatedPets := make(map[int64]*domainpet.Pet)
 
 	for i := 0; i < count; i++ {
 		if tpl != nil {
-			effectResult, err := s.applyItemEffect(ctx, nil, char, it, tpl)
+			uctx := &UseContext{TargetType: targetType, TargetID: petID, PetID: petID}
+			effectResult, err := s.applyItemEffect(ctx, uctx, char, it, tpl)
 			if err != nil {
 				return nil, err
 			}
 			totalHPHealed += effectResult.HPHealed
 			totalMPRestored += effectResult.MPRestored
+			for _, pet := range effectResult.UpdatedPets {
+				if pet != nil {
+					updatedPets[pet.ID] = pet
+				}
+			}
 		}
 	}
 
@@ -1390,6 +1401,7 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 		"consumed":  count,
 		"remaining": it.StackCount,
 		"item_id":   it.ID,
+		"item":      it,
 	}
 
 	if totalHPHealed > 0 {
@@ -1397,6 +1409,13 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 	}
 	if totalMPRestored > 0 {
 		result["mp_restored"] = totalMPRestored
+	}
+	if len(updatedPets) > 0 {
+		pets := make([]*domainpet.Pet, 0, len(updatedPets))
+		for _, pet := range updatedPets {
+			pets = append(pets, pet)
+		}
+		result["updated_pets"] = pets
 	}
 
 	return result, nil
