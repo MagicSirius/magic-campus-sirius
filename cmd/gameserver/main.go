@@ -495,6 +495,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	pkHandler.RegisterHandlers(dispatcher)
 
 	petHandler := pethandler.NewHandler(petService, accountRepo, log)
+	petHandler.SetItemService(itemService)
 	petHandler.SetPremiumService(premiumService)
 	petHandler.SetSceneManager(rtmpServer.GetSceneManager())
 	petHandler.SetGameDataManager(gameDataManager)
