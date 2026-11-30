@@ -41,11 +41,11 @@ export default function PlayerManagePage({
     if (!Number.isFinite(playerId) || playerId <= 0) {
         return (
             <div className="space-y-4">
-                <p className="text-destructive">Invalid player ID</p>
+                <p className="text-destructive">ID de jogador inválido</p>
                 <Link href="/dashboard/players">
                     <Button variant="outline" size="sm">
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Back to Players
+                        Voltar aos jogadores
                     </Button>
                 </Link>
             </div>
@@ -63,13 +63,13 @@ export default function PlayerManagePage({
             {isLoading ? (
                 <Card>
                     <CardContent className="py-12 text-center text-muted-foreground">
-                        Loading player data...
+                        Carregando dados do jogador...
                     </CardContent>
                 </Card>
             ) : error ? (
                 <Card>
                     <CardContent className="py-12 text-center text-destructive">
-                        Failed to load player: {error.message}
+                        Falha ao carregar jogador: {error.message}
                     </CardContent>
                 </Card>
             ) : (

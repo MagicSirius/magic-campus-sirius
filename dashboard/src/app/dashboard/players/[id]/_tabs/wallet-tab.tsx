@@ -41,7 +41,7 @@ function formatAmount(raw: unknown): string {
     if (raw === null || raw === undefined) return "-"
     const num = typeof raw === "number" ? raw : Number(raw)
     if (!Number.isFinite(num)) return String(raw)
-    return num.toLocaleString()
+    return num.toLocaleString("pt-BR")
 }
 
 function CurrencyTile({
@@ -74,7 +74,7 @@ function CurrencyTile({
     const handleApply = async () => {
         const parsed = Number(amount)
         if (!Number.isFinite(parsed)) {
-            toast.error("Enter a valid number")
+            toast.error("Digite um número válido")
             return
         }
         try {
@@ -128,12 +128,12 @@ function CurrencyTile({
                         </p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                        Current: {display}
+                        Saldo atual: {display}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <div className="space-y-1">
-                        <Label className="text-[10px]">Mode</Label>
+                        <Label className="text-[10px]">Modo</Label>
                         <Select
                             value={mode}
                             onValueChange={v => setMode(v as CurrencyMode)}
@@ -142,13 +142,13 @@ function CurrencyTile({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="add">Add</SelectItem>
-                                <SelectItem value="set">Set</SelectItem>
+                                <SelectItem value="add">Adicionar</SelectItem>
+                                <SelectItem value="set">Definir</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     <div className="flex-1 space-y-1">
-                        <Label className="text-[10px]">Amount</Label>
+                        <Label className="text-[10px]">Quantidade</Label>
                         <Input
                             autoFocus
                             type="number"
@@ -169,14 +169,14 @@ function CurrencyTile({
                         variant="ghost"
                         onClick={() => setOpen(false)}
                     >
-                        Cancel
+                        Cancelar
                     </Button>
                     <Button
                         size="sm"
                         onClick={() => void handleApply()}
                         disabled={!amount || isPending}
                     >
-                        Apply
+                        Aplicar
                     </Button>
                 </div>
             </PopoverContent>
