@@ -30,52 +30,49 @@ def key(m):
     return m.group(2), int(m.group(3), 0)
 
 def collapse_string_concat(expression):
-    """Collapse FFDec's nested parentheses around compile-time string concatenations."""
-    token_re = re.compile(r'\s*("(?:\\.|[^"\\])*"|[()+])')
-    tokens = []
-    pos = 0
-    while pos < len(expression):
-        match = token_re.match(expression, pos)
-        if not match:
-            return expression
-        tokens.append(match.group(1))
-        pos = match.end()
-    if not tokens or not any(token == "+" for token in tokens):
+    """Flatten FFDec's parenthesized concatenation of ActionScript string literals."""
+    literal = re.compile(r'"(?:\\.|[^"\\])*"')
+    values = []
+    cursor = 0
+    pluses = 0
+    depth = 0
+    for match in literal.finditer(expression):
+        between = expression[cursor:match.start()]
+        for char in between:
+            if char.isspace():
+                continue
+            if char == "+":
+                pluses += 1
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth < 0:
+                    raise RuntimeError("Unbalanced closing parenthesis in FFDec string expression")
+            else:
+                raise RuntimeError(f"Unexpected token {char!r} in FFDec string expression")
+        values.append(json.loads(match.group(0)))
+        cursor = match.end()
+    for char in expression[cursor:]:
+        if char.isspace():
+            continue
+        if char == "+":
+            pluses += 1
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                raise RuntimeError("Unbalanced closing parenthesis in FFDec string expression")
+        else:
+            raise RuntimeError(f"Unexpected trailing token {char!r} in FFDec string expression")
+    if len(values) < 2:
         return expression
-    index = 0
-
-    def primary():
-        nonlocal index
-        if index >= len(tokens):
-            raise ValueError("unexpected end")
-        token = tokens[index]
-        if token == "(":
-            index += 1
-            value = concat()
-            if index >= len(tokens) or tokens[index] != ")":
-                raise ValueError("unclosed parenthesis")
-            index += 1
-            return value
-        if token.startswith('"'):
-            index += 1
-            return json.loads(token)
-        raise ValueError("expected string literal")
-
-    def concat():
-        nonlocal index
-        value = primary()
-        while index < len(tokens) and tokens[index] == "+":
-            index += 1
-            value += primary()
-        return value
-
-    try:
-        value = concat()
-        if index != len(tokens):
-            return expression
-        return json.dumps(value, ensure_ascii=False)
-    except (ValueError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Could not flatten FFDec string expression: {exc}; token index={index}; token count={len(tokens)}") from exc
+    if pluses != len(values) - 1 or depth != 0:
+        raise RuntimeError(
+            f"Unexpected concatenation structure: strings={len(values)}, pluses={pluses}, depth={depth}"
+        )
+    return json.dumps("".join(values), ensure_ascii=False)
 
 def main():
     ap=argparse.ArgumentParser()
