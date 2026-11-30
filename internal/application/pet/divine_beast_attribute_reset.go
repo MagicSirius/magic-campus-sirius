@@ -68,11 +68,32 @@ func (s *Service) ResetDivineBeastAttributePoints(ctx context.Context, charID, p
 		return nil, err
 	}
 	if item == nil || item.CharacterID != charID || item.TemplateID != divineBeastAttributeResetItemID || item.StackCount <= 0 {
+		if s.logger != nil {
+			s.logger.Warn("Divine beast reset rejected: inventory item validation",
+				zap.Int64("character_id", charID), zap.Int64("item_id", itemID),
+				zap.Bool("item_found", item != nil))
+			if item != nil {
+				s.logger.Warn("Divine beast reset inventory item details",
+					zap.Int64("item_character_id", item.CharacterID),
+					zap.Int64("item_template_id", item.TemplateID),
+					zap.Int("item_stack_count", item.StackCount))
+			}
+		}
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
 	itemTemplate := s.gameDataManager.GetItem(item.TemplateID)
 	if itemTemplate == nil || int(itemTemplate.Type) != 507 || int(itemTemplate.UseType) != 4 || int(itemTemplate.PropType) != 1 || int(itemTemplate.ProplNum) != 1 {
+		if s.logger != nil {
+			s.logger.Warn("Divine beast reset rejected: item template validation",
+				zap.Int64("item_template_id", int64(item.TemplateID)),
+				zap.Bool("template_found", itemTemplate != nil))
+			if itemTemplate != nil {
+				s.logger.Warn("Divine beast reset item template details",
+					zap.Float64("type", itemTemplate.Type), zap.Float64("use_type", itemTemplate.UseType),
+					zap.Float64("prop_type", itemTemplate.PropType), zap.Float64("propl_num", itemTemplate.ProplNum))
+			}
+		}
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
@@ -82,9 +103,22 @@ func (s *Service) ResetDivineBeastAttributePoints(ctx context.Context, charID, p
 	}
 	creature := s.gameDataManager.GetCreature(p.TemplateID)
 	if creature == nil || int(creature.ClassIds) != 10 {
+		if s.logger != nil {
+			s.logger.Warn("Divine beast reset rejected: creature class validation",
+				zap.Int64("pet_id", petID), zap.Int64("creature_template_id", int64(p.TemplateID)),
+				zap.Bool("creature_found", creature != nil))
+			if creature != nil {
+				s.logger.Warn("Divine beast reset creature details",
+					zap.Float64("class_ids", creature.ClassIds), zap.Float64("class_id", creature.ClassID))
+			}
+		}
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 	if p.DistributedAttrPoints <= 0 {
+		if s.logger != nil {
+			s.logger.Warn("Divine beast reset rejected: no distributed points",
+				zap.Int64("pet_id", petID), zap.Int("distributed_points", p.DistributedAttrPoints))
+		}
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
@@ -96,6 +130,13 @@ func (s *Service) ResetDivineBeastAttributePoints(ctx context.Context, charID, p
 		// Legacy records may combine distributed points with cultivation
 		// bonuses in Apt*Ex. Refuse to erase either source when they cannot
 		// be distinguished safely.
+		if s.logger != nil {
+			s.logger.Warn("Divine beast reset rejected: untracked extra aptitudes",
+				zap.Int64("pet_id", petID), zap.Int("distributed_points", p.DistributedAttrPoints),
+				zap.Int("apt_strength_ex", p.AptStrengthEx), zap.Int("apt_agility_ex", p.AptAgilityEx),
+				zap.Int("apt_stamina_ex", p.AptStaminaEx), zap.Int("apt_intelligence_ex", p.AptIntelligenceEx),
+				zap.Int("apt_energy_ex", p.AptEnergyEx))
+		}
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
