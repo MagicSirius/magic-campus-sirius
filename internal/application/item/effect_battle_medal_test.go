@@ -19,13 +19,16 @@ func TestGrantBattleMedalPoints(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			char := &character.Character{ID: 42, ExpBattle: 25}
+			char := &character.Character{ID: 42, ArenaPoints: 7, ExpBattle: 25}
 			result, err := grantBattleMedalPoints(char, tt.templateID)
 			if err != nil {
 				t.Fatalf("grantBattleMedalPoints() error = %v", err)
 			}
 			if got, want := char.ExpBattle, int64(25+tt.amount); got != want {
 				t.Fatalf("ExpBattle = %d, want %d", got, want)
+			}
+			if char.ArenaPoints != 7 {
+				t.Fatalf("ArenaPoints changed to %d; medal must credit expBattle only", char.ArenaPoints)
 			}
 			if result == nil || !result.ConsumeItem || !result.RefreshCharacterView {
 				t.Fatalf("unexpected effect result: %#v", result)
