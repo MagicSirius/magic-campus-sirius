@@ -15,18 +15,18 @@ import {
 } from "../_components/character-field-form"
 
 const FIELDS: CharacterField[] = [
-    { key: "maxHp", label: "Max HP", dtoKey: "hpMax" },
-    { key: "maxMp", label: "Max MP", dtoKey: "mpMax" },
-    { key: "maxSp", label: "Max SP", dtoKey: "spMax" },
-    { key: "attack", label: "Attack", dtoKey: "baseAttack" },
-    { key: "defense", label: "Defense", dtoKey: "baseDefense" },
-    { key: "magicAttack", label: "Magic Attack", dtoKey: "baseMagicAttack" },
-    { key: "magicDefense", label: "Magic Defense", dtoKey: "baseMagicDefense" },
-    { key: "hit", label: "Hit", dtoKey: "propHit" },
-    { key: "dodge", label: "Dodge", dtoKey: "propDodge" },
-    { key: "critical", label: "Critical", dtoKey: "propCritical" },
-    { key: "criticalDmg", label: "Critical Dmg", dtoKey: "baseCriticalDmg" },
-    { key: "speed", label: "Speed", dtoKey: "propSpeed" },
+    { key: "maxHp", label: "HP máximo", dtoKey: "hpMax" },
+    { key: "maxMp", label: "MP máximo", dtoKey: "mpMax" },
+    { key: "maxSp", label: "SP máximo", dtoKey: "spMax" },
+    { key: "attack", label: "Ataque", dtoKey: "baseAttack" },
+    { key: "defense", label: "Defesa", dtoKey: "baseDefense" },
+    { key: "magicAttack", label: "Ataque mágico", dtoKey: "baseMagicAttack" },
+    { key: "magicDefense", label: "Defesa mágica", dtoKey: "baseMagicDefense" },
+    { key: "hit", label: "Precisão", dtoKey: "propHit" },
+    { key: "dodge", label: "Esquiva", dtoKey: "propDodge" },
+    { key: "critical", label: "Crítico", dtoKey: "propCritical" },
+    { key: "criticalDmg", label: "Dano crítico", dtoKey: "baseCriticalDmg" },
+    { key: "speed", label: "Velocidade", dtoKey: "propSpeed" },
 ]
 
 export function CombatStatsTab({
@@ -49,7 +49,7 @@ export function CombatStatsTab({
         <div className="space-y-6">
             <Card>
                 <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Current Combat Stats</CardTitle>
+                    <CardTitle className="text-base">Atributos de combate atuais</CardTitle>
                     <CardDescription>
                         Derived on the server from attributes, aptitude, equipment, buffs,
                         and other runtime modifiers.
@@ -76,7 +76,7 @@ export function CombatStatsTab({
 
             <Card>
                 <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Refresh Derived Stats</CardTitle>
+                    <CardTitle className="text-base">Atualizar atributos derivados</CardTitle>
                     <CardDescription>
                         Derived combat stats are no longer edited directly. Refresh this
                         player to recalculate the cached server-side values.
@@ -92,7 +92,7 @@ export function CombatStatsTab({
                         onClick={handleRefresh}
                         disabled={mutate.isPending}
                     >
-                        Refresh Stats
+                        Atualizar atributos
                     </Button>
                 </CardContent>
             </Card>
