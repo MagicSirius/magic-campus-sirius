@@ -13,6 +13,7 @@ import (
 
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	"mcgame-server/internal/infrastructure/rtmp"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
