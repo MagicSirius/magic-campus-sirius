@@ -54,9 +54,10 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	// Liệt Diễm Thâm Uyên uses the original four floor maps (517-520).
 	// Start with the verified first floor and move the whole party using the
 	// same leader-follow transport path used by the other NPC teleports.
-	if strings.HasPrefix(funcID, "abyss_dungeon_enter_") {
-		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_enter_"))
-		if npcID != 200 && npcID != 1559 {
+	if npcID, difficulty, ok := parseAbyssDungeonEntryFuncID(funcID); ok {
+		// Difficulty is validated before any party member is moved. The selected
+		// value is carried through this entry action for the dungeon run service.
+		if difficulty < 1 || difficulty > 3 {
 			return nil, pkgerrors.ErrInvalidArgs
 		}
 		char, err := h.charService.GetByID(ctx.Context, characterID)
@@ -115,6 +116,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			return nil, nil
 		}
 
+		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Dificuldade selecionada: %s.", abyssDungeonDifficultyName(difficulty)))
 		if err := h.teleportToMap(ctx, characterID, 517); err != nil {
 			return nil, err
 		}
