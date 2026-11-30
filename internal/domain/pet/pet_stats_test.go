@@ -394,3 +394,47 @@ func TestExperienceForLevel_UsesClientPetLevelExpTable(t *testing.T) {
 		t.Fatalf("ExperienceForLevel(3) = %d, want 179", got)
 	}
 }
+
+func TestPetRecalculateStats_QualityPillMultiplierBoostsAllDerivedStats(t *testing.T) {
+	template := &models.CreatureTemplate{
+		ID:              11,
+		Name:            "quality-pill-test",
+		AttStrength:     5,
+		AttAgility:      4,
+		AttStamina:      8,
+		AttIntelligence: 3,
+		AttEnergy:       2,
+		AptStrength:     20,
+		AptAgility:      10,
+		AptStamina:      15,
+		AptIntelligence: 5,
+		AptEnergy:       8,
+		GrowBase:        2.5,
+	}
+	base := NewPetFromCreature(1, template)
+	base.Level = 50
+	base.GrowRate = 2.5
+	base.GrowRateAdd = 0
+	base.RecalculateStats()
+
+	boosted := NewPetFromCreature(1, template)
+	boosted.Level = 50
+	boosted.GrowRate = 2.5
+	// A quality pill with proplNum=13 contributes a 0.13 growth multiplier.
+	boosted.GrowRateAdd = 0.13
+	boosted.RecalculateStats()
+
+	for _, key := range []string{"finalStrength", "finalAgility", "finalStamina", "finalIntelligence", "finalEnergy", "finalAttack", "finalMAttack", "finalDefence", "finalMDefence", "finalSpeed"} {
+		baseValue, baseOK := base.Property[key].(int)
+		boostedValue, boostedOK := boosted.Property[key].(int)
+		if !baseOK || !boostedOK || boostedValue <= baseValue {
+			t.Errorf("%s after 0.13 quality multiplier = %v, base = %v; want increased integer stat", key, boosted.Property[key], base.Property[key])
+		}
+	}
+	if boosted.MaxHP <= base.MaxHP {
+		t.Errorf("MaxHP after 0.13 quality multiplier = %d, base = %d; want increased HP", boosted.MaxHP, base.MaxHP)
+	}
+	if boosted.MaxMP <= base.MaxMP {
+		t.Errorf("MaxMP after 0.13 quality multiplier = %d, base = %d; want increased MP", boosted.MaxMP, base.MaxMP)
+	}
+}
