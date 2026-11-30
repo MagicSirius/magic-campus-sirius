@@ -84,7 +84,7 @@ func (h *Handler) EnsurePetEat(ctx *rtmp.RPCContext, args []interface{}) (interf
 }
 
 func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) < 2 || h.itemService == nil {
+	if len(args) < 2 || h.itemService == nil || h.gameDataManager == nil {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
