@@ -48,3 +48,23 @@ Obter uma cópia binária do SWF/recursos por um canal que preserve os bytes, ex
 - Incremento de probabilidade em +5 pontos por falha: implementação de servidor já integrada anteriormente.
 - Iluminação visual dos sentimentos: causa exata ainda não comprovada; correção do cliente pendente de inspeção binária e validação.
 - Deploy visual: não realizado.
+
+## Extração binária concluída (GitHub Actions)
+
+Em 2026-11-30, a execução [#46384916572](https://github.com/MagicSirius/magic-campus-sirius/actions/runs/46384916572) terminou com sucesso. O workflow existente foi reutilizado em uma branch de inspeção, sem modificar o SWF publicado.
+
+- O pacote de jogo de 16.706.401 bytes foi decodificado pela rotina XOR do `DisplayLoader`.
+- O JPEXS/FFDec exportou os scripts do SWF principal.
+- O ActionScript compilado contém `com/qeedoo/ui/view/compDragable/AwakenPanel.as`.
+- A extração confirma no SWF compilado os mesmos valores: `NODE=11`, `NODE_MAX=7`, `IMAGE_BASE=4130220002000`, `OFFSET_LIGHT=1`, `OFFSET_GRAY=2` e `SWF_BASE=2080130102000`.
+- A rotina compilada `updateUI()` escolhe `ResManager.getIconUrl(IMAGE_BASE + senseIndex*10 + offset)`, com offset iluminado quando `awakenLevel >= senseIndex*11`.
+- `onAwakening()` atualiza o nível recebido e chama `updateView()` em caso de sucesso.
+- `updateSwf()` seleciona um dos sete recursos centrais e o quadro de animação conforme o nível.
+
+Artefato completo da extração: [gameloaders-and-game-payload-audit](https://github.com/MagicSirius/magic-campus-sirius/actions/runs/46384916572).
+
+## Diagnóstico após inspeção do SWF compilado
+
+A extração confirmou que a lógica compilada de atualização visual corresponde à lógica já decompilada no repositório. Não há evidência suficiente para concluir que a falha está no cálculo de nível ou na ausência do callback. O próximo alvo é validar os recursos reais retornados por `ResManager.getIconUrl` para os 14 IDs (sete estados iluminados e sete apagados) e os sete SWFs de cena `SWF_BASE + 1..7`, bem como os seus quadros. Esses recursos são resolvidos dinamicamente e não estão embutidos no `GameLoaders.swf` principal; por isso, a inspeção do script isoladamente não revela se os IDs/frames estão corretos.
+
+Nenhuma alteração no ActionScript ou nos SWFs foi feita. Nenhum deploy foi realizado. A correção visual permanece pendente até que os recursos externos sejam extraídos e comparados com os estados esperados.
