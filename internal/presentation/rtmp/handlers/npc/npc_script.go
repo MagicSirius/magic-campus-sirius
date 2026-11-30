@@ -68,6 +68,22 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário estar no nível 90 ou superior para entrar neste labirinto.")
 			return nil, nil
 		}
+		// The original quest chain awards item 2845 (Truyền Thuyết Thâm Uyên),
+		// whose description directs the player to this teleporter to open the
+		// dungeon. Keep NPC 200 on the quest-opening flow; require the key item
+		// here instead of letting any level-90 party enter directly.
+		if h.itemService == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Não foi possível validar o livro de entrada do labirinto.")
+			return nil, nil
+		}
+		entryBooks, itemErr := h.itemService.CountCarriedItemsByTemplateID(ctx.Context, characterID, 2845)
+		if itemErr != nil {
+			return nil, itemErr
+		}
+		if entryBooks < 1 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário possuir o livro Lenda do Abismo recebido na missão de abertura.")
+			return nil, nil
+		}
 		if h.groupService == nil {
 			ctx.Connection.SendCallback("onNpcMsg", npcID, "O sistema de equipes está indisponível no momento.")
 			return nil, nil
@@ -194,7 +210,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if strings.HasPrefix(funcID, "abyss_dungeon_guide_") {
 		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_guide_"))
-		if npcID != 200 && npcID != 1559 {
+		if npcID != 1559 {
 			return nil, pkgerrors.ErrInvalidArgs
 		}
 		guide := "Labirinto das Chamas do Abismo\n\nReúna uma equipe com pelo menos 3 participantes ativos, todos no nível 90 ou superior. Somente o líder pode iniciar a exploração.\n\nFácil: para aprender as mecânicas.\nNormal: desafio equilibrado.\nPesadelo: desafio extremo.\n\nO labirinto possui quatro andares (517 a 520). A dificuldade escolhida deverá ser aplicada à execução inteira, incluindo monstros, chefes e recompensas."
