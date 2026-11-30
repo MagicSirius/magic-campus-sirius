@@ -1066,7 +1066,7 @@ SET session_replication_role = origin;
 -- PT-BR pet talent display text; numeric effects and progression remain unchanged.
 UPDATE data.data_tbl_pet_talent AS target
 SET name = translated.name,
-    desc = translated.desc
+    "desc" = translated.description_value
 FROM (VALUES
   (1, 'Benção da VidaⅠ', 'Aumenta o HP máximo em 0'),
   (2, 'Benção da VidaⅠ', 'Aumenta o HP máximo em 240'),
@@ -2092,5 +2092,5 @@ FROM (VALUES
   (1022, 'Pedra de Talento de Aumento de Dano Físico☆', 'Aumenta o dano físico em 1.8%\nEnergia de Talento 6'),
   (1023, 'Pedra de Talento de Aumento de Dano Físico☆', 'Aumenta o dano físico em 2.63%\nEnergia de Talento 10'),
   (1024, 'Pedra de Talento de Aumento de Dano Físico☆', 'Aumenta o dano físico em 5.27%\nEnergia de Talento 15')
-) AS translated(id, name, desc)
+) AS translated(id, name, description_value)
 WHERE target.id = translated.id;
