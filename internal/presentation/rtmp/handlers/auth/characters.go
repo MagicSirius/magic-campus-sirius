@@ -259,12 +259,6 @@ func parseClassID(charData map[string]interface{}) int {
 
 func (h *Handler) buildShowCharacterInfoPayload(ctx *rtmp.RPCContext, char *character.Character) map[string]interface{} {
 	data := char.ToDTO()
-	// CharactorInfoPanel.onShowChaInfo reads these fields from the top-level
-	// data object returned by showChaInfo (not from the scene player payload).
-	// Keep them explicit so third-party inspection renders both equipment sets.
-	data["makerActive"] = char.MakerActive
-	data["qualityType"] = char.QualityType
-	data["starType"] = char.StarType
 	data["cl"] = char.ClassRank
 	data["qn"] = char.QuestN
 	data["t"] = 0
@@ -302,6 +296,11 @@ func (h *Handler) buildShowCharacterInfoPayload(ctx *rtmp.RPCContext, char *char
 
 	return map[string]interface{}{
 		"data":            data,
+		// CharactorInfoPanel.onShowChaInfo reads these set fields from the
+		// showChaInfo response root, alongside equiptList/equipActiveList.
+		"makerActive":     char.MakerActive,
+		"qualityType":     char.QualityType,
+		"starType":        char.StarType,
 		"guild":           guildName,
 		"equipActiveList": equipActiveList,
 		"equiptList":      equiptList,
