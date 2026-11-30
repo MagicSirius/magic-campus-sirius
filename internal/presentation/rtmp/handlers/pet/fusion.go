@@ -123,6 +123,9 @@ func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, 
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	// Keep the open Flash pet panel synchronized without requiring relogin.
+	sendPetAttributeRefresh(ctx, p)
+
 	h.logger.Info("Pet cultivation performed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
@@ -157,6 +160,9 @@ func (h *Handler) PetPzXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	// Keep the open Flash pet panel synchronized without requiring relogin.
+	sendPetAttributeRefresh(ctx, p)
+
 	h.logger.Info("Pet cultivation item used",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
@@ -186,6 +192,9 @@ func (h *Handler) PetXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+
+	// Keep the open Flash pet panel synchronized without requiring relogin.
+	sendPetAttributeRefresh(ctx, p)
 
 	h.logger.Info("Pet XSD performed",
 		zap.Int64("character_id", characterID),

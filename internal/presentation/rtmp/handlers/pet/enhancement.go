@@ -56,6 +56,9 @@ func (h *Handler) PetEat(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	// Push the updated pet fields to the active Flash session immediately.
+	sendPetAttributeRefresh(ctx, p)
+
 	h.logger.Info("Pet eat completed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("main_pet_id", mainPetID),
@@ -93,6 +96,9 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+
+	// Push the updated pet fields to the active Flash session immediately.
+	sendPetAttributeRefresh(ctx, p)
 
 	h.logger.Info("Pet star upgraded",
 		zap.Int64("character_id", characterID),
@@ -154,6 +160,9 @@ func (h *Handler) PetStarClear(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	// Push the updated pet fields to the active Flash session immediately.
+	sendPetAttributeRefresh(ctx, p)
+
 	h.logger.Info("Pet stars cleared",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID))
@@ -188,6 +197,9 @@ func (h *Handler) ToPetFeather(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	// Push the updated pet fields to the active Flash session immediately.
+	sendPetAttributeRefresh(ctx, p)
+
 	h.logger.Info("Pet feather upgrade started",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID))
@@ -217,6 +229,9 @@ func (h *Handler) ToPetFeatherNextStep(ctx *rtmp.RPCContext, args []interface{})
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	// Push the updated pet fields to the active Flash session immediately.
+	sendPetAttributeRefresh(ctx, p)
+
 	h.logger.Info("Pet feather upgrade completed",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID))
@@ -245,6 +260,9 @@ func (h *Handler) ToPetEnvolution(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		return rtmp.ErrorToResponse(err), nil
 	}
+
+	// Push the updated pet fields to the active Flash session immediately.
+	sendPetAttributeRefresh(ctx, p)
 
 	h.logger.Info("Pet evolved",
 		zap.Int64("character_id", characterID),
