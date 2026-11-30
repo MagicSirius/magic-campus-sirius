@@ -165,7 +165,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		safeX, safeY := h.sceneService.GetSafePoint(3)
 
 		if oldRoomID != 0 && oldRoomID != 3 {
-			h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, oldRoomID, "onCharLeaveScene", characterID)
+			h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, oldRoomID, ctx.ConnID, "onCharLeaveScene", characterID)
 			ctx.Connection.SetSceneInfo(3, characterID)
 			h.sceneManager.MoveToScene(channelID, oldRoomID, 3, ctx.Connection)
 		} else if oldRoomID == 0 {
@@ -190,7 +190,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 				char.PosX = safeX
 				char.PosY = safeY
 				playerData := h.sceneService.GetCharacterForClient(char)
-				h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, 3, "onScenePlayerEntered", playerData)
+				h.sceneManager.BroadcastToConnectionScene(ctx.Connection, channelID, 3, ctx.ConnID, "onScenePlayerEntered", playerData)
 			}
 		}
 		return nil, nil
