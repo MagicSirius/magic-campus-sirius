@@ -207,8 +207,6 @@ func TestAwaken_MissAccruesPity(t *testing.T) {
 		t.Fatalf("persisted awakenAdd = %d, want 5 after first miss", got.AwakenAdd)
 	}
 
-	// A second consecutive failure must add another 5 percentage points,
-	// persisting a total pity bonus of 10 rather than incrementing by 1.
 	reply, err = svc.Awaken(context.Background(), 1, false)
 	if err != nil {
 		t.Fatalf("second Awaken: %v", err)
