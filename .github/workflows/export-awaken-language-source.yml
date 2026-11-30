@@ -37,14 +37,18 @@ jobs:
           java -Xmx6g -Xss64m -jar "$FFDEC_JAR" -timeout 300 -exportFileTimeout 900 -exportTimeout 2400 -export script work/scripts work/game.swf
           python3 - <<'PY'
           from pathlib import Path
-          import re
           root = Path("work/scripts")
           candidates = []
           for path in root.rglob("*.as"):
               content = path.read_text(encoding="utf-8", errors="replace")
-              if "AWAKEN_PANEL" in content:
-                  indices = [i for i, line in enumerate(content.splitlines())
-                             if re.search(r"AWAKEN_PANEL\\[(?:[0-9]|1[0-9]|2[0-2])\\]\\s*=", line)]
+              indices = []
+              for i, line in enumerate(content.splitlines()):
+                  if "AWAKEN_PANEL[" not in line:
+                      continue
+                  value = line.split("AWAKEN_PANEL[", 1)[1].split("]", 1)[0]
+                  if value.isdigit() and 0 <= int(value) <= 22:
+                      indices.append(i)
+              if indices:
                   candidates.append((path, content, indices))
           if not candidates:
               raise SystemExit("No ActionScript class containing AWAKEN_PANEL was found")
