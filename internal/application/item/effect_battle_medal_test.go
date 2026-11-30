@@ -19,13 +19,13 @@ func TestGrantBattleMedalPoints(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			char := &character.Character{ID: 42, ArenaPoints: 25}
+			char := &character.Character{ID: 42, ExpBattle: 25}
 			result, err := grantBattleMedalPoints(char, tt.templateID)
 			if err != nil {
 				t.Fatalf("grantBattleMedalPoints() error = %v", err)
 			}
-			if got, want := char.ArenaPoints, 25+tt.amount; got != want {
-				t.Fatalf("ArenaPoints = %d, want %d", got, want)
+			if got, want := char.ExpBattle, int64(float64(25+tt.amount)); got != want {
+				t.Fatalf("ExpBattle = %d, want %d", got, want)
 			}
 			if result == nil || !result.ConsumeItem || !result.RefreshCharacterView {
 				t.Fatalf("unexpected effect result: %#v", result)
@@ -34,7 +34,7 @@ func TestGrantBattleMedalPoints(t *testing.T) {
 				t.Fatalf("GrantedCurrencies length = %d, want 1", len(result.GrantedCurrencies))
 			}
 			grant := result.GrantedCurrencies[0]
-			if grant.ClientKey != "btPnt" || grant.Delta != int64(tt.amount) || grant.Total != float64(25+tt.amount) {
+			if grant.ClientKey != "expBattle" || grant.Delta != int64(tt.amount) || grant.Total != float64(25+tt.amount) {
 				t.Fatalf("unexpected currency grant: %#v", grant)
 			}
 		})
