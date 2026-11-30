@@ -30,36 +30,34 @@ func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *char
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
-	var restorer petLifeRestoreService
+	var petService petLifeRestoreService
 	if h.itemService != nil && h.itemService.petService != nil {
-		if r, ok := h.itemService.petService.(petLifeRestoreService); ok {
-			restorer = r
+		if service, ok := h.itemService.petService.(petLifeRestoreService); ok {
+			petService = service
 		}
 	}
-	if restorer == nil {
+	if petService == nil {
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
-	pet, err := restorer.GetPetDetail(ctx, char.ID, uctx.PetID)
+	pet, err := petService.GetPetDetail(ctx, char.ID, uctx.PetID)
 	if err != nil {
 		return nil, err
 	}
 
+	result := NewEffectResult()
 	restoreAmount := int(tpl.N1)
 	if restoreAmount <= 0 {
 		restoreAmount = domainpet.MaxLife
 	}
-
 	pet.Life += restoreAmount
 	if pet.Life > domainpet.MaxLife {
 		pet.Life = domainpet.MaxLife
 	}
 
-	if err := restorer.Save(ctx, pet); err != nil {
+	if err := petService.Save(ctx, pet); err != nil {
 		return nil, err
 	}
-
-	result := NewEffectResult()
 	result.UpdatedPets = []*domainpet.Pet{pet}
 	return result, nil
 }

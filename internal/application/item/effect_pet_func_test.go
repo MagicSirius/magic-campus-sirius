@@ -239,3 +239,4 @@ func TestPetFuncHandler_Apply_ZeroN1_FullRestores(t *testing.T) {
 		t.Fatalf("expected full restore to 10000 when N1=0, got %d", result.UpdatedPets[0].Life)
 	}
 }
+

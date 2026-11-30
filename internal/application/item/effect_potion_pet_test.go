@@ -51,6 +51,7 @@ func TestPetExperiencePotionAppliesCatalogAmountToSelectedPet(t *testing.T) {
 		amount     int64
 		minLevel   int
 	}{
+		{templateID: 2144, amount: 300000},
 		{templateID: 1585, amount: 300000},
 		{templateID: 1586, amount: 2000000, minLevel: 30},
 		{templateID: 1587, amount: 6400000, minLevel: 40},
@@ -110,7 +111,7 @@ func TestPetExperiencePotionRejectsPetBelowRequiredLevelWithoutGrant(t *testing.
 }
 
 func TestIsPetExperienceItem(t *testing.T) {
-	for _, id := range []int{1585, 1586, 1587, 1836} {
+	for _, id := range []int{2144, 1585, 1586, 1587, 1836} {
 		if !IsPetExperienceItem(id) {
 			t.Errorf("IsPetExperienceItem(%d) = false, want true", id)
 		}

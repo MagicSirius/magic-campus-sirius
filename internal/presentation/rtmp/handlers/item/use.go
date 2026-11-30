@@ -321,10 +321,16 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		})
 	}
 
-	if remaining, ok := result["remaining"].(int); ok && remaining <= 0 {
-		if itemID, ok := result["item_id"].(int64); ok {
-			ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), slotID)
-		}
+	if updatedPets, ok := result["updated_pets"].([]*domainpet.Pet); ok && len(updatedPets) > 0 {
+		sendUpdatedPetCallbacks(ctx.Connection, updatedPets)
+	}
+
+	remaining, _ := result["remaining"].(int)
+	itemID, _ := result["item_id"].(int64)
+	if remaining <= 0 {
+		ctx.Connection.SendCallback("onDelCharactorSlot", float64(itemID), slotID)
+	} else if updatedItem, ok := result["item"].(*domainitem.Item); ok && updatedItem != nil {
+		ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(updatedItem))
 	}
 
 	h.logger.Info("Multi item used",
