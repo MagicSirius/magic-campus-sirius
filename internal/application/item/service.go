@@ -1362,6 +1362,9 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 	if s.gameDataRec != nil {
 		tpl = s.gameDataRec.GetItem(it.TemplateID)
 	}
+	if IsPetExperienceItem(it.TemplateID) && (tpl == nil || petID <= 0) {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
 
 	totalHPHealed := 0
 	totalMPRestored := 0
