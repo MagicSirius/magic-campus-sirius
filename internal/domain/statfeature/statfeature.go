@@ -96,7 +96,6 @@ type PPVERankResult struct {
 type Repository interface {
 	GetCharacterProgression(ctx context.Context, charID int64) (*CharacterProgression, error)
 	UpsertCharacterSoulProgression(ctx context.Context, charID int64, soulLevel int, soulExp int64) error
-	UpsertCharacterAwakenProgression(ctx context.Context, charID int64, awakenLevel, awakenPoints, awakenPointsUsed int) error
 	ListCharacterFeatureStates(ctx context.Context, charID int64) ([]*CharacterFeatureState, error)
 	UpsertCharacterFeatureState(ctx context.Context, state *CharacterFeatureState) error
 	ListPetFeatureStates(ctx context.Context, petID int64) ([]*PetFeatureState, error)
