@@ -281,6 +281,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		"petList":             petListDTOs,
 		"star":                appearance.Star,
 	}
+	applyEquipmentSetPanelState(cData, cProp)
 	applyM4CDataBlobs(cData, mCrystalInfo, starFlagJSON, guardInfoJSON, tempBagJSON, guideLogJSON, loginBlobs)
 	applyM6CDataScalars(cData, char, appearance.FlyerEquipped, activeTitleID, activeSpecialTitleID, ctStr, ctsStr)
 	cData["vipInfo"] = appactivity.VipInfoLoginJSON(char, time.Now())
@@ -459,4 +460,18 @@ func (h *Handler) buildTBagLogin(char *character.Character, items []*domainitem.
 		return buildTBagSkeleton()
 	}
 	return h.itemService.BuildTBagPayload(char, items)
+}
+
+
+// applyEquipmentSetPanelState mirrors the server-derived equipment set state
+// into cData, which is the initial character object consumed by the legacy Flash UI.
+func applyEquipmentSetPanelState(cData, cProp map[string]interface{}) {
+	if cData == nil || cProp == nil {
+		return
+	}
+	for _, key := range []string{"makerActive", "qualityType", "starType"} {
+		if value, ok := cProp[key]; ok {
+			cData[key] = value
+		}
+	}
 }
