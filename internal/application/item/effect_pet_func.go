@@ -12,23 +12,6 @@ import (
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
-// Values copied from Luthebao's GamePredef.PET_GROW_ITEM_ADD_EXP.
-var petGrowthItemExperience = map[int]int64{
-	961:  30000,
-	962:  150000,
-	964:  300000,
-	1585: 300000,
-	1586: 2000000,
-	1587: 6400000,
-	1836: 12500000,
-	3339: 100000000,
-}
-
-func IsPetExperienceItem(templateID int) bool {
-	_, ok := petGrowthItemExperience[templateID]
-	return ok
-}
-
 type petLifeRestoreService interface {
 	GetPetDetail(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error)
 	Save(ctx context.Context, pet *domainpet.Pet) error
@@ -39,7 +22,7 @@ type petFuncHandler struct {
 }
 
 func (h *petFuncHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
-	return int(tpl.Type) == 507 || IsPetExperienceItem(int(tpl.ID))
+	return int(tpl.Type) == 507
 }
 
 func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
@@ -63,20 +46,13 @@ func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *char
 	}
 
 	result := NewEffectResult()
-	if exp, growthItem := petGrowthItemExperience[int(tpl.ID)]; growthItem {
-		if exp <= 0 || pet.Level >= domainpet.MaxPetLevel {
-			return nil, pkgerrors.ErrCannotUseItem
-		}
-		pet.GainExperience(exp)
-	} else {
-		restoreAmount := int(tpl.N1)
-		if restoreAmount <= 0 {
-			restoreAmount = domainpet.MaxLife
-		}
-		pet.Life += restoreAmount
-		if pet.Life > domainpet.MaxLife {
-			pet.Life = domainpet.MaxLife
-		}
+	restoreAmount := int(tpl.N1)
+	if restoreAmount <= 0 {
+		restoreAmount = domainpet.MaxLife
+	}
+	pet.Life += restoreAmount
+	if pet.Life > domainpet.MaxLife {
+		pet.Life = domainpet.MaxLife
 	}
 
 	if err := petService.Save(ctx, pet); err != nil {
