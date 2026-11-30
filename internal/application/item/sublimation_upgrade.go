@@ -7,13 +7,17 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-const SublimationMaterialTemplateID = 4841
+const (
+	SublimationMaterialTemplateID = 4841
+	SublimationGoldCost int64 = 30000 // GamePredef.MONEY_EQUFUNC_ELEMENT
+)
 
 type SublimationUpgradePlan struct {
 	CurrentLevel    int
 	NextLevel       int
 	MaterialID      int
 	MaterialCount   int
+	GoldCost        int64
 	SuccessRate     float64
 	ElementBonus    float64
 	Prop1           int
@@ -40,6 +44,7 @@ func BuildSublimationUpgradePlan(data *gamedata.Manager, template *models.Equipt
 		CurrentLevel: currentLevel,
 		NextLevel: nextLevel,
 		MaterialID: SublimationMaterialTemplateID,
+		GoldCost: SublimationGoldCost,
 		AttackEquipment: attack,
 	}
 	if pet {
