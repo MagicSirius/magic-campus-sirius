@@ -35,7 +35,27 @@ jobs:
           assert decoded[:3] in (b"FWS",b"CWS",b"ZWS"), decoded[:3]
           PY
           java -Xmx6g -Xss64m -jar "$FFDEC_JAR" -timeout 300 -exportFileTimeout 900 -exportTimeout 2400 -export script work/scripts work/game.swf
-          cp work/scripts/com/qeedoo/game/config/Language.as audit-report/source/Language.as
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("work/scripts")
+          candidates = []
+          for path in root.rglob("*.as"):
+              content = path.read_text(encoding="utf-8", errors="replace")
+              if "AWAKEN_PANEL" in content:
+                  indices = [i for i, line in enumerate(content.splitlines())
+                             if re.search(r"AWAKEN_PANEL\\[(?:[0-9]|1[0-9]|2[0-2])\\]\\s*=", line)]
+                  candidates.append((path, content, indices))
+          if not candidates:
+              raise SystemExit("No ActionScript class containing AWAKEN_PANEL was found")
+          path, content, indices = max(candidates, key=lambda item: len(item[2]))
+          if len(indices) < 23:
+              raise SystemExit(f"Expected 23 indexed AWAKEN_PANEL assignments in {path}, found {len(indices)}")
+          target = Path("audit-report/source/Language.as")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(content, encoding="utf-8")
+          print(f"Located {path}; exported {len(indices)} indexed AWAKEN_PANEL assignments")
+          PY
       - name: Extract complete Awakening language block
         run: |
           python3 - <<'PY'
