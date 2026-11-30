@@ -781,7 +781,21 @@ func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 	return nil
 }
 
+// OnLogin performs an idempotent backfill from facts already persisted for the character.
+// It only completes achievements whose full supported requirement set is proven by database records.
 func (s *Service) OnLogin(ctx context.Context, charID int64) error {
+	if s == nil || s.repo == nil || charID <= 0 {
+		return nil
+	}
+	unlocks, err := s.repo.BackfillCharacter(ctx, charID)
+	if err != nil {
+		return fmt.Errorf("backfill retroactive achievements for character %d: %w", charID, err)
+	}
+	for _, unlock := range unlocks {
+		if unlock != nil && unlock.AchievementID > 0 && strings.TrimSpace(unlock.Name) != "" {
+			s.announceUnlock(charID, unlock.Name)
+		}
+	}
 	return nil
 }
 

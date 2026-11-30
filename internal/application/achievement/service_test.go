@@ -19,10 +19,17 @@ type achievementTestRepo struct {
 	rows            []*domainachievement.Progress
 	requirementRows []*domainachievement.RequirementProgress
 	claimedIDs      []int64
+	retroactiveUnlocks []*domainachievement.RetroactiveUnlock
+	backfillCalls int
 }
 
 func (r *achievementTestRepo) GetProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.Progress, error) {
 	return r.rows, nil
+}
+
+func (r *achievementTestRepo) BackfillCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RetroactiveUnlock, error) {
+	r.backfillCalls++
+	return r.retroactiveUnlocks, nil
 }
 
 func (r *achievementTestRepo) GetRequirementProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RequirementProgress, error) {
@@ -615,5 +622,45 @@ func TestLevelUpParsesPortugueseAchievementDescriptions(t *testing.T) {
 	}
 	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Primeiros Passos" {
 		t.Fatalf("unlock notifications = %#v, want exactly one Portuguese announcement", notifier.payloads)
+	}
+}
+
+
+func TestOnLoginAnnouncesOnlyNewRetroactiveUnlocks(t *testing.T) {
+	repo := &achievementTestRepo{
+		retroactiveUnlocks: []*domainachievement.RetroactiveUnlock{
+			{AchievementID: 1001, Name: "Primeiros Passos"},
+			{AchievementID: 1002, Name: "Talento em Ascensão"},
+			{AchievementID: 0, Name: "Entrada inválida"},
+			{AchievementID: 1003, Name: ""},
+		},
+	}
+	notifier := &achievementTestNotifier{}
+	service := NewService(repo, zap.NewNop())
+	service.SetNotifier(notifier)
+
+	if err := service.OnLogin(context.Background(), 99); err != nil {
+		t.Fatalf("OnLogin() error = %v", err)
+	}
+	if repo.backfillCalls != 1 {
+		t.Fatalf("backfill calls = %d, want 1", repo.backfillCalls)
+	}
+	if len(notifier.payloads) != 2 {
+		t.Fatalf("announcements = %#v, want exactly two valid new unlocks", notifier.payloads)
+	}
+	if notifier.payloads[0] != "Conquista desbloqueada: Primeiros Passos" ||
+		notifier.payloads[1] != "Conquista desbloqueada: Talento em Ascensão" {
+		t.Fatalf("announcements = %#v", notifier.payloads)
+	}
+}
+
+func TestOnLoginSkipsInvalidCharacter(t *testing.T) {
+	repo := &achievementTestRepo{}
+	service := NewService(repo, zap.NewNop())
+	if err := service.OnLogin(context.Background(), 0); err != nil {
+		t.Fatalf("OnLogin() error = %v", err)
+	}
+	if repo.backfillCalls != 0 {
+		t.Fatalf("backfill calls = %d, want 0", repo.backfillCalls)
 	}
 }
