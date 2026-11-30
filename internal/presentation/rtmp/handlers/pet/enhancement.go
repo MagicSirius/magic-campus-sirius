@@ -94,6 +94,16 @@ func petStarResult(currentStars int, success, protectionActive bool) int {
 	return currentStars
 }
 
+// petGrowthPillMultiplier converts the item-template percentage scale
+// (13 = 0.13) into the persistent pet growth coefficient. It is keyed by
+// the canonical item type/property, not a single hard-coded item ID.
+func petGrowthPillMultiplier(itemType, propType int, proplNum float64) (float64, bool) {
+	if itemType != 507 || propType != 3 || proplNum <= 0 {
+		return 0, false
+	}
+	return proplNum / 100, true
+}
+
 func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 2 || h.itemService == nil || h.gameDataManager == nil {
 		return nil, pkgerrors.ErrInvalidArgs
@@ -126,8 +136,13 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
 	}
 	starTemplate := h.gameDataManager.GetItem(starItem.TemplateID)
-	if starTemplate == nil || int(starTemplate.Type) != 507 ||
-		int(starTemplate.PropType) != 3 || starTemplate.ProplNum <= 0 {
+	if starTemplate == nil {
+		return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
+	}
+	growthMultiplier, isQualityPill := petGrowthPillMultiplier(
+		int(starTemplate.Type), int(starTemplate.PropType), starTemplate.ProplNum,
+	)
+	if !isQualityPill {
 		return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
 	}
 
@@ -175,7 +190,7 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	if success {
 		// Each use advances exactly one star, never more than one level.
 		p.UpgradeNum = petStarResult(p.UpgradeNum, true, protectionActive)
-		p.GrowRateAdd += starTemplate.ProplNum / 100
+		p.GrowRateAdd += growthMultiplier
 		p.RecalculateStats()
 	} else {
 		// +1 through +8 retain their current stars on failure. Attempts
