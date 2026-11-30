@@ -7938,35 +7938,35 @@ TREASURE_PANEL_U[18] = "Atualizar imediatamente ({num} por vez)";
             BOSS_DAILY_PANEL[18] = "Confirma iniciar o desafio?";
             AWAKEN_PANEL[0] = "Despertar";
             AWAKEN_PANEL[1] = "Despertar do personagem";
-            AWAKEN_PANEL[2] = "Visão geral dos atributos";
-            AWAKEN_PANEL[3] = "Pontos não distribuídos:";
+            AWAKEN_PANEL[2] = "Resumo dos atributos";
+            AWAKEN_PANEL[3] = "Pontos disponíveis:";
             AWAKEN_PANEL[4] = "Pontos distribuídos:";
-            AWAKEN_PANEL[5] = "<font color='#FFFF00'>Atributo de {name} ativado</font>";
+            AWAKEN_PANEL[5] = "<font color='#FFFF00'>Atributo de {name} despertado</font>";
             AWAKEN_PANEL[6] = "Nível necessário: {reqLevel}\nCristais Mágicos do Caos necessários: {reqNum}\nPrata necessária: {reqMoney}";
-            AWAKEN_PANEL[7] = "Se não houver Cristais Mágicos do Caos suficientes, eles serão comprados automaticamente";
-            AWAKEN_PANEL[8] = "<a href='event:   xxx'><u>Como jogar</u></a>";
+            AWAKEN_PANEL[7] = "Se você não tiver Cristais Mágicos do Caos suficientes, a quantidade que faltar será comprada automaticamente.";
+            AWAKEN_PANEL[8] = "<a href='event:   xxx'><u>Como funciona</u></a>";
             AWAKEN_PANEL[9] = "<font color='#FFFF00'>Todos os 7 sentidos foram despertados</font>";
-            AWAKEN_PANEL[10] = "Este despertar custará <font color='#00FF00'>{money} de ouro</font>. Confirma?";
-            AWAKEN_PANEL[11] = "Taxa de sucesso:";
-            AWAKEN_PANEL[12] = "Instruções:\n1. <font color='#00FF00'>Jogadores de nível 80 ou superior</font> podem participar.\n2. Para despertar, é necessário consumir uma quantidade de <font color='#00FF00'>prata</font> e <font color='#00FF00'>Cristais Mágicos do Caos</font>. É possível despertar ao todo <font color='#00FF00'>7 sentidos</font>.\n3. Existe uma determinada chance de sucesso no despertar. Em caso de sucesso, você receberá atributos adicionais de despertar. Em caso de falha, a <font color='#00FF00'>chance de sucesso do próximo despertar aumentará</font>. Esse valor <font color='#00FF00 será redefinido para 0 após um despertar bem-sucedido</font>.\n4. Cada <font color='#00FF00'>sentido</font> despertado concede <font color='#00FF00'>pontos de despertar</font>, que podem ser usados para distribuir pontos nos talentos de despertar.\n5. Ao despertar, o efeito real das habilidades será influenciado pelo nível da habilidade correspondente.";
+            AWAKEN_PANEL[10] = "Esta tentativa de despertar custará <font color='#00FF00'>{money} de ouro</font>. Deseja continuar?";
+            AWAKEN_PANEL[11] = "Chance de sucesso:";
+            AWAKEN_PANEL[12] = "Como funciona:\n1. <font color='#00FF00'>Personagens a partir do nível 80</font> podem participar.\n2. Cada tentativa consome <font color='#00FF00'>prata</font> e <font color='#00FF00'>Cristais Mágicos do Caos</font>. É possível despertar os <font color='#00FF00'>7 sentidos</font>.\n3. Cada tentativa tem uma chance de sucesso. Ao obter sucesso, você recebe atributos adicionais. Em caso de falha, a <font color='#00FF00'>chance de sucesso da próxima tentativa aumenta</font>. Após um despertar bem-sucedido, esse bônus volta a 0.\n4. Cada <font color='#00FF00'>sentido despertado</font> concede <font color='#00FF00'>pontos de Despertar</font>, que podem ser distribuídos entre os talentos do sistema.\n5. O efeito das habilidades de Despertar também depende do nível da habilidade correspondente.";
             AWAKEN_PANEL[13] = "\nNível";
-            AWAKEN_PANEL[14] = "\n<font color='#FF0000'>São necessários {num} pontos distribuídos</font>";
+            AWAKEN_PANEL[14] = "\n<font color='#FF0000'>Distribua {num} pontos para desbloquear</font>";
             AWAKEN_PANEL[15] = "\n<font color='#FFFF00'>Próximo nível:</font>\n";
-            AWAKEN_PANEL[16] = "Este talento ainda não foi aprendido";
-            AWAKEN_PANEL[17] = "Pontos de despertar insuficientes. Não é possível aprender";
-            AWAKEN_PANEL[18] = "Este talento já atingiu o nível máximo";
-            AWAKEN_PANEL[19] = "São necessários {num} pontos de despertar para aprender";
-            AWAKEN_PANEL[20] = "<font color='#FFFF00'>{name}</font>\nApós o despertar, você receberá {num} pontos";
+            AWAKEN_PANEL[16] = "Este talento ainda não foi aprendido.";
+            AWAKEN_PANEL[17] = "Pontos de Despertar insuficientes para aprender este talento.";
+            AWAKEN_PANEL[18] = "Este talento já está no nível máximo.";
+            AWAKEN_PANEL[19] = "Você precisa de {num} pontos de Despertar para aprender este talento.";
+            AWAKEN_PANEL[20] = "<font color='#FFFF00'>{name}</font>\nAo despertar, você receberá {num} pontos.";
             AWAKEN_PANEL[21] = {
                 "1":"Audição",
                 "2":"Paladar",
                 "3":"Olfato",
                 "4":"Visão",
                 "5":"Tato",
-                "6":"Premonição",
+                "6":"Precognição",
                 "7":"Percepção extrassensorial"
             };
-            AWAKEN_PANEL[22] = "\n<font color='#FF0000'>São necessários {num} pontos não distribuídos</font>";
+            AWAKEN_PANEL[22] = "\n<font color='#FF0000'>Você precisa ter {num} pontos disponíveis</font>";
             WAWA_GAME_PANEL[0] = "Máquina Espiritual Mágica Suprema do Universo";
             WAWA_GAME_PANEL[1] = "Você tem <font color='#00FF00'>{num}</font> Livros de Renovação Avançada";
             WAWA_GAME_PANEL[2] = "(Prioridade para Livros de Renovação Avançada)";
