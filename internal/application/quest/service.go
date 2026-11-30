@@ -1199,12 +1199,10 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 	}
 	oldLevel := char.Level
 
-	isClassQuest := false
 	if questTpl != nil {
 		questType := int(questTpl.Type)
 		switch questType {
 		case predef.QuestTypeClass:
-			isClassQuest = true
 			totalExp = predef.CalcClassQuestExp(char.Level, char.QuestN)
 			totalMoney = predef.CalcClassQuestMoney(char.Level, char.QuestN)
 		default:
