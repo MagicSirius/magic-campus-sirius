@@ -129,3 +129,26 @@ func TestWingAndFairyNPCsExposeTheirDirectShops(t *testing.T) {
 		}
 	}
 }
+
+
+func TestBuildNPCInteractionData_UsesQuestTypeForMazeNPC(t *testing.T) {
+	h := NewHandler(nil, nil, nil, nil, nil, zap.NewNop())
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	npcTemplate := &models.NpcTemplate{
+		ID:   200,
+		Name: "Sử Giả Mở Phụ Bản",
+		Type: float64(creature.NPCTypeQuest),
+	}
+	if err := manager.GetCache().LoadTable(models.TableNpc, []json.RawMessage{mustNPCJSON(t, npcTemplate)}); err != nil {
+		t.Fatalf("failed to load maze NPC fixture: %v", err)
+	}
+	h.SetGameDataManager(manager)
+
+	interaction := h.buildNPCInteractionData(context.Background(), 1, 200)
+	if got := interaction.payload["npcType"]; got != int(creature.NPCTypeQuest) {
+		t.Fatalf("expected maze NPC to expose quest interaction type %d, got %#v", creature.NPCTypeQuest, got)
+	}
+	if got := interaction.payload["npcId"]; got != 200 {
+		t.Fatalf("expected maze NPC id 200, got %#v", got)
+	}
+}

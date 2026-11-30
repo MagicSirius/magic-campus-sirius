@@ -50,7 +50,7 @@ func (h *Handler) buildNPCInteractionData(ctx context.Context, characterID int64
 				directShopID = int(npc.ShopID)
 			}
 			nType := creature.NPCType(npc.Type)
-			if nType == creature.NPCTypeShop || nType == creature.NPCTypeAuction || nType == creature.NPCTypeBank || nType == creature.NPCTypeHeal || nType == creature.NPCTypeTransport || nType == creature.NPCTypeCallboard || nType == creature.NPCTypeTutor {
+			if nType == creature.NPCTypeQuest || nType == creature.NPCTypeShop || nType == creature.NPCTypeAuction || nType == creature.NPCTypeBank || nType == creature.NPCTypeHeal || nType == creature.NPCTypeTransport || nType == creature.NPCTypeCallboard || nType == creature.NPCTypeTutor {
 				funcNpcType = int(nType)
 			}
 		}
