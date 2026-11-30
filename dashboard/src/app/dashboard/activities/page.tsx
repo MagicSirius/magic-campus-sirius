@@ -33,42 +33,42 @@ type ActivityDraftPatch = Partial<ActivityRow>
 const activityTypeOptions = [
     {
         value: 0,
-        label: "0 - Hiển thị cơ bản: flag khác 0 thì hiện",
+        label: "0 - Exibição básica: flag diferente de zero exibe o ícone",
     },
     {
         value: 2,
-        label: "2 - Giới hạn level: flag là level tối thiểu",
+        label: "2 - Limite de nível: flag indica o nível mínimo",
     },
     {
         value: 3,
-        label: "3 - Trạng thái activity: flag 0/1/2 đổi trạng thái",
+        label: "3 - Estado da atividade: flag 0/1/2 altera o estado",
     },
     {
         value: 4,
-        label: "4 - EXP chuyển sinh: hiện khi expRe > 0",
+        label: "4 - EXP de renascimento: exibe quando expRe > 0",
     },
 ]
 
 const activityTypeGuide = [
     {
         type: "0",
-        behavior: "Hiển thị cơ bản",
-        flag: "flag khác 0 thì hiện icon, flag = 0 thì ẩn.",
+        behavior: "Exibição básica",
+        flag: "Flag diferente de zero exibe o ícone; flag = 0 oculta.",
     },
     {
         type: "2",
-        behavior: "Giới hạn level nhân vật",
-        flag: "flag là level tối thiểu; hiện khi player.level >= flag.",
+        behavior: "Limite de nível do personagem",
+        flag: "Flag indica o nível mínimo; exibe quando player.level >= flag.",
     },
     {
         type: "3",
-        behavior: "Cập nhật trạng thái icon",
-        flag: "0 = ẩn/xóa, 1 = hiện nhãn trạng thái 1, 2 = hiện nhãn trạng thái 2.",
+        behavior: "Atualização do estado do ícone",
+        flag: "0 = ocultar/remover, 1 = exibir estado 1, 2 = exibir estado 2.",
     },
     {
         type: "4",
-        behavior: "Giới hạn theo EXP chuyển sinh",
-        flag: "Không dùng flag; hiện khi player.expRe (RebirthExp) > 0.",
+        behavior: "Limite por EXP de renascimento",
+        flag: "Não utiliza flag; exibe quando player.expRe (RebirthExp) > 0.",
     },
 ]
 
@@ -211,16 +211,15 @@ export default function ActivitiesPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 className="text-xl font-semibold">
-                        Quản lý Activity Bar
+                        Gerenciamento da barra de atividades
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Chỉnh sửa cấu hình data.data_tbl_activity cho danh sách
-                        startedActList của Flash client.
+                        Edite a configuração data.data_tbl_activity da lista startedActList do cliente Flash.
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={changedCount > 0 ? "warning" : "secondary"}>
-                        {changedCount} thay đổi chưa lưu
+                        {changedCount} alterações não salvas
                     </Badge>
                     <Button
                         type="button"
@@ -228,7 +227,7 @@ export default function ActivitiesPage() {
                         disabled={loading || savingId !== null}
                     >
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        Tải lại
+                        Recarregar
                     </Button>
                 </div>
             </div>
@@ -238,14 +237,13 @@ export default function ActivitiesPage() {
                     <Input
                         value={search}
                         onChange={event => setSearch(event.target.value)}
-                        placeholder="Tìm theo id, name, type, flag, note..."
+                        placeholder="Pesquisar por ID, nome, tipo, flag ou observação..."
                     />
                     <p className="text-sm text-muted-foreground">
-                        {filteredDrafts.length}/{activities.length} activity
+                        {filteredDrafts.length}/{activities.length} atividades
                     </p>
                     <p className="text-sm text-muted-foreground md:col-span-2">
-                        enable tắt/mở activity ở phía server. type mô tả cách
-                        Flash client hiểu flag cho activity đó khi render icon.
+                        O campo enable ativa ou desativa a atividade no servidor. O campo type define como o cliente Flash interpreta flag ao exibir o ícone.
                     </p>
                 </CardContent>
             </Card>
@@ -254,11 +252,10 @@ export default function ActivitiesPage() {
                 <CardContent className="grid gap-3 pt-4">
                     <div>
                         <h3 className="font-semibold">
-                            Hướng dẫn type và flag
+                            Guia de tipo e flag
                         </h3>
                         <p className="text-sm text-muted-foreground">
-                            Các giá trị này đi vào startedActList. Flash client
-                            chỉ có logic rõ ràng cho type 0, 2, 3 và 4.
+                            Esses valores alimentam startedActList. O cliente Flash possui lógica definida para os tipos 0, 2, 3 e 4.
                         </p>
                     </div>
                     <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -268,7 +265,7 @@ export default function ActivitiesPage() {
                                 className="rounded-md border p-3 text-sm"
                             >
                                 <p className="font-medium">
-                                    Type {item.type}: {item.behavior}
+                                    Tipo {item.type}: {item.behavior}
                                 </p>
                                 <p className="mt-1 text-muted-foreground">
                                     {item.flag}
@@ -291,19 +288,19 @@ export default function ActivitiesPage() {
                                         ID
                                     </TableHead>
                                     <TableHead className="min-w-[220px]">
-                                        Name
+                                        Nome
                                     </TableHead>
                                     <TableHead className="w-[84px]">
-                                        Enable
+                                        Ativar
                                     </TableHead>
                                     <TableHead className="min-w-[360px]">
-                                        Type
+                                        Tipo
                                     </TableHead>
                                     <TableHead className="w-[90px]">
                                         Flag
                                     </TableHead>
                                     <TableHead className="min-w-[220px]">
-                                        Note
+                                        Observação
                                     </TableHead>
                                     <TableHead className="w-[110px]" />
                                 </TableRow>
@@ -371,7 +368,7 @@ export default function ActivitiesPage() {
                                                     }
                                                 >
                                                     <SelectTrigger className="h-8">
-                                                        <SelectValue placeholder="Choose activity type" />
+                                                        <SelectValue placeholder="Selecione o tipo de atividade" />
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         {activityTypeOptions.map(
@@ -449,7 +446,7 @@ export default function ActivitiesPage() {
                                                     }
                                                 >
                                                     <Save className="mr-2 h-4 w-4" />
-                                                    Lưu
+                                                    Salvar
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
