@@ -623,7 +623,7 @@ func TestUpSkill_ErrorOnUnlearnedSlot(t *testing.T) {
 }
 
 func TestUpSkill_NoSkillData_FailsWithoutConsumingBooks(t *testing.T) {
-	svc, repo, items, _, _ := newTestService(&domainchar.Character{ID: 1})
+	svc, repo, _, items, _ := newTestService(&domainchar.Character{ID: 1})
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	f.SkillFlag["s1"] = 5917
