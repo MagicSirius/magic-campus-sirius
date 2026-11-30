@@ -52,11 +52,11 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	// Liệt Diễm Thâm Uyên uses the original four floor maps (517-520).
-	// Start with the verified first floor and move the whole party using the
-	// same leader-follow transport path used by the other NPC teleports.
+	// Validate the selected difficulty before moving the party. Persisting the
+	// run and applying difficulty-specific monster/reward tuning are handled by
+	// the dungeon runtime integration, not by this legacy public-map transport.
 	if npcID, difficulty, ok := parseAbyssDungeonEntryFuncID(funcID); ok {
-		// Difficulty is validated before any party member is moved. The selected
-		// value is carried through this entry action for the dungeon run service.
+		// Reject malformed difficulty values before any party member is moved.
 		if difficulty < 1 || difficulty > 3 {
 			return nil, pkgerrors.ErrInvalidArgs
 		}
@@ -128,7 +128,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		if npcID != 200 && npcID != 1559 {
 			return nil, pkgerrors.ErrInvalidArgs
 		}
-		guide := "Labirinto das Chamas do Abismo\n\nNível recomendado: 90 ou superior. Forme uma equipe e peça ao líder para iniciar a entrada. A exploração começa no primeiro andar; os próximos andares serão liberados conforme a progressão da equipe."
+		guide := "Labirinto das Chamas do Abismo\n\nReúna uma equipe com pelo menos 3 participantes ativos, todos no nível 90 ou superior. Somente o líder pode iniciar a exploração.\n\nFácil: para aprender as mecânicas.\nNormal: desafio equilibrado.\nPesadelo: desafio extremo.\n\nO labirinto possui quatro andares (517 a 520). A dificuldade escolhida deverá ser aplicada à execução inteira, incluindo monstros, chefes e recompensas."
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
 	}
