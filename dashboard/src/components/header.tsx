@@ -23,77 +23,77 @@ import { APP_ROUTES } from "@/lib/routes"
 const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
     {
         "/dashboard": {
-            title: "Dashboard",
-            description: "Overview of your game server statistics",
+            title: "Painel de controle",
+            description: "Visão geral das estatísticas do servidor",
         },
         "/dashboard/players": {
-            title: "Player Management",
-            description: "Search and view detailed player information",
+            title: "Gerenciamento de jogadores",
+            description: "Pesquise e consulte informações dos jogadores",
         },
         "/dashboard/items": {
-            title: "Item Management",
-            description: "Browse all in-game items",
+            title: "Gerenciamento de itens",
+            description: "Consulte todos os itens do jogo",
         },
         "/dashboard/box-items": {
-            title: "Box Item Management",
+            title: "Box Gerenciamento de itens",
             description:
-                "Browse usable items and open each item's reward configuration workspace",
+                "Consulte itens utilizáveis e configure suas recompensas",
         },
         "/dashboard/economy": {
-            title: "Economy Management",
+            title: "Gerenciamento da economia",
             description:
-                "Monitor transactions, manage shops, and review economy alerts",
+                "Monitore transações, lojas e alertas da economia",
         },
         "/dashboard/events": {
-            title: "Event Management",
-            description: "Configure and manage in-game events",
+            title: "Gerenciamento de eventos",
+            description: "Configure e gerencie eventos do jogo",
         },
         "/dashboard/gift-codes": {
-            title: "Gift Code Management",
-            description: "Create and manage gift codes",
+            title: "Gerenciamento de códigos de presente",
+            description: "Crie e gerencie códigos de presente",
         },
         "/dashboard/server": {
-            title: "Server Management",
-            description: "Monitor and manage game server status",
+            title: "Gerenciamento do servidor",
+            description: "Monitore e gerencie o servidor",
         },
         "/dashboard/actions": {
-            title: "GM Actions",
-            description: "Perform player management actions",
+            title: "Ações de GM",
+            description: "Execute ações administrativas nos jogadores",
         },
         "/dashboard/map-viewer": {
-            title: "Map Tile Viewer",
+            title: "Visualizador de mapas",
             description:
-                "View and inspect game map tiles with coordinate information",
+                "Inspecione os mapas e suas coordenadas",
         },
     }
 
 function resolvePageMeta(pathname: string) {
     if (pathname.startsWith("/dashboard/box-items/")) {
         return {
-            title: "Box Item Rewards",
+            title: "Recompensas de caixas e sacolas",
             description:
-                "Manage the reward list for the selected usable item with inline editing",
+                "Edite as recompensas do item selecionado",
         }
     }
     if (pathname === "/dashboard/boss-loot") {
         return {
-            title: "Boss Loot",
+            title: "Recompensas de chefes",
             description:
-                "Configure schedule + daily boss loot — items, wallet currencies, and experience",
+                "Configure horários e recompensas diárias de chefes: itens, moedas e experiência",
         }
     }
     if (pathname.startsWith("/dashboard/boss-loot/")) {
         return {
-            title: "Boss Loot Editor",
+            title: "Recompensas de chefes Editor",
             description:
-                "Tune drop rates, qty range, tier/source filters, and reward types for this boss",
+                "Ajuste chances, quantidades, filtros e tipos de recompensa",
         }
     }
 
     return (
         PAGE_HEADER_META[pathname] ?? {
-            title: "Admin Dashboard",
-            description: "Game system administration and operations",
+            title: "Painel administrativo",
+            description: "Administração e operações do jogo",
         }
     )
 }
@@ -140,7 +140,7 @@ export function Header({ adminUser }: HeaderProps) {
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
-                            placeholder="Search players, items, transactions..."
+                            placeholder="Pesquisar jogadores, itens, transações..."
                             className="pl-10"
                         />
                     </div>
@@ -163,44 +163,42 @@ export function Header({ adminUser }: HeaderProps) {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-80">
-                            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                            <DropdownMenuLabel>Notificações</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <div className="max-h-96 overflow-y-auto">
                                 <DropdownMenuItem className="flex flex-col items-start gap-1">
                                     <div className="flex items-center gap-2">
-                                        <Badge variant="warning">Warning</Badge>
+                                        <Badge variant="warning">Aviso</Badge>
                                         <span className="text-xs text-muted-foreground">
-                                            2 min ago
+                                            Há 2 min
                                         </span>
                                     </div>
                                     <p className="text-sm">
-                                        Suspicious transaction detected from
-                                        player xXGamerXx
+                                        Transação suspeita detectada do jogador xXGamerXx
                                     </p>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="flex flex-col items-start gap-1">
                                     <div className="flex items-center gap-2">
-                                        <Badge variant="success">Success</Badge>
+                                        <Badge variant="success">Sucesso</Badge>
                                         <span className="text-xs text-muted-foreground">
-                                            15 min ago
+                                            Há 15 min
                                         </span>
                                     </div>
                                     <p className="text-sm">
-                                        Server maintenance completed
-                                        successfully
+                                        Manutenção do servidor concluída
                                     </p>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="flex flex-col items-start gap-1">
                                     <div className="flex items-center gap-2">
                                         <Badge variant="destructive">
-                                            Alert
+                                            Alerta
                                         </Badge>
                                         <span className="text-xs text-muted-foreground">
-                                            1 hour ago
+                                            Há 1 hora
                                         </span>
                                     </div>
                                     <p className="text-sm">
-                                        Server 2 CPU usage above 90%
+                                        Uso de CPU do servidor 2 acima de 90%
                                     </p>
                                 </DropdownMenuItem>
                             </div>
@@ -225,7 +223,7 @@ export function Header({ adminUser }: HeaderProps) {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                            <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem disabled>
                                 <User className="mr-2 h-4 w-4" />
@@ -233,7 +231,7 @@ export function Header({ adminUser }: HeaderProps) {
                             </DropdownMenuItem>
                             <DropdownMenuItem disabled>
                                 <Bell className="mr-2 h-4 w-4" />
-                                <span>Admin Session Active</span>
+                                <span>Sessão administrativa ativa</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -242,8 +240,8 @@ export function Header({ adminUser }: HeaderProps) {
                             >
                                 <span>
                                     {isLoggingOut
-                                        ? "Logging out..."
-                                        : "Log out"}
+                                        ? "Saindo..."
+                                        : "Sair"}
                                 </span>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
