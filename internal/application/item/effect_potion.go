@@ -32,6 +32,7 @@ type petExperienceItemConfig struct {
 // the original item catalog. Keep this registry ID-based so translated names
 // never change gameplay.
 var petExperienceItems = map[int]petExperienceItemConfig{
+	2144: {Amount: 300000}, // Sirius catalog ID for the A-grade growth potion
 	1585: {Amount: 300000},
 	1586: {Amount: 2000000, MinLevel: 30},
 	1587: {Amount: 6400000, MinLevel: 40},
