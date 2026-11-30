@@ -29,6 +29,54 @@ def parse(path):
 def key(m):
     return m.group(2), int(m.group(3), 0)
 
+def collapse_string_concat(expression):
+    """Collapse FFDec's nested parentheses around compile-time string concatenations."""
+    token_re = re.compile(r'\s*("(?:\\\\.|[^"\\\\])*"|[()+])')
+    tokens = []
+    pos = 0
+    while pos < len(expression):
+        match = token_re.match(expression, pos)
+        if not match:
+            return expression
+        tokens.append(match.group(1))
+        pos = match.end()
+    if not tokens or not any(token == "+" for token in tokens):
+        return expression
+    index = 0
+
+    def primary():
+        nonlocal index
+        if index >= len(tokens):
+            raise ValueError("unexpected end")
+        token = tokens[index]
+        if token == "(":
+            index += 1
+            value = concat()
+            if index >= len(tokens) or tokens[index] != ")":
+                raise ValueError("unclosed parenthesis")
+            index += 1
+            return value
+        if token.startswith('"'):
+            index += 1
+            return json.loads(token)
+        raise ValueError("expected string literal")
+
+    def concat():
+        nonlocal index
+        value = primary()
+        while index < len(tokens) and tokens[index] == "+":
+            index += 1
+            value += primary()
+        return value
+
+    try:
+        value = concat()
+        if index != len(tokens):
+            return expression
+        return json.dumps(value, ensure_ascii=False)
+    except (ValueError, json.JSONDecodeError):
+        return expression
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--source",required=True)
@@ -56,6 +104,13 @@ def main():
         seen[k]+=1
         return m.group(1)+m.group(2)+"["+m.group(3)+"]"+m.group(4)+rhs+m.group(6)
     merged=PATTERN.sub(repl,target)
+    # FFDec can export very long ActionScript strings as deeply nested
+    # ("part" + "part") expressions. Its importer rejects some of these;
+    # collapse compile-time literal concatenations without changing text.
+    def normalize_assignment(m):
+        rhs=collapse_string_concat(m.group(5))
+        return m.group(1)+m.group(2)+"["+m.group(3)+"]"+m.group(4)+rhs+m.group(6)
+    merged=PATTERN.sub(normalize_assignment,merged)
     if collections.Counter(key(m) for m in PATTERN.finditer(merged))!=counts:
         raise SystemExit("Output assignment inventory differs from compiled class")
     for k,v in values.items():
