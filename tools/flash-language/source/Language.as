@@ -757,7 +757,7 @@ package com.qeedoo.game.config
             BATTLESTAGE_S[22] = "Atualizar";
             BATTLESTAGE_S[23] = "Você morreu.\nConfirme o uso de <font color='#ff0000'>{gold}</font> ouros para ressuscitar imediatamente.\nAo clicar em 'Cancelar', você será levado automaticamente à cidade após <font color='#ff0000'>{time}</font> segundos.";
             BUFFCANVAS_S[0] = "\nNível: ";
-            BUFFCANVAS_S[1] = "\nLượt còn lại: ";
+            BUFFCANVAS_S[1] = "\nTurnos restantes: ";
             PETCMDCANVAS_S[0] = "Comando desconhecido";
             ACTIVEPANEL_S[0] = "Carregando avisos do sistema......{bytesLoaded}/{bytesTotal}";
             ACTIVEPANEL_S[1] = "Falha ao conectar ao servidor de notificações.";
@@ -1237,7 +1237,7 @@ package com.qeedoo.game.config
             EQUIPTFUNCPANEL_S[109] = "Insira a arma divina principal!";
             EQUIPTFUNCPANEL_S[110] = "Pontos de cultivo divino insuficientes!";
             EQUIPTFUNCPANEL_S[111] = "Pedras da Alma Estelar insuficientes!";
-            EQUIPTFUNCPANEL_S[112] = "Hướng dẫn: \n1.Espírito khí cấp 5 trở lên có thể khôi phục thuộc tính:<font color='#00FF00'>giới hạn HP</font>và<font color='#00FF00'>tốc độ</font>,khi khôi phục 2 thuộc tính sẽ ngẫu nhiên được khôi phục. \n2.Sau khi có kết quả khôi phục bạn có thể chọn có muốn áp dụng cho trang bị hay không? \n3.Mỗi lần khôi phục thuộc tính trang bị cần tốn 5<font color='#FF0000'>Tinh Hồn Thạch</font><font color='#00FF00'>(Khu mỏ, Hoàn thành nhiệm vụ gia tộc nhận được)</font>và 40000 điểm thần tu. ";
+            EQUIPTFUNCPANEL_S[112] = "Instruções: \n1. Equipamentos com espírito de nível 5 ou superior podem restaurar os atributos <font color='#00FF00'>HP máximo</font> e <font color='#00FF00'>velocidade</font>. Os dois atributos restaurados são escolhidos aleatoriamente. \n2. Após visualizar o resultado, você poderá escolher se deseja aplicá-lo ao equipamento. \n3. Cada restauração de atributos custa 5 <font color='#FF0000'>Pedras da Alma</font> <font color='#00FF00'>(obtidas na Mina e em missões de clã)</font> e 40.000 pontos de Cultivo Espiritual.";
             EQUIPTFUNCPANEL_S[113] = "Aplicar";
             EQUIPTFUNCPANEL_S[114] = "Cancelar";
             EQUIPTFUNCPANEL_S[115] = "A arma divina deve estar vinculada";
@@ -1471,7 +1471,7 @@ package com.qeedoo.game.config
             GUILDPANEL_S[105] = "Sau khi rời khỏi bang hội thì tất cả kỹ năng liên quan đến bang hội sẽ được giữ nguyên, nhưng điểm cống hiến sẽ trở về 0, khi bạn gia nhập vào bang hội mới thì sẽ nhận lại 90% số điểm cống hiến trước. <font color='#ff0000'>Ngoài ra, nhiệm vụ bang hội của bạn củng sẽ tự động bỏ. </font>Bạn có thật muốn giải tán bang hội không?";
             GUILDPANEL_S[106] = "Para criar uma guilda, o personagem precisa estar no nível 50 ou superior e pagar 1.000.000 de prata.";
             GUILDPANEL_S[107] = "Entre em uma guilda para se divertir com seus amigos.";
-            GUILDPANEL_S[108] = "Cùng chia ngọt sẻ bùi, đồng cam cộng khổ\nCùng nhau vượt thử thách, hóa giải gian nan\nHãy gia nhập bang hội, chung vui với bạn bè";
+            GUILDPANEL_S[108] = "Compartilhe alegrias e dificuldades com seus companheiros.\nEnfrentem juntos os desafios e superem os obstáculos.\nEntre para uma guilda e divirta-se com seus amigos!";
             GUILDPANEL_S[109] = "A guilda perdeu {num} pontos de experiência.";
             GUILDPANEL_S[110] = "A guilda perdeu {num} em fundos.";
             HELPPANEL_S[0] = "Seu problema foi enviado à equipe de suporte. Aguarde; esta função poderá ser usada novamente em 2 minutos.";
