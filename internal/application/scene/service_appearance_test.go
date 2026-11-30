@@ -24,6 +24,13 @@ func (s sceneAppearanceProviderStub) ApplyDressStateToAppearance(appearance appi
 }
 
 func (s sceneAppearanceProviderStub) ApplyCharacterElementState(ctx context.Context, char *domainchar.Character) {}
+func (s sceneAppearanceProviderStub) ApplyCharacterMakerSetState(ctx context.Context, char *domainchar.Character) {
+	char.MakerActive = true
+	char.QualityType = 16
+}
+func (s sceneAppearanceProviderStub) ApplyCharacterStarSetState(ctx context.Context, char *domainchar.Character) {
+	char.StarType = 9
+}
 
 func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
 	service := NewService(nil, nil, nil, nil, zap.NewNop())
@@ -57,6 +64,9 @@ func TestGetCharacterForClient_IncludesAppearanceForOtherPlayers(t *testing.T) {
 		"flyerFrontResCode": "1415",
 		"wingResCode":       int(222201),
 		"star":              7,
+		"makerActive":       true,
+		"qualityType":       16,
+		"starType":          9,
 		"mountResCode":      int64(0),
 	}
 	for key, want := range checks {
