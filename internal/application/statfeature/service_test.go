@@ -13,6 +13,7 @@ import (
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -642,5 +643,45 @@ func TestAggregateCharacterStatBonusesAppliesCumulativeExplorerMedalLevels(t *te
 	}
 	if got, want := bonuses.Float[domainchar.PropDefy], 22.5; got != want {
 		t.Fatalf("cumulative explorer medal defy bonus = %v, want %v (0.135 + 0.090 normalized to percentage points)", got, want)
+	}
+}
+
+
+func TestExplorerMedalBonusesReachCharacterUPPPayload(t *testing.T) {
+	repo := &testRepository{
+		characterState: []*domainfeature.CharacterFeatureState{
+			{
+				CharacterID: 22,
+				FeatureKey:  domainfeature.FeatureExplorerMedal,
+				State:       map[string]interface{}{"info": "2|1170"},
+			},
+		},
+	}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TableExplorerMedal: {
+			{"id": 1, "prop_type1": 1, "prop_num1": 1200, "prop_type2": 14, "prop_num2": 0.135},
+			{"id": 2, "prop_type1": 1, "prop_num1": 1440, "prop_type2": 14, "prop_num2": 0.090},
+		},
+	}))
+
+	char := domainchar.NewCharacter(uuid.New(), "medal-test", 1, 0)
+	char.RecalculateStats()
+	baseHP := char.MaxHP
+	bonuses := service.AggregateCharacterStatBonuses(context.Background(), 22)
+	payload := domainchar.BuildStatRefreshUPPPayloadWithEquipment(char, bonuses)
+
+	if got, want := payload["hpMax"], baseHP+2640; got != want {
+		t.Fatalf("UPP hpMax = %v, want %d (base HP + cumulative medal HP)", got, want)
+	}
+	if got, want := payload["finalDefy"], 22.5; got != want {
+		t.Fatalf("UPP finalDefy = %v, want %v (cumulative decimal medal bonus)", got, want)
+	}
+	property, ok := payload["property"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("UPP property type = %T, want map[string]interface{}", payload["property"])
+	}
+	if got, want := property["hpMax"], baseHP+2640; got != want {
+		t.Fatalf("UPP property.hpMax = %v, want %d", got, want)
 	}
 }
