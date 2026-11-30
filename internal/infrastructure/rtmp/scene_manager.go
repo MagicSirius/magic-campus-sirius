@@ -56,13 +56,13 @@ func (sm *SceneManager) AddToScene(channelID, mapID int, conn *Connection) {
 }
 
 func (sm *SceneManager) RemoveFromScene(channelID, mapID int, connID uint32) {
+	var instanceConn *Connection
 	sm.mu.Lock()
-	defer sm.mu.Unlock()
-
 	wasSize := 0
 	if channel, ok := sm.channels[channelID]; ok {
 		if room, ok := channel[mapID]; ok {
 			wasSize = len(room)
+			instanceConn = room[connID]
 			delete(room, connID)
 			if len(room) == 0 {
 				delete(channel, mapID)
@@ -72,14 +72,29 @@ func (sm *SceneManager) RemoveFromScene(channelID, mapID int, connID uint32) {
 			}
 		}
 	}
-
+	// Disconnects must also release any private instance membership.
+	for key, room := range sm.instances {
+		if key.channelID != channelID {
+			continue
+		}
+		if conn := room[connID]; conn != nil {
+			instanceConn = conn
+			delete(room, connID)
+			if len(room) == 0 {
+				delete(sm.instances, key)
+			}
+		}
+	}
 	nowSize := 0
 	if channel, ok := sm.channels[channelID]; ok {
 		if room, ok := channel[mapID]; ok {
 			nowSize = len(room)
 		}
 	}
-
+	sm.mu.Unlock()
+	if instanceConn != nil {
+		instanceConn.ClearSceneInstanceID()
+	}
 	sm.logger.Info("Player left room",
 		zap.Int("channel_id", channelID),
 		zap.Int("room_id", mapID),
@@ -89,25 +104,35 @@ func (sm *SceneManager) RemoveFromScene(channelID, mapID int, connID uint32) {
 }
 
 func (sm *SceneManager) MoveToScene(channelID, oldMapID, newMapID int, conn *Connection) {
+	if conn == nil {
+		return
+	}
 	sm.mu.Lock()
-	defer sm.mu.Unlock()
-
 	oldRoomSize := 0
 	if channel, ok := sm.channels[channelID]; ok {
 		if room, ok := channel[oldMapID]; ok {
 			oldRoomSize = len(room)
-		}
-	}
-
-	if channel, ok := sm.channels[channelID]; ok {
-		if room, ok := channel[oldMapID]; ok {
 			delete(room, conn.ID)
 			if len(room) == 0 {
 				delete(channel, oldMapID)
 			}
+			if len(channel) == 0 {
+				delete(sm.channels, channelID)
+			}
 		}
 	}
-
+	// A generic world-map transition exits a private instance. Dungeon floor
+	// transitions must use MoveToInstance instead.
+	instanceID := conn.GetSceneInstanceID()
+	if instanceID > 0 {
+		key := sceneInstanceKey{channelID: channelID, mapID: oldMapID, instanceID: instanceID}
+		if room := sm.instances[key]; room != nil {
+			delete(room, conn.ID)
+			if len(room) == 0 {
+				delete(sm.instances, key)
+			}
+		}
+	}
 	if sm.channels[channelID] == nil {
 		sm.channels[channelID] = make(map[int]map[uint32]*Connection)
 	}
@@ -115,7 +140,6 @@ func (sm *SceneManager) MoveToScene(channelID, oldMapID, newMapID int, conn *Con
 		sm.channels[channelID][newMapID] = make(map[uint32]*Connection)
 	}
 	sm.channels[channelID][newMapID][conn.ID] = conn
-
 	newRoomSize := len(sm.channels[channelID][newMapID])
 	remainingInOld := 0
 	if channel, ok := sm.channels[channelID]; ok {
@@ -123,7 +147,10 @@ func (sm *SceneManager) MoveToScene(channelID, oldMapID, newMapID int, conn *Con
 			remainingInOld = len(room)
 		}
 	}
-
+	sm.mu.Unlock()
+	if instanceID > 0 {
+		conn.ClearSceneInstanceID()
+	}
 	sm.logger.Info("Player moved between rooms",
 		zap.Uint32("conn_id", conn.ID),
 		zap.Int("channel_id", channelID),
@@ -305,4 +332,86 @@ func (sm *SceneManager) BroadcastToInstance(channelID, mapID int, instanceID int
 
 func (sm *SceneManager) GetInstancePlayerCount(channelID, mapID int, instanceID int64) int {
 	return len(sm.GetInstanceConnections(channelID, mapID, instanceID, 0))
+}
+
+
+// EnterInstance moves a connection out of every public room in its channel
+// and into the requested private room. It is the only supported way to begin
+// an instance session; AddToInstance is retained for low-level setup/tests.
+func (sm *SceneManager) EnterInstance(channelID, mapID int, instanceID int64, conn *Connection) {
+	if sm == nil || conn == nil || instanceID <= 0 || mapID <= 0 {
+		return
+	}
+	_, charID := conn.GetSceneInfo()
+	sm.mu.Lock()
+	for roomMapID, room := range sm.channels[channelID] {
+		delete(room, conn.ID)
+		if len(room) == 0 {
+			delete(sm.channels[channelID], roomMapID)
+		}
+	}
+	for key, room := range sm.instances {
+		if key.channelID == channelID {
+			delete(room, conn.ID)
+			if len(room) == 0 {
+				delete(sm.instances, key)
+			}
+		}
+	}
+	key := sceneInstanceKey{channelID: channelID, mapID: mapID, instanceID: instanceID}
+	if sm.instances == nil {
+		sm.instances = make(map[sceneInstanceKey]map[uint32]*Connection)
+	}
+	if sm.instances[key] == nil {
+		sm.instances[key] = make(map[uint32]*Connection)
+	}
+	sm.instances[key][conn.ID] = conn
+	sm.mu.Unlock()
+	conn.SetSceneInfo(mapID, charID)
+	conn.SetSceneInstanceID(instanceID)
+}
+
+// LeaveInstance removes a connection from its private room and places it in
+// a public map room. The caller is responsible for sending scene callbacks.
+func (sm *SceneManager) LeaveInstance(channelID, oldMapID, publicMapID int, conn *Connection) {
+	if sm == nil || conn == nil || publicMapID <= 0 {
+		return
+	}
+	instanceID := conn.GetSceneInstanceID()
+	_, charID := conn.GetSceneInfo()
+	if instanceID > 0 {
+		sm.RemoveFromInstance(channelID, oldMapID, instanceID, conn.ID)
+	}
+	conn.ClearSceneInstanceID()
+	conn.SetSceneInfo(publicMapID, charID)
+	sm.AddToScene(channelID, publicMapID, conn)
+}
+
+// GetInstanceCharacterIDs returns only characters in one private room.
+func (sm *SceneManager) GetInstanceCharacterIDs(channelID, mapID int, instanceID int64) map[int64]struct{} {
+	result := make(map[int64]struct{})
+	for _, conn := range sm.GetInstanceConnections(channelID, mapID, instanceID, 0) {
+		if charID := conn.GetCharacterID(); charID > 0 {
+			result[charID] = struct{}{}
+		}
+	}
+	return result
+}
+
+// GetSceneCharacterIDsForConnection respects the caller's private instance.
+func (sm *SceneManager) GetSceneCharacterIDsForConnection(conn *Connection, channelID, mapID int) map[int64]struct{} {
+	if conn != nil && conn.GetSceneInstanceID() > 0 {
+		return sm.GetInstanceCharacterIDs(channelID, mapID, conn.GetSceneInstanceID())
+	}
+	return sm.GetSceneCharacterIDs(channelID, mapID)
+}
+
+// BroadcastToConnectionScene sends to the caller's private instance when
+// present, otherwise to the normal public map room.
+func (sm *SceneManager) BroadcastToConnectionScene(conn *Connection, channelID, mapID int, excludeConnID uint32, callback string, args ...any) {
+	if conn != nil && conn.GetSceneInstanceID() > 0 {
+		sm.BroadcastToInstance(channelID, mapID, conn.GetSceneInstanceID(), excludeConnID, callback, args...)
+		return
+	}
+	sm.BroadcastToScene(channelID, mapID, excludeConnID, callback, args...)
 }
