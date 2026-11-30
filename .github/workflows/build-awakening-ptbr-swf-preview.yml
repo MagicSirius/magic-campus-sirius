@@ -114,7 +114,23 @@ jobs:
               encoding="utf-8")
           print(f"Patched {len(found)+1} entries in {path}")
           PY
-      - name: Import translated ActionScript into a preview SWF
+      - name: Isolate the translated Language class
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("work/scripts")
+          target = root / "scripts/com/qeedoo/game/config/Language.as"
+          if not target.is_file():
+              raise SystemExit(f"Translated Language.as missing: {target}")
+          removed = 0
+          for path in root.rglob("*.as"):
+              if path != target:
+                  path.unlink()
+                  removed += 1
+          print(f"Kept only {target}; excluded {removed} unrelated decompiled ActionScript files")
+          PY
+      - name: Import only translated Language class into preview SWF
         run: |
           set -euo pipefail
           java -Xmx5g -jar "$FFDEC_JAR" -importScript work/original.swf work/awakening-ptbr-preview.swf work/scripts
