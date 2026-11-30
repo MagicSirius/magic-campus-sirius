@@ -136,20 +136,28 @@ func (r *GroupRepository) ListByMap(ctx context.Context, mapID int) ([]*domaingr
 	}
 	defer rows.Close()
 
-	result := make([]*domaingroup.Group, 0)
+	groups := make([]*domaingroup.Group, 0)
 	for rows.Next() {
 		g, err := scanGroupRow(rows)
 		if err != nil {
+			rows.Close()
 			return nil, fmt.Errorf("scan group row: %w", err)
 		}
+		groups = append(groups, g)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	result := make([]*domaingroup.Group, 0, len(groups))
+	for _, g := range groups {
 		full, err := r.loadGroupChildren(ctx, g)
 		if err != nil {
 			return nil, err
 		}
 		result = append(result, full)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return result, nil
 }
