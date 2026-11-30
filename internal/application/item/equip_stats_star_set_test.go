@@ -90,3 +90,38 @@ func TestAggregateEquipmentStarSetBonusesDoesNotDoubleCountDuplicateSlot(t *test
 		t.Fatalf("duplicate slot unexpectedly granted bonuses: %#v", bonuses.Percent)
 	}
 }
+
+func TestEquipmentStarSetTypeMatchesVisiblePanelTier(t *testing.T) {
+	tests := []struct {
+		name string
+		starLevel int
+		want int
+	}{
+		{name: "incomplete tier", starLevel: 7, want: 0},
+		{name: "visible eight star panel", starLevel: 8, want: 8},
+		{name: "visible nine star panel", starLevel: 9, want: 9},
+		{name: "visible ten star panel", starLevel: 10, want: 10},
+		{name: "higher stars use ten tier", starLevel: 11, want: 10},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := equipmentStarSetType(standardStarSetEquipment(tc.starLevel)); got != tc.want {
+				t.Fatalf("equipmentStarSetType() = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestEquipmentStarSetTypeHidesPanelWhenSetIsIncompleteOrMixedBelowTier(t *testing.T) {
+	equipment := standardStarSetEquipment(10)
+	equipment[3].StarLevel = 7
+	if got := equipmentStarSetType(equipment); got != 0 {
+		t.Fatalf("mixed set tier = %d, want hidden tier 0", got)
+	}
+
+	equipment = standardStarSetEquipment(10)
+	equipment = equipment[:len(equipment)-1]
+	if got := equipmentStarSetType(equipment); got != 0 {
+		t.Fatalf("incomplete set tier = %d, want hidden tier 0", got)
+	}
+}
