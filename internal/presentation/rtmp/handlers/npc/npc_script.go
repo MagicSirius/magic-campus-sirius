@@ -116,10 +116,75 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			return nil, nil
 		}
 
-		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Dificuldade selecionada: %s.", abyssDungeonDifficultyName(difficulty)))
-		if err := h.teleportToMap(ctx, characterID, 517); err != nil {
-			return nil, err
+		if h.abyssRunRepository == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "O sistema de instâncias do labirinto está indisponível no momento.")
+			return nil, nil
 		}
+		channelID := ctx.Connection.GetChannelID()
+		if channelID <= 0 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Não foi possível identificar o canal. Entre novamente no jogo.")
+			return nil, nil
+		}
+
+		type abyssParticipant struct {
+			id   int64
+			conn *rtmp.Connection
+		}
+		participants := make([]abyssParticipant, 0, len(eligibleMembers))
+		for _, memberID := range eligibleMembers {
+			memberConn := ctx.Connection
+			if memberID != characterID {
+				memberConn = h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(memberID, 10))
+			}
+			if memberConn == nil {
+				ctx.Connection.SendCallback("onNpcMsg", npcID, "Um participante ficou desconectado. Reúna a equipe e tente novamente.")
+				return nil, nil
+			}
+			participants = append(participants, abyssParticipant{id: memberID, conn: memberConn})
+		}
+
+		run, err := h.abyssRunRepository.CreateOrGetActive(ctx.Context, group.ID, characterID, channelID, difficulty)
+		if err != nil {
+			h.logger.Error("Failed to create or resume Abyss dungeon run", zap.Int64("group_id", group.ID), zap.Error(err))
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Sua equipe já possui uma exploração ativa com outra configuração ou houve uma falha ao iniciar.")
+			return nil, nil
+		}
+		for _, participant := range participants {
+			if err := h.abyssRunRepository.AddMember(ctx.Context, run.ID, participant.id); err != nil {
+				return nil, err
+			}
+		}
+
+		// Move the complete validated party into one private instance. SceneManager
+		// removes them from public map rooms and scopes visibility by run ID.
+		safeX, safeY := h.sceneService.GetSafePoint(517)
+		for _, participant := range participants {
+			oldMapID, _ := participant.conn.GetSceneInfo()
+			if oldMapID > 0 {
+				h.sceneManager.BroadcastToConnectionScene(participant.conn, channelID, oldMapID, participant.conn.ID, "onCharLeaveScene", participant.id)
+			}
+			h.sceneManager.EnterInstance(channelID, 517, run.ID, participant.conn)
+			if err := h.charService.UpdatePosition(ctx.Context, participant.id, character.Position{MapID: 517, X: safeX, Y: safeY}); err != nil {
+				h.logger.Error("Failed to persist Abyss entry position", zap.Int64("character_id", participant.id), zap.Error(err))
+				return nil, err
+			}
+			memberChar, getErr := h.charService.GetByID(ctx.Context, participant.id)
+			if getErr == nil && memberChar != nil {
+				memberChar.MapID, memberChar.PosX, memberChar.PosY = 517, safeX, safeY
+				_ = rtmputils.UpsertSocialPresence(ctx.Context, h.presenceStore, participant.id, memberChar.Name, 517, safeX, safeY, channelID)
+			}
+			if err := h.sendSceneResetCallbacks(participant.conn); err != nil {
+				h.logger.Warn("Failed to reset Abyss scene callbacks", zap.Int64("character_id", participant.id), zap.Error(err))
+			}
+			_ = participant.conn.SendCallback("onSceneEnter", 517, safeX, safeY, -1)
+			participant.conn.ResetSceneEntryRateLimits()
+		}
+		// Populate only after the whole party has entered, so every client sees
+		// all teammates and never sees players from the public map or other runs.
+		for _, participant := range participants {
+			h.scenePopulationDeps().PushOnCreateChars(ctx.Context, participant.conn, channelID, 517, participant.id)
+		}
+		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Labirinto iniciado — dificuldade %s.", abyssDungeonDifficultyName(difficulty)))
 		return nil, nil
 	}
 
