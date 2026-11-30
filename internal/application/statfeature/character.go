@@ -184,15 +184,24 @@ func (s *Service) applyExplorerMedalBonus(bonuses *domainchar.EquipmentStatBonus
 	if bonuses == nil || len(state) == 0 || s.gameDataManager == nil {
 		return
 	}
-	id := parseExplorerMedalID(state)
-	if id <= 0 {
+
+	// The persisted "info" field is "<current level>|<cumulative EMP score>".
+	// Medal bonuses are cumulative: every unlocked tier contributes, not only
+	// the row whose ID matches the current level.
+	level := parseExplorerMedalID(state)
+	if level < 1 {
 		return
 	}
-	template := s.gameDataManager.GetExplorerMedal(id)
-	if template == nil {
-		return
+	if level > 100 {
+		level = 100
 	}
-	applyExplorerMedalTemplate(bonuses, template)
+	for medalLevel := 1; medalLevel <= level; medalLevel++ {
+		template := s.gameDataManager.GetExplorerMedal(medalLevel)
+		if template == nil {
+			continue
+		}
+		applyExplorerMedalTemplate(bonuses, template)
+	}
 }
 
 func (s *Service) applyWarSpriteBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
