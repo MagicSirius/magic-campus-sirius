@@ -38,27 +38,7 @@ jobs:
           assert decoded[:3] in (b"FWS",b"CWS",b"ZWS"), decoded[:3]
           PY
           java -Xmx5g -jar "$FFDEC_JAR" -export script work/scripts work/game.swf
-          python3 - <<'PY'
-          from pathlib import Path
-          candidates=[]
-          for path in Path("work/scripts").rglob("*.as"):
-              try:
-                  text=path.read_text(encoding="utf-8",errors="replace")
-              except OSError:
-                  continue
-              if "AWAKEN_PANEL" in text:
-                  candidates.append((path,text))
-          if not candidates:
-              raise SystemExit("Could not find any exported ActionScript file containing AWAKEN_PANEL")
-          candidates.sort(key=lambda item: ("Language" not in item[0].name, len(item[1])))
-          source, source_text=candidates[0]
-          target=Path("audit-report/source/Language.as")
-          target.write_text(source_text,encoding="utf-8")
-          Path("audit-report/source/source-path.txt").write_text(str(source),encoding="utf-8")
-          print(f"Selected exported class: {source}")
-          print(f"AWAKEN_PANEL occurrences: {source_text.count('AWAKEN_PANEL')}")
-          PY
-      - name: Extract complete Awakening language block
+          cp work/scripts/scripts/com/qeedoo/game/config/Language.as audit-report/source/Language.as      - name: Extract complete Awakening language block
         run: |
           python3 - <<'PY'
           from pathlib import Path
