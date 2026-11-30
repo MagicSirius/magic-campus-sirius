@@ -30,12 +30,12 @@ import type { PetData } from "@/types/player-management"
 import { toInt } from "../_lib/numbers"
 
 const ELEMENT_LABELS: Record<number, { label: string; color: string }> = {
-    0: { label: "None", color: "text-slate-400" },
-    1: { label: "Fire", color: "text-red-500" },
-    2: { label: "Water", color: "text-blue-500" },
-    3: { label: "Wood", color: "text-green-500" },
+    0: { label: "Nenhum", color: "text-slate-400" },
+    1: { label: "Fogo", color: "text-red-500" },
+    2: { label: "Água", color: "text-blue-500" },
+    3: { label: "Madeira", color: "text-green-500" },
     4: { label: "Metal", color: "text-yellow-500" },
-    5: { label: "Earth", color: "text-amber-700" },
+    5: { label: "Terra", color: "text-amber-700" },
 }
 
 function PetCard({ pet, onClick }: { pet: PetData; onClick: () => void }) {
@@ -86,7 +86,7 @@ function PetCard({ pet, onClick }: { pet: PetData; onClick: () => void }) {
                                     variant="destructive"
                                     className="px-1 text-[10px]"
                                 >
-                                    Bound
+                                    Vinculado
                                 </Badge>
                             )}
                         </div>
@@ -238,7 +238,7 @@ function PetEditDialog({
         if (form.isBound !== undefined) payload.isBound = form.isBound
 
         if (Object.keys(payload).length <= 1) {
-            toast.error("No changes to apply")
+            toast.error("Nenhuma alteração para aplicar")
             return
         }
 
@@ -288,7 +288,7 @@ function PetEditDialog({
 
                 <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
                     <div className="col-span-2 space-y-1 sm:col-span-3">
-                        <Label className="text-xs">Name</Label>
+                        <Label className="text-xs">Nome</Label>
                         <Input
                             placeholder={pet.petName}
                             value={form.name}
@@ -296,7 +296,7 @@ function PetEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Level</Label>
+                        <Label className="text-xs">Nível</Label>
                         <Input
                             type="number"
                             placeholder={String(pet.level)}
@@ -305,7 +305,7 @@ function PetEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Experience</Label>
+                        <Label className="text-xs">Experiência</Label>
                         <Input
                             type="number"
                             placeholder={String(pet.exp)}
@@ -314,7 +314,7 @@ function PetEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Stars</Label>
+                        <Label className="text-xs">Estrelas</Label>
                         <Input
                             type="number"
                             placeholder={String(pet.upgradeNum)}
@@ -323,7 +323,7 @@ function PetEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Evolution</Label>
+                        <Label className="text-xs">Evolução</Label>
                         <Input
                             type="number"
                             placeholder={String(pet.evolutionLv)}
@@ -332,7 +332,7 @@ function PetEditDialog({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">Element</Label>
+                        <Label className="text-xs">Elemento</Label>
                         <Input
                             type="number"
                             placeholder={String(pet.element)}
@@ -435,7 +435,7 @@ function PetEditDialog({
                         />
                     </div>
                     <div className="col-span-2 flex items-center justify-between rounded-md border border-border/40 px-3 py-2 sm:col-span-3">
-                        <Label className="text-xs">Bound</Label>
+                        <Label className="text-xs">Vinculado</Label>
                         <Switch
                             checked={
                                 form.isBound ??
@@ -471,7 +471,7 @@ function PetEditDialog({
                             onClick={handleUpdate}
                             disabled={action.isPending}
                         >
-                            Apply
+                            Aplicar
                         </Button>
                     </div>
                 </DialogFooter>
@@ -495,7 +495,7 @@ export function PetsTab({ playerId }: { playerId: number }) {
     if (isLoading) {
         return (
             <div className="py-12 text-center text-muted-foreground">
-                Loading pets...
+                Carregando mascotes...
             </div>
         )
     }
@@ -512,7 +512,7 @@ export function PetsTab({ playerId }: { playerId: number }) {
         <div className="space-y-4">
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <CardTitle className="text-base">Pets</CardTitle>
+                    <CardTitle className="text-base">Mascotes</CardTitle>
                     <Badge variant="secondary" className="font-mono">
                         {data.pets.length}/{data.petSlots}
                     </Badge>
@@ -520,7 +520,7 @@ export function PetsTab({ playerId }: { playerId: number }) {
                 <CardContent>
                     {data.pets.length === 0 ? (
                         <p className="py-6 text-center text-sm text-muted-foreground">
-                            No pets.
+                            Nenhum mascote.
                         </p>
                     ) : (
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -534,7 +534,7 @@ export function PetsTab({ playerId }: { playerId: number }) {
                         </div>
                     )}
                     <p className="mt-3 text-xs text-muted-foreground">
-                        Hover a pet for details. Click to edit or delete.
+                        Passe o mouse sobre um mascote para ver detalhes. Clique para editar ou excluir.
                     </p>
                 </CardContent>
             </Card>
