@@ -57,9 +57,9 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 			// falls through and the player never receives an entry option.
 			if npcID == 200 || npcID == 1559 {
 				options := []map[string]interface{}{
-					{"label": "Fácil — recomendado para aprender", "func": fmt.Sprintf("abyss_dungeon_enter_%d_1", npcID)},
-					{"label": "Normal — desafio equilibrado", "func": fmt.Sprintf("abyss_dungeon_enter_%d_2", npcID)},
-					{"label": "Pesadelo — desafio extremo", "func": fmt.Sprintf("abyss_dungeon_enter_%d_3", npcID)},
+					{"label": "Fácil", "func": fmt.Sprintf("abyss_dungeon_enter_%d_1", npcID)},
+					{"label": "Normal", "func": fmt.Sprintf("abyss_dungeon_enter_%d_2", npcID)},
+					{"label": "Pesadelo", "func": fmt.Sprintf("abyss_dungeon_enter_%d_3", npcID)},
 					{"label": "Como participar?", "func": fmt.Sprintf("abyss_dungeon_guide_%d", npcID)},
 				}
 				if err := ctx.Connection.SendCallbackSync("onList", npcID, "Labirinto das Chamas do Abismo", "Escolha a dificuldade. O líder inicia a exploração; todos os participantes ativos precisam estar no nível 90 ou superior.", options); err != nil {
