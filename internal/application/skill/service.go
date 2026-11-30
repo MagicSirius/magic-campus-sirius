@@ -299,6 +299,17 @@ func (s *Service) validateNormalSkillRequest(ctx context.Context, charID int64, 
 		return nil, nil, pkgerrors.ErrInvalidInput
 	}
 	if err := validateClassRankRequirement(template, char); err != nil {
+		if s.logger != nil {
+			s.logger.Warn("Skill class-rank requirement rejected",
+				zap.Int64("character_id", charID),
+				zap.Int("class_id", char.ClassID),
+				zap.Int("class_rank", char.ClassRank),
+				zap.Int("skill_id", skillID),
+				zap.String("skill_name", template.Name),
+				zap.Int("required_class_rank", int(template.ReqCL)),
+				zap.String("required_class", template.ReqClass),
+				zap.Error(err))
+		}
 		return nil, nil, err
 	}
 
