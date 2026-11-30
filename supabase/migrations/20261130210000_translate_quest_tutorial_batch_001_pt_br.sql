@@ -51,27 +51,32 @@ FROM (VALUES
   (24,
    'Aprendendo a se Teletransportar — Linh Vu',
    'Escolha a família para a qual deseja se teletransportar.',
-   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.\nNaturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
+   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.
+Naturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
    'Sejam bem-vindos à Família Linh Vu!'),
   (25,
    'Aprendendo a se Teletransportar — Lieu Van',
    'Escolha a família para a qual deseja se teletransportar.',
-   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.\nNaturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
+   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.
+Naturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
    'Sejam bem-vindos à Família Lieu Van!'),
   (26,
    'Aprendendo a se Teletransportar — Huyen Lam',
    'Escolha a família para a qual deseja se teletransportar.',
-   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.\nNaturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
+   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.
+Naturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
    'Sejam bem-vindos à Família Huyen Lam!'),
   (27,
    'Aprendendo a se Teletransportar — Thien Khung',
    'Escolha a família para a qual deseja se teletransportar.',
-   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.\nNaturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
+   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.
+Naturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
    'Sejam bem-vindos à Família Thien Khung!'),
   (28,
    'Aprendendo a se Teletransportar — Luu Hoa',
    'Escolha a família para a qual deseja se teletransportar.',
-   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.\nNaturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
+   'Sou Ryan e sou responsável por transportar pessoas entre as cidades e as famílias. Porém, meu poder de teletransporte é limitado nas áreas selvagens; nesses lugares, você terá que ir por conta própria.
+Naturalmente, se tiver um Passe da Liberdade, poderá viajar para qualquer lugar. Agora escolha sua família e eu levarei você até lá.',
    'Sejam bem-vindos à Família Luu Hoa!')
 ) AS v(id, name, info, start_text, complete_text)
 WHERE q.id = v.id;
