@@ -10,6 +10,7 @@ import (
 
 type Repository interface {
 	GetProgressByCharacter(ctx context.Context, characterID int64) ([]*Progress, error)
+	BackfillCharacter(ctx context.Context, characterID int64) ([]*RetroactiveUnlock, error)
 	GetRequirementProgressByCharacter(ctx context.Context, characterID int64) ([]*RequirementProgress, error)
 	UpsertRequirementProgress(ctx context.Context, progress *RequirementProgress) (*RequirementProgress, error)
 	UpsertProgress(ctx context.Context, progress *Progress) (*Progress, error)
