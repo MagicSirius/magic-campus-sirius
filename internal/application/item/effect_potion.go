@@ -19,6 +19,7 @@ type potionEffectHandler struct {
 }
 
 type petExperienceGrantService interface {
+	GetPetDetail(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error)
 	GainExperience(ctx context.Context, charID int64, petID int64, amount int64) (*domainpet.Pet, bool, error)
 }
 
@@ -59,17 +60,21 @@ func (h *potionEffectHandler) Apply(ctx context.Context, uctx *UseContext, char 
 		if !ok {
 			return nil, pkgerrors.ErrCannotUseItem
 		}
+		// The pet's level restriction is independent of the character's item
+		// requirement (ReqLevel), so validate it before applying any experience.
+		selectedPet, err := petService.GetPetDetail(ctx, char.ID, uctx.PetID)
+		if err != nil {
+			return nil, err
+		}
+		if selectedPet == nil || (config.MinLevel > 0 && selectedPet.Level < config.MinLevel) {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
 		pet, _, err := petService.GainExperience(ctx, char.ID, uctx.PetID, config.Amount)
 		if err != nil {
 			return nil, err
 		}
 		if pet == nil {
 			return nil, pkgerrors.ErrSystemError
-		}
-		// The pet's level restriction is independent of the character's item
-		// requirement (ReqLevel), so validate it against the selected pet.
-		if config.MinLevel > 0 && pet.Level < config.MinLevel {
-			return nil, pkgerrors.ErrCannotUseItem
 		}
 		result := NewEffectResult()
 		result.UpdatedPets = []*domainpet.Pet{pet}
