@@ -24,7 +24,7 @@ func TestGrantBattleMedalPoints(t *testing.T) {
 			if err != nil {
 				t.Fatalf("grantBattleMedalPoints() error = %v", err)
 			}
-			if got, want := char.ExpBattle, int64(float64(25+tt.amount)); got != want {
+			if got, want := char.ExpBattle, int64(25+tt.amount); got != want {
 				t.Fatalf("ExpBattle = %d, want %d", got, want)
 			}
 			if result == nil || !result.ConsumeItem || !result.RefreshCharacterView {
