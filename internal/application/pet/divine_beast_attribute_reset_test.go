@@ -71,8 +71,8 @@ func TestResetDivineBeastAttributePointsReturnsAllocatedPointsAndPreservesCultiv
 		t.Fatalf("remaining extra aptitudes = %d/%d/%d/%d/%d; cultivation bonuses must be preserved", result.Pet.AptStrengthEx, result.Pet.AptAgilityEx, result.Pet.AptStaminaEx, result.Pet.AptIntelligenceEx, result.Pet.AptEnergyEx)
 	}
 	for _, entry := range distributedAptitudeLedger {
-		if petPropertyInt(result.Pet.Property, entry.key) != 0 {
-			t.Fatalf("ledger %q was not cleared", entry.key)
+		if got := result.Pet.Property[entry.key]; got != 0 {
+			t.Fatalf("ledger %q = %#v, want 0", entry.key, got)
 		}
 	}
 	if result.Pet.Property["lastPoint"] != 50 {
@@ -148,8 +148,8 @@ func TestAllocateAttributePointsTracksPerStatAllocationForReset(t *testing.T) {
 		"distributedAptEnergy": 2,
 	}
 	for key, expected := range want {
-		if got := petPropertyInt(p.Property, key); got != expected {
-			t.Fatalf("ledger %s = %d, want %d", key, got, expected)
+		if got := p.Property[key]; got != expected {
+			t.Fatalf("ledger %s = %#v, want %d", key, got, expected)
 		}
 	}
 }
