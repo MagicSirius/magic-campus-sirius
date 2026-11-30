@@ -1,5 +1,11 @@
 name: Build PT-BR Flash client language
 on:
+  push:
+    branches: ['fix/ptbr-language-swf-*']
+    paths:
+      - '.github/workflows/build-ptbr-flash-language.yml'
+      - 'tools/flash-language/**'
+      - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
   pull_request:
     branches: [main]
     paths:
@@ -10,19 +16,19 @@ permissions:
   contents: write
   pull-requests: read
 concurrency:
-  group: ptbr-flash-language-\${{ github.event.pull_request.number }}
+  group: ptbr-flash-language-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   build-and-verify:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'github-actions[bot]'
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'github-actions[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - name: Checkout PR branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.event.pull_request.head.ref }}
-          repository: \${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           fetch-depth: 1
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -127,7 +133,7 @@ jobs:
           PY
       - name: Commit verified encrypted payload to this PR
         env:
-          PR_BRANCH: \${{ github.event.pull_request.head.ref }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           set -euo pipefail
           cp work/output/6a41a5ba5c0006ab4e0c1321a2b05027 \
@@ -139,7 +145,7 @@ jobs:
             echo 'The encrypted game payload is already up to date.'
           else
             git commit -m 'build: embed PT-BR language in Flash game payload [skip ci]'
-            git push origin "HEAD:\${PR_BRANCH}"
+            git push origin "HEAD:${PR_BRANCH}"
           fi
       - name: Upload verified build artifact
         uses: actions/upload-artifact@v4
