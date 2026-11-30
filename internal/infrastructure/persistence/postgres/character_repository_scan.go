@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"mcgame-server/internal/domain/character"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"github.com/jackc/pgx/v5"
 )
