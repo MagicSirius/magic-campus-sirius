@@ -133,6 +133,7 @@ import (
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
 	tradehandler "mcgame-server/internal/presentation/rtmp/handlers/trade"
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func main() {
@@ -632,6 +633,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	awakenService.SetItemPort(itemService)
 	awakenService.SetProgressionWriter(awakenProgressionAdapter{repo: statFeatureRepo})
 	awakenHandler := awakenhandler.NewHandler(awakenService, log)
+	awakenHandler.SetItemService(itemService)
+	awakenHandler.SetCharacterService(charService)
 	awakenHandler.RegisterHandlers(dispatcher)
 
 	petTalentService := apppettalent.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)
