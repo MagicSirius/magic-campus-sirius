@@ -25,6 +25,7 @@ type PMExperienceGrantor interface {
 }
 
 type ShopService interface {
+	GetShopConfig(ctx context.Context, shopID int) (*ShopConfigResult, error)
 	BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
 	BuySystemItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
 	BuySystemItemMulti(ctx context.Context, characterID int64, purchases []PurchaseRequest) (*BuySystemItemMultiResult, error)
@@ -90,6 +91,27 @@ func (s *shopService) SetGameDataManager(mgr *gamedata.Manager) {
 
 func (s *shopService) SetItemService(svc *item.Service) {
 	s.itemService = svc
+}
+
+// GetShopConfig returns the complete NPC/shop slot list with prices already
+// reduced by the global Sirius policy. Purchase handlers use the same helpers.
+func (s *shopService) GetShopConfig(ctx context.Context, shopID int) (*ShopConfigResult, error) {
+	if s.gameDataRec == nil {
+		return nil, errors.New("game data manager not initialized")
+	}
+	shopTemplate := s.gameDataRec.GetShop(shopID)
+	if shopTemplate == nil {
+		return nil, fmt.Errorf("shop %d not found", shopID)
+	}
+	slots := s.gameDataRec.GetShopSlotsBySid(shopID)
+	out := make([]map[string]interface{}, 0, len(slots))
+	for _, slot := range slots {
+		if slot == nil {
+			continue
+		}
+		out = append(out, shopSlotClientDTO(slot))
+	}
+	return &ShopConfigResult{ShopID: shopID, Name: shopTemplate.Name, Slots: out}, nil
 }
 
 // BuyItem is the main entry point for buying items from NPC shops.
