@@ -38,3 +38,10 @@ type RequirementProgress struct {
 	IsCompleted   bool
 	CompletedAt   *time.Time
 }
+
+ 
+// RetroactiveUnlock identifies an achievement completed from persisted character facts.
+type RetroactiveUnlock struct {
+	AchievementID int64
+	Name          string
+}
