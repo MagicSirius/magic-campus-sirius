@@ -195,7 +195,4 @@ func TestPetTemplateAllowed(t *testing.T) {
 	if petTemplateAllowed(903, []int{876, 1422}) {
 		t.Fatal("unrelated pet template should not be allowed")
 	}
-	if !errors.Is(pkgerrors.ErrNotFound, pkgerrors.ErrNotFound) {
-		t.Fatal("sanity check")
-	}
 }
