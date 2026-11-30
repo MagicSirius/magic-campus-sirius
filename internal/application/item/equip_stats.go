@@ -394,13 +394,8 @@ const (
 	starSetLastSlot       = 11
 )
 
-func aggregateEquipmentStarSetBonuses(equipment []*domainitem.Item, bonuses *character.EquipmentStatBonuses) {
-	if bonuses == nil {
-		return
-	}
-
+func equipmentStarSetType(equipment []*domainitem.Item) int {
 	starBySlot := make(map[int]int, starSetRequiredPieces)
-	duplicateSlot := false
 	for _, eq := range equipment {
 		if eq == nil || eq.SlotType != domainitem.SlotTypeEquipped || !eq.IsEquipment() {
 			continue
@@ -409,39 +404,73 @@ func aggregateEquipmentStarSetBonuses(equipment []*domainitem.Item, bonuses *cha
 			continue
 		}
 		if _, exists := starBySlot[eq.SlotIndex]; exists {
-			duplicateSlot = true
-			break
+			return 0
 		}
 		starBySlot[eq.SlotIndex] = eq.StarLevel
 	}
-
-	if duplicateSlot || len(starBySlot) != starSetRequiredPieces {
-		return
+	if len(starBySlot) != starSetRequiredPieces {
+		return 0
 	}
 
 	minStarLevel := 10
 	for slot := starSetFirstSlot; slot <= starSetLastSlot; slot++ {
 		starLevel, exists := starBySlot[slot]
 		if !exists {
-			return
+			return 0
 		}
 		if starLevel < minStarLevel {
 			minStarLevel = starLevel
 		}
 	}
-
-	var hpPct, attackPct, magicAttackPct int
 	switch {
 	case minStarLevel >= 10:
-		hpPct, attackPct, magicAttackPct = 30, 15, 15
+		return 10
 	case minStarLevel >= 9:
-		hpPct, attackPct, magicAttackPct = 20, 10, 10
+		return 9
 	case minStarLevel >= 8:
+		return 8
+	default:
+		return 0
+	}
+}
+
+// ApplyCharacterStarSetState fills the legacy client field consumed by
+// CharactorInfoPanel.starActiveInfo. The Flash client already renders the
+// "Estrelas" panel when starType is 8, 9 or 10.
+func (s *Service) ApplyCharacterStarSetState(ctx context.Context, char *character.Character) {
+	if char == nil {
+		return
+	}
+	char.StarType = 0
+	if s == nil || s.itemRepo == nil {
+		return
+	}
+	equipment, err := s.GetEquipment(ctx, char.ID)
+	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("Failed to calculate character star set state",
+				zap.Int64("character_id", char.ID), zap.Error(err))
+		}
+		return
+	}
+	char.StarType = equipmentStarSetType(equipment)
+}
+
+func aggregateEquipmentStarSetBonuses(equipment []*domainitem.Item, bonuses *character.EquipmentStatBonuses) {
+	if bonuses == nil {
+		return
+	}
+	var hpPct, attackPct, magicAttackPct int
+	switch equipmentStarSetType(equipment) {
+	case 10:
+		hpPct, attackPct, magicAttackPct = 30, 15, 15
+	case 9:
+		hpPct, attackPct, magicAttackPct = 20, 10, 10
+	case 8:
 		hpPct, attackPct, magicAttackPct = 10, 5, 5
 	default:
 		return
 	}
-
 	bonuses.AddPercent(character.PropMaxHP, hpPct)
 	bonuses.AddPercent(character.PropAttack, attackPct)
 	bonuses.AddPercent(character.PropMagicAttack, magicAttackPct)

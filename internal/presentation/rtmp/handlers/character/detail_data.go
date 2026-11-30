@@ -68,6 +68,7 @@ func (h *Handler) characterDetailProps(ctx *rtmp.RPCContext, char *domainchar.Ch
 
 	h.itemService.ApplyCharacterElementState(ctx.Context, char)
 	h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
+	h.itemService.ApplyCharacterStarSetState(ctx.Context, char)
 	bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
 
 	return h.charService.BuildViewPropertiesWithEquipment(char, bonuses)
