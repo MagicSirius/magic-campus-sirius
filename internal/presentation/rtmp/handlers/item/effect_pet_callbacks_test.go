@@ -44,10 +44,24 @@ func TestSendUpdatedPetCallbacks_RefreshesPetFieldsWithoutOnAddPet(t *testing.T)
 			t.Fatalf("expected onUpdatePet callback for pet 42 field %q", key)
 		}
 	}
+	refreshFound := false
 	for _, call := range recorder.calls {
-		if call.method != "onUpdatePet" {
-			t.Fatalf("callback method = %q, want only onUpdatePet", call.method)
+		if call.method == "onRefreshPetProp" {
+			refreshFound = true
+			if len(call.args) != 1 {
+				t.Fatalf("onRefreshPetProp args = %#v, want one payload", call.args)
+			}
+			payload, ok := call.args[0].(map[string]interface{})
+			if !ok || payload["id"] != int64(42) {
+				t.Fatalf("onRefreshPetProp payload = %#v, want pet id 42", call.args[0])
+			}
+			if _, ok := payload["s"]; !ok {
+				t.Fatalf("onRefreshPetProp payload missing property block: %#v", payload)
+			}
 		}
+	}
+	if !refreshFound {
+		t.Fatal("expected onRefreshPetProp callback for derived pet attributes")
 	}
 	if !hasPetUpdate(recorder, float64(42), "life") {
 		t.Fatal("expected life callback to remain available")
