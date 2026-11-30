@@ -123,3 +123,30 @@ func loadSkillBookTestSkills(t *testing.T, manager *gamedata.Manager, rows ...ma
 		t.Fatalf("load skill templates: %v", err)
 	}
 }
+
+func TestSkillBookResolverAllowsUseEnvSixClassSkill(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	loadSkillBookTestSkills(t, manager,
+		map[string]interface{}{"id": 8101, "name": "Class Skill", "code_name": "class_skill", "use_env": 6, "level": 1},
+	)
+	service := NewService(nil, zap.NewNop())
+	service.SetGameDataManager(manager)
+	handler := &skillBookEffectHandler{itemService: service}
+	got := handler.resolveSkillID(&models.ItemTemplateTemplate{ID: 8801, Name: "Sách Kỹ Năng - Class Skill"})
+	if got != 8101 {
+		t.Fatalf("resolveSkillID() = %d, want useEnv=6 skill 8101", got)
+	}
+}
+
+func TestSkillBookResolverStillExcludesSeparateLearningSystems(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	loadSkillBookTestSkills(t, manager,
+		map[string]interface{}{"id": 8102, "name": "Excluded Skill", "code_name": "excluded_skill", "use_env": 3, "level": 1},
+	)
+	service := NewService(nil, zap.NewNop())
+	service.SetGameDataManager(manager)
+	handler := &skillBookEffectHandler{itemService: service}
+	if got := handler.resolveSkillID(&models.ItemTemplateTemplate{ID: 8802, Name: "Sách Kỹ Năng - Excluded Skill"}); got != 0 {
+		t.Fatalf("resolveSkillID() = %d, want excluded skill to remain unavailable", got)
+	}
+}
