@@ -54,10 +54,12 @@ jobs:
           RABCDASM="$(find /tmp/RABCDAsm -type f -executable -name rabcdasm -print -quit)"
           test -n "$ABCE"
           test -n "$RABCDASM"
-          cd /tmp/abc-work
           "$ABCE" /tmp/game-original.swf
+          find /tmp -maxdepth 1 -type f -name 'game-original-*.abc' -exec mv {} /tmp/abc-work/ \\;
+          cd /tmp/abc-work
           echo "ABC files:"
           find . -type f -name '*.abc' -print
+          test -n "$(find . -type f -name '*.abc' -print -quit)"
           for abc in $(find . -type f -name '*.abc'); do
             "$RABCDASM" "$abc"
             dump_dir="${abc%.abc}"
