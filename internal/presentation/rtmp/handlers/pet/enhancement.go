@@ -132,7 +132,7 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	starItem, err := h.itemService.GetItemByID(ctx.Context, characterID, starItemID)
 	if err != nil || starItem == nil || starItem.CharacterID != characterID ||
-		starItem.SlotType != domainitem.SlotTypeBag || starItem.StackCount < 1 || starItem.TemplateID != 408 {
+		starItem.SlotType != domainitem.SlotTypeBag || starItem.StackCount < 1 {
 		return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
 	}
 	starTemplate := h.gameDataManager.GetItem(starItem.TemplateID)
