@@ -17,8 +17,8 @@ The "Pet Compendium" (Thần Thú Đồ Giám) — one entry per collectible pet
 |---|---|---|
 | `id` | int | Primary key. Second-level index: `TBL_INDEX_ARRAY2[TBL_CREATURE_HANDBOOK] = "id"`. Accessed directly to fetch handbook detail (`PetHandbook.as:4206`). |
 | `classId` | int | Pet kind category (1–10). Maps to `Language.PET_KIND_*` constants: `1`=Hệ người (Human), `2`=Hệ dã thú (Animal), `3`=Hệ thực vật (Plant), `4`=Hệ máy (Machine), `5`=Hệ ác ma (Devil), `6`=Hệ long (Dragon), `7`=BOSS, `8`=Special, `9`=New, `10`=New2. Primary index: `TBL_INDEX_ARRAY[TBL_CREATURE_HANDBOOK] = "classId"`. Used to build the PetHandbook tree (`PetHandbook.as:3504`). Each value 1–9 has exactly 10 records; value `10` has 2. |
-| `name` | string | Vietnamese display name of the handbook entry (e.g., `"Tuần Lộc Mị Ảnh"`). Shown in the handbook tree list (`PetHandbook.as:3505`). |
-| `discription` | string | Vietnamese flavour/lore description of the pet species, shown as `"Mô tả:{disc}"` in the handbook detail panel (`PetHandbook.as:3926`, language string `PET_HANDBOOK_PANEL_U[108]`). |
+| `name` | string | PT-BR display name of the handbook entry (e.g., `"Rena das Sombras"`). Shown in the handbook tree list (`PetHandbook.as:3505`). |
+| `discription` | string | PT-BR flavour/lore description of the pet species, shown as `"Mô tả:{disc}"` in the handbook detail panel (`PetHandbook.as:3926`, language string `PET_HANDBOOK_PANEL_U[108]`). |
 | `mid` | int | Map ID where this pet species is typically found/capturable. Foreign key → [[TBL_MAP]].`id`. Rendered as a coloured map name in the handbook (`PetHandbook.as:3899–3901`). Empty string when no habitat is specified. |
 | `relateId` | int | Foreign key → [[TBL_CREATURE]].`id`. The primary creature template this handbook entry represents. Third-level index: `TBL_INDEX_ARRAY3[TBL_CREATURE_HANDBOOK] = "relateId"`. Used by PetEvolutionPanel (`PetEvolutionPanel.as:1969, 2794, 2895`) to resolve the evolution chain. |
 | `evolutionId` | int | Foreign key → [[TBL_CREATURE]].`id` of the evolved form. Empty when the species has no evolution. PetHandbook checks `!evolutionId` to hide the evolution button (`PetHandbook.as:3769`). |
