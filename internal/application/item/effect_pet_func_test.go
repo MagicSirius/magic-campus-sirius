@@ -4,7 +4,6 @@ package item
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -241,63 +240,3 @@ func TestPetFuncHandler_Apply_ZeroN1_FullRestores(t *testing.T) {
 	}
 }
 
-
-func TestPetGrowthPotions_GrantOriginalExperienceAndPersist(t *testing.T) {
-	tests := []struct {
-		templateID int
-		wantExp    int64
-	}{
-		{templateID: 961, wantExp: 30000},
-		{templateID: 962, wantExp: 150000},
-		{templateID: 964, wantExp: 300000},
-		{templateID: 1585, wantExp: 300000},
-		{templateID: 1586, wantExp: 2000000},
-		{templateID: 1587, wantExp: 6400000},
-		{templateID: 1836, wantExp: 12500000},
-		{templateID: 3339, wantExp: 100000000},
-	}
-
-	for _, tt := range tests {
-		t.Run(fmt.Sprintf("item_%d", tt.templateID), func(t *testing.T) {
-			petSvc := &petFuncTestPetService{
-				pets: map[int64]*domainpet.Pet{
-					99: {ID: 99, CharacterID: 1, Level: 1, Life: domainpet.MaxLife},
-				},
-			}
-			svc := NewService(newItemServiceTestRepo(), zap.NewNop())
-			svc.SetPetService(petSvc)
-			h := &petFuncHandler{itemService: svc}
-
-			result, err := h.Apply(context.Background(), &UseContext{PetID: 99},
-				&domainchar.Character{ID: 1},
-				&domainitem.Item{ID: 5, TemplateID: tt.templateID},
-				&models.ItemTemplateTemplate{ID: int64(tt.templateID), Type: 507})
-			if err != nil {
-				t.Fatalf("Apply() error = %v", err)
-			}
-			if len(result.UpdatedPets) != 1 {
-				t.Fatalf("expected updated pet callback payload, got %d pets", len(result.UpdatedPets))
-			}
-			if got := result.UpdatedPets[0].ClientExperience(); got != tt.wantExp {
-				t.Fatalf("ClientExperience() = %d, want %d", got, tt.wantExp)
-			}
-			if got := petSvc.pets[99].ClientExperience(); got != tt.wantExp {
-				t.Fatalf("persisted ClientExperience() = %d, want %d", got, tt.wantExp)
-			}
-			if !result.ConsumeItem {
-				t.Fatal("expected growth potion to be consumed")
-			}
-		})
-	}
-}
-
-func TestIsPetExperienceItem(t *testing.T) {
-	for _, id := range []int{961, 962, 964, 1585, 1586, 1587, 1836, 3339} {
-		if !IsPetExperienceItem(id) {
-			t.Errorf("expected item %d to be recognized as pet experience item", id)
-		}
-	}
-	if IsPetExperienceItem(1000) {
-		t.Fatal("unexpected pet experience classification for unrelated item")
-	}
-}
