@@ -5,7 +5,6 @@ package pet
 import (
 	"context"
 
-	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -173,5 +172,3 @@ func hasAnyExtraAptitude(p *domainpet.Pet) bool {
 		p.AptEnergyEx != 0
 }
 
-// Keep the item repository contract visible at the use-case boundary.
-var _ domainitem.Repository
