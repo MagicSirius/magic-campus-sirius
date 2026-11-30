@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+var _ domaingroup.Repository = (*GroupRepository)(nil)
+
 type GroupRepository struct {
 	db *Database
 }
