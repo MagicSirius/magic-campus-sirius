@@ -74,8 +74,8 @@ def collapse_string_concat(expression):
         if index != len(tokens):
             return expression
         return json.dumps(value, ensure_ascii=False)
-    except (ValueError, json.JSONDecodeError):
-        return expression
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Could not flatten FFDec string expression: {exc}; token index={index}; token count={len(tokens)}") from exc
 
 def main():
     ap=argparse.ArgumentParser()
