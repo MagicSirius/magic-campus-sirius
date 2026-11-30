@@ -34,7 +34,7 @@ func TestCharacterSublimationPlanUsesAttackAndDefenceCosts(t *testing.T) {
 	}
 	attack := SublimationUpgradePlan{}
 	applyCharacterSublimationRow(&attack, row, true, 5)
-	if attack.MaterialCount != 2 || attack.SuccessRate != 95 || attack.Prop1 != 4 || attack.Prop1Value != 18 || attack.Prop2 != 5 || attack.Prop2Value != 14 {
+	if attack.MaterialCount != 2 || attack.GoldCost != SublimationGoldCost || attack.SuccessRate != 95 || attack.Prop1 != 4 || attack.Prop1Value != 18 || attack.Prop2 != 5 || attack.Prop2Value != 14 {
 		t.Fatalf("unexpected attack plan: %+v", attack)
 	}
 	defence := SublimationUpgradePlan{}
