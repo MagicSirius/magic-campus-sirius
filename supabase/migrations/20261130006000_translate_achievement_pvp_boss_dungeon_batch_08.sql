@@ -76,3 +76,13 @@ from (
         (5028, 'Jornada de Aperfeiçoamento', 'Conclua uma missão de cultivo', null::text)
 ) as translated(id, name, description, detail)
 where achievement.id = translated.id;
+
+
+-- Translate reward-description metadata without changing reward IDs or quantities.
+update data.data_tbl_achievement
+set "desc" = case id
+    when 4004 then 'Ao concluir a conquista, receba 2 Frutos da Alma Estelar.'
+    when 4013 then 'Recompensa: título Disco Sugador de Sangue.'
+    else "desc"
+end
+where id in (4004, 4013);
