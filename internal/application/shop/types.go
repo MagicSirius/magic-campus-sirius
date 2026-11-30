@@ -71,3 +71,9 @@ type VIPShopPurchaseResult struct {
 	ShopDynamic []map[string]interface{} `json:"shopDynamic"`
 	Purchase    *BuyResult               `json:"purchase"`
 }
+
+type ShopConfigResult struct {
+	ShopID int                      `json:"shopId"`
+	Name   string                   `json:"name"`
+	Slots  []map[string]interface{} `json:"slots"`
+}
