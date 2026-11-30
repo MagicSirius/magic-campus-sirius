@@ -9,8 +9,8 @@ import (
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/infrastructure/rtmp"
-	pkgerrors "mcgame-server/pkg/errors"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
