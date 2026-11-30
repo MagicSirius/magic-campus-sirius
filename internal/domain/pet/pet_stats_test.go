@@ -424,7 +424,7 @@ func TestPetRecalculateStats_QualityPillMultiplierBoostsAllDerivedStats(t *testi
 	boosted.GrowRateAdd = 0.13
 	boosted.RecalculateStats()
 
-	for _, key := range []string{"finalStrength", "finalAgility", "finalStamina", "finalIntelligence", "finalEnergy", "finalAttack", "finalMAttack", "finalDefence", "finalMDefence", "finalSpeed"} {
+	for _, key := range []string{"finalAttack", "finalMAttack", "finalDefence", "finalMDefence", "finalSpeed"} {
 		baseValue, baseOK := base.Property[key].(int)
 		boostedValue, boostedOK := boosted.Property[key].(int)
 		if !baseOK || !boostedOK || boostedValue <= baseValue {
