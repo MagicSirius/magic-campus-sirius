@@ -50,7 +50,9 @@ def collapse_string_concat(expression):
                 if depth < 0:
                     raise RuntimeError("Unbalanced closing parenthesis in FFDec string expression")
             else:
-                raise RuntimeError(f"Unexpected token {char!r} in FFDec string expression")
+                # Not a pure literal-concatenation expression (e.g. a single-quoted
+                # ActionScript expression); leave it untouched for FFDec.
+                return expression
         values.append(json.loads(match.group(0)))
         cursor = match.end()
     for char in expression[cursor:]:
@@ -65,7 +67,7 @@ def collapse_string_concat(expression):
             if depth < 0:
                 raise RuntimeError("Unbalanced closing parenthesis in FFDec string expression")
         else:
-            raise RuntimeError(f"Unexpected trailing token {char!r} in FFDec string expression")
+            return expression
     if len(values) < 2:
         return expression
     if pluses != len(values) - 1 or depth != 0:
