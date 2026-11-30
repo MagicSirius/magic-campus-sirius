@@ -155,14 +155,19 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	}
 	success := int(roll.Int64()) < successRates[nextStar]
 
+	// Nội Đơn Chúc Phúc is only active for attempts to reach +9, +10,
+	// +11 or +12. Merely placing it in the slot before that range must not
+	// consume a charge or count as a use.
+	protectionActive := safeItem != nil && nextStar >= 9 && nextStar <= 12
+
 	previous := *p
 	if success {
 		p.UpgradeNum++
 		p.GrowRateAdd += starTemplate.ProplNum / 100
 		p.RecalculateStats()
-	} else if safeItem == nil && p.UpgradeNum >= 8 {
-		// The original client warns players from 8 stars onward when no
-		// protection item is slotted; a failed unprotected attempt loses one star.
+	} else if !protectionActive && p.UpgradeNum >= 8 {
+		// Without an active protection charge, a failed attempt from +9
+		// onward removes one star. An active blessing preserves the stars.
 		p.UpgradeNum--
 	}
 
@@ -173,7 +178,7 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		_ = h.petService.Save(ctx.Context, &previous)
 		return rtmp.ErrorToResponse(err), nil
 	}
-	if safeItemID > 0 && !success {
+	if protectionActive {
 		if err := h.itemService.ConsumeItemByID(ctx.Context, characterID, safeItemID); err != nil {
 			_ = h.petService.Save(ctx.Context, &previous)
 			_, _ = h.itemService.AddItemWithBind(ctx.Context, characterID, starItem.TemplateID, domainitem.ItemTypeConsumable, 1, starItem.IsBound)
@@ -202,7 +207,7 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		zap.Int64("pet_id", petID),
 		zap.Int("stars", p.UpgradeNum),
 		zap.Bool("success", success),
-		zap.Bool("protected", safeItemID > 0))
+		zap.Bool("protected", protectionActive))
 
 	return map[string]interface{}{
 		"petId":       p.ID,
