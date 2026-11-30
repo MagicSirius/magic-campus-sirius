@@ -138,7 +138,7 @@ func (s *Service) initEffectHandlers() {
 		502: &foodEffectHandler{},
 		503: &gemSocketHandler{itemService: s},
 		504: &starStoneEffectHandler{itemService: s},
-		505: &skillBookEffectHandler{},
+		505: &skillBookEffectHandler{itemService: s},
 		506: &creBookEffectHandler{itemService: s},
 		507: &petFuncHandler{itemService: s},
 		508: questItem,
