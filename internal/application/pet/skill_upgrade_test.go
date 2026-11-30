@@ -23,7 +23,7 @@ func TestUpgradePetSkillConsumesQualityBookAndUpdatesSkillSlot(t *testing.T) {
 		},
 	}}
 	itemRepo := &bookSkillItemRepo{items: map[int64]*domainitem.Item{
-		9001: {ID: 9001, CharacterID: 1, TemplateID: 1367, SlotType: domainitem.SlotTypeBag, StackCount: 3},
+		9001: {ID: 9001, CharacterID: 1, TemplateID: 1367, SlotType: domainitem.SlotTypeBag, StackCount: 4},
 	}}
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	if err := manager.GetCache().LoadTable(models.TableCreature, []json.RawMessage{
@@ -50,8 +50,8 @@ func TestUpgradePetSkillConsumesQualityBookAndUpdatesSkillSlot(t *testing.T) {
 	if got := petSkillSlotValue(petRepo.pets[2484410], 1); got != 7002 {
 		t.Fatalf("stored pet skill = %d, want 7002", got)
 	}
-	if got := itemRepo.items[9001].StackCount; got != 2 {
-		t.Fatalf("remaining book stack = %d, want 2", got)
+	if got := itemRepo.items[9001].StackCount; got != 3 {
+		t.Fatalf("remaining book stack = %d, want 3", got)
 	}
 
 	result, err = service.UpgradePetSkill(context.Background(), 1, 2484410, 1)
