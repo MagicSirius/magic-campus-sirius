@@ -32,7 +32,7 @@ def main():
     failures = []
     for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
-        key_match = re.match(r"([A-Za-z_$][\\w$]*\\[0x[0-9a-fA-F]+|[A-Za-z_$][\\w$]*\\[\\d+)", stripped)
+        key_match = re.match(r"^([A-Za-z_$][\\w$]*\\[(?:0x[0-9a-fA-F]+|\\d+)\\])", stripped)
         key = key_match.group(1) if key_match else ""
         if key in ALLOWED_VIETNAMESE_KEYS:
             continue
