@@ -29,7 +29,7 @@ var basicCurrencyDescriptors = map[int]CurrencyDescriptor{
 
 var gameCurrencyDescriptors = map[int]CurrencyDescriptor{
 	CurrencyArenaPoint:        {TypeID: CurrencyArenaPoint, ClientKey: "btPnt", Label: "Điểm Đấu Trường"},
-	CurrencyExpBattle:         {TypeID: CurrencyExpBattle, ClientKey: "expBattle", Label: "Chiến Tích / Điểm PK"},
+	CurrencyExpBattle:         {TypeID: CurrencyExpBattle, ClientKey: "expBattle", Label: "Méritos de Batalha / Pontos PK"},
 	CurrencyDogMedal:          {TypeID: CurrencyDogMedal, ClientKey: "dogM", Label: "Huy chương Cẩu"},
 	CurrencyAchillesMedal:     {TypeID: CurrencyAchillesMedal, ClientKey: "cbM", Label: "Huy chương Achilles"},
 	CurrencyGroupPvpMedal:     {TypeID: CurrencyGroupPvpMedal, ClientKey: "act", Label: "Huy chương Liên Minh"},
