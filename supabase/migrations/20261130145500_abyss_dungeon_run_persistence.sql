@@ -67,6 +67,14 @@ begin
         raise exception 'invalid abyss dungeon run arguments' using errcode = '22023';
     end if;
 
+    -- Release stale active runs before applying the one-active-run-per-group
+    -- constraint, so an expired session cannot block a new attempt.
+    update player.abyss_dungeon_runs
+    set status = 'expired', updated_at = now()
+    where group_id = p_group_id
+      and status = 'active'
+      and expires_at <= now();
+
     insert into player.abyss_dungeon_runs (
         group_id, leader_character_id, channel_id, difficulty
     )
