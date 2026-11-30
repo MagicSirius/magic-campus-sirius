@@ -94,7 +94,7 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 	if s.gameData == nil {
 		return nil, ErrLottoNoGameData
 	}
-	pool := s.gameData.PlansByType(drawType)
+	pool := positiveWeightPlans(s.gameData.PlansByType(drawType))
 	if len(pool) == 0 {
 		return nil, ErrLottoNoPool
 	}
@@ -140,7 +140,11 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 	}
 
 	for i := 0; i < num; i++ {
-		*bag = append(*bag, planToEntry(s.rollPlan(pool)))
+		plan := s.rollPlan(pool)
+		if plan == nil {
+			return nil, ErrLottoNoPool
+		}
+		*bag = append(*bag, planToEntry(plan))
 	}
 	if free {
 		state.FreeWishN++
@@ -156,33 +160,40 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 	return entriesToList(*bag), nil
 }
 
-func (s *Service) rollPlan(pool []*models.PlanTemplate) *models.PlanTemplate {
-	total := 0.0
-	for _, p := range pool {
-		if p.R > 0 {
-			total += p.R
+func positiveWeightPlans(pool []*models.PlanTemplate) []*models.PlanTemplate {
+	weighted := make([]*models.PlanTemplate, 0, len(pool))
+	for _, plan := range pool {
+		if plan != nil && plan.R > 0 {
+			weighted = append(weighted, plan)
 		}
 	}
+	return weighted
+}
+
+func (s *Service) rollPlan(pool []*models.PlanTemplate) *models.PlanTemplate {
+	weighted := positiveWeightPlans(pool)
+	if len(weighted) == 0 {
+		return nil
+	}
+	total := 0.0
+	for _, plan := range weighted {
+		total += plan.R
+	}
 	if total <= 0 {
-		s.rngMu.Lock()
-		idx := s.rng.Intn(len(pool))
-		s.rngMu.Unlock()
-		return pool[idx]
+		return nil
 	}
 	s.rngMu.Lock()
 	roll := s.rng.Float64() * total
 	s.rngMu.Unlock()
 	acc := 0.0
-	for _, p := range pool {
-		if p.R <= 0 {
-			continue
-		}
-		acc += p.R
+	for _, plan := range weighted {
+		acc += plan.R
 		if roll < acc {
-			return p
+			return plan
 		}
 	}
-	return pool[len(pool)-1]
+	// Floating-point rounding: return the last positive-weight plan.
+	return weighted[len(weighted)-1]
 }
 
 func planToEntry(p *models.PlanTemplate) LottoEntry {
