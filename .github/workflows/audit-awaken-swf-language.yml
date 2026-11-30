@@ -1,0 +1,80 @@
+name: Audit Awakening localization in compiled SWF
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - flash/audit-awaken-language
+permissions:
+  contents: read
+jobs:
+  inspect-compiled-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/scripts audit-report
+          curl --fail --location --silent --show-error --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+      - name: Decode game payload and verify SWF
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          raw = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(raw, start=1))
+          Path("work/game-payload-decoded.swf").write_bytes(decoded)
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Unexpected SWF signature: {decoded[:3]!r}")
+          print(f"Decoded SWF: {len(decoded)} bytes; signature={decoded[:3].decode()}")
+          PY
+      - name: Export compiled ActionScript
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" -export script work/scripts work/game-payload-decoded.swf
+          test "$(find work/scripts -type f | wc -l)" -gt 0
+          java -Xmx5g -jar "$FFDEC_JAR" -dumpAS3 work/game-payload-decoded.swf > audit-report/as3-class-index.txt
+      - name: Locate Awakening language class and keys
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path("work/scripts")
+          files = [p for p in root.rglob("*") if p.is_file()]
+          matches = []
+          for path in files:
+              text = path.read_text(encoding="utf-8", errors="replace")
+              if any(k in text for k in ("AWAKEN_PANEL", "Giác ngộ nhân vật", "Ngoại cảm")):
+                  hits = [{"line": i+1, "text": line.strip()[:500]}
+                          for i, line in enumerate(text.splitlines())
+                          if any(k in line for k in ("AWAKEN_PANEL", "Giác ngộ nhân vật", "Ngoại cảm"))]
+                  matches.append({"file": str(path.relative_to(root)), "hits": hits[:100]})
+          report = {"script_file_count": len(files), "awakening_matches": matches}
+          Path("audit-report/awakening-language-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          summary = ["# Compiled SWF Awakening localization audit", "", f"- Exported script files: {len(files)}", f"- Files containing Awakening keys/labels: {len(matches)}", ""]
+          for item in matches:
+              summary += [f"## {item['file']}", ""] + [f"- L{hit['line']}: `{hit['text']}`" for hit in item["hits"]] + [""]
+          Path("audit-report/README.md").write_text("\n".join(summary), encoding="utf-8")
+          print(json.dumps(report, ensure_ascii=False))
+          if not matches:
+              raise SystemExit("No Awakening localization class found in compiled SWF")
+          PY
+      - name: Upload read-only audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-swf-awakening-language-audit
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 7
