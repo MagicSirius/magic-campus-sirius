@@ -632,6 +632,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	awakenService.SetItemPort(itemService)
 	awakenService.SetProgressionWriter(awakenProgressionAdapter{repo: statFeatureRepo})
 	awakenHandler := awakenhandler.NewHandler(awakenService, log)
+	awakenHandler.SetItemService(itemService)
+	awakenHandler.SetCharacterService(charService)
 	awakenHandler.RegisterHandlers(dispatcher)
 
 	petTalentService := apppettalent.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)

@@ -9,17 +9,27 @@
 package awaken
 
 import (
+	"context"
 	"strconv"
+
+	domainchar "mcgame-server/internal/domain/character"
 
 	appawaken "mcgame-server/internal/application/awaken"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
 
+type characterLoader interface {
+	GetByID(ctx context.Context, characterID int64) (*domainchar.Character, error)
+}
+
 type Handler struct {
-	service *appawaken.Service
-	logger  *zap.Logger
+	service     *appawaken.Service
+	logger      *zap.Logger
+	itemService rtmputils.StatRefreshService
+	characters  characterLoader
 }
 
 func NewHandler(service *appawaken.Service, logger *zap.Logger) *Handler {
@@ -27,6 +37,27 @@ func NewHandler(service *appawaken.Service, logger *zap.Logger) *Handler {
 		logger = zap.NewNop()
 	}
 	return &Handler{service: service, logger: logger}
+}
+
+func (h *Handler) SetItemService(service rtmputils.StatRefreshService) {
+	h.itemService = service
+}
+
+func (h *Handler) SetCharacterService(loader characterLoader) {
+	h.characters = loader
+}
+
+func (h *Handler) pushLiveStats(ctx *rtmp.RPCContext, charID int64) {
+	if h == nil || ctx == nil || ctx.Connection == nil || h.itemService == nil || h.characters == nil {
+		return
+	}
+	char, err := h.characters.GetByID(ctx.Context, charID)
+	if err != nil || char == nil {
+		h.logger.Warn("awakening: failed to reload character for live stat refresh",
+			zap.Int64("char_id", charID), zap.Error(err))
+		return
+	}
+	rtmputils.SendStatRefreshUPP(ctx, h.itemService, char)
 }
 
 func (h *Handler) RegisterHandlers(d *rtmp.RPCDispatcher) {
@@ -47,6 +78,9 @@ func (h *Handler) Awakening(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.logger.Warn("awakening failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
+	if succeeded, _ := data["success"].(bool); succeeded {
+		h.pushLiveStats(ctx, charID)
+	}
 	return data, nil
 }
 
@@ -59,6 +93,9 @@ func (h *Handler) EnsureBuyAwaken(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		h.logger.Warn("ensureBuyAwaken failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
+	}
+	if succeeded, _ := data["success"].(bool); succeeded {
+		h.pushLiveStats(ctx, charID)
 	}
 	return data, nil
 }
