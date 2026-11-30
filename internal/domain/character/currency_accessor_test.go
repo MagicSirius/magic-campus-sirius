@@ -11,7 +11,7 @@ import (
 func TestCurrencyAccessors_CoverWiredCurrencies(t *testing.T) {
 	wantClientKeys := []string{
 		"money", "moneyBind", "gold", "goldBind", "honor",
-		"btPnt", "dogM", "cbM", "act",
+		"btPnt", "expBattle", "dogM", "cbM", "act",
 		"yuandan", "lyP14", "vtP14", "ltP14", "lbP14", "fishPnt", "xP23",
 		"smP14", "thBirthPnt5", "paPnt", "guildContrib", "donateContrib",
 		"christmas", "nationalDayPnt", "petChip", "wcPnt18", "wcPnt18gold",
@@ -49,6 +49,7 @@ func TestCurrencyAccessor_RoundTripsScalarAndBigCurrencies(t *testing.T) {
 		{"gold", 12345, func(c *Character) int64 { return c.Gold }},
 		{"honor", 77, func(c *Character) int64 { return int64(c.Honor) }},
 		{"btPnt", 9999, func(c *Character) int64 { return int64(c.ArenaPoints) }},
+		{"expBattle", 999_999, func(c *Character) int64 { return c.ExpBattle }},
 		{"petguardout", 41, func(c *Character) int64 { return int64(c.PetGuardOut) }},
 		{"magiccystalrec", 13, func(c *Character) int64 { return int64(c.MagicCrystalRec) }},
 		{"shishangdian", 88, func(c *Character) int64 { return int64(c.ShopGold) }},
