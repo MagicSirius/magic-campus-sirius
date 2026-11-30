@@ -110,7 +110,7 @@ export default function BossLootPage() {
     const rowEnd = result ? Math.min(currentPage * query.pageSize, result.total) : 0
 
     const summaryText = useMemo(() => {
-        if (!result) return loading ? "Đang tải dữ liệu..." : "Không có dữ liệu."
+        if (!result) return loading ? "Carregando dados..." : "Nenhum dado."
         return `${result.total} boss | Trang ${result.page}/${Math.max(result.totalPages, 1)}`
     }, [result, loading])
 
@@ -118,10 +118,9 @@ export default function BossLootPage() {
         <section className="flex h-[calc(100vh-10rem)] min-h-[640px] flex-col gap-4 overflow-hidden">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 className="text-xl font-semibold">Quản lý loot Boss</h2>
+                    <h2 className="text-xl font-semibold">Recompensas de chefes</h2>
                     <p className="text-sm text-muted-foreground">
-                        Cấu hình loot cho schedule boss (ground/flying) và daily
-                        boss. Hỗ trợ vật phẩm, tiền tệ wallet và kinh nghiệm.
+                        Configure recompensas de chefes agendados (terrestres e voadores) e diários. Suporta itens, moedas e experiência.
                     </p>
                 </div>
                 <Button
