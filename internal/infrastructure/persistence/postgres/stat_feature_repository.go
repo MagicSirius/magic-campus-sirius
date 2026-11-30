@@ -44,6 +44,24 @@ func (r *StatFeatureRepository) GetCharacterProgression(ctx context.Context, cha
 	return progression, nil
 }
 
+func (r *StatFeatureRepository) UpsertCharacterAwakenProgression(ctx context.Context, charID int64, awakenLevel, awakenPoints, awakenPointsUsed int) error {
+	var stored bool
+	if err := r.db.pool.QueryRow(
+		ctx,
+		"select player.upsert_character_awaken_progression($1, $2, $3, $4)",
+		charID,
+		awakenLevel,
+		awakenPoints,
+		awakenPointsUsed,
+	).Scan(&stored); err != nil {
+		return pkgerrors.Wrap(err, "failed to upsert character awaken progression")
+	}
+	if !stored {
+		return fmt.Errorf("character %d has no progression row", charID)
+	}
+	return nil
+}
+
 func (r *StatFeatureRepository) UpsertCharacterSoulProgression(ctx context.Context, charID int64, soulLevel int, soulExp int64) error {
 	var stored bool
 	if err := r.db.pool.QueryRow(
