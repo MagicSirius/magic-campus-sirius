@@ -192,12 +192,18 @@ func (r *CharacterRepository) loadCharacterClassProgress(ctx context.Context, ch
 	char.QuestN = int(questN)
 }
 
-func upsertCharacterClassProgress(ctx context.Context, q pgxQueryer, char *character.Character) {
+func upsertCharacterClassProgress(ctx context.Context, q pgxQueryer, char *character.Character) error {
 	if char == nil {
-		return
+		return nil
 	}
 	var stored bool
-	_ = q.QueryRow(ctx, "select player.upsert_character_class_progress($1, $2::smallint, $3)", char.ID, int16(char.ClassRank), int32(char.QuestN)).Scan(&stored)
+	if err := q.QueryRow(ctx, "select player.upsert_character_class_progress($1, $2::smallint, $3)", char.ID, int16(char.ClassRank), int32(char.QuestN)).Scan(&stored); err != nil {
+		return pkgerrors.Wrap(err, "failed to persist character class progress")
+	}
+	if !stored {
+		return pkgerrors.ErrCharacterNotFound
+	}
+	return nil
 }
 
 func upsertCharacterCurrencies(ctx context.Context, q pgxQueryer, char *character.Character) {
