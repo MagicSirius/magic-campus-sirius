@@ -4,9 +4,11 @@ package item
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
+	apppet "mcgame-server/internal/application/pet"
 	appitem "mcgame-server/internal/application/item"
 	appfairy "mcgame-server/internal/application/fairy"
 	"mcgame-server/internal/domain/character"
@@ -93,6 +95,44 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 
 	oldSID := it.CalculateSID()
 
+	if apppet.IsPetSkillFoodItem(it.TemplateID) {
+		if targetID <= 0 {
+			return rtmp.ErrorToResponse(pkgerrors.ErrCannotUseItem), nil
+		}
+		foodService, ok := h.itemService.GetPetService().(interface {
+			LearnSkillFromFood(context.Context, int64, int64, int64) (*apppet.PetSkillBookResult, error)
+		})
+		if !ok {
+			return rtmp.ErrorToResponse(pkgerrors.ErrSystemError), nil
+		}
+		learned, learnErr := foodService.LearnSkillFromFood(ctx.Context, characterID, targetID, it.ID)
+		if learnErr != nil {
+			var foodErr *apppet.PetSkillBookError
+			if errors.As(learnErr, &foodErr) {
+				response := map[string]interface{}{"success": false, "f": foodErr.Failure}
+				if foodErr.Remaining >= 0 {
+					response["n"] = foodErr.Remaining
+				}
+				if foodErr.Failure == apppet.PetSkillBookFailureLearn {
+					response["rf"] = false
+				}
+				return response, nil
+			}
+			return rtmp.ErrorToResponse(learnErr), nil
+		}
+
+		_ = ctx.Connection.SendCallback("onUpdatePet", float64(learned.Pet.ID), learned.SlotKey, float64(learned.SkillID))
+		sendUpdatedPetCallbacks(ctx.Connection, []*domainpet.Pet{learned.Pet})
+		if learned.RemainingStack <= 0 {
+			_ = ctx.Connection.SendCallback("onDelCharactorSlot", float64(it.ID), float64(oldSID))
+		} else {
+			it.StackCount = learned.RemainingStack
+			_ = ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(it))
+		}
+		_ = ctx.Connection.SendCallback("onSystemMidMsgOrNote", "Seu mascote aprendeu uma habilidade.")
+		return map[string]interface{}{"success": true, "itemId": it.ID}, nil
+	}
+
 	if h.fairyService != nil {
 		if _, isFairyGift := appfairy.FairyGiftItemToTid[it.TemplateID]; isFairyGift {
 			adopted, adoptErr := h.fairyService.AdoptFromItem(ctx.Context, characterID, it.ID)
@@ -123,6 +163,9 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 	}
 	if targetID > 0 && h.gameData != nil {
 		if tpl := h.gameData.GetItem(it.TemplateID); tpl != nil && int(tpl.Type) == 507 {
+			uctx.PetID = targetID
+		}
+		if appitem.IsPetExperienceItem(it.TemplateID) {
 			uctx.PetID = targetID
 		}
 	}

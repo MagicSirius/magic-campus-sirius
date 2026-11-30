@@ -1,0 +1,121 @@
+package item
+
+import (
+	"context"
+	"testing"
+	"strconv"
+
+	domainpet "mcgame-server/internal/domain/pet"
+	domainchar "mcgame-server/internal/domain/character"
+	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/pkg/errors"
+
+	"go.uber.org/zap"
+)
+
+type petExperienceTestService struct {
+	pet       *domainpet.Pet
+	lastGrant int64
+}
+
+func (s *petExperienceTestService) ContractPets(context.Context, int64, []int) ([]*domainpet.Pet, error) {
+	return nil, nil
+}
+
+func (s *petExperienceTestService) ContractPetsWithQuality(context.Context, int64, []int, int) ([]*domainpet.Pet, error) {
+	return nil, nil
+}
+
+func (s *petExperienceTestService) GetPetDetail(_ context.Context, charID int64, petID int64) (*domainpet.Pet, error) {
+	if s.pet == nil || s.pet.CharacterID != charID || s.pet.ID != petID {
+		return nil, errors.ErrNotFound
+	}
+	pet := *s.pet
+	return &pet, nil
+}
+
+func (s *petExperienceTestService) GainExperience(_ context.Context, charID int64, petID int64, amount int64) (*domainpet.Pet, bool, error) {
+	if s.pet == nil || s.pet.CharacterID != charID || s.pet.ID != petID {
+		return nil, false, errors.ErrNotFound
+	}
+	s.lastGrant = amount
+	leveledUp := s.pet.GainExperience(amount)
+	pet := *s.pet
+	return &pet, leveledUp, nil
+}
+
+func TestPetExperiencePotionAppliesCatalogAmountToSelectedPet(t *testing.T) {
+	tests := []struct {
+		templateID int
+		amount     int64
+		minLevel   int
+	}{
+		{templateID: 1585, amount: 300000},
+		{templateID: 1586, amount: 2000000, minLevel: 30},
+		{templateID: 1587, amount: 6400000, minLevel: 40},
+		{templateID: 1836, amount: 12500000, minLevel: 50},
+	}
+
+	for _, test := range tests {
+		t.Run(strconv.Itoa(test.templateID), func(t *testing.T) {
+			petService := &petExperienceTestService{
+				pet: &domainpet.Pet{ID: 99, CharacterID: 7, Level: test.minLevel},
+			}
+			service := NewService(nil, zap.NewNop())
+			service.SetPetService(petService)
+			handler := &potionEffectHandler{itemService: service}
+
+			result, err := handler.Apply(
+				context.Background(),
+				&UseContext{PetID: 99},
+				&domainchar.Character{ID: 7},
+				&domainitem.Item{ID: 123},
+				&models.ItemTemplateTemplate{ID: int64(test.templateID), Type: 501, UseType: 2},
+			)
+			if err != nil {
+				t.Fatalf("Apply() error = %v", err)
+			}
+			if petService.lastGrant != test.amount {
+				t.Fatalf("experience grant = %d, want %d", petService.lastGrant, test.amount)
+			}
+			if result == nil || len(result.UpdatedPets) != 1 || result.UpdatedPets[0].ID != 99 {
+				t.Fatalf("updated pets = %#v, want selected pet 99", result)
+			}
+		})
+	}
+}
+
+func TestPetExperiencePotionRejectsPetBelowRequiredLevelWithoutGrant(t *testing.T) {
+	petService := &petExperienceTestService{
+		pet: &domainpet.Pet{ID: 99, CharacterID: 7, Level: 29},
+	}
+	service := NewService(nil, zap.NewNop())
+	service.SetPetService(petService)
+	handler := &potionEffectHandler{itemService: service}
+
+	_, err := handler.Apply(
+		context.Background(),
+		&UseContext{PetID: 99},
+		&domainchar.Character{ID: 7},
+		&domainitem.Item{ID: 123},
+		&models.ItemTemplateTemplate{ID: 1586, Type: 501, UseType: 2},
+	)
+	if !errors.Is(err, errors.ErrCannotUseItem) {
+		t.Fatalf("Apply() error = %v, want ErrCannotUseItem", err)
+	}
+	if petService.lastGrant != 0 {
+		t.Fatalf("experience was granted before validating pet level: %d", petService.lastGrant)
+	}
+}
+
+func TestIsPetExperienceItem(t *testing.T) {
+	for _, id := range []int{1585, 1586, 1587, 1836} {
+		if !IsPetExperienceItem(id) {
+			t.Errorf("IsPetExperienceItem(%d) = false, want true", id)
+		}
+	}
+	if IsPetExperienceItem(1584) {
+		t.Fatal("unregistered item 1584 was treated as a pet experience potion")
+	}
+}
