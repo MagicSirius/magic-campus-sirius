@@ -83,7 +83,7 @@ export function ProgressionTab({
         }
 
         if (Object.keys(payload).length === 0) {
-            toast.error("Enter a positive Up level or Add exp amount")
+            toast.error("Informe uma quantidade positiva de níveis ou experiência")
             return
         }
 
@@ -105,7 +105,7 @@ export function ProgressionTab({
         addPositiveInt(payload, "soulPoints", soulPoints)
 
         if (Object.keys(payload).length === 0) {
-            toast.error("Enter a value for at least one soul field")
+            toast.error("Informe pelo menos um valor de alma")
             return
         }
 
@@ -126,29 +126,29 @@ export function ProgressionTab({
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Current Progression
+                        Progressão atual
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-3 md:grid-cols-2">
                         <FieldGroup
-                            label="Level"
+                            label="Nível"
                             value={char.level as number}
                         />
                         <FieldGroup
-                            label="Experience"
+                            label="Experiência"
                             value={char.experience as number}
                         />
                         <FieldGroup
-                            label="Soul Level"
+                            label="Nível da alma"
                             value={char.soulLevel as number}
                         />
                         <FieldGroup
-                            label="Soul Exp"
+                            label="Experiência da alma"
                             value={char.soulExp as number}
                         />
                         <FieldGroup
-                            label="Soul Points"
+                            label="Pontos de alma"
                             value={char.soulPoints as number}
                         />
                     </div>
@@ -158,32 +158,30 @@ export function ProgressionTab({
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Progression Actions
+                        Ações de progressão
                     </CardTitle>
                     <CardDescription>
-                        Use positive values only. Up level increases from the
-                        current level. Add exp adds on top of the current
-                        experience.
+                        Use apenas valores positivos. Aumentar nível parte do nível atual. Adicionar experiência soma ao valor atual.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="space-y-1">
-                            <Label className="text-xs">Up level</Label>
+                            <Label className="text-xs">Aumentar nível</Label>
                             <Input
                                 type="number"
                                 min={1}
-                                placeholder="Levels to gain"
+                                placeholder="Níveis a ganhar"
                                 value={levelDelta}
                                 onChange={e => setLevelDelta(e.target.value)}
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Add exp</Label>
+                            <Label className="text-xs">Adicionar experiência</Label>
                             <Input
                                 type="number"
                                 min={1}
-                                placeholder="Experience to add"
+                                placeholder="Experiência a adicionar"
                                 value={experienceDelta}
                                 onChange={e =>
                                     setExperienceDelta(e.target.value)
@@ -192,8 +190,8 @@ export function ProgressionTab({
                         </div>
                     </div>
                     <p className="rounded-lg border border-amber-200/60 bg-amber-50/50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-                        Up level uses the server progression helper and clears
-                        current exp before any added exp is applied. Add exp
+                        Aumentar nível uses the server progression helper and clears
+                        current exp before any added exp is applied. Adicionar experiência
                         uses the server experience gain flow, so level-ups still
                         follow server rules.
                     </p>
@@ -202,7 +200,7 @@ export function ProgressionTab({
                         onClick={handleApply}
                         disabled={action.isPending}
                     >
-                        Apply Progression
+                        Aplicar progressão
                     </Button>
                 </CardContent>
             </Card>
@@ -210,41 +208,40 @@ export function ProgressionTab({
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Set Progression (direct)
+                        Definir progressão (direta)
                     </CardTitle>
                     <CardDescription>
-                        Set Soul Training values directly. Leave a field blank to
-                        keep its current value.
+                        Defina os valores de treinamento da alma. Campos vazios mantêm o valor atual.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-3">
                         <div className="space-y-1">
-                            <Label className="text-xs">Soul Level</Label>
+                            <Label className="text-xs">Nível da alma</Label>
                             <Input
                                 type="number"
                                 min={0}
-                                placeholder="Soul level"
+                                placeholder="Nível da alma"
                                 value={soulLevel}
                                 onChange={e => setSoulLevel(e.target.value)}
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Soul Exp</Label>
+                            <Label className="text-xs">Experiência da alma</Label>
                             <Input
                                 type="number"
                                 min={0}
-                                placeholder="Soul exp"
+                                placeholder="Experiência da alma"
                                 value={soulExp}
                                 onChange={e => setSoulExp(e.target.value)}
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Soul Points</Label>
+                            <Label className="text-xs">Pontos de alma</Label>
                             <Input
                                 type="number"
                                 min={0}
-                                placeholder="Soul points"
+                                placeholder="Pontos de alma"
                                 value={soulPoints}
                                 onChange={e => setSoulPoints(e.target.value)}
                             />
@@ -252,7 +249,7 @@ export function ProgressionTab({
                     </div>
                     <p className="rounded-lg border border-amber-200/60 bg-amber-50/50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
                         This sets values directly, bypassing the level-up flow.
-                        Soul Points is the same balance shown as Pha Lê (soulPnt)
+                        Pontos de alma is the same balance shown as Pha Lê (soulPnt)
                         in the Wallet tab.
                     </p>
                     <Button
@@ -260,7 +257,7 @@ export function ProgressionTab({
                         onClick={handleSetProgression}
                         disabled={action.isPending}
                     >
-                        Set Progression
+                        Definir progressão
                     </Button>
                 </CardContent>
             </Card>
