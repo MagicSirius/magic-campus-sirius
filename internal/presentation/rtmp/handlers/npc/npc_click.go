@@ -51,6 +51,21 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 	if h.gameData != nil {
 		npc := h.gameData.GetNPC(npcID)
 		if npc != nil {
+			// The original client routes NPCs with a positive type through npcFuncClick.
+			// These two NPCs are the world entrance and the in-dungeon gate for
+			// Liệt Diễm Thâm Uyên; without an explicit callback the click silently
+			// falls through and the player never receives an entry option.
+			if npcID == 200 || npcID == 1559 {
+				options := []map[string]interface{}{
+					{"label": "Entrar no Labirinto das Chamas do Abismo (Nível 90)", "func": fmt.Sprintf("abyss_dungeon_enter_%d", npcID)},
+					{"label": "Como participar?", "func": fmt.Sprintf("abyss_dungeon_guide_%d", npcID)},
+				}
+				if err := ctx.Connection.SendCallbackSync("onList", npcID, "Labirinto das Chamas do Abismo", "Reúna sua equipe. O líder poderá iniciar a exploração a partir do nível 90.", options); err != nil {
+					h.logger.Error("Failed to open abyss dungeon NPC menu", zap.Int("npc_id", npcID), zap.Error(err))
+				}
+				return nil, nil
+			}
+
 			if npc.ShopID > 0 {
 				shopID := int(npc.ShopID)
 				h.logger.Info("NpcFuncClick opening shop", zap.Int("npc_id", npcID), zap.Int("shop_id", shopID))
