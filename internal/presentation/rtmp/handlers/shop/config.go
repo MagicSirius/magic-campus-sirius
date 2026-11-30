@@ -106,13 +106,34 @@ func getCurrencyKey(currencyType int) string {
 }
 
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	
-	result := []interface{}{0, "", []interface{}{}}
+	if len(args) == 0 {
+		return []interface{}{0, "", []interface{}{}}, nil
+	}
+	shopID := 0
+	switch value := args[0].(type) {
+	case float64:
+		shopID = int(value)
+	case int:
+		shopID = value
+	case int32:
+		shopID = int(value)
+	case int64:
+		shopID = int(value)
+	}
+	if shopID <= 0 {
+		return []interface{}{0, "", []interface{}{}}, nil
+	}
+
+	config, err := h.shopService.GetShopConfig(ctx.Context, shopID)
+	if err != nil {
+		h.logger.Warn("GetShopConfig failed", zap.Int("shop_id", shopID), zap.Error(err))
+		return []interface{}{shopID, "", []interface{}{}}, nil
+	}
+	result := []interface{}{config.ShopID, config.Name, config.Slots}
 	if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
-
-	return nil, nil
+	return result, nil
 }
 
 func (h *Handler) GetLimitShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
