@@ -50,7 +50,7 @@ Phase 3 (2026-05-07) wired all 14 of these as flat `character_currencies` entrie
 
 - **0-71**: Reserved for `GamePredef.CURRENCY_*` (the IDs the Flash client knows). Use these for any currency that has a `CURRENCY_*` constant in `GamePredef.as`.
 - **72-199**: Reserved. Don't allocate here.
-- **200+**: Private range for currencies the client recognises by `moneyType` string but for which `GamePredef` has no `CURRENCY_*` constant. Used for `petguardout` (200), `petguardin` (201), the Phase-2 batch (`wisdonCrystal` 213 through `threePvpPnt` 225), and the Phase-3 batch (`realSoulStone` 226 through `stoneSealPoint` 239). Increment-only — never reuse.
+- **200+**: Private range for currencies the client recognises by `moneyType` string but for which `GamePredef` has no `CURRENCY_*` constant. Used for `petguardout` (200), `petguardin` (201), the Phase-2 batch (`wisdonCrystal` 213 through `threePvpPnt` 225), the Phase-3 batch (`realSoulStone` 226 through `stoneSealPoint` 239), `starPnt` (240), `spirituality` (241), and `expBattle` (242). Increment-only — never reuse.
 - **TypeID 0**: Sentinel for "this accessor's value is NOT in `player.character_currencies`". The accessor's `Get/Set` go directly to a `Character` field that is persisted by another writer (e.g. `character_progression`). Used by `soulPnt` → `Character.SoulPoints` (persisted via the existing progression writer in `characterUpdater.Update`). Do NOT add scan/upsert cases for these in `character_repository_scan.go`; the field's normal save path handles them.
 
 ## Hard-won rules

@@ -35,6 +35,7 @@ func TestToDTO_GuideFlagUsesStringKeys(t *testing.T) {
 func TestToDTO_ContainsRequiredViewPropertyKeys(t *testing.T) {
 	char := NewCharacter(uuid.New(), "tester", 1, 0)
 	char.GMLevel = 5
+	char.ExpBattle = 4321
 	dto := char.ToDTO()
 
 	requiredKeys := []string{
@@ -43,13 +44,17 @@ func TestToDTO_ContainsRequiredViewPropertyKeys(t *testing.T) {
 		"finalHit", "finalCritical", "finalDodge", "finalSpeed",
 		"finalStrength", "finalAgility", "finalStamina", "finalIntelligence", "finalEnergy",
 		"attLastPoint", "lastPoint", "spirituality",
-		"ee", "en", "ef",
+		"ee", "en", "ef", "expBattle",
 	}
 
 	for _, key := range requiredKeys {
 		if _, ok := dto[key]; !ok {
 			t.Fatalf("missing key in dto: %s", key)
 		}
+	}
+
+	if dto["expBattle"] != int64(4321) {
+		t.Fatalf("expBattle = %v, want 4321", dto["expBattle"])
 	}
 
 	if dto["gmLevel"] != 5 {

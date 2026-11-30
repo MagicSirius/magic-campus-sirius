@@ -29,6 +29,7 @@ var basicCurrencyDescriptors = map[int]CurrencyDescriptor{
 
 var gameCurrencyDescriptors = map[int]CurrencyDescriptor{
 	CurrencyArenaPoint:        {TypeID: CurrencyArenaPoint, ClientKey: "btPnt", Label: "Điểm Đấu Trường"},
+	CurrencyExpBattle:         {TypeID: CurrencyExpBattle, ClientKey: "expBattle", Label: "Méritos de Batalha / Pontos PK"},
 	CurrencyDogMedal:          {TypeID: CurrencyDogMedal, ClientKey: "dogM", Label: "Huy chương Cẩu"},
 	CurrencyAchillesMedal:     {TypeID: CurrencyAchillesMedal, ClientKey: "cbM", Label: "Huy chương Achilles"},
 	CurrencyGroupPvpMedal:     {TypeID: CurrencyGroupPvpMedal, ClientKey: "act", Label: "Huy chương Liên Minh"},
@@ -217,6 +218,7 @@ func init() {
 	})
 
 	registerIntGameKV(CurrencyArenaPoint, func(c *Character) int { return c.ArenaPoints }, func(c *Character, v int) { c.ArenaPoints = v })
+	registerGameKV(CurrencyExpBattle, func(c *Character) int64 { return c.ExpBattle }, func(c *Character, v int64) { c.ExpBattle = v })
 	registerIntGameKV(CurrencyDogMedal, func(c *Character) int { return c.DogMedal }, func(c *Character, v int) { c.DogMedal = v })
 	registerIntGameKV(CurrencyAchillesMedal, func(c *Character) int { return c.AchillesMedal }, func(c *Character, v int) { c.AchillesMedal = v })
 	registerIntGameKV(CurrencyGroupPvpMedal, func(c *Character) int { return c.GroupPvpMedal }, func(c *Character, v int) { c.GroupPvpMedal = v })
