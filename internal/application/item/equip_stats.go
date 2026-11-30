@@ -40,9 +40,10 @@ func (s *Service) AggregateEquipmentStats(ctx context.Context, charID int64) cha
 		} else if len(equipment) > 0 {
 			activeList := s.BuildEquipActiveList(ctx, charID)
 			for _, eq := range equipment {
-				s.aggregateEquipBaseStats(eq, &bonuses)
-				s.aggregateGemStats(eq, &bonuses)
-				s.aggregateActiveSetStats(eq, activeList, &bonuses)
+			s.aggregateEquipBaseStats(eq, &bonuses)
+			s.aggregateGemStats(eq, &bonuses)
+			s.aggregateSublimationStats(eq, &bonuses)
+			s.aggregateActiveSetStats(eq, activeList, &bonuses)
 			}
 			s.aggregateMakerSetStats(ctx, charID, &bonuses)
 		}
@@ -153,6 +154,66 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 		propNum2 = int(tpl.PropNum2)
 	}
 	addEquipmentPropBonus(bonuses, prop2, propNum2)
+}
+
+// aggregateSublimationStats applies the two level-based bonuses stored in
+// the equipment instance flag. The selected pair mirrors GamePredef.EQUIP_FUNCTYPE
+// in the original Flash client: attack slots use prop1/2; defence slots use prop3/4.
+func (s *Service) aggregateSublimationStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
+	if eq == nil || bonuses == nil || s.gameDataRec == nil {
+		return
+	}
+	state := domainitem.ReadSublimationState(eq.Properties)
+	if state.Level <= 0 || state.Level > 50 {
+		return
+	}
+	template := s.GetEquipmentTemplate(eq.TemplateID)
+	if template == nil || int(template.Kind) == domainmw.ItemKind {
+		return
+	}
+	start := playerSublimationPropStart(int(template.Position))
+	if start == 0 {
+		return
+	}
+	row := s.gameDataRec.GetSublimation(state.Level)
+	if row == nil {
+		return
+	}
+	props := []float64{row.Prop1, row.Prop2, row.Prop3, row.Prop4}
+	values := []float64{row.PropNum1, row.PropNum2, row.PropNum3, row.PropNum4}
+	for index := start - 1; index < start+1; index++ {
+		addEquipmentPropBonusFloat(bonuses, int(props[index]), values[index])
+	}
+}
+
+func playerSublimationPropStart(position int) int {
+	switch position {
+	case 3, 6, 7, 8, 9, 11:
+		return 1
+	case 1, 2, 4, 5, 10, 12:
+		return 3
+	default:
+		return 0
+	}
+}
+
+func addEquipmentPropBonusFloat(bonuses *character.EquipmentStatBonuses, rawProp int, value float64) {
+	if bonuses == nil || rawProp <= 0 || value == 0 {
+		return
+	}
+	statProp := character.EquipmentPropToStat(rawProp)
+	if statProp == 0 {
+		return
+	}
+	if character.EquipmentPropUsesPercent(rawProp) {
+		bonuses.AddPercent(statProp, int(value))
+		return
+	}
+	if character.UsesFloatBonus(statProp) {
+		bonuses.AddFloat(statProp, value)
+		return
+	}
+	bonuses.AddFlat(statProp, int(value))
 }
 
 func (s *Service) aggregateGemStats(eq *domainitem.Item, bonuses *character.EquipmentStatBonuses) {
