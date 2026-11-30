@@ -3,6 +3,7 @@ package item
 import (
 	"context"
 	"testing"
+	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
 	domainchar "mcgame-server/internal/domain/character"
@@ -57,7 +58,7 @@ func TestPetExperiencePotionAppliesCatalogAmountToSelectedPet(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		t.Run(string(rune(test.templateID)), func(t *testing.T) {
+		t.Run(strconv.Itoa(test.templateID), func(t *testing.T) {
 			petService := &petExperienceTestService{
 				pet: &domainpet.Pet{ID: 99, CharacterID: 7, Level: test.minLevel},
 			}
