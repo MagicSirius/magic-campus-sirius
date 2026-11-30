@@ -431,6 +431,11 @@ func (m *Manager) PlansByType(t int) []*models.PlanTemplate {
 	return m.cache.PlansByType(t)
 }
 
+// PlansBySource returns TBL_PLAN entries grouped by the original source key.
+func (m *Manager) PlansBySource(source string) []*models.PlanTemplate {
+	return m.cache.PlansBySource(source)
+}
+
 func (m *Manager) GetCarveAward(id int) *models.CarveAwardTemplate {
 	return m.cache.GetCarveAward(id)
 }
