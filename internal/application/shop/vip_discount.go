@@ -18,11 +18,20 @@ func discountPercent(pmLevel int) int {
 	return vipShopDiscountByLevel[pmLevel]
 }
 
+func effectiveVIPShopDiscountPercent(pmLevel int) int {
+	vipPercent := discountPercent(pmLevel)
+	if vipPercent < int(globalShopDiscountPercent) {
+		return int(globalShopDiscountPercent)
+	}
+	return vipPercent
+}
+
 func applyDiscount(baseGold int64, pmLevel int) int64 {
 	if baseGold <= 0 {
 		return 0
 	}
-	final := baseGold * int64(100-discountPercent(pmLevel)) / 100
+	remainingPercent := int64(100 - effectiveVIPShopDiscountPercent(pmLevel))
+	final := (baseGold/100)*remainingPercent + (baseGold%100)*remainingPercent/100
 	if final < 1 {
 		return 1
 	}
