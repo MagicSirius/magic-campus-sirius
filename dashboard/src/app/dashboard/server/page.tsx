@@ -186,7 +186,7 @@ export default function ServerPage() {
                     <DialogContent>
                         <DialogHeader>
                             <DialogTitle>
-                                Send server-wide broadcast
+                                Enviar anúncio global
                             </DialogTitle>
                             <DialogDescription>
                                 This message will be sent via admin chat
@@ -197,11 +197,11 @@ export default function ServerPage() {
                         <div className="space-y-4 py-4">
                             <div className="space-y-2">
                                 <Label htmlFor="admin-broadcast-message">
-                                    Notification content
+                                    Conteúdo do anúncio
                                 </Label>
                                 <Textarea
                                     id="admin-broadcast-message"
-                                    placeholder="Enter notification content..."
+                                    placeholder="Digite o anúncio..."
                                     value={broadcastMessage}
                                     onChange={event => {
                                         setBroadcastMessage(event.target.value)
@@ -214,7 +214,7 @@ export default function ServerPage() {
                                 />
                                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                                     <span>
-                                        Server will fanout as admin world chat.
+                                        O servidor enviará o anúncio no chat global administrativo.
                                     </span>
                                     <span>
                                         {remainingBroadcastChars} characters
@@ -248,7 +248,7 @@ export default function ServerPage() {
 
                                 <div className="space-y-2">
                                     <Label htmlFor="admin-message-color">
-                                        Message text color
+                                        Cor do texto
                                     </Label>
                                     <div className="flex items-center gap-3">
                                         <Input
@@ -280,7 +280,7 @@ export default function ServerPage() {
                                         className="h-8 px-2 text-xs"
                                         onClick={resetBroadcastColors}
                                     >
-                                        Use default colors
+                                        Usar cores padrão
                                     </Button>
                                 </div>
                                 <p className="mt-3 break-words text-sm leading-6">
@@ -325,7 +325,7 @@ export default function ServerPage() {
                 <Card>
                     <CardContent className="py-8">
                         <p className="text-sm text-muted-foreground text-center">
-                            No servers configured.
+                            Nenhum servidor configurado.
                         </p>
                     </CardContent>
                 </Card>
@@ -470,7 +470,7 @@ export default function ServerPage() {
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>
-                                                    Confirm server restart?
+                                                    Confirmar reinício do servidor?
                                                 </AlertDialogTitle>
                                                 <AlertDialogDescription>
                                                     This action will disconnect
@@ -489,7 +489,7 @@ export default function ServerPage() {
                                                         handleRestart(server.id)
                                                     }
                                                 >
-                                                    Confirm restart
+                                                    Confirmar reinício
                                                 </AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>

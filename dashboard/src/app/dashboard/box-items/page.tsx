@@ -138,8 +138,8 @@ export default function BoxItemsPage() {
 
     const summaryText = useMemo(() => {
         if (!result)
-            return loading ? "Đang tải dữ liệu..." : "Không có dữ liệu."
-        return `Khớp ${result.total} vật phẩm có thể sử dụng | Trang ${result.page}/${Math.max(result.totalPages, 1)}`
+            return loading ? "Carregando dados..." : "Nenhum dado."
+        return `Khớp ${result.total} itens utilizáveis | Página ${result.page}/${Math.max(result.totalPages, 1)}`
     }, [result, loading])
 
     const rowStart =
@@ -153,16 +153,15 @@ export default function BoxItemsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 className="text-xl font-semibold">
-                        Quản lý vật phẩm hộp
+                        Gerenciamento de caixas e sacolas
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Chỉ hiển thị các vật phẩm có thể sử dụng. Chọn một dòng
-                        để mở trang quản lý phần thưởng riêng cho vật phẩm đó.
+                        Exibe apenas itens utilizáveis. Selecione uma linha para gerenciar suas recompensas.
                     </p>
                 </div>
                 <Button type="button" onClick={refreshData} disabled={loading}>
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Tải lại
+                    Recarregar
                 </Button>
             </div>
 
