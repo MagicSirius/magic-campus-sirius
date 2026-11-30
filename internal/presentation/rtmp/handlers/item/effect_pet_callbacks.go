@@ -32,12 +32,23 @@ func sendUpdatedPetCallbacks(sender itemCallbackSender, pets []*domainpet.Pet) {
 		}
 		for _, key := range []string{
 			"level", "exp", "attLastPoint", "currentHp", "currentMp", "hpMax", "mpMax",
+			"attStrength", "attAgility", "attStamina", "attIntelligence", "attEnergy",
 			"aptStrength", "aptAgility", "aptStamina", "aptIntelligence", "aptEnergy",
 			"aptStrengthEx", "aptAgilityEx", "aptStaminaEx", "aptIntelligenceEx", "aptEnergyEx",
+			"growRate", "growRateAdd", "evolutionLv",
 		} {
 			if value, exists := data[key]; exists {
 				_ = sender.SendCallback("onUpdatePet", float64(pet.ID), key, value)
 			}
+		}
+
+		// Scalar updates do not refresh the calculated combat-property block
+		// shown by the Flash pet panel. Push that block to the active session too.
+		if property, exists := data["property"]; exists {
+			_ = sender.SendCallback("onRefreshPetProp", map[string]interface{}{
+				"id": pet.ID,
+				"s":  property,
+			})
 		}
 	}
 }
