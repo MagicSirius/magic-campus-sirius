@@ -58,7 +58,14 @@ jobs:
           PY
           # Import only the changed class to avoid unrelated decompiler-exported
           # ActionScript files that FFDec cannot recompile (e.g. ResizeEvent.as).
-          java -Xmx4g -jar "$FFDEC_JAR" -importScript /tmp/game-original.swf /tmp/game-patched.swf /tmp/only-target
+          set +e
+          java -Xmx4g -jar "$FFDEC_JAR" -importScript /tmp/game-original.swf /tmp/game-patched.swf /tmp/only-target 2>&1 | tee /tmp/ffdec-import.log
+          import_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$import_status" -ne 0 ]; then
+            echo "FFDec isolated import failed with exit code $import_status"
+            exit "$import_status"
+          fi
           test -s /tmp/game-patched.swf
           java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/verify /tmp/game-patched.swf
           python3 - <<'PY'
@@ -82,3 +89,12 @@ jobs:
           git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
           git commit -m "fix(client): display game lines from 1 to 8"
           git push origin HEAD:fix/line-numbering-1-to-8
+
+      - name: Preserve FFDec diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffdec-line-selector-diagnostics
+          path: /tmp/ffdec-import.log
+          if-no-files-found: ignore
+          retention-days: 7
