@@ -185,8 +185,8 @@ func (h *Handler) PetPzXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{
 }
 
 func (h *Handler) PetXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if err := requireArgs(args, 1); err != nil {
-		return nil, err
+	if err := requireArgs(args, 2); err != nil {
+		return map[string]interface{}{"f": false}, nil
 	}
 
 	characterID, err := currentCharacterID(ctx)
@@ -195,24 +195,40 @@ func (h *Handler) PetXsd(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	}
 	petID, err := parseInt64Arg(args[0])
 	if err != nil {
-		return nil, err
+		return map[string]interface{}{"f": false}, nil
 	}
-
-	p, err := h.petService.PetXsd(ctx.Context, characterID, petID)
+	itemID, err := parseInt64Arg(args[1])
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{"f": false}, nil
 	}
 
-	// Keep the open Flash pet panel synchronized without requiring relogin.
-	sendPetAttributeRefresh(ctx, p)
+	result, err := h.petService.RerollPetAptitude(ctx.Context, characterID, petID, itemID)
+	if err != nil {
+		return map[string]interface{}{"f": false}, nil
+	}
 
-	h.logger.Info("Pet XSD performed",
+	// Match the original Flash PetFuncPanel.onXsd response contract.
+	sendPetAttributeRefresh(ctx, result.Pet)
+
+	h.logger.Info("Pet aptitude rerolled",
 		zap.Int64("character_id", characterID),
-		zap.Int64("pet_id", petID))
+		zap.Int64("pet_id", petID),
+		zap.Int64("item_id", itemID),
+		zap.String("aptitude", result.AptitudeKey),
+		zap.Int("before", result.Before),
+		zap.Int("after", result.After))
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
+		"f":       true,
+		"p":       petID,
+		"t":       result.AptitudeKey,
+		"num":     strconv.Itoa(result.After),
+		"i":       itemID,
+		"n":       result.RemainingStack,
+		"before":  result.Before,
+		"after":   result.After,
+		"type":    result.AptitudeKey,
+		"aptHigh": result.HighOnly,
 	}, nil
 }
 

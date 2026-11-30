@@ -1189,5 +1189,24 @@ func (p *Pet) SetCreatureData(template *models.CreatureTemplate) {
 
 	creatureData["msg"] = template.Msg
 
+	// Keep the persisted pet aptitude values authoritative. TBL_CREATURE is
+	// the immutable baseline, while items such as Tẩy Tủy Đan can reroll the
+	// individual pet's aptitude within that baseline range.
+	if p.AptStrength > 0 {
+		creatureData["aptStrength"] = fmt.Sprintf("%v", p.AptStrength)
+	}
+	if p.AptAgility > 0 {
+		creatureData["aptAgility"] = fmt.Sprintf("%v", p.AptAgility)
+	}
+	if p.AptStamina > 0 {
+		creatureData["aptStamina"] = fmt.Sprintf("%v", p.AptStamina)
+	}
+	if p.AptIntelligence > 0 {
+		creatureData["aptIntelligence"] = fmt.Sprintf("%v", p.AptIntelligence)
+	}
+	if p.AptEnergy > 0 {
+		creatureData["aptEnergy"] = fmt.Sprintf("%v", p.AptEnergy)
+	}
+
 	p.CreatureData = creatureData
 }
