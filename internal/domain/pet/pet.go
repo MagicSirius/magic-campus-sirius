@@ -443,6 +443,14 @@ func (p *Pet) AllocateAttributePoints(addStr, addAgi, addSta, addInt, addEng int
 	p.AptStaminaEx += addSta
 	p.AptIntelligenceEx += addInt
 	p.AptEnergyEx += addEng
+	if p.Property == nil {
+		p.Property = make(map[string]interface{})
+	}
+	p.Property["distributedAptStrength"] = petPropertyInt(p.Property, "distributedAptStrength") + addStr
+	p.Property["distributedAptAgility"] = petPropertyInt(p.Property, "distributedAptAgility") + addAgi
+	p.Property["distributedAptStamina"] = petPropertyInt(p.Property, "distributedAptStamina") + addSta
+	p.Property["distributedAptIntelligence"] = petPropertyInt(p.Property, "distributedAptIntelligence") + addInt
+	p.Property["distributedAptEnergy"] = petPropertyInt(p.Property, "distributedAptEnergy") + addEng
 	p.AttrPoints -= total
 	p.DistributedAttrPoints += total
 	p.RecalculateStats()
@@ -469,6 +477,11 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		"hpMax":        p.MaxHP,
 		"mpMax":        p.MaxMP,
 		"attLastPoint": p.AttrPoints,
+		"attStrength":  petPropertyInt(p.Property, "finalStrength"),
+		"attAgility":   petPropertyInt(p.Property, "finalAgility"),
+		"attStamina":   petPropertyInt(p.Property, "finalStamina"),
+		"attIntelligence": petPropertyInt(p.Property, "finalIntelligence"),
+		"attEnergy":    petPropertyInt(p.Property, "finalEnergy"),
 		"life":         fmt.Sprintf("%d", p.Life),
 		"cid":          p.CharacterID,
 		"binded":       fmt.Sprintf("%d", p.BindState()),
@@ -733,6 +746,27 @@ func (p *Pet) ToDetailDTO() map[string]interface{} {
 	dto["cultivation"] = p.GetCultivation()
 
 	return dto
+}
+
+func petPropertyInt(property map[string]interface{}, key string) int {
+	if property == nil {
+		return 0
+	}
+	switch value := property[key].(type) {
+	case int:
+		return value
+	case int32:
+		return int(value)
+	case int64:
+		return int(value)
+	case float64:
+		return int(value)
+	case string:
+		parsed, _ := strconv.Atoi(value)
+		return parsed
+	default:
+		return 0
+	}
 }
 
 func creatureDataFloatOr(data map[string]interface{}, key string, fallback int) float64 {
