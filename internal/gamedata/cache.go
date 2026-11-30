@@ -963,6 +963,18 @@ func (c *Cache) GetEquipment(id int) *models.EquiptTemplateTemplate {
 	return c.equipment[id]
 }
 
+func (c *Cache) GetSublimation(id int) *models.SublimationTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.sublimations[id]
+}
+
+func (c *Cache) GetSublimationPet(id int) *models.SublimationPetTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.sublimationPet[id]
+}
+
 func (c *Cache) GetDress(id int) *models.DressTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
