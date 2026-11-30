@@ -10,9 +10,9 @@ func TestParseAbyssDungeonEntryFuncID(t *testing.T) {
 		wantDiff   int
 		wantOK     bool
 	}{
-		{"easy world entrance", "abyss_dungeon_enter_200_1", 200, 1, true},
-		{"normal world entrance", "abyss_dungeon_enter_200_2", 200, 2, true},
-		{"nightmare world entrance", "abyss_dungeon_enter_200_3", 200, 3, true},
+		{"reject quest opener as entry", "abyss_dungeon_enter_200_1", 0, 0, false},
+		{"reject quest opener normal", "abyss_dungeon_enter_200_2", 0, 0, false},
+		{"reject quest opener nightmare", "abyss_dungeon_enter_200_3", 0, 0, false},
 		{"easy inner gate", "abyss_dungeon_enter_1559_1", 1559, 1, true},
 		{"normal inner gate", "abyss_dungeon_enter_1559_2", 1559, 2, true},
 		{"nightmare inner gate", "abyss_dungeon_enter_1559_3", 1559, 3, true},
