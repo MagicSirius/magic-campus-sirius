@@ -295,7 +295,9 @@ func (sm *SceneManager) MoveToInstance(channelID, oldMapID, newMapID int, instan
 	if sm == nil || conn == nil || instanceID <= 0 {
 		return
 	}
+	_, characterID := conn.GetSceneInfo()
 	sm.RemoveFromInstance(channelID, oldMapID, instanceID, conn.ID)
+	conn.SetSceneInfo(newMapID, characterID)
 	sm.AddToInstance(channelID, newMapID, instanceID, conn)
 }
 
