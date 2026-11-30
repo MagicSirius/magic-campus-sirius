@@ -4,6 +4,7 @@ package pet
 
 import (
 	"context"
+	"strconv"
 
 	domainpet "mcgame-server/internal/domain/pet"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -148,7 +149,7 @@ func distributedAptitudeAllocations(p *domainpet.Pet) (map[string]int, bool, err
 		if exists {
 			present++
 		}
-		amount := petPropertyInt(p.Property, entry.key)
+		amount := readDistributedLedgerValue(p.Property, entry.key)
 		if amount < 0 || amount > entry.get(p) {
 			return nil, false, pkgerrors.ErrInvalidInput
 		}
@@ -162,6 +163,27 @@ func distributedAptitudeAllocations(p *domainpet.Pet) (map[string]int, bool, err
 		return nil, false, pkgerrors.ErrInvalidInput
 	}
 	return values, true, nil
+}
+
+func readDistributedLedgerValue(property map[string]interface{}, key string) int {
+	if property == nil {
+		return 0
+	}
+	switch value := property[key].(type) {
+	case int:
+		return value
+	case int32:
+		return int(value)
+	case int64:
+		return int(value)
+	case float64:
+		return int(value)
+	case string:
+		parsed, _ := strconv.Atoi(value)
+		return parsed
+	default:
+		return 0
+	}
 }
 
 func hasAnyExtraAptitude(p *domainpet.Pet) bool {
