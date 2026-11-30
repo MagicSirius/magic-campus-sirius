@@ -315,6 +315,7 @@ func (h *Handler) getCharacterViewProps(ctx context.Context, char *character.Cha
 	if h.itemService != nil {
 		h.itemService.ApplyCharacterElementState(ctx, char)
 		h.itemService.ApplyCharacterMakerSetState(ctx, char)
+		h.itemService.ApplyCharacterStarSetState(ctx, char)
 	}
 	if h.charService == nil {
 		return char.ToDTO()
