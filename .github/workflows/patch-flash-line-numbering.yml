@@ -1,4 +1,4 @@
-name: Patch Flash line numbering
+name: Inspect Flash client package format
 
 on:
   push:
@@ -6,124 +6,53 @@ on:
       - fix/line-numbering-1-to-8
     paths:
       - ".github/workflows/patch-flash-line-numbering.yml"
-  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  patch-client:
+  inspect-package:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: fix/line-numbering-1-to-8
-          fetch-depth: 0
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Download FFDec
-        run: |
-          set -euo pipefail
-          mkdir -p work/ffdec work/export
-          curl --fail --location --silent --show-error --retry 3 \
-            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
-            -o work/ffdec.zip
-          unzip -q work/ffdec.zip -d work/ffdec
-          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
-          test -n "$FFDEC_JAR"
-          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
-
-      - name: Locate and patch the compiled line selector
+      - name: Identify shipped game package format
         shell: bash
         run: |
           set -euo pipefail
-          candidates=(
-            "frontend/s/sv/GameLoaders.swf"
-            "frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
-          )
-          found=0
-          for swf in "${candidates[@]}"; do
-            test -s "$swf" || continue
-            out="work/export/$(basename "$swf")"
-            mkdir -p "$out"
-            echo "Inspecting $swf"
-            if ! java -Xmx3g -jar "$FFDEC_JAR" -onerror ignore -export script "$out" "$swf"; then
-              echo "FFDec could not export scripts from $swf; checking next candidate."
-              continue
-            fi
-            mapfile -t matches < <(find "$out" -type f -name 'LineSelectCanvas.as')
-            if [ "${#matches[@]}" -eq 0 ]; then
-              continue
-            fi
-            if [ "${#matches[@]}" -ne 1 ]; then
-              echo "Expected one LineSelectCanvas.as in $swf, found ${#matches[@]}." >&2
-              exit 1
-            fi
-            source="${matches[0]}"
-            python3 - "$source" <<'PY'
-          import pathlib, sys
-          p = pathlib.Path(sys.argv[1])
-          s = p.read_text(encoding="utf-8-sig")
-          old = "Number(_arg_1.id) + 1"
-          new = "Number(_arg_1.id)"
-          count = s.count(old)
-          if count != 1:
-              raise SystemExit(f"Expected exactly one visual numbering expression, found {count}")
-          p.write_text(s.replace(old, new, 1), encoding="utf-8")
-          print(f"Patched {p}: line labels now use the server-provided display ID without adding one.")
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, struct, zlib, zipfile, io
+          p = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
+          data = p.read_bytes()
+          print("FILE", p, "SIZE", len(data))
+          print("HEADER_HEX", data[:128].hex(" "))
+          print("HEADER_ASCII", repr(data[:64]))
+          print("SHA256", hashlib.sha256(data).hexdigest())
+          signatures = {
+              b"FWS": "SWF uncompressed", b"CWS": "SWF zlib", b"ZWS": "SWF LZMA",
+              b"PK\\x03\\x04": "ZIP", b"\\x1f\\x8b": "GZIP",
+              b"Rar!": "RAR", b"7z\\xbc\\xaf\\x27\\x1c": "7-Zip",
+              b"UnityFS": "UnityFS"
+          }
+          for sig, name in signatures.items():
+              if data.startswith(sig):
+                  print("SIGNATURE", name)
+          for wbits, label in ((zlib.MAX_WBITS, "zlib"), (-zlib.MAX_WBITS, "raw-deflate"), (zlib.MAX_WBITS|16, "gzip")):
+              try:
+                  dec = zlib.decompress(data, wbits)
+                  print("DECOMPRESSED", label, "SIZE", len(dec), "HEADER", dec[:64].hex(" "))
+                  Path("package-decompressed-" + label + ".bin").write_bytes(dec)
+              except Exception as e:
+                  print("NOT", label, str(e)[:180])
+          try:
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  print("ZIP_ENTRIES", z.namelist()[:100])
+          except Exception as e:
+              print("NOT_ZIP", str(e)[:180])
+          for needle in (b"LineSelectCanvas", b"GameLoader", b"SWF", b"FWS", b"CWS", b"ZWS", b"assets", b"config"):
+              pos = data.find(needle)
+              print("STRING", needle.decode("ascii"), "OFFSET", pos)
           PY
-            patched="${swf}.patched"
-            java -Xmx3g -jar "$FFDEC_JAR" -importScript "$swf" "$patched" "$out"
-            test -s "$patched"
-            verify="work/verify/$(basename "$swf")"
-            mkdir -p "$verify"
-            java -Xmx3g -jar "$FFDEC_JAR" -onerror ignore -export script "$verify" "$patched"
-            python3 - "$verify" <<'PY'
-          import pathlib, sys
-          files = list(pathlib.Path(sys.argv[1]).rglob("LineSelectCanvas.as"))
-          if len(files) != 1:
-              raise SystemExit(f"Verification failed: expected one exported LineSelectCanvas.as, found {len(files)}")
-          s = files[0].read_text(encoding="utf-8-sig")
-          if "Number(_arg_1.id) + 1" in s:
-              raise SystemExit("Verification failed: old +1 numbering expression remains")
-          if "Number(_arg_1.id)" not in s:
-              raise SystemExit("Verification failed: expected display ID expression is missing")
-          print("Verified: the SWF now renders the supplied channel IDs without the +1 offset.")
-          PY
-            mv "$patched" "$swf"
-            found=$((found + 1))
-            echo "PATCHED_SWF=$swf" >> "$GITHUB_ENV"
-            break
-          done
-          if [ "$found" -ne 1 ]; then
-            echo "Could not locate LineSelectCanvas in either shipped SWF candidate. No game asset was changed." >&2
-            exit 1
-          fi
-
-      - name: Commit the verified SWF patch
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$PATCHED_SWF"
-          git diff --cached --quiet && { echo "No SWF changes to commit."; exit 1; }
-          git commit -m "fix(client): display game lines from 1 to 8"
-          git push origin HEAD:fix/line-numbering-1-to-8
-
-      - name: Upload patched client for review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sirius-client-line-numbering-patch
-          path: |
-            frontend/s/sv/GameLoaders.swf.patched
-            frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027.patched
-          if-no-files-found: ignore
-          retention-days: 7
