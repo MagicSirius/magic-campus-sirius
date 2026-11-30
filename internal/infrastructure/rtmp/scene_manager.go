@@ -11,16 +11,24 @@ import (
 	"go.uber.org/zap"
 )
 
+type sceneInstanceKey struct {
+	channelID  int
+	mapID      int
+	instanceID int64
+}
+
 type SceneManager struct {
-	mu       sync.RWMutex
-	channels map[int]map[int]map[uint32]*Connection
-	logger   *zap.Logger
+	mu        sync.RWMutex
+	channels  map[int]map[int]map[uint32]*Connection
+	instances map[sceneInstanceKey]map[uint32]*Connection
+	logger    *zap.Logger
 }
 
 func NewSceneManager() *SceneManager {
 	return &SceneManager{
-		channels: make(map[int]map[int]map[uint32]*Connection),
-		logger:   zap.NewNop(),
+		channels:  make(map[int]map[int]map[uint32]*Connection),
+		instances: make(map[sceneInstanceKey]map[uint32]*Connection),
+		logger:    zap.NewNop(),
 	}
 }
 
@@ -218,4 +226,83 @@ func (sm *SceneManager) GetSceneCharacterIDs(channelID, mapID int) map[int64]str
 		}
 	}
 	return result
+}
+
+
+// AddToInstance registers a connection in a private room for a specific map.
+// The public map room remains untouched; callers must explicitly opt into
+// instance-aware scene operations for dungeon traffic.
+func (sm *SceneManager) AddToInstance(channelID, mapID int, instanceID int64, conn *Connection) {
+	if sm == nil || conn == nil || instanceID <= 0 {
+		return
+	}
+	key := sceneInstanceKey{channelID: channelID, mapID: mapID, instanceID: instanceID}
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+	if sm.instances == nil {
+		sm.instances = make(map[sceneInstanceKey]map[uint32]*Connection)
+	}
+	if sm.instances[key] == nil {
+		sm.instances[key] = make(map[uint32]*Connection)
+	}
+	sm.instances[key][conn.ID] = conn
+	conn.SetSceneInstanceID(instanceID)
+}
+
+func (sm *SceneManager) RemoveFromInstance(channelID, mapID int, instanceID int64, connID uint32) {
+	if sm == nil || instanceID <= 0 {
+		return
+	}
+	key := sceneInstanceKey{channelID: channelID, mapID: mapID, instanceID: instanceID}
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+	if room := sm.instances[key]; room != nil {
+		delete(room, connID)
+		if len(room) == 0 {
+			delete(sm.instances, key)
+		}
+	}
+}
+
+func (sm *SceneManager) MoveToInstance(channelID, oldMapID, newMapID int, instanceID int64, conn *Connection) {
+	if sm == nil || conn == nil || instanceID <= 0 {
+		return
+	}
+	sm.RemoveFromInstance(channelID, oldMapID, instanceID, conn.ID)
+	sm.AddToInstance(channelID, newMapID, instanceID, conn)
+}
+
+func (sm *SceneManager) GetInstanceConnections(channelID, mapID int, instanceID int64, excludeConnID uint32) []*Connection {
+	if sm == nil || instanceID <= 0 {
+		return nil
+	}
+	key := sceneInstanceKey{channelID: channelID, mapID: mapID, instanceID: instanceID}
+	sm.mu.RLock()
+	defer sm.mu.RUnlock()
+	room := sm.instances[key]
+	result := make([]*Connection, 0, len(room))
+	for connID, conn := range room {
+		if excludeConnID == 0 || connID != excludeConnID {
+			result = append(result, conn)
+		}
+	}
+	return result
+}
+
+func (sm *SceneManager) BroadcastToInstance(channelID, mapID int, instanceID int64, excludeConnID uint32, callback string, args ...any) {
+	for _, conn := range sm.GetInstanceConnections(channelID, mapID, instanceID, excludeConnID) {
+		if err := conn.SendCallback(callback, args...); err != nil {
+			sm.logger.Error("Failed to send instance callback",
+				zap.Uint32("conn_id", conn.ID),
+				zap.Int("channel_id", channelID),
+				zap.Int("map_id", mapID),
+				zap.Int64("instance_id", instanceID),
+				zap.String("callback", callback),
+				zap.Error(err))
+		}
+	}
+}
+
+func (sm *SceneManager) GetInstancePlayerCount(channelID, mapID int, instanceID int64) int {
+	return len(sm.GetInstanceConnections(channelID, mapID, instanceID, 0))
 }
