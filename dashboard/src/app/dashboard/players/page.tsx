@@ -38,14 +38,14 @@ function formatDateTime(value: string | null): string {
     if (!value) return "-"
     const parsed = new Date(value)
     if (Number.isNaN(parsed.valueOf())) return value
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("pt-BR", {
         dateStyle: "short",
         timeStyle: "medium",
     }).format(parsed)
 }
 
 function formatSexLabel(sex: number): string {
-    return sex === 1 ? "Female" : "Male"
+    return sex === 1 ? "Feminino" : "Masculino"
 }
 
 function getPlayerInitials(player: PlayerListItem): string {
@@ -88,13 +88,13 @@ export default function PlayersPage() {
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
                     <CardHeader className="pb-3">
-                        <CardDescription>Online realtime</CardDescription>
+                        <CardDescription>Online em tempo real</CardDescription>
                         <CardTitle>{onlinePlayers}</CardTitle>
                     </CardHeader>
                 </Card>
                 <Card>
                     <CardHeader className="pb-3">
-                        <CardDescription>Currently showing</CardDescription>
+                        <CardDescription>Exibindo</CardDescription>
                         <CardTitle>
                             {players.length} / {totalPlayers}
                         </CardTitle>
@@ -102,7 +102,7 @@ export default function PlayersPage() {
                 </Card>
                 <Card>
                     <CardHeader className="pb-3">
-                        <CardDescription>Last refreshed</CardDescription>
+                        <CardDescription>Última atualização</CardDescription>
                         <CardTitle className="text-base">
                             {formatDateTime(lastRefreshedAt)}
                         </CardTitle>
@@ -112,10 +112,9 @@ export default function PlayersPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Search players</CardTitle>
+                    <CardTitle>Pesquisar jogadores</CardTitle>
                     <CardDescription>
-                        Search by player name, account, player ID, or UID. The
-                        list auto-refreshes every 5 seconds.
+                        Pesquise por nome, conta, ID ou UID. A lista é atualizada a cada 5 segundos.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -123,7 +122,7 @@ export default function PlayersPage() {
                         <div className="relative flex-1">
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
-                                placeholder="Enter name, account, ID, or UID..."
+                                placeholder="Digite nome, conta, ID ou UID..."
                                 value={searchTerm}
                                 onChange={event =>
                                     setSearchTerm(event.target.value)
@@ -139,15 +138,14 @@ export default function PlayersPage() {
                             <RefreshCw
                                 className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
                             />
-                            Refresh
+                            Atualizar
                         </Button>
                     </div>
 
                     {totalPlayers > players.length ? (
                         <p className="text-sm text-muted-foreground">
-                            Showing up to {players.length} of {totalPlayers}{" "}
-                            most recent players. Use search for server-side
-                            filtering.
+                            Exibindo até {players.length} of {totalPlayers}{" "}
+                            jogadores mais recentes. Use a pesquisa para filtrar no servidor.
                         </p>
                     ) : null}
 
@@ -155,7 +153,7 @@ export default function PlayersPage() {
                         <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                             {error instanceof Error
                                 ? error.message
-                                : "Failed to load players"}
+                                : "Falha ao carregar jogadores"}
                         </div>
                     ) : null}
                 </CardContent>
@@ -163,10 +161,9 @@ export default function PlayersPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Player list</CardTitle>
+                    <CardTitle>Lista de jogadores</CardTitle>
                     <CardDescription>
-                        Online status is fetched from Redis runtime, not the
-                        Postgres online column.
+                        O status online é consultado em tempo real no Redis.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -174,14 +171,14 @@ export default function PlayersPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>ID</TableHead>
-                                <TableHead>Player</TableHead>
-                                <TableHead>Account</TableHead>
-                                <TableHead>Level</TableHead>
-                                <TableHead>Server</TableHead>
-                                <TableHead>Map</TableHead>
+                                <TableHead>Jogador</TableHead>
+                                <TableHead>Conta</TableHead>
+                                <TableHead>Nível</TableHead>
+                                <TableHead>Servidor</TableHead>
+                                <TableHead>Mapa</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead>Last active</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableHead>Última atividade</TableHead>
+                                <TableHead>Ações</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -191,7 +188,7 @@ export default function PlayersPage() {
                                         colSpan={9}
                                         className="h-24 text-center text-muted-foreground"
                                     >
-                                        Loading player list...
+                                        Carregando jogadores...
                                     </TableCell>
                                 </TableRow>
                             ) : players.length === 0 ? (
@@ -200,7 +197,7 @@ export default function PlayersPage() {
                                         colSpan={9}
                                         className="h-24 text-center text-muted-foreground"
                                     >
-                                        No players found.
+                                        Nenhum jogador encontrado.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -273,7 +270,7 @@ export default function PlayersPage() {
                                                     }
                                                 >
                                                     <Eye className="mr-1 h-4 w-4" />
-                                                    View
+                                                    Ver
                                                 </Button>
                                                 <Button
                                                     variant="ghost"
@@ -285,7 +282,7 @@ export default function PlayersPage() {
                                                     }
                                                 >
                                                     <Settings className="mr-1 h-4 w-4" />
-                                                    Manage
+                                                    Gerenciar
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -304,10 +301,10 @@ export default function PlayersPage() {
                 <DialogContent className="max-w-3xl">
                     <DialogHeader>
                         <DialogTitle>
-                            {selectedPlayer?.playerName ?? "Player detail"}
+                            {selectedPlayer?.playerName ?? "Detalhes do jogador"}
                         </DialogTitle>
                         <DialogDescription>
-                            Player ID {selectedPlayer?.id ?? "-"} | UID{" "}
+                            ID do jogador {selectedPlayer?.id ?? "-"} | UID{" "}
                             {selectedPlayer?.playerUid ?? "-"}
                         </DialogDescription>
                     </DialogHeader>
@@ -315,27 +312,27 @@ export default function PlayersPage() {
                     {selectedPlayer ? (
                         <div className="grid gap-4 md:grid-cols-2">
                             <DetailField
-                                label="Account"
+                                label="Conta"
                                 value={selectedPlayer.accountName}
                             />
                             <DetailField
-                                label="Server"
+                                label="Servidor"
                                 value={`${selectedPlayer.serverKey} (#${selectedPlayer.serverId})`}
                             />
                             <DetailField
-                                label="Level"
+                                label="Nível"
                                 value={String(selectedPlayer.level)}
                             />
                             <DetailField
-                                label="Sex"
+                                label="Sexo"
                                 value={formatSexLabel(selectedPlayer.sex)}
                             />
                             <DetailField
-                                label="Map / Instance"
+                                label="Mapa / Instância"
                                 value={`${selectedPlayer.mapId} / ${selectedPlayer.instanceId}`}
                             />
                             <DetailField
-                                label="Position"
+                                label="Posição"
                                 value={`${selectedPlayer.position.x}, ${selectedPlayer.position.y}`}
                             />
                             <DetailField
@@ -345,29 +342,29 @@ export default function PlayersPage() {
                                 }
                             />
                             <DetailField
-                                label="Last seen"
+                                label="Última atividade"
                                 value={formatDateTime(
                                     selectedPlayer.lastSeenAt
                                 )}
                             />
                             <DetailField
-                                label="Last login"
+                                label="Último login"
                                 value={formatDateTime(
                                     selectedPlayer.lastLoginAt
                                 )}
                             />
                             <DetailField
-                                label="Last move"
+                                label="Último movimento"
                                 value={formatDateTime(
                                     selectedPlayer.lastMoveAt
                                 )}
                             />
                             <DetailField
-                                label="Updated at"
+                                label="Atualizado em"
                                 value={formatDateTime(selectedPlayer.updatedAt)}
                             />
                             <DetailField
-                                label="Created at"
+                                label="Criado em"
                                 value={formatDateTime(selectedPlayer.createdAt)}
                             />
                         </div>
