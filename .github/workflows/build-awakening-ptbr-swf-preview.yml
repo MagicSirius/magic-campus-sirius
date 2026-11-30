@@ -1,0 +1,159 @@
+name: Build PT-BR Awakening SWF preview
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - flash/ptbr-awakening-swf-preview
+permissions:
+  contents: read
+jobs:
+  build-awakening-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/scripts build-output
+          curl --fail --location --silent --show-error --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+      - name: Decode original game SWF and export scripts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          raw = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(raw, start=1))
+          Path("work/original.swf").write_bytes(decoded)
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Invalid SWF signature: {decoded[:3]!r}")
+          print(f"Original SWF validated: {len(decoded)} bytes")
+          PY
+          java -Xmx5g -jar "$FFDEC_JAR" -export script work/scripts work/original.swf
+      - name: Translate only the 23 AWAKEN_PANEL entries
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = []
+          for path in Path("work/scripts").rglob("*.as"):
+              text = path.read_text(encoding="utf-8", errors="replace")
+              if "AWAKEN_PANEL[0]" in text and "AWAKEN_PANEL[22]" in text:
+                  candidates.append((path, text))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one Language class, found {len(candidates)}")
+          path, text = candidates[0]
+          replacements = {
+            0: '"Despertar"',
+            1: '"Despertar do personagem"',
+            2: '"Visão geral dos atributos"',
+            3: '"Pontos não distribuídos:"',
+            4: '"Pontos distribuídos:"',
+            5: '"<font color=\'#FFFF00\'>{name} teve seus atributos despertados</font>"',
+            6: '"Nível necessário: {reqLevel}\\nCristais Mágicos do Caos necessários: {reqNum}\\nPrata necessária: {reqMoney}"',
+            7: '"Se você não tiver Cristais Mágicos do Caos suficientes, a quantidade que faltar será comprada automaticamente."',
+            8: '"<a href=\'event:   xxx\'><u>Como funciona</u></a>"',
+            9: '"<font color=\'#FFFF00\'>Os 7 sentidos foram despertados</font>"',
+            10: '"Esta tentativa de Despertar custará <font color=\'#00FF00\'>{money} de ouro</font>. Deseja continuar?"',
+            11: '"Chance de sucesso:"',
+            12: '"Instruções:\\n1. <font color=\'#00FF00\'>Personagens a partir do nível 80</font> podem participar.\\n2. Cada tentativa consome <font color=\'#00FF00\'>prata</font> e <font color=\'#00FF00\'>Cristais Mágicos do Caos</font>. É possível despertar os <font color=\'#00FF00\'>7 sentidos</font>.\\n3. Cada tentativa tem uma chance de sucesso. Ao obter sucesso, você recebe atributos adicionais. Em caso de falha, a <font color=\'#00FF00\'>chance de sucesso da próxima tentativa aumenta</font>. Após um despertar bem-sucedido, esse bônus volta a 0.\\n4. Cada <font color=\'#00FF00\'>sentido despertado</font> concede <font color=\'#00FF00\'>pontos de Despertar</font>, que podem ser distribuídos entre os talentos do sistema.\\n5. O efeito das habilidades de Despertar também depende do nível da habilidade correspondente."',
+            13: '"\\nNível"',
+            14: '"\\n<font color=\'#FF0000\'>São necessários {num} pontos distribuídos</font>"',
+            15: '"\\n<font color=\'#FFFF00\'>Próximo nível:</font>\\n"',
+            16: '"Este talento ainda não foi aprendido."',
+            17: '"Pontos de Despertar insuficientes para aprender este talento."',
+            18: '"Este talento já está no nível máximo."',
+            19: '"Você precisa de {num} pontos de Despertar para aprender este talento."',
+            20: '"<font color=\'#FFFF00\'>{name}</font>\\nAo despertar, você receberá {num} pontos."',
+            22: '"\\n<font color=\'#FF0000\'>São necessários {num} pontos não distribuídos</font>"'
+          }
+          lines = text.splitlines()
+          found = set()
+          for i, line in enumerate(lines):
+              m = re.match(r'^(\\s*)AWAKEN_PANEL\\[(\\d+)\\]\\s*=\\s*.*;\\s*$', line)
+              if m and int(m.group(2)) in replacements:
+                  idx = int(m.group(2))
+                  lines[i] = f"{m.group(1)}AWAKEN_PANEL[{idx}] = {replacements[idx]};"
+                  found.add(idx)
+          if found != set(replacements):
+              raise SystemExit(f"Could not replace expected keys; found={sorted(found)}")
+          # Preserve the original seven-entry map and its numeric order.
+          start = next((i for i, line in enumerate(lines) if re.match(r'^\\s*AWAKEN_PANEL\\[21\\]\\s*=\\s*\\{', line)), None)
+          if start is None:
+              raise SystemExit("AWAKEN_PANEL[21] map not found")
+          end = next((i for i in range(start, len(lines)) if re.match(r'^\\s*};\\s*$', lines[i])), None)
+          if end is None:
+              raise SystemExit("AWAKEN_PANEL[21] map terminator not found")
+          indent = re.match(r'^(\\s*)', lines[start]).group(1)
+          lines[start:end+1] = [
+              f'{indent}AWAKEN_PANEL[21] = {{',
+              f'{indent}   1:"Audição",',
+              f'{indent}   2:"Paladar",',
+              f'{indent}   3:"Olfato",',
+              f'{indent}   4:"Visão",',
+              f'{indent}   5:"Tato",',
+              f'{indent}   6:"Precognição",',
+              f'{indent}   7:"Percepção extrassensorial"',
+              f'{indent}}};'
+          ]
+          output = "\\n".join(lines) + "\\n"
+          path.write_text(output, encoding="utf-8")
+          Path("build-output/translated-awaken-panel.txt").write_text(
+              "\\n".join(line for line in lines if "AWAKEN_PANEL[" in line or any(x in line for x in ("Audição","Paladar","Olfato","Visão","Tato","Precognição","Percepção extrassensorial"))),
+              encoding="utf-8")
+          print(f"Patched {len(found)+1} entries in {path}")
+          PY
+      - name: Import translated ActionScript into a preview SWF
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" -importScript work/original.swf work/awakening-ptbr-preview.swf work/scripts
+          test -s work/awakening-ptbr-preview.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("work/awakening-ptbr-preview.swf")
+          data=p.read_bytes()
+          if data[:3] not in (b"FWS",b"CWS",b"ZWS"):
+              raise SystemExit(f"Imported SWF has invalid signature: {data[:3]!r}")
+          print(f"Imported SWF validated: {len(data)} bytes")
+          # Restore the exact obfuscation used by the client payload.
+          encoded=bytes(value ^ (index % 3) for index,value in enumerate(data,start=1))
+          Path("build-output/game-client-ptbr-preview.bin").write_bytes(encoded)
+          PY
+      - name: Re-export and verify translated strings
+        run: |
+          set -euo pipefail
+          mkdir -p work/verify
+          java -Xmx5g -jar "$FFDEC_JAR" -export script work/verify work/awakening-ptbr-preview.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          matches=[]
+          for p in Path("work/verify").rglob("*.as"):
+              t=p.read_text(encoding="utf-8",errors="replace")
+              if "AWAKEN_PANEL[0]" in t:
+                  matches.append(t)
+          if len(matches)!=1:
+              raise SystemExit(f"Expected one re-exported Language class, found {len(matches)}")
+          text=matches[0]
+          required=["Despertar do personagem","Pontos não distribuídos:","Audição","Paladar","Olfato","Visão","Tato","Precognição","Percepção extrassensorial"]
+          missing=[s for s in required if s not in text]
+          if missing:
+              raise SystemExit(f"Translated strings missing after SWF re-export: {missing}")
+          print("All required PT-BR Awakening strings verified in re-exported SWF.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: magic-campus-sirius-awakening-ptbr-preview
+          path: build-output/
+          if-no-files-found: error
+          retention-days: 7
