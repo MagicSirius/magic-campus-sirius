@@ -61,13 +61,18 @@ jobs:
           find . -type f -name '*.abc' -print
           test -n "$(find . -type f -name '*.abc' -print -quit)"
           for abc in $(find . -type f -name '*.abc'); do
-            "$RABCDASM" "$abc"
+            echo "===== DISASSEMBLING $abc ====="
             dump_dir="${abc%.abc}"
+            if ! "$RABCDASM" "$abc"; then
+              echo "WARN: RABCDAsm could not disassemble $abc; continuing with remaining ABC blocks"
+              continue
+            fi
             if grep -RIlE "LineSelectCanvas|getBtnText|SERVER_NAME" "$dump_dir" --include='*.asasm' >/dev/null 2>&1; then
               echo "===== MATCH: $abc ====="
               grep -RniE -B 12 -A 40 "LineSelectCanvas|getBtnText|SERVER_NAME" "$dump_dir" --include='*.asasm' | head -500
             fi
           done
+          echo "Disassembly pass finished; inspect artifact even if one ABC block was malformed."
       - name: Upload ABC analysis
         if: always()
         uses: actions/upload-artifact@v4
