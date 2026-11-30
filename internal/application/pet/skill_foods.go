@@ -7,7 +7,6 @@ import (
 	cryptorand "crypto/rand"
 	"math/big"
 
-	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -153,9 +152,9 @@ func (s *Service) LearnSkillFromFood(ctx context.Context, charID int64, petID in
 	}, nil
 }
 
-func petTemplateAllowed(templateID int64, allowed []int) bool {
+func petTemplateAllowed(templateID int, allowed []int) bool {
 	for _, allowedID := range allowed {
-		if int(templateID) == allowedID {
+		if templateID == allowedID {
 			return true
 		}
 	}
