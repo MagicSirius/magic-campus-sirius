@@ -566,7 +566,7 @@ func TestApplyRewards_UsesQuestAwardQualityForEquipment(t *testing.T) {
 	}
 }
 
-func TestApplyRewards_ClassQuestBumpsClassRankAndQuestN(t *testing.T) {
+func TestApplyRewards_ClassQuestRewardDoesNotAdvanceRankWithoutPromotionChain(t *testing.T) {
 	logger := zap.NewNop()
 
 	startRank := 2
@@ -593,19 +593,14 @@ func TestApplyRewards_ClassQuestBumpsClassRankAndQuestN(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	if char.ClassRank != startRank+1 {
-		t.Fatalf("expected ClassRank %d, got %d", startRank+1, char.ClassRank)
+	if char.ClassRank != startRank {
+		t.Fatalf("ordinary type-3 quest must not advance class rank: got %d, want %d", char.ClassRank, startRank)
 	}
 	if char.QuestN != startQuestN+1 {
 		t.Fatalf("expected QuestN %d, got %d", startQuestN+1, char.QuestN)
 	}
-
-	newCL, ok := rewards["classRankUp"].(int)
-	if !ok {
-		t.Fatalf("expected rewards[classRankUp] of type int, got %T", rewards["classRankUp"])
-	}
-	if newCL != startRank+1 {
-		t.Fatalf("expected classRankUp = %d, got %d", startRank+1, newCL)
+	if _, ok := rewards["classRankUp"]; ok {
+		t.Fatalf("ordinary type-3 quest must not emit classRankUp: %+v", rewards)
 	}
 
 	expectedExp := predef.CalcClassQuestExp(20, startQuestN)
