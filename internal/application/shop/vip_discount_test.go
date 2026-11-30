@@ -40,9 +40,9 @@ func TestApplyDiscount(t *testing.T) {
 		expected int64
 	}{
 		{"non-vip pays full price", 1000, 0, 1000},
-		{"vip1 pays 98%", 1000, 1, 980},
-		{"vip5 pays 82%", 1000, 5, 820},
-		{"vip9 pays 50%", 1000, 9, 500},
+		{"vip1 receives global 40% floor", 1000, 1, 600},
+		{"vip5 receives global 40% floor", 1000, 5, 600},
+		{"vip9 retains stronger VIP 50%", 1000, 9, 500},
 		{"vip9 floors odd amounts", 999, 9, 499},
 		{"min 1 gold even on huge discount", 1, 9, 1},
 		{"zero base stays zero", 0, 9, 0},
