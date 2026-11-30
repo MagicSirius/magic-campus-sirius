@@ -95,14 +95,14 @@ func (r *PetRepository) update(ctx context.Context, p *pet.Pet) error {
 func (r *PetRepository) FindByID(ctx context.Context, id int64) (*pet.Pet, error) {
 	p := &pet.Pet{}
 	var propertyJSON []byte
-	err := r.db.pool.QueryRow(ctx, "select * from player.get_character_pet_by_id($1)", id).Scan(
+	err := r.db.pool.QueryRow(ctx, "select id, character_id, template_id, name, level, experience, apt_strength, apt_agility, apt_stamina, apt_intelligence, apt_energy, apt_strength_ex, apt_agility_ex, apt_stamina_ex, apt_intelligence_ex, apt_energy_ex, grow_rate, grow_rate_add, upgrade_num, evolution_lv, element, current_hp, current_mp, max_hp, max_mp, is_following, is_mounting, property, created_at, updated_at, attr_points, distributed_attr_points, max_attr_points, life from player.get_character_pet_by_id($1)", id).Scan(
 		&p.ID, &p.CharacterID, &p.TemplateID, &p.Name, &p.Level, &p.Experience,
 		&p.AptStrength, &p.AptAgility, &p.AptStamina, &p.AptIntelligence, &p.AptEnergy,
 		&p.AptStrengthEx, &p.AptAgilityEx, &p.AptStaminaEx, &p.AptIntelligenceEx, &p.AptEnergyEx,
 		&p.GrowRate, &p.GrowRateAdd, &p.UpgradeNum, &p.EvolutionLv, &p.Element,
 		&p.CurrentHP, &p.CurrentMP, &p.MaxHP, &p.MaxMP,
 		&p.IsFollowing, &p.IsMounting, &propertyJSON, &p.CreatedAt, &p.UpdatedAt,
-		&p.AttrPoints, &p.MaxAttrPoints, &p.DistributedAttrPoints, &p.Life,
+		&p.AttrPoints, &p.DistributedAttrPoints, &p.MaxAttrPoints, &p.Life,
 	)
 
 	if err != nil {
@@ -124,7 +124,7 @@ func (r *PetRepository) FindByID(ctx context.Context, id int64) (*pet.Pet, error
 }
 
 func (r *PetRepository) FindByCharacterID(ctx context.Context, characterID int64) ([]*pet.Pet, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.get_character_pets_by_character($1)", characterID)
+	rows, err := r.db.pool.Query(ctx, "select id, character_id, template_id, name, level, experience, apt_strength, apt_agility, apt_stamina, apt_intelligence, apt_energy, apt_strength_ex, apt_agility_ex, apt_stamina_ex, apt_intelligence_ex, apt_energy_ex, grow_rate, grow_rate_add, upgrade_num, evolution_lv, element, current_hp, current_mp, max_hp, max_mp, is_following, is_mounting, property, created_at, updated_at, attr_points, distributed_attr_points, max_attr_points, life from player.get_character_pets_by_character($1)", characterID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to find pets by character ID")
 	}
@@ -136,14 +136,14 @@ func (r *PetRepository) FindByCharacterID(ctx context.Context, characterID int64
 func (r *PetRepository) FindFollowingPet(ctx context.Context, characterID int64) (*pet.Pet, error) {
 	p := &pet.Pet{}
 	var propertyJSON []byte
-	err := r.db.pool.QueryRow(ctx, "select * from player.get_following_character_pet($1)", characterID).Scan(
+	err := r.db.pool.QueryRow(ctx, "select id, character_id, template_id, name, level, experience, apt_strength, apt_agility, apt_stamina, apt_intelligence, apt_energy, apt_strength_ex, apt_agility_ex, apt_stamina_ex, apt_intelligence_ex, apt_energy_ex, grow_rate, grow_rate_add, upgrade_num, evolution_lv, element, current_hp, current_mp, max_hp, max_mp, is_following, is_mounting, property, created_at, updated_at, attr_points, distributed_attr_points, max_attr_points, life from player.get_following_character_pet($1)", characterID).Scan(
 		&p.ID, &p.CharacterID, &p.TemplateID, &p.Name, &p.Level, &p.Experience,
 		&p.AptStrength, &p.AptAgility, &p.AptStamina, &p.AptIntelligence, &p.AptEnergy,
 		&p.AptStrengthEx, &p.AptAgilityEx, &p.AptStaminaEx, &p.AptIntelligenceEx, &p.AptEnergyEx,
 		&p.GrowRate, &p.GrowRateAdd, &p.UpgradeNum, &p.EvolutionLv, &p.Element,
 		&p.CurrentHP, &p.CurrentMP, &p.MaxHP, &p.MaxMP,
 		&p.IsFollowing, &p.IsMounting, &propertyJSON, &p.CreatedAt, &p.UpdatedAt,
-		&p.AttrPoints, &p.MaxAttrPoints, &p.DistributedAttrPoints, &p.Life,
+		&p.AttrPoints, &p.DistributedAttrPoints, &p.MaxAttrPoints, &p.Life,
 	)
 
 	if err != nil {
@@ -221,7 +221,7 @@ func (r *PetRepository) scanPets(rows pgx.Rows) ([]*pet.Pet, error) {
 			&p.GrowRate, &p.GrowRateAdd, &p.UpgradeNum, &p.EvolutionLv, &p.Element,
 			&p.CurrentHP, &p.CurrentMP, &p.MaxHP, &p.MaxMP,
 			&p.IsFollowing, &p.IsMounting, &propertyJSON, &p.CreatedAt, &p.UpdatedAt,
-			&p.AttrPoints, &p.MaxAttrPoints, &p.DistributedAttrPoints, &p.Life,
+			&p.AttrPoints, &p.DistributedAttrPoints, &p.MaxAttrPoints, &p.Life,
 		)
 		if err != nil {
 			return nil, pkgerrors.Wrap(err, "failed to scan pet row")
