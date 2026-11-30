@@ -88,6 +88,11 @@ jobs:
           mkdir -p work/import/scripts/com/qeedoo/game/config
           cp work/export/scripts/com/qeedoo/game/config/Language.as \
             work/import/scripts/com/qeedoo/game/config/Language.as
+      - name: Audit source and merged language for residual Vietnamese
+        run: |
+          set -euo pipefail
+          python3 tools/flash-language/audit_ptbr.py tools/flash-language/source/Language.as
+          python3 tools/flash-language/audit_ptbr.py work/import/scripts/com/qeedoo/game/config/Language.as
       - name: Diagnose generated ActionScript around parser failure
         run: |
           set -euo pipefail
@@ -129,6 +134,8 @@ jobs:
           if len(s) < 100000:
               raise SystemExit('Re-exported Language class is unexpectedly small')
           print(f'Compiled PT-BR Language class verified: {len(s):,} characters')
+          PY
+          python3 tools/flash-language/audit_ptbr.py work/verify/scripts/com/qeedoo/game/config/Language.as
           PY
       - name: Re-encrypt the verified game payload
         run: |
