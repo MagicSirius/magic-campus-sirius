@@ -5,6 +5,7 @@ package item
 
 import (
 	"context"
+	"math"
 	"strconv"
 
 	domainitem "mcgame-server/internal/domain/item"
@@ -19,23 +20,15 @@ func (h *Handler) MoveItem(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	var fromSlot, toSlot int
-	switch v := args[0].(type) {
-	case float64:
-		fromSlot = int(v)
-	case int:
-		fromSlot = v
-	default:
+	fromSlotRaw, ok := parseFlexibleInt64(args[0])
+	if !ok || fromSlotRaw < 0 || fromSlotRaw > math.MaxInt32 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	switch v := args[1].(type) {
-	case float64:
-		toSlot = int(v)
-	case int:
-		toSlot = v
-	default:
+	toSlotRaw, ok := parseFlexibleInt64(args[1])
+	if !ok || toSlotRaw < 0 || toSlotRaw > math.MaxInt32 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
+	fromSlot, toSlot := int(fromSlotRaw), int(toSlotRaw)
 
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
@@ -134,31 +127,19 @@ func (h *Handler) MoveItemNum(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	var fromSlot, toSlot, count int
-	switch v := args[0].(type) {
-	case float64:
-		fromSlot = int(v)
-	case int:
-		fromSlot = v
-	default:
+	fromSlotRaw, ok := parseFlexibleInt64(args[0])
+	if !ok || fromSlotRaw < 0 || fromSlotRaw > math.MaxInt32 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	switch v := args[1].(type) {
-	case float64:
-		toSlot = int(v)
-	case int:
-		toSlot = v
-	default:
+	toSlotRaw, ok := parseFlexibleInt64(args[1])
+	if !ok || toSlotRaw < 0 || toSlotRaw > math.MaxInt32 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	switch v := args[2].(type) {
-	case float64:
-		count = int(v)
-	case int:
-		count = v
-	default:
+	countRaw, ok := parseFlexibleInt64(args[2])
+	if !ok || countRaw <= 0 || countRaw > math.MaxInt32 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
+	fromSlot, toSlot, count := int(fromSlotRaw), int(toSlotRaw), int(countRaw)
 
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
