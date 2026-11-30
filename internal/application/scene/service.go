@@ -30,6 +30,8 @@ type Service struct {
 		BuildCharacterAppearance(ctx context.Context, charID int64, gender int) appitem.CharacterAppearance
 		ApplyDressStateToAppearance(appearance appitem.CharacterAppearance, gender int, dressInfo string, dressHidden bool) appitem.CharacterAppearance
 		ApplyCharacterElementState(ctx context.Context, char *character.Character)
+		ApplyCharacterMakerSetState(ctx context.Context, char *character.Character)
+		ApplyCharacterStarSetState(ctx context.Context, char *character.Character)
 	}
 	mountAppearanceProvider interface {
 		ActiveMountDress(ctx context.Context, charID int64) (int, bool, error)
@@ -341,7 +343,10 @@ type NPCClientData struct {
 
 func (s *Service) GetCharacterForClient(char *character.Character) map[string]interface{} {
 	if s.appearanceRepo != nil {
-		s.appearanceRepo.ApplyCharacterElementState(context.Background(), char)
+		ctx := context.Background()
+		s.appearanceRepo.ApplyCharacterElementState(ctx, char)
+		s.appearanceRepo.ApplyCharacterMakerSetState(ctx, char)
+		s.appearanceRepo.ApplyCharacterStarSetState(ctx, char)
 	}
 
 	var resCode, iconCode int64
@@ -436,6 +441,9 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"showPetObj":        nil,
 		"wp":                "0",
 		"star":              appearance.Star,
+		"makerActive":       char.MakerActive,
+		"qualityType":       char.QualityType,
+		"starType":          char.StarType,
 		"dressResCode":      dressResCode,
 		"flyerResCode":      "0",
 		"flyerFrontResCode": "0",
