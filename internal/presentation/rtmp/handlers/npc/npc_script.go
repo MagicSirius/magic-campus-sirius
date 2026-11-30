@@ -136,8 +136,8 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			if memberID != characterID {
 				memberConn = h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(memberID, 10))
 			}
-			if memberConn == nil {
-				ctx.Connection.SendCallback("onNpcMsg", npcID, "Um participante ficou desconectado. Reúna a equipe e tente novamente.")
+			if memberConn == nil || memberConn.GetChannelID() != channelID {
+				ctx.Connection.SendCallback("onNpcMsg", npcID, "Todos os participantes precisam estar conectados no mesmo canal.")
 				return nil, nil
 			}
 			participants = append(participants, abyssParticipant{id: memberID, conn: memberConn})
@@ -158,16 +158,20 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		// Move the complete validated party into one private instance. SceneManager
 		// removes them from public map rooms and scopes visibility by run ID.
 		safeX, safeY := h.sceneService.GetSafePoint(517)
+		// Persist all destination positions before moving anyone. A database
+		// failure therefore cannot strand only part of the party in the instance.
+		for _, participant := range participants {
+			if err := h.charService.UpdatePosition(ctx.Context, participant.id, character.Position{MapID: 517, X: safeX, Y: safeY}); err != nil {
+				h.logger.Error("Failed to persist Abyss entry position", zap.Int64("character_id", participant.id), zap.Error(err))
+				return nil, err
+			}
+		}
 		for _, participant := range participants {
 			oldMapID, _ := participant.conn.GetSceneInfo()
 			if oldMapID > 0 {
 				h.sceneManager.BroadcastToConnectionScene(participant.conn, channelID, oldMapID, participant.conn.ID, "onCharLeaveScene", participant.id)
 			}
 			h.sceneManager.EnterInstance(channelID, 517, run.ID, participant.conn)
-			if err := h.charService.UpdatePosition(ctx.Context, participant.id, character.Position{MapID: 517, X: safeX, Y: safeY}); err != nil {
-				h.logger.Error("Failed to persist Abyss entry position", zap.Int64("character_id", participant.id), zap.Error(err))
-				return nil, err
-			}
 			memberChar, getErr := h.charService.GetByID(ctx.Context, participant.id)
 			if getErr == nil && memberChar != nil {
 				memberChar.MapID, memberChar.PosX, memberChar.PosY = 517, safeX, safeY
