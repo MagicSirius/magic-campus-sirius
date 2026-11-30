@@ -3,9 +3,9 @@
 package pet
 
 import (
+	appactivity "mcgame-server/internal/application/activity"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
-	appactivity "mcgame-server/internal/application/activity"
 	"mcgame-server/internal/domain/auth"
 	gamedatamanager "mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
