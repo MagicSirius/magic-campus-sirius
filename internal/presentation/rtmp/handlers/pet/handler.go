@@ -3,8 +3,9 @@
 package pet
 
 import (
-	apppet "mcgame-server/internal/application/pet"
 	appactivity "mcgame-server/internal/application/activity"
+	appitem "mcgame-server/internal/application/item"
+	apppet "mcgame-server/internal/application/pet"
 	"mcgame-server/internal/domain/auth"
 	gamedatamanager "mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -14,6 +15,7 @@ import (
 
 type Handler struct {
 	petService      *apppet.Service
+	itemService     *appitem.Service
 	accountRepo     auth.AccountRepository
 	sceneManager    *rtmp.SceneManager
 	gameDataManager *gamedatamanager.Manager
@@ -27,6 +29,10 @@ func NewHandler(petService *apppet.Service, accountRepo auth.AccountRepository, 
 		accountRepo: accountRepo,
 		logger:      logger,
 	}
+}
+
+func (h *Handler) SetItemService(service *appitem.Service) {
+	h.itemService = service
 }
 
 func (h *Handler) SetPremiumService(service *appactivity.PremiumService) {
