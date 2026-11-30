@@ -21,6 +21,7 @@ ANTI = {
 30:["Os campos de segurança e o documento de identidade não podem ficar vazios."],31:["Falha na confirmação"],32:["Pergunta de segurança incorreta"],33:["Resposta de segurança incorreta"],34:["As informações de segurança já foram configuradas. Não é necessário confirmá-las novamente!"],35:["Pergunta e resposta de segurança corretas. Dados pessoais configurados com sucesso."],36:["Informações de segurança configuradas com sucesso. Guarde esses dados para proteger sua conta."],37:["A pergunta e a resposta de segurança não correspondem."],38:["Número do documento de identidade incorreto. Verifique novamente!"],39:["Falha ao confirmar os dados"],40:["Falha na confirmação. Tente novamente!"],41:["VTC Online – Companhia de Mídia e Comunicação"]
 }
 PATTERN = re.compile(r"(?m)^([ \t]*)([A-Za-z_$][\w$]*)\[(0x[0-9a-fA-F]+|\d+)\]([ \t]*=[ \t]*)(.*?)(;[ \t]*(?:\r?\n|$))", re.S)
+CONST_STRING = re.compile(r"(?m)^([ \t]*public\s+static\s+const\s+)([A-Za-z_$][\w$]*)(\s*:\s*String\s*=\s*)(.*?)(;[ \t]*(?:\r?\n|$))", re.S)
 
 def parse(path):
     text = Path(path).read_text(encoding="utf-8-sig")
@@ -85,6 +86,24 @@ def main():
         seen[k]+=1
         return m.group(1)+m.group(2)+"["+m.group(3)+"]"+m.group(4)+rhs+m.group(6)
     merged=PATTERN.sub(repl,target)
+    # Some Flash UI help copy is stored in named String constants rather than
+    # indexed localization arrays. Overlay those constants by name as well.
+    source_text=Path(a.source).read_text(encoding="utf-8-sig")
+    source_matches=list(CONST_STRING.finditer(source_text))
+    target_text=target
+    source_constants={m.group(2):m.group(4) for m in source_matches}
+    target_constants={m.group(2):m.group(4) for m in CONST_STRING.finditer(target_text)}
+    if len(source_constants) != len(source_matches):
+        raise SystemExit("Duplicate String constants in localization source")
+    missing_constants=set(source_constants)-set(target_constants)
+    if missing_constants:
+        raise SystemExit(f"Source String constants absent from current SWF: {sorted(missing_constants)}")
+    def replace_const(m):
+        name=m.group(2)
+        if name not in source_constants:
+            return m.group(0)
+        return m.group(1)+name+m.group(3)+source_constants[name]+m.group(5)
+    merged=CONST_STRING.sub(replace_const,merged)
     # FFDec can export very long ActionScript strings as deeply nested
     # ("part" + "part") expressions. Its importer rejects some of these;
     # collapse compile-time literal concatenations without changing text.
