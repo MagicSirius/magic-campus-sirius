@@ -173,7 +173,7 @@ func (h *Handler) PetStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		_ = h.petService.Save(ctx.Context, &previous)
 		return rtmp.ErrorToResponse(err), nil
 	}
-	if safeItemID > 0 {
+	if safeItemID > 0 && !success {
 		if err := h.itemService.ConsumeItemByID(ctx.Context, characterID, safeItemID); err != nil {
 			_ = h.petService.Save(ctx.Context, &previous)
 			_, _ = h.itemService.AddItemWithBind(ctx.Context, characterID, starItem.TemplateID, domainitem.ItemTypeConsumable, 1, starItem.IsBound)
