@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { HTTP_STATUS } from "@/constants/http-status"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
 
 const ALLOWED_STATUS = ["online", "offline", "maintenance"] as const
 type LineStatus = (typeof ALLOWED_STATUS)[number]
@@ -136,6 +137,14 @@ function validateLinePayload(payload: LineCreatePayload, requireID: boolean) {
 }
 
 export async function GET(_request: NextRequest) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     try {
         const supabase = createAdminClient()
         const { data, error } = await supabase.rpc("list_gateway_config")
@@ -147,6 +156,14 @@ export async function GET(_request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+    const session = await readAdminSessionFromRequest()
+    if (!session) {
+        return NextResponse.json(
+            { ok: false, error_code: "admin_auth_required", message: "Admin login required" },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        )
+    }
+
     let payload: LineCreatePayload
     try {
         payload = (await request.json()) as LineCreatePayload
