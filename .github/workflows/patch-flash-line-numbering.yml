@@ -32,35 +32,38 @@ jobs:
           Path("/tmp/game-original.swf").write_bytes(decoded)
           print("SWF decoded:", len(decoded), "bytes", decoded[:8].hex())
           PY
-      - name: Build RABCDAsm tools
+      - name: Install DMD compiler
+        uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: dmd
+      - name: Build RABCDAsm utilities
+        shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y cmake g++ make zlib1g-dev git
           git clone --depth 1 https://github.com/CyberShadow/RABCDAsm.git /tmp/RABCDAsm
-          cmake -S /tmp/RABCDAsm -B /tmp/RABCDAsm/build
-          cmake --build /tmp/RABCDAsm/build --parallel 2
-          find /tmp/RABCDAsm/build -type f -executable -maxdepth 4 -print
+          cd /tmp/RABCDAsm
+          dmd -run build_rabcdasm.d
+          echo "Built tools:"
+          find . -maxdepth 2 -type f -executable -printf '%f %p\n'
       - name: Extract and disassemble ABC blocks
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/abc-work
-          find /tmp/RABCDAsm/build -type f -executable -maxdepth 4 -printf '%f %p\n'
-          ABCE="$(find /tmp/RABCDAsm/build -type f -executable -name abcexport -print -quit)"
-          ABCD="$(find /tmp/RABCDAsm/build -type f -executable -name abcdump -print -quit)"
+          ABCE="$(find /tmp/RABCDAsm -type f -executable -name abcexport -print -quit)"
+          RABCDASM="$(find /tmp/RABCDAsm -type f -executable -name rabcdasm -print -quit)"
           test -n "$ABCE"
-          test -n "$ABCD"
+          test -n "$RABCDASM"
           cd /tmp/abc-work
           "$ABCE" /tmp/game-original.swf
           echo "ABC files:"
           find . -type f -name '*.abc' -print
           for abc in $(find . -type f -name '*.abc'); do
-            dump="${abc}.dump.txt"
-            "$ABCD" "$abc" > "$dump" 2>&1 || true
-            if grep -q "LineSelectCanvas\|getBtnText\|SERVER_NAME" "$dump"; then
+            "$RABCDASM" "$abc"
+            dump_dir="${abc%.abc}"
+            if grep -RIlE "LineSelectCanvas|getBtnText|SERVER_NAME" "$dump_dir" --include='*.asasm' >/dev/null 2>&1; then
               echo "===== MATCH: $abc ====="
-              grep -n -B 12 -A 40 "LineSelectCanvas\|getBtnText\|SERVER_NAME" "$dump" | head -400
+              grep -RniE -B 12 -A 40 "LineSelectCanvas|getBtnText|SERVER_NAME" "$dump_dir" --include='*.asasm' | head -500
             fi
           done
       - name: Upload ABC analysis
