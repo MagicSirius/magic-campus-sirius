@@ -31,7 +31,7 @@ def key(m):
 
 def collapse_string_concat(expression):
     """Collapse FFDec's nested parentheses around compile-time string concatenations."""
-    token_re = re.compile(r'\s*("(?:\\\\.|[^"\\\\])*"|[()+])')
+    token_re = re.compile(r'\s*("(?:\\.|[^"\\])*"|[()+])')
     tokens = []
     pos = 0
     while pos < len(expression):
