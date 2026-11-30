@@ -114,6 +114,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 	if h.charService != nil {
 		if h.itemService != nil {
 			h.itemService.ApplyCharacterMakerSetState(ctx, char)
+			h.itemService.ApplyCharacterStarSetState(ctx, char)
 		}
 		var equipBonuses character.EquipmentStatBonuses
 		if h.itemService != nil {
