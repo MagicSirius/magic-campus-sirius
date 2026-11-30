@@ -95,6 +95,8 @@ func (s *Service) SetAppearanceProvider(provider interface {
 	BuildCharacterAppearance(ctx context.Context, charID int64, gender int) appitem.CharacterAppearance
 	ApplyDressStateToAppearance(appearance appitem.CharacterAppearance, gender int, dressInfo string, dressHidden bool) appitem.CharacterAppearance
 	ApplyCharacterElementState(ctx context.Context, char *character.Character)
+	ApplyCharacterMakerSetState(ctx context.Context, char *character.Character)
+	ApplyCharacterStarSetState(ctx context.Context, char *character.Character)
 }) {
 	s.appearanceRepo = provider
 }
