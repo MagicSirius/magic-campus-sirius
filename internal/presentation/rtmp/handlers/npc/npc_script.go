@@ -51,6 +51,49 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
+	// Liệt Diễm Thâm Uyên uses the original four floor maps (517-520).
+	// Start with the verified first floor and move the whole party using the
+	// same leader-follow transport path used by the other NPC teleports.
+	if strings.HasPrefix(funcID, "abyss_dungeon_enter_") {
+		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_enter_"))
+		char, err := h.charService.GetByID(ctx.Context, characterID)
+		if err != nil {
+			return nil, err
+		}
+		if char.Level < 90 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário estar no nível 90 ou superior para entrar neste labirinto.")
+			return nil, nil
+		}
+		if h.groupService == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "O sistema de equipes está indisponível no momento.")
+			return nil, nil
+		}
+		group, err := h.groupService.GetGroupByMember(ctx.Context, characterID)
+		if err != nil {
+			return nil, err
+		}
+		if group == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Forme uma equipe antes de entrar no labirinto.")
+			return nil, nil
+		}
+		if group.LeaderID != characterID {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Somente o líder da equipe pode iniciar o labirinto.")
+			return nil, nil
+		}
+		if err := h.teleportToMap(ctx, characterID, 517); err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}
+
+	if strings.HasPrefix(funcID, "abyss_dungeon_guide_") {
+		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_guide_"))
+		guide := "Labirinto das Chamas do Abismo\\n\\nNível recomendado: 90 ou superior. Forme uma equipe e peça ao líder para iniciar a entrada. A exploração começa no primeiro andar; os próximos andares serão liberados conforme a progressão da equipe."
+		ctx.Connection.SendCallback("a", guide)
+		_ = npcID
+		return nil, nil
+	}
+
 	if strings.HasPrefix(funcID, "buy_fairy_") {
 		if tid, err := strconv.Atoi(funcID[len("buy_fairy_"):]); err == nil {
 			h.buyFairy(ctx, tid)
