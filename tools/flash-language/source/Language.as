@@ -524,7 +524,7 @@ package com.qeedoo.game.config
             QUESTCANVAS_S[11] = "Restam: {hour} horas, {minute} minutos e {second} segundos";
             QUESTCANVAS_S[15] = "Rodada: ";
             QUESTCANVAS_S[16] = "Número de rodadas: ";
-            QUESTCANVAS_S[17] = "Missões hiện tại: ";
+            QUESTCANVAS_S[17] = "Missões atuais: ";
             QUESTCANVAS_S[18] = "Missões de construção da guilda";
             QUESTCANVAS_S[19] = "Encontrar [@";
             QUESTCANVAS_S[20] = "Mapa: {map}, coordenadas: {pos}\nNome do alvo: <font color='#FFCC00'>{name}</font>";
@@ -554,7 +554,7 @@ package com.qeedoo.game.config
             TIPBUFF_S[2] = "Alvo: ";
             TIPBUFF_S[3] = "MP necessário: ";
             TIPBUFF_S[4] = "MP necessário: ";
-            TIPBUFF_S[5] = "Nível cần: ";
+            TIPBUFF_S[5] = "Nível necessário: ";
             TIPBUFF_S[6] = "Habilidade";
             TIPBUFF_S[7] = "Necessário";
             TIPBUFF_S[8] = "Nível: 1";
@@ -604,7 +604,7 @@ package com.qeedoo.game.config
             TIPEQUIP_S[12] = "{minute} minutos";
             TIPEQUIP_S[13] = "Durabilidade máxima: {endureMax}";
             TIPEQUIP_S[14] = "Espaço de equipamento: {EQUIP_POSITION}";
-            TIPEQUIP_S[15] = "Nível cần: {reqLevel}";
+            TIPEQUIP_S[15] = "Nível necessário: {reqLevel}";
             TIPEQUIP_S[16] = "Usado por: ";
             TIPEQUIP_S[17] = "Usado por: Mọi nghề";
             TIPEQUIP_S[18] = "Usado por: Pet";
@@ -649,7 +649,7 @@ package com.qeedoo.game.config
             TIPITEM_S[11] = "Pílula de purificação: Inteligência";
             TIPITEM_S[12] = "Pílula de purificação: Espírito";
             TIPITEM_S[13] = "Usado por: jogador";
-            TIPITEM_S[14] = "Nível cần: {reqLevel}";
+            TIPITEM_S[14] = "Nível necessário: {reqLevel}";
             TIPITEM_S[15] = "Classe necessária: ";
             TIPITEM_S[16] = "Classes necessárias: Todas";
             TIPITEM_S[17] = "Usado por: Pet";
@@ -671,7 +671,7 @@ package com.qeedoo.game.config
             TIPITEM_S[33] = "Nível de maturidade do Espírito necessário: {reqLevel}";
             TIPMAP_S[0] = "Seguro";
             TIPMAP_S[1] = "Selvagem";
-            TIPMAP_S[2] = "Nível tối thiểu: {level}";
+            TIPMAP_S[2] = "Nível mínimo: {level}";
             TIPQUEST_S[0] = "Descrição n.vụ";
             TIPQUEST_S[1] = "Recompensa";
             TIPQUEST_S[2] = "Experiência recebida";
@@ -1490,7 +1490,7 @@ package com.qeedoo.game.config
             HELPPANEL_S[13] = "Selecionar alvo para negociar";
             HELPPANEL_S[14] = "Selecionar alvo para observar";
             HELPPANEL_S[15] = "Abrir/fechar a interface do mapa";
-            HELPPANEL_S[16] = "Fechar giao diện hiện tại";
+            HELPPANEL_S[16] = "Fechar a interface atual";
             HELPPANEL_S[17] = "Abrir/fechar a interface de fabricação";
             HELPPANEL_S[18] = "Abrir/fechar a interface de refinamento";
             HELPPANEL_S[19] = "Abrir/fechar a interface do sistema";
