@@ -30,47 +30,31 @@ def key(m):
     return m.group(2), int(m.group(3), 0)
 
 def collapse_string_concat(expression):
-    """Flatten FFDec's parenthesized concatenation of ActionScript string literals."""
+    """Flatten FFDec's literal concatenations, including its extra unmatched wrapper close."""
     literal = re.compile(r'"(?:\\.|[^"\\])*"')
     values = []
     cursor = 0
     pluses = 0
-    depth = 0
     for match in literal.finditer(expression):
         between = expression[cursor:match.start()]
         for char in between:
-            if char.isspace():
+            if char.isspace() or char in "()":
                 continue
             if char == "+":
                 pluses += 1
-            elif char == "(":
-                depth += 1
-            elif char == ")":
-                depth -= 1
-                if depth < 0:
-                    return expression
             else:
-                # Not a pure literal-concatenation expression (e.g. a single-quoted
-                # ActionScript expression); leave it untouched for FFDec.
+                # Dynamic or non-literal ActionScript expression: preserve as-is.
                 return expression
         values.append(json.loads(match.group(0)))
         cursor = match.end()
     for char in expression[cursor:]:
-        if char.isspace():
+        if char.isspace() or char in "()":
             continue
         if char == "+":
             pluses += 1
-        elif char == "(":
-            depth += 1
-        elif char == ")":
-            depth -= 1
-            if depth < 0:
-                return expression
         else:
             return expression
-    if len(values) < 2:
-        return expression
-    if pluses != len(values) - 1 or depth != 0:
+    if len(values) < 2 or pluses != len(values) - 1:
         return expression
     return json.dumps("".join(values), ensure_ascii=False)
 
