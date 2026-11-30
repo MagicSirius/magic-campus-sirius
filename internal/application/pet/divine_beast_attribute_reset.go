@@ -145,7 +145,7 @@ func distributedAptitudeAllocations(p *domainpet.Pet) (map[string]int, bool, err
 	present := 0
 	total := 0
 	for _, entry := range distributedAptitudeLedger {
-		value, exists := p.Property[entry.key]
+		_, exists := p.Property[entry.key]
 		if exists {
 			present++
 		}
@@ -193,4 +193,3 @@ func hasAnyExtraAptitude(p *domainpet.Pet) bool {
 		p.AptIntelligenceEx != 0 ||
 		p.AptEnergyEx != 0
 }
-
