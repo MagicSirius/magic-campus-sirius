@@ -81,7 +81,7 @@ jobs:
           lines = text.splitlines()
           found = set()
           for i, line in enumerate(lines):
-              m = re.match(r'^(\s*)AWAKEN_PANEL\[(\\d+)\]\s*=\s*.*;\s*$', line)
+              m = re.match(r'^(\s*)AWAKEN_PANEL\[(\d+)\]\s*=\s*.*;\s*$', line)
               if m and int(m.group(2)) in replacements:
                   idx = int(m.group(2))
                   lines[i] = f"{m.group(1)}AWAKEN_PANEL[{idx}] = {replacements[idx]};"
@@ -89,7 +89,7 @@ jobs:
           if found != set(replacements):
               raise SystemExit(f"Could not replace expected keys; found={sorted(found)}")
           # Preserve the original seven-entry map and its numeric order.
-          start = next((i for i, line in enumerate(lines) if re.match(r'^\s*AWAKEN_PANEL\[21\]\s*=\s*\\{', line)), None)
+          start = next((i for i, line in enumerate(lines) if re.match(r'^\s*AWAKEN_PANEL\[21\]\s*=\s*\{', line)), None)
           if start is None:
               raise SystemExit("AWAKEN_PANEL[21] map not found")
           end = next((i for i in range(start, len(lines)) if re.match(r'^\s*};\s*$', lines[i])), None)
@@ -107,7 +107,7 @@ jobs:
               f'{indent}   7:"Percepção extrassensorial"',
               f'{indent}}};'
           ]
-          output = "\n".join(lines) + "\\n"
+          output = "\n".join(lines) + "\n"
           path.write_text(output, encoding="utf-8")
           Path("build-output/translated-awaken-panel.txt").write_text(
               "\n".join(line for line in lines if "AWAKEN_PANEL[" in line or any(x in line for x in ("Audição","Paladar","Olfato","Visão","Tato","Precognição","Percepção extrassensorial"))),
