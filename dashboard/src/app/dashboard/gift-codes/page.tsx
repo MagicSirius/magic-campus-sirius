@@ -168,18 +168,18 @@ function getGiftCodeUsageBadge(code: GiftCodeCodeView): {
     variant: "outline" | "secondary" | "warning" | "destructive"
 } {
     if (code.status !== 1) {
-        return { label: "Tắt", variant: "secondary" }
+        return { label: "Desativado", variant: "secondary" }
     }
 
     if (!isGiftCodeRedeemed(code)) {
-        return { label: "Chưa dùng", variant: "outline" }
+        return { label: "Não utilizado", variant: "outline" }
     }
 
     if (code.maxUses > 0 && code.redeemedCount >= code.maxUses) {
-        return { label: "Hết lượt", variant: "destructive" }
+        return { label: "Limite atingido", variant: "destructive" }
     }
 
-    return { label: "Đã dùng", variant: "warning" }
+    return { label: "Utilizado", variant: "warning" }
 }
 
 async function copyTextToClipboard(value: string): Promise<void> {
@@ -188,7 +188,7 @@ async function copyTextToClipboard(value: string): Promise<void> {
         return
     }
 
-    throw new Error("Clipboard API không khả dụng")
+    throw new Error("Área de transferência indisponível")
 }
 
 function getRewardValidationMessage(
@@ -196,9 +196,9 @@ function getRewardValidationMessage(
 ): string | null {
     if (reward.type === "item") {
         if (parseInteger(reward.itemId, 0) <= 0)
-            return "Item reward cần Item ID hợp lệ."
+            return "A recompensa precisa de um ID de item válido."
         if (parseInteger(reward.count, 0) <= 0)
-            return "Item reward cần số lượng > 0."
+            return "A quantidade do item deve ser maior que zero."
         return null
     }
 
@@ -248,7 +248,7 @@ export default function GiftCodesPage() {
             const message =
                 loadError instanceof Error
                     ? loadError.message
-                    : "Không tải được danh sách gift code"
+                    : "Não foi possível carregar os códigos de presente"
             setError(message)
             if (showToast) {
                 toast.error(message)
@@ -264,8 +264,8 @@ export default function GiftCodesPage() {
     }, [loadCampaigns])
 
     const summaryText = useMemo(() => {
-        if (loading) return "Đang tải campaign gift code..."
-        if (refreshing) return "Đang làm mới danh sách..."
+        if (loading) return "Carregando campanhas de códigos..."
+        if (refreshing) return "Atualizando lista..."
         return `Đã tải ${campaigns.length} campaign.`
     }, [campaigns.length, loading, refreshing])
 
@@ -359,7 +359,7 @@ export default function GiftCodesPage() {
         async (value: string, successLabel: string) => {
             const trimmed = value.trim()
             if (!trimmed) {
-                toast.error("Không có dữ liệu để copy.")
+                toast.error("Não há dados para copiar.")
                 return
             }
 
@@ -367,7 +367,7 @@ export default function GiftCodesPage() {
                 await copyTextToClipboard(trimmed)
                 toast.success(`Đã copy ${successLabel}.`)
             } catch {
-                toast.error("Không copy được vào clipboard.")
+                toast.error("Não foi possível copiar.")
             }
         },
         []
@@ -431,7 +431,7 @@ export default function GiftCodesPage() {
         setError("")
 
         if (form.rewards.length === 0) {
-            setFormError("Bạn cần cấu hình ít nhất một reward.")
+            setFormError("Configure pelo menos uma recompensa.")
             return null
         }
 
@@ -485,7 +485,7 @@ export default function GiftCodesPage() {
             const message =
                 createError instanceof Error
                     ? createError.message
-                    : "Tạo campaign thất bại"
+                    : "Falha ao criar campanha"
             setFormError(message)
             toast.error(message)
         } finally {
@@ -495,7 +495,7 @@ export default function GiftCodesPage() {
 
     const handleUpdateCampaign = async () => {
         if (!editingCampaignId) {
-            setFormError("Campaign không hợp lệ để cập nhật.")
+            setFormError("Campanha inválida para atualização.")
             return
         }
 
@@ -520,7 +520,7 @@ export default function GiftCodesPage() {
             const message =
                 updateError instanceof Error
                     ? updateError.message
-                    : "Cập nhật campaign thất bại"
+                    : "Falha ao atualizar campanha"
             setFormError(message)
             toast.error(message)
         } finally {
@@ -551,16 +551,16 @@ export default function GiftCodesPage() {
         const prefix = form.generatePrefix.trim().toUpperCase()
 
         if (count <= 0 || count > 500) {
-            setFormError("Số lượng generate phải từ 1 đến 500.")
+            setFormError("A quantidade deve estar entre 1 e 500.")
             return
         }
         if (randomLength < 4 || randomLength > 64) {
-            setFormError("Độ dài random phải từ 4 đến 64 ký tự.")
+            setFormError("O comprimento aleatório deve ter entre 4 e 64 caracteres.")
             return
         }
         if (prefix.length + randomLength > 64) {
             setFormError(
-                "Tổng độ dài prefix + random phải nhỏ hơn hoặc bằng 64 ký tự."
+                "O prefixo e a parte aleatória devem somar até 64 caracteres."
             )
             return
         }
@@ -593,13 +593,13 @@ export default function GiftCodesPage() {
                 prev.map(item => (item.id === updated.id ? updated : item))
             )
             toast.success(
-                `${updated.name}: ${updated.status === 1 ? "đã bật" : "đã tắt"}`
+                `${updated.name}: ${updated.status === 1 ? "ativada" : "desativada"}`
             )
         } catch (toggleError) {
             const message =
                 toggleError instanceof Error
                     ? toggleError.message
-                    : "Không cập nhật được trạng thái campaign"
+                    : "Falha ao atualizar o estado da campanha"
             setError(message)
             toast.error(message)
         } finally {
@@ -623,7 +623,7 @@ export default function GiftCodesPage() {
             const message =
                 deleteError instanceof Error
                     ? deleteError.message
-                    : "Không xóa được campaign"
+                    : "Falha ao excluir campanha"
             setError(message)
             toast.error(message)
         } finally {
@@ -640,7 +640,7 @@ export default function GiftCodesPage() {
                     disabled={actionsDisabled}
                 >
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Làm mới
+                    Atualizar
                 </Button>
 
                 <Dialog
@@ -658,15 +658,15 @@ export default function GiftCodesPage() {
                             onClick={handleOpenCreateDialog}
                         >
                             <Plus className="mr-2 h-4 w-4" />
-                            Tạo Gift Code mới
+                            Criar código de presente
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="grid h-[92vh] max-h-[92vh] max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0">
                         <DialogHeader className="border-b px-6 py-5">
                             <DialogTitle>
                                 {isEditMode
-                                    ? "Chỉnh sửa campaign gift code"
-                                    : "Tạo campaign gift code"}
+                                    ? "Editar campanha de códigos"
+                                    : "Criar campanha de códigos"}
                             </DialogTitle>
                             <DialogDescription>
                                 Tách rõ phần thông tin campaign, mã code và
@@ -681,14 +681,14 @@ export default function GiftCodesPage() {
                                     <Card>
                                         <CardHeader className="pb-3">
                                             <CardTitle className="text-xl">
-                                                Tóm tắt
+                                                Resumo
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="flex flex-col gap-4">
                                             <div>
                                                 <div className="text-lg font-semibold">
                                                     {form.name.trim() ||
-                                                        "Campaign mới"}
+                                                        "Nova campanha"}
                                                 </div>
                                                 <div className="mt-1 font-mono text-xs text-muted-foreground">
                                                     {form.campaignKey.trim() ||
@@ -710,31 +710,31 @@ export default function GiftCodesPage() {
                                             <div className="grid gap-3 text-sm">
                                                 <div className="flex items-center justify-between gap-3">
                                                     <span className="text-muted-foreground">
-                                                        Bắt đầu
+                                                        Início
                                                     </span>
                                                     <span className="text-right">
                                                         {form.startsAtDate
                                                             ? formatDate(
                                                                   form.startsAtDate.toISOString()
                                                               )
-                                                            : "Không giới hạn"}
+                                                            : "Sem limite"}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-3">
                                                     <span className="text-muted-foreground">
-                                                        Kết thúc
+                                                        Fim
                                                     </span>
                                                     <span className="text-right">
                                                         {form.endsAtDate
                                                             ? formatDate(
                                                                   form.endsAtDate.toISOString()
                                                               )
-                                                            : "Không giới hạn"}
+                                                            : "Sem limite"}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-3">
                                                     <span className="text-muted-foreground">
-                                                        Tổng lượt dùng
+                                                        Total de usos
                                                     </span>
                                                     <span>
                                                         {form.maxTotalUses ||
@@ -743,7 +743,7 @@ export default function GiftCodesPage() {
                                                 </div>
                                                 <div className="flex items-center justify-between gap-3">
                                                     <span className="text-muted-foreground">
-                                                        Mỗi người chơi
+                                                        Por jogador
                                                     </span>
                                                     <span>
                                                         {form.maxUsesPerPlayer ||
@@ -757,7 +757,7 @@ export default function GiftCodesPage() {
                                     <Card>
                                         <CardHeader className="pb-3">
                                             <CardTitle className="text-lg">
-                                                Reward đã cấu hình
+                                                Recompensas configuradas
                                             </CardTitle>
                                             <CardDescription>
                                                 Kiểm tra nhanh trước khi lưu.
@@ -786,13 +786,13 @@ export default function GiftCodesPage() {
                                 >
                                     <TabsList className="grid w-full grid-cols-3">
                                         <TabsTrigger value="info">
-                                            Thông tin campaign
+                                            Dados da campanha
                                         </TabsTrigger>
                                         <TabsTrigger value="codes">
-                                            Mã gift code
+                                            Códigos de presente
                                         </TabsTrigger>
                                         <TabsTrigger value="rewards">
-                                            Phần thưởng
+                                            Recompensas
                                         </TabsTrigger>
                                     </TabsList>
 
@@ -803,7 +803,7 @@ export default function GiftCodesPage() {
                                         <Card>
                                             <CardHeader>
                                                 <CardTitle>
-                                                    Thông tin cơ bản
+                                                    Informações básicas
                                                 </CardTitle>
                                                 <CardDescription>
                                                     Đặt tên, mô tả và khoảng
@@ -829,7 +829,7 @@ export default function GiftCodesPage() {
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-2">
-                                                    <Label>Tên campaign</Label>
+                                                    <Label>Nome da campanha</Label>
                                                     <Input
                                                         placeholder="Ví dụ: Newbie Pack Tháng 3"
                                                         value={form.name}
@@ -862,7 +862,7 @@ export default function GiftCodesPage() {
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-2">
-                                                    <Label>Ngày bắt đầu</Label>
+                                                    <Label>Data inicial</Label>
                                                     <DatePicker
                                                         value={
                                                             form.startsAtDate
@@ -873,11 +873,11 @@ export default function GiftCodesPage() {
                                                                 date
                                                             )
                                                         }
-                                                        placeholder="Chọn ngày bắt đầu"
+                                                        placeholder="Selecione a data inicial"
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-2">
-                                                    <Label>Ngày kết thúc</Label>
+                                                    <Label>Data final</Label>
                                                     <DatePicker
                                                         value={form.endsAtDate}
                                                         onChange={date =>
@@ -886,11 +886,11 @@ export default function GiftCodesPage() {
                                                                 date
                                                             )
                                                         }
-                                                        placeholder="Chọn ngày kết thúc"
+                                                        placeholder="Selecione a data final"
                                                     />
                                                 </div>
                                                 <div className="md:col-span-2 flex flex-col gap-2">
-                                                    <Label>Mô tả</Label>
+                                                    <Label>Descrição</Label>
                                                     <Textarea
                                                         rows={4}
                                                         placeholder="Ghi chú nhanh cho campaign này"
@@ -913,7 +913,7 @@ export default function GiftCodesPage() {
                                         <Card>
                                             <CardHeader>
                                                 <CardTitle>
-                                                    Giới hạn sử dụng
+                                                    Limites de uso
                                                 </CardTitle>
                                                 <CardDescription>
                                                     Điều chỉnh tổng lượt dùng và
@@ -924,7 +924,7 @@ export default function GiftCodesPage() {
                                             <CardContent className="grid gap-4 md:grid-cols-3">
                                                 <div className="flex flex-col gap-2">
                                                     <Label>
-                                                        Tổng lượt dùng
+                                                        Total de usos
                                                     </Label>
                                                     <Input
                                                         type="number"
@@ -946,7 +946,7 @@ export default function GiftCodesPage() {
                                                 </div>
                                                 <div className="flex flex-col gap-2">
                                                     <Label>
-                                                        Mỗi người chơi
+                                                        Por jogador
                                                     </Label>
                                                     <Input
                                                         type="number"
@@ -967,7 +967,7 @@ export default function GiftCodesPage() {
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-2">
-                                                    <Label>Mỗi code</Label>
+                                                    <Label>Por código</Label>
                                                     <Input
                                                         type="number"
                                                         min={0}
@@ -995,7 +995,7 @@ export default function GiftCodesPage() {
                                         <Card>
                                             <CardHeader>
                                                 <CardTitle>
-                                                    Tạo danh sách code
+                                                    Gerar lista de códigos
                                                 </CardTitle>
                                                 <CardDescription>
                                                     Bạn có thể dán code thủ công
@@ -1007,7 +1007,7 @@ export default function GiftCodesPage() {
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex items-center justify-between gap-2">
                                                         <Label>
-                                                            Danh sách code
+                                                            Lista de códigos
                                                         </Label>
                                                         <Tooltip>
                                                             <TooltipTrigger
@@ -1087,7 +1087,7 @@ export default function GiftCodesPage() {
                                                         <div className="grid gap-4 md:grid-cols-2">
                                                             <div className="flex flex-col gap-2">
                                                                 <Label>
-                                                                    Số lượng
+                                                                    Quantidade
                                                                     generate
                                                                 </Label>
                                                                 <Input
@@ -1112,7 +1112,7 @@ export default function GiftCodesPage() {
                                                             </div>
                                                             <div className="flex flex-col gap-2">
                                                                 <Label>
-                                                                    Độ dài
+                                                                    Comprimento
                                                                     random
                                                                 </Label>
                                                                 <Input
@@ -1226,11 +1226,11 @@ export default function GiftCodesPage() {
                                 >
                                     {creating
                                         ? isEditMode
-                                            ? "Đang cập nhật..."
-                                            : "Đang tạo..."
+                                            ? "Atualizando..."
+                                            : "Criando..."
                                         : isEditMode
-                                          ? "Lưu thay đổi"
-                                          : "Tạo campaign"}
+                                          ? "Salvar alterações"
+                                          : "Criar campanha"}
                                 </Button>
                             </div>
                         </div>
@@ -1242,7 +1242,7 @@ export default function GiftCodesPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Tổng campaign
+                            Total de campanhas
                         </CardTitle>
                         <Gift className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -1254,7 +1254,7 @@ export default function GiftCodesPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Đang hoạt động
+                            Ativas
                         </CardTitle>
                         <Gift className="h-4 w-4 text-green-500" />
                     </CardHeader>
@@ -1266,7 +1266,7 @@ export default function GiftCodesPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Tổng lượt redeem
+                            Total de resgates
                         </CardTitle>
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -1280,7 +1280,7 @@ export default function GiftCodesPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Đã hết lượt / hết hạn
+                            Esgotadas / expiradas
                         </CardTitle>
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -1304,21 +1304,21 @@ export default function GiftCodesPage() {
 
                     {campaigns.length === 0 ? (
                         <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                            Chưa có campaign gift code nào.
+                            Nenhuma campanha de códigos.
                         </div>
                     ) : (
                         <Table>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Campaign</TableHead>
-                                    <TableHead>Trạng thái</TableHead>
-                                    <TableHead>Bật / tắt</TableHead>
-                                    <TableHead>Lượt dùng</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Ativar / desativar</TableHead>
+                                    <TableHead>Usos</TableHead>
                                     <TableHead>Codes</TableHead>
                                     <TableHead>Rewards</TableHead>
-                                    <TableHead>Thời gian</TableHead>
-                                    <TableHead>Cập nhật</TableHead>
-                                    <TableHead>Thao tác</TableHead>
+                                    <TableHead>Período</TableHead>
+                                    <TableHead>Atualização</TableHead>
+                                    <TableHead>Ações</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -1364,8 +1364,8 @@ export default function GiftCodesPage() {
                                             <TableCell>
                                                 <Badge variant={statusVariant}>
                                                     {active
-                                                        ? "Hoạt động"
-                                                        : "Không hoạt động"}
+                                                        ? "Ativa"
+                                                        : "Inativa"}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell>
@@ -1406,7 +1406,7 @@ export default function GiftCodesPage() {
                                                     ? campaign.maxTotalUses.toLocaleString(
                                                           "vi-VN"
                                                       )
-                                                    : "Không giới hạn"}
+                                                    : "Sem limite"}
                                             </TableCell>
                                             <TableCell>
                                                 <div className="space-y-1">
@@ -1425,7 +1425,7 @@ export default function GiftCodesPage() {
                                                                 )
                                                             }
                                                         >
-                                                            Xem danh sách mã
+                                                            Ver lista de códigos
                                                         </Button>
                                                     ) : null}
                                                 </div>
@@ -1480,7 +1480,7 @@ export default function GiftCodesPage() {
                                                         }
                                                     >
                                                         <Pencil className="mr-2 h-3 w-3" />
-                                                        Sửa
+                                                        Editar
                                                     </Button>
                                                     <Button
                                                         type="button"
@@ -1500,14 +1500,14 @@ export default function GiftCodesPage() {
                                                         title={
                                                             cannotDeleteRedeemed
                                                                 ? "Campaign đã có người redeem nên không thể xóa"
-                                                                : "Xóa campaign"
+                                                                : "Excluir campanha"
                                                         }
                                                     >
                                                         <Trash2 className="mr-2 h-3 w-3" />
                                                         {deletingCampaignId ===
                                                         campaign.id
-                                                            ? "Đang xóa..."
-                                                            : "Xóa"}
+                                                            ? "Excluindo..."
+                                                            : "Excluir"}
                                                     </Button>
                                                 </div>
                                             </TableCell>
@@ -1528,7 +1528,7 @@ export default function GiftCodesPage() {
             >
                 <DialogContent className="grid h-[85vh] max-h-[85vh] max-w-5xl grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0">
                     <DialogHeader className="border-b px-6 py-5">
-                        <DialogTitle>Danh sách mã gift code</DialogTitle>
+                        <DialogTitle>Lista de códigos de presente</DialogTitle>
                         <DialogDescription>
                             {codesDialogCampaign
                                 ? `${codesDialogCampaign.name} • ${selectedCampaignCodeStats.redeemed}/${selectedCampaignCodeStats.total} mã đã được sử dụng`
@@ -1541,7 +1541,7 @@ export default function GiftCodesPage() {
                             <Card>
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm">
-                                        Tổng mã
+                                        Total de códigos
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
@@ -1553,7 +1553,7 @@ export default function GiftCodesPage() {
                             <Card>
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm">
-                                        Đã dùng
+                                        Utilizado
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
@@ -1565,7 +1565,7 @@ export default function GiftCodesPage() {
                             <Card>
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm">
-                                        Chưa dùng
+                                        Não utilizado
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
@@ -1577,7 +1577,7 @@ export default function GiftCodesPage() {
                             <Card>
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm">
-                                        Hết lượt / tắt
+                                        Esgotados / desativados
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
@@ -1605,7 +1605,7 @@ export default function GiftCodesPage() {
                                 disabled={selectedCampaignCodes.length === 0}
                             >
                                 <Copy />
-                                Copy tất cả mã
+                                Copiar todos os códigos
                             </Button>
                         </div>
 
@@ -1613,10 +1613,10 @@ export default function GiftCodesPage() {
                             <Table>
                                 <TableHeader className="sticky top-0 z-10 bg-background">
                                     <TableRow>
-                                        <TableHead>Mã</TableHead>
-                                        <TableHead>Trạng thái</TableHead>
-                                        <TableHead>Lượt dùng</TableHead>
-                                        <TableHead>Redeem gần nhất</TableHead>
+                                        <TableHead>Código</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Usos</TableHead>
+                                        <TableHead>Último resgate</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -1660,7 +1660,7 @@ export default function GiftCodesPage() {
                                                                     </Button>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
-                                                                    Copy mã này
+                                                                    Copiar código
                                                                 </TooltipContent>
                                                             </Tooltip>
                                                         </div>
@@ -1683,7 +1683,7 @@ export default function GiftCodesPage() {
                                                             ? code.maxUses.toLocaleString(
                                                                   "vi-VN"
                                                               )
-                                                            : "Không giới hạn"}
+                                                            : "Sem limite"}
                                                     </TableCell>
                                                     <TableCell>
                                                         {code.lastRedeemedAt
