@@ -1,4 +1,4 @@
-name: Patch Flash line numbering
+name: Inspect ActionScript bytecode for line selector
 
 on:
   push:
@@ -9,97 +9,65 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  patch-client:
+  inspect-abc:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: fix/line-numbering-1-to-8
-      - name: Decode, patch only LineSelectCanvas, and verify SWF
+      - name: Decode protected SWF package
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/ffdec
-          exec > >(tee -a /tmp/full-diagnostics.log) 2>&1
-          trap 'status=$?; echo "WORKFLOW_SCRIPT_EXIT=$status"; exit $status' EXIT
-          mkdir -p /tmp/ffdec /tmp/decompiled /tmp/verify /tmp/only-target/scripts/com/qeedoo/ui/view/compFore
           python3 - <<'PY'
           from pathlib import Path
           src = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
           decoded = bytes(b ^ ((i + 1) % 3) for i, b in enumerate(src))
           if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
-              raise SystemExit("Decoded payload is not SWF; refusing to continue")
+              raise SystemExit(f"Unexpected decoded signature: {decoded[:8]!r}")
           Path("/tmp/game-original.swf").write_bytes(decoded)
-          print("Decoded original SWF:", len(decoded), "bytes")
+          print("SWF decoded:", len(decoded), "bytes", decoded[:8].hex())
           PY
-          curl --fail --location --silent --show-error --retry 3 \
-            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
-            -o /tmp/ffdec.zip
-          unzip -q /tmp/ffdec.zip -d /tmp/ffdec
-          FFDEC_JAR="$(find /tmp/ffdec -name ffdec.jar -print -quit)"
-          test -n "$FFDEC_JAR"
-          java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/decompiled /tmp/game-original.swf
-          python3 - <<'PY'
-          from pathlib import Path
-          import shutil
-          src = Path("/tmp/decompiled/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as")
-          if not src.is_file():
-              raise SystemExit("LineSelectCanvas source missing from decoded SWF")
-          s = src.read_text(encoding="utf-8-sig")
-          old = "GamePredef.SERVER_NAME + (Number(param1.id) + 1) + Language.MINIMAPCANVAS_S[5]"
-          new = "GamePredef.SERVER_NAME + Number(param1.id) + Language.MINIMAPCANVAS_S[5]"
-          if s.count(old) != 1:
-              raise SystemExit(f"Expected exactly one visual label expression, found {s.count(old)}")
-          s = s.replace(old, new, 1)
-          dst = Path("/tmp/only-target/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as")
-          dst.write_text(s, encoding="utf-8")
-          print("Prepared isolated import containing only LineSelectCanvas.as")
-          PY
-          # Import only the changed class to avoid unrelated decompiler-exported
-          # ActionScript files that FFDec cannot recompile (e.g. ResizeEvent.as).
-          set +e
-          java -Xmx4g -jar "$FFDEC_JAR" -importScript /tmp/game-original.swf /tmp/game-patched.swf /tmp/only-target 2>&1 | tee /tmp/ffdec-import.log
-          import_status=${PIPESTATUS[0]}
-          set -e
-          if [ "$import_status" -ne 0 ]; then
-            echo "FFDec isolated import failed with exit code $import_status"
-            exit "$import_status"
-          fi
-          test -s /tmp/game-patched.swf
-          java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/verify /tmp/game-patched.swf
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("/tmp/verify/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as")
-          if not p.is_file():
-              raise SystemExit("Verification failed: LineSelectCanvas missing after re-export")
-          s = p.read_text(encoding="utf-8-sig")
-          if "GamePredef.SERVER_NAME + (Number(param1.id) + 1)" in s:
-              raise SystemExit("Verification failed: old +1 label remains")
-          if "GamePredef.SERVER_NAME + Number(param1.id)" not in s:
-              raise SystemExit("Verification failed: patched label not found")
-          swf = Path("/tmp/game-patched.swf").read_bytes()
-          encoded = bytes(b ^ ((i + 1) % 3) for i, b in enumerate(swf))
-          target = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
-          target.write_bytes(encoded)
-          print("Verified patched SWF and re-encoded original asset:", len(encoded), "bytes")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
-          git commit -m "fix(client): display game lines from 1 to 8"
-          git push origin HEAD:fix/line-numbering-1-to-8
-
-      - name: Preserve FFDec diagnostics
+      - name: Build RABCDAsm tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ make zlib1g-dev git
+          git clone --depth 1 https://github.com/CyberShadow/RABCDAsm.git /tmp/RABCDAsm
+          cmake -S /tmp/RABCDAsm -B /tmp/RABCDAsm/build
+          cmake --build /tmp/RABCDAsm/build --parallel 2
+          find /tmp/RABCDAsm/build -type f -executable -maxdepth 4 -print
+      - name: Extract and disassemble ABC blocks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/abc-work
+          find /tmp/RABCDAsm/build -type f -executable -maxdepth 4 -printf '%f %p\n'
+          ABCE="$(find /tmp/RABCDAsm/build -type f -executable -name abcexport -print -quit)"
+          ABCD="$(find /tmp/RABCDAsm/build -type f -executable -name abcdump -print -quit)"
+          test -n "$ABCE"
+          test -n "$ABCD"
+          cd /tmp/abc-work
+          "$ABCE" /tmp/game-original.swf
+          echo "ABC files:"
+          find . -type f -name '*.abc' -print
+          for abc in $(find . -type f -name '*.abc'); do
+            dump="${abc}.dump.txt"
+            "$ABCD" "$abc" > "$dump" 2>&1 || true
+            if grep -q "LineSelectCanvas\|getBtnText\|SERVER_NAME" "$dump"; then
+              echo "===== MATCH: $abc ====="
+              grep -n -B 12 -A 40 "LineSelectCanvas\|getBtnText\|SERVER_NAME" "$dump" | head -400
+            fi
+          done
+      - name: Upload ABC analysis
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ffdec-line-selector-diagnostics
-          path: |
-            /tmp/full-diagnostics.log
-            /tmp/ffdec-import.log
+          name: line-selector-abc-analysis
+          path: /tmp/abc-work
           if-no-files-found: ignore
           retention-days: 7
