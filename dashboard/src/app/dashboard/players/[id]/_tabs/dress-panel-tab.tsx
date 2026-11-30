@@ -132,9 +132,9 @@ function normalizeDraftEntries(
 function formatBookState(value: number): string {
     switch (value) {
         case 1:
-            return "1 · Activated"
+            return "1 · Ativado"
         case 2:
-            return "2 · Claimed"
+            return "2 · Resgatado"
         default:
             return String(value)
     }
@@ -154,10 +154,10 @@ function formatBookSecondary(
 ): string {
     const option = lookup.get(id)
     if (!option) {
-        return "Name lookup unavailable"
+        return "Consulta de nomes indisponível"
     }
 
-    const parts = [`${option.type === 2 ? "Flyer" : "Dress"}`]
+    const parts = [`${option.type === 2 ? "Montaria voadora" : "Traje"}`]
     if (option.itemName) {
         parts.push(`item: ${option.itemName}`)
     } else if (option.itemId > 0) {
@@ -185,10 +185,10 @@ function formatRecipeSecondary(
 ): string {
     const option = lookup.get(id)
     if (!option) {
-        return "Name lookup unavailable"
+        return "Consulta de nomes indisponível"
     }
 
-    const parts = [option.type === 2 ? "Chip" : "Recipe"]
+    const parts = [option.type === 2 ? "Fragmento" : "Receita"]
     if (option.productName) {
         parts.push(`makes: ${option.productName}`)
     } else if (option.product > 0) {
@@ -215,7 +215,7 @@ function formatBookOptionLabel(option: DressPanelBookOption): string {
 function formatRecipeOptionLabel(option: DressPanelRecipeOption): string {
     const parts = [
         `#${option.id} - ${option.name}`,
-        option.type === 2 ? "chip" : "recipe",
+        option.type === 2 ? "fragmento" : "receita",
     ]
     if (option.productName) {
         parts.push(`makes: ${option.productName}`)
@@ -405,13 +405,13 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
             payload[key] = Math.trunc(value)
         }
 
-        const normalizedBook = normalizeDraftEntries("Book", bookEntries)
+        const normalizedBook = normalizeDraftEntries("Livro", bookEntries)
         if (normalizedBook.error) {
             toast.error(normalizedBook.error)
             return
         }
 
-        const normalizedRecipe = normalizeDraftEntries("Recipe", recipeEntries)
+        const normalizedRecipe = normalizeDraftEntries("Receita", recipeEntries)
         if (normalizedRecipe.error) {
             toast.error(normalizedRecipe.error)
             return
@@ -426,7 +426,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
         }
 
         if (Object.keys(payload).length === 0) {
-            toast.error("No dress panel changes to apply")
+            toast.error("Nenhuma alteração de vestuário para aplicar")
             return
         }
 
@@ -465,7 +465,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Current Dress Panel Data
+                        Dados atuais de vestuário
                     </CardTitle>
                     <CardDescription>
                         These values back the client DRESS_PANEL state and
@@ -475,48 +475,48 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                 <CardContent className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
                         <FieldCard
-                            label="Crystal"
+                            label="Cristal"
                             value={currentNumber(char.dressBagCrystal)}
                         />
                         <FieldCard
-                            label="Jewel"
+                            label="Joia"
                             value={currentNumber(char.dressBagJewel)}
                         />
                         <FieldCard
-                            label="Extract"
+                            label="Extrato"
                             value={currentNumber(char.dressExtract)}
                         />
                         <FieldCard
-                            label="Score"
+                            label="Pontuação"
                             value={currentNumber(char.dressScore)}
                         />
                         <FieldCard
-                            label="Fake Dress ID"
+                            label="ID do traje visual"
                             value={currentNumber(char.dressFakeDressId)}
                         />
                         <FieldCard
-                            label="Fake Flyer ID"
+                            label="ID do voo visual"
                             value={currentNumber(char.dressFakeFlyDressId)}
                         />
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2">
                         <CounterOverviewSection
-                            title="Current Book Entries"
+                            title="Registros atuais do livro"
                             description="Book states use the saved dress/flyer ID as the key. Value 1 means activated, value 2 means claimed."
                             entries={currentBookEntries}
                             formatPrimary={resolveBookPrimary}
                             formatSecondary={resolveBookSecondary}
                             formatValue={formatBookState}
-                            emptyLabel="No dress or flyer entries saved."
+                            emptyLabel="Nenhum traje ou voo registrado."
                         />
                         <CounterOverviewSection
-                            title="Current Recipe Entries"
+                            title="Receitas atuais"
                             description="Recipe rows store owned recipe or chip quantities keyed by recipe ID."
                             entries={currentRecipeEntries}
                             formatPrimary={resolveRecipePrimary}
                             formatSecondary={resolveRecipeSecondary}
                             formatValue={value => `${value} owned`}
-                            emptyLabel="No recipe or chip counts saved."
+                            emptyLabel="Nenhuma receita ou fragmento registrado."
                         />
                     </div>
                 </CardContent>
@@ -525,7 +525,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
             <Card>
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                        Set Dress Panel Data
+                        Editar dados de vestuário
                     </CardTitle>
                     <CardDescription>
                         Leave a numeric field empty to keep it unchanged. Book
@@ -536,7 +536,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                 <CardContent className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
                         <div className="space-y-1">
-                            <Label className="text-xs">Crystal</Label>
+                            <Label className="text-xs">Cristal</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -549,7 +549,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Jewel</Label>
+                            <Label className="text-xs">Joia</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -562,7 +562,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Extract</Label>
+                            <Label className="text-xs">Extrato</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -575,7 +575,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Score</Label>
+                            <Label className="text-xs">Pontuação</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -586,7 +586,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Fake Dress ID</Label>
+                            <Label className="text-xs">ID do traje visual</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -599,7 +599,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">Fake Flyer ID</Label>
+                            <Label className="text-xs">ID do voo visual</Label>
                             <Input
                                 type="number"
                                 placeholder={String(
@@ -614,34 +614,34 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2">
                         <CounterEditorSection
-                            title="Book Entries"
+                            title="Registros do livro"
                             description="Choose the dress or flyer by name, then set the saved book state."
                             emptyLabel="No draft book rows. Add one when you want to change book data."
-                            valueLabel="State"
-                            valueHint="Use 1 for activated and 2 for claimed."
-                            selectPlaceholder="Select dress or flyer"
+                            valueLabel="Estado"
+                            valueHint="Use 1 para ativado e 2 para resgatado."
+                            selectPlaceholder="Selecione traje ou voo"
                             entries={bookEntries}
                             options={bookSelectOptions}
                             formatSecondary={resolveBookSecondary}
                             onAdd={addBookEntry}
                             onChange={updateBookEntry}
                             onRemove={removeBookEntry}
-                            fallbackInputLabel="Dress ID"
+                            fallbackInputLabel="ID do traje"
                         />
                         <CounterEditorSection
-                            title="Recipe Entries"
+                            title="Registros de receitas"
                             description="Choose the recipe or chip by name, then set how many the player owns."
                             emptyLabel="No draft recipe rows. Add one when you want to change recipe data."
-                            valueLabel="Count"
+                            valueLabel="Quantidade"
                             valueHint="Use the owned quantity for that recipe or chip."
-                            selectPlaceholder="Select recipe or chip"
+                            selectPlaceholder="Selecione receita ou fragmento"
                             entries={recipeEntries}
                             options={recipeSelectOptions}
                             formatSecondary={resolveRecipeSecondary}
                             onAdd={addRecipeEntry}
                             onChange={updateRecipeEntry}
                             onRemove={removeRecipeEntry}
-                            fallbackInputLabel="Recipe ID"
+                            fallbackInputLabel="ID da receita"
                         />
                     </div>
                     {catalogError ? (
@@ -665,7 +665,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             onClick={handleApply}
                             disabled={action.isPending}
                         >
-                            Apply Dress Panel Changes
+                            Aplicar alterações de vestuário
                         </Button>
                         <Button
                             variant="outline"
@@ -673,7 +673,7 @@ export function DressPanelTab({ char, playerId }: DressPanelTabProps) {
                             onClick={resetEditors}
                             disabled={action.isPending}
                         >
-                            Reset Editor
+                            Redefinir editor
                         </Button>
                     </div>
                 </CardContent>
