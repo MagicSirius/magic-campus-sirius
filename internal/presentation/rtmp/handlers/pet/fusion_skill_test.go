@@ -2,19 +2,22 @@ package pet
 
 import "testing"
 
-func TestPetSkillSlotFromClientIndex(t *testing.T) {
-	for clientIndex := 0; clientIndex < 15; clientIndex++ {
-		got, err := petSkillSlotFromClientIndex(clientIndex)
+func TestValidatePetSkillClientSlotPreservesFlashOneBasedIndices(t *testing.T) {
+	for slot := 1; slot <= 15; slot++ {
+		got, err := validatePetSkillClientSlot(slot)
 		if err != nil {
-			t.Fatalf("index %d: unexpected error: %v", clientIndex, err)
+			t.Fatalf("slot %d: unexpected error: %v", slot, err)
 		}
-		if want := clientIndex + 1; got != want {
-			t.Fatalf("index %d mapped to slot %d, want %d", clientIndex, got, want)
+		if got != slot {
+			t.Fatalf("slot %d mapped to %d; want unchanged 1-based slot", slot, got)
 		}
 	}
-	for _, invalid := range []int{-1, 15, 99} {
-		if _, err := petSkillSlotFromClientIndex(invalid); err == nil {
-			t.Fatalf("index %d: expected validation error", invalid)
+}
+
+func TestValidatePetSkillClientSlotRejectsOutOfRange(t *testing.T) {
+	for _, slot := range []int{-1, 0, 16, 99} {
+		if _, err := validatePetSkillClientSlot(slot); err == nil {
+			t.Errorf("slot %d should be rejected", slot)
 		}
 	}
 }
