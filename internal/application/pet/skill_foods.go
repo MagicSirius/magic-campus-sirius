@@ -7,7 +7,6 @@ import (
 	cryptorand "crypto/rand"
 	"math/big"
 
-	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/pkg/errors"
 
@@ -162,7 +161,3 @@ func petTemplateAllowed(templateID int64, allowed []int) bool {
 	}
 	return false
 }
-
-// Keep the domain item import used in this file to make the item ownership
-// contract explicit for the compiler and future item repository changes.
-var _ = (*domainitem.Item)(nil)
