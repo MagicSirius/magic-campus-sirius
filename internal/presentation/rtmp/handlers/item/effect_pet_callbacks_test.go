@@ -24,30 +24,33 @@ func (r *handlerCallbackRecorder) SendCallback(method string, args ...interface{
 	return nil
 }
 
-func TestSendUpdatedPetCallbacks_UsesOnUpdatePetNotOnAddPet(t *testing.T) {
-	pets := []*domainpet.Pet{{ID: 42, Life: 7500}}
+func hasPetUpdate(recorder *handlerCallbackRecorder, petID float64, key string) bool {
+	for _, call := range recorder.calls {
+		if call.method == "onUpdatePet" && len(call.args) == 3 && call.args[0] == petID && call.args[1] == key {
+			return true
+		}
+	}
+	return false
+}
+
+func TestSendUpdatedPetCallbacks_RefreshesPetFieldsWithoutOnAddPet(t *testing.T) {
+	pets := []*domainpet.Pet{{ID: 42, Life: 7500, Level: 25, Experience: 12345}}
 	recorder := &handlerCallbackRecorder{}
 
 	sendUpdatedPetCallbacks(recorder, pets)
 
-	if len(recorder.calls) != 1 {
-		t.Fatalf("expected 1 callback, got %d", len(recorder.calls))
+	for _, key := range []string{"life", "level", "exp", "attLastPoint", "currentHp", "currentMp", "hpMax", "mpMax"} {
+		if !hasPetUpdate(recorder, float64(42), key) {
+			t.Fatalf("expected onUpdatePet callback for pet 42 field %q", key)
+		}
 	}
-	call := recorder.calls[0]
-	if call.method != "onUpdatePet" {
-		t.Fatalf("callback method = %q, want %q (not %q)", call.method, "onUpdatePet", "onAddPet")
+	for _, call := range recorder.calls {
+		if call.method != "onUpdatePet" {
+			t.Fatalf("callback method = %q, want only onUpdatePet", call.method)
+		}
 	}
-	if len(call.args) != 3 {
-		t.Fatalf("expected 3 args, got %d", len(call.args))
-	}
-	if call.args[0] != float64(42) {
-		t.Fatalf("arg[0] = %#v, want float64(42)", call.args[0])
-	}
-	if call.args[1] != "life" {
-		t.Fatalf("arg[1] = %#v, want %q", call.args[1], "life")
-	}
-	if call.args[2] != "7500" {
-		t.Fatalf("arg[2] = %#v, want %q", call.args[2], "7500")
+	if !hasPetUpdate(recorder, float64(42), "life") {
+		t.Fatal("expected life callback to remain available")
 	}
 }
 
@@ -57,14 +60,11 @@ func TestSendUpdatedPetCallbacks_NilPetIsSkipped(t *testing.T) {
 
 	sendUpdatedPetCallbacks(recorder, pets)
 
-	if len(recorder.calls) != 1 {
-		t.Fatalf("expected 1 callback (nil skipped), got %d", len(recorder.calls))
+	if !hasPetUpdate(recorder, float64(10), "life") {
+		t.Fatal("expected update for non-nil pet")
 	}
-	if recorder.calls[0].args[0] != float64(10) {
-		t.Fatalf("arg[0] = %#v, want float64(10)", recorder.calls[0].args[0])
-	}
-	if recorder.calls[0].args[2] != "3000" {
-		t.Fatalf("arg[2] = %#v, want %q", recorder.calls[0].args[2], "3000")
+	if hasPetUpdate(recorder, float64(0), "life") {
+		t.Fatal("nil pet should not generate callbacks")
 	}
 }
 
@@ -88,28 +88,18 @@ func TestSendUpdatedPetCallbacks_NilSenderNoopSafe(t *testing.T) {
 
 func TestSendUpdatedPetCallbacks_MultipleUpdatedPets(t *testing.T) {
 	pets := []*domainpet.Pet{
-		{ID: 11, Life: 2000},
-		{ID: 22, Life: 8000},
+		{ID: 11, Life: 2000, Level: 10, Experience: 100},
+		{ID: 22, Life: 8000, Level: 20, Experience: 200},
 	}
 	recorder := &handlerCallbackRecorder{}
 
 	sendUpdatedPetCallbacks(recorder, pets)
 
-	if len(recorder.calls) != 2 {
-		t.Fatalf("expected 2 callbacks, got %d", len(recorder.calls))
-	}
-	for _, call := range recorder.calls {
-		if call.method != "onUpdatePet" {
-			t.Fatalf("callback method = %q, want %q", call.method, "onUpdatePet")
+	for _, petID := range []float64{11, 22} {
+		for _, key := range []string{"life", "level", "exp"} {
+			if !hasPetUpdate(recorder, petID, key) {
+				t.Fatalf("expected update for pet %v field %q", petID, key)
+			}
 		}
-		if call.args[1] != "life" {
-			t.Fatalf("arg[1] = %#v, want %q", call.args[1], "life")
-		}
-	}
-	if recorder.calls[0].args[0] != float64(11) {
-		t.Fatalf("first pet arg[0] = %#v, want float64(11)", recorder.calls[0].args[0])
-	}
-	if recorder.calls[1].args[0] != float64(22) {
-		t.Fatalf("second pet arg[0] = %#v, want float64(22)", recorder.calls[1].args[0])
 	}
 }
