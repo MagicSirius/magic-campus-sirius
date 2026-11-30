@@ -49,11 +49,11 @@ func grantBattleMedalPoints(char *character.Character, templateID int) (*ItemEff
 	if err := char.AddCurrency(character.CurrencyExpBattle, amount); err != nil {
 		return nil, err
 	}
-	descriptor, ok := character.GameCurrencyDescriptor(character.CurrencyArenaPoint)
+	descriptor, ok := character.GameCurrencyDescriptor(character.CurrencyExpBattle)
 	if !ok {
 		return nil, fmt.Errorf("battle-merit currency descriptor is missing")
 	}
-	total, ok := char.GetGameCurrencyTotal(character.CurrencyArenaPoint)
+	total, ok := char.GetGameCurrencyTotal(character.CurrencyExpBattle)
 	if !ok {
 		return nil, fmt.Errorf("battle-merit balance is unavailable")
 	}
