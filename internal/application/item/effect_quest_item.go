@@ -37,7 +37,7 @@ func (h *questItemEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) boo
 }
 
 // grantBattleMedalPoints converts the three legacy battle medals into the
-// arena/battle-point currency used by the Flash client (btPnt).
+// battle-merit balance used by the PK/profession-title panel (expBattle).
 func grantBattleMedalPoints(char *character.Character, templateID int) (*ItemEffectResult, error) {
 	amount, ok := battleMedalItemPoints[templateID]
 	if !ok {
@@ -46,16 +46,16 @@ func grantBattleMedalPoints(char *character.Character, templateID int) (*ItemEff
 	if char == nil {
 		return nil, pkgerrors.ErrCannotUseItem
 	}
-	if err := char.AddCurrency(character.CurrencyArenaPoint, amount); err != nil {
+	if err := char.AddCurrency(character.CurrencyExpBattle, amount); err != nil {
 		return nil, err
 	}
 	descriptor, ok := character.GameCurrencyDescriptor(character.CurrencyArenaPoint)
 	if !ok {
-		return nil, fmt.Errorf("battle-point currency descriptor is missing")
+		return nil, fmt.Errorf("battle-merit currency descriptor is missing")
 	}
 	total, ok := char.GetGameCurrencyTotal(character.CurrencyArenaPoint)
 	if !ok {
-		return nil, fmt.Errorf("battle-point balance is unavailable")
+		return nil, fmt.Errorf("battle-merit balance is unavailable")
 	}
 	result := NewEffectResult()
 	result.RefreshCharacterView = true
@@ -65,7 +65,7 @@ func grantBattleMedalPoints(char *character.Character, templateID int) (*ItemEff
 		Total:     float64(total),
 		Label:     descriptor.Label,
 	})
-	result.Message = fmt.Sprintf("Você recebeu %d pontos de batalha.", amount)
+	result.Message = fmt.Sprintf("Você recebeu %d pontos de mérito de batalha.", amount)
 	return result, nil
 }
 
