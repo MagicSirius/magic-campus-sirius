@@ -87,23 +87,23 @@ const INC_BUCKETS: ReadonlyArray<{
 }> = [
     {
         inc: 1,
-        title: "Phần thưởng ngày (inc=1)",
+        title: "Recompensa diária (inc=1)",
         description:
-            "Mỗi ngày ký tên trao 1 vật phẩm cố định. Trọng số không áp dụng — server lấy mục đầu tiên.",
+            "Cada presença diária concede um item fixo. O peso não se aplica: o servidor usa o primeiro item.",
         weighted: false,
     },
     {
         inc: 2,
-        title: "Bonus ngày may mắn (inc=2)",
+        title: "Bônus do dia de sorte (inc=2)",
         description:
-            "Khi đủ chuỗi, server roll trọng số ngẫu nhiên từ pool này (ngày may mắn).",
+            "Ao completar a sequência, o servidor sorteia uma recompensa deste grupo conforme os pesos.",
         weighted: true,
     },
     {
         inc: 4,
-        title: "Bonus bạo kích (inc=4)",
+        title: "Bônus crítico (inc=4)",
         description:
-            "Khi roll bạo kích, server cộng thêm 1 vật phẩm từ pool này theo trọng số.",
+            "Quando ocorre um crítico, o servidor concede um item adicional deste grupo conforme os pesos.",
         weighted: true,
     },
 ]
@@ -343,7 +343,7 @@ export function DailySigninRewardWorkspace() {
     const handleSave = useCallback(async () => {
         const valid = drafts.filter(isValidDraft)
         if (valid.length === 0) {
-            toast.error("Cần ít nhất 1 phần thưởng hợp lệ trước khi lưu.")
+            toast.error("É necessária pelo menos uma recompensa válida para salvar.")
             return
         }
 
@@ -380,7 +380,7 @@ export function DailySigninRewardWorkspace() {
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <h2 className="text-xl font-semibold">
-                        Phần thưởng Báo Danh
+                        Recompensas de presença diária
                     </h2>
                     <p className="text-sm text-muted-foreground">
                         Cấu hình data.daily_signin_rewards: kéo vật phẩm từ
@@ -392,8 +392,8 @@ export function DailySigninRewardWorkspace() {
                 <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={changedCount > 0 ? "warning" : "secondary"}>
                         {changedCount > 0
-                            ? "Có thay đổi chưa lưu"
-                            : "Đã đồng bộ"}
+                            ? "Alterações não salvas"
+                            : "Sincronizado"}
                     </Badge>
                     <Button
                         type="button"
@@ -402,7 +402,7 @@ export function DailySigninRewardWorkspace() {
                         disabled={loading || saving}
                     >
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        Tải lại
+                        Recarregar
                     </Button>
                     <Button
                         type="button"
@@ -410,7 +410,7 @@ export function DailySigninRewardWorkspace() {
                         disabled={loading || saving || changedCount === 0}
                     >
                         <Save className="mr-2 h-4 w-4" />
-                        {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                        {saving ? "Salvando..." : "Salvar alterações"}
                     </Button>
                 </div>
             </div>
@@ -419,7 +419,7 @@ export function DailySigninRewardWorkspace() {
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
                         <CardTitle className="text-lg">
-                            Vật phẩm có thể thêm
+                            Itens disponíveis
                         </CardTitle>
                         <CardDescription>
                             Tìm theo tên hoặc ID, kéo thả sang một trong 3 nhóm
@@ -433,7 +433,7 @@ export function DailySigninRewardWorkspace() {
                             <Input
                                 value={search}
                                 onChange={event => setSearch(event.target.value)}
-                                placeholder="Tìm vật phẩm theo tên hoặc ID..."
+                                placeholder="Pesquisar item por nome ou ID..."
                                 className="pl-10"
                             />
                         </div>
@@ -448,11 +448,11 @@ export function DailySigninRewardWorkspace() {
                                 disabled={searching}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Tất cả Kind" />
+                                    <SelectValue placeholder="Todas as categorias" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">
-                                        Tất cả Kind
+                                        Todas as categorias
                                     </SelectItem>
                                     {KIND_OPTIONS.map(option => (
                                         <SelectItem
@@ -471,11 +471,11 @@ export function DailySigninRewardWorkspace() {
                                 disabled={searching}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Tất cả Type" />
+                                    <SelectValue placeholder="Todos os tipos" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">
-                                        Tất cả Type
+                                        Todos os tipos
                                     </SelectItem>
                                     {typeOptions.map(option => (
                                         <SelectItem
@@ -492,11 +492,11 @@ export function DailySigninRewardWorkspace() {
                         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto pr-1">
                             {searching ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Đang tải vật phẩm...
+                                    Carregando itens...
                                 </div>
                             ) : searchResults.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Không có vật phẩm phù hợp.
+                                    Nenhum item encontrado.
                                 </div>
                             ) : (
                                 searchResults.map(item => (
@@ -550,7 +550,7 @@ export function DailySigninRewardWorkspace() {
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
                         <CardTitle className="text-lg">
-                            Cấu hình phần thưởng theo nhóm
+                            Configurar recompensas por grupo
                         </CardTitle>
                         <CardDescription>
                             Mỗi nhóm là một bucket inc khác nhau. Kéo vật phẩm
@@ -678,7 +678,7 @@ export function DailySigninRewardWorkspace() {
                                                                         </Badge>
                                                                     ) : (
                                                                         <Badge variant="outline">
-                                                                            Mới
+                                                                            Novo
                                                                         </Badge>
                                                                     )}
                                                                 </div>
@@ -703,7 +703,7 @@ export function DailySigninRewardWorkspace() {
                                                         <div className="mt-3 grid gap-3 md:grid-cols-3">
                                                             <div className="space-y-1">
                                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                                    Số lượng
+                                                                    Quantidade
                                                                 </p>
                                                                 <Input
                                                                     type="number"
@@ -733,7 +733,7 @@ export function DailySigninRewardWorkspace() {
 
                                                             <div className="space-y-1">
                                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                                    Trọng số
+                                                                    Peso
                                                                 </p>
                                                                 <Input
                                                                     type="number"
@@ -781,7 +781,7 @@ export function DailySigninRewardWorkspace() {
 
                                                             <div className="space-y-1">
                                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                                    Ghi chú
+                                                                    Observações
                                                                 </p>
                                                                 <Textarea
                                                                     rows={1}
@@ -798,7 +798,7 @@ export function DailySigninRewardWorkspace() {
                                                                             }
                                                                         )
                                                                     }
-                                                                    placeholder="Tuỳ chọn"
+                                                                    placeholder="Opcional"
                                                                     className="text-xs"
                                                                 />
                                                             </div>
