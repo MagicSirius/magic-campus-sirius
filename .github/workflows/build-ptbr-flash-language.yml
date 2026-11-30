@@ -54,7 +54,9 @@ jobs:
             -o work/flex-sdk.zip
           mkdir -p work/flex-sdk
           unzip -q work/flex-sdk.zip -d work/flex-sdk
-          FLEX_ROOT="$(find work/flex-sdk -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          FLEX_CONFIG="$(find work/flex-sdk -type f -path '*/frameworks/flex-config.xml' -print -quit)"
+          test -n "$FLEX_CONFIG"
+          FLEX_ROOT="$(dirname "$(dirname "$FLEX_CONFIG")")"
           test -d "$FLEX_ROOT/frameworks"
           echo "FLEX_ROOT=$FLEX_ROOT" >> "$GITHUB_ENV"
       - name: Decode the encrypted game payload
