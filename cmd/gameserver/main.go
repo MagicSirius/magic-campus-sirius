@@ -133,7 +133,6 @@ import (
 	titlehandler "mcgame-server/internal/presentation/rtmp/handlers/title"
 	tradehandler "mcgame-server/internal/presentation/rtmp/handlers/trade"
 	warspritehandler "mcgame-server/internal/presentation/rtmp/handlers/warsprite"
-	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 )
 
 func main() {
