@@ -33,7 +33,7 @@ func (h *Handler) AddSoulTreeLvl(ctx *rtmp.RPCContext, args []interface{}) (inte
 		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
-	h.push(ctx, "updatePRSPanel", data)
+	h.pushPanelRefresh(ctx, charID)
 	return nil, nil
 }
 
@@ -148,11 +148,7 @@ func (h *Handler) ExchangeChip(ctx *rtmp.RPCContext, args []interface{}) (interf
 		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
-	if panel, err := h.service.GetPanel(ctx.Context, charID); err == nil {
-		h.push(ctx, "updatePRSPanel", panel)
-	} else {
-		h.logger.Warn("failed to refresh PRS currencies after crystal exchange", zap.Int64("char_id", charID), zap.Error(err))
-	}
+	h.pushPanelRefresh(ctx, charID)
 	h.push(ctx, "updatePRSChipBag", state.ChipBagWire())
 	if reward != nil {
 		h.push(ctx, "onGetPRSChip", map[string]interface{}{"t": reward.TableID, "id": reward.ID, "num": reward.Num})
@@ -180,6 +176,12 @@ func (h *Handler) pushPanelRefresh(ctx *rtmp.RPCContext, charID int64) {
 		return
 	}
 	h.push(ctx, "updatePRSPanel", panel)
+	h.push(ctx, "onUPP", map[string]interface{}{
+		"gold": panel["gold"],
+		"realSoulStone": panel["realSoulStone"],
+		"realSoulCrystal": panel["realSoulCrystal"],
+		"realSoulWater": panel["realSoulWater"],
+	})
 }
 
 func (h *Handler) push(ctx *rtmp.RPCContext, method string, payload interface{}) {
