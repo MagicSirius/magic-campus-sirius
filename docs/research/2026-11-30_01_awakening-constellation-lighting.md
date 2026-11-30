@@ -68,3 +68,34 @@ Artefato completo da extração: [gameloaders-and-game-payload-audit](https://gi
 A extração confirmou que a lógica compilada de atualização visual corresponde à lógica já decompilada no repositório. Não há evidência suficiente para concluir que a falha está no cálculo de nível ou na ausência do callback. O próximo alvo é validar os recursos reais retornados por `ResManager.getIconUrl` para os 14 IDs (sete estados iluminados e sete apagados) e os sete SWFs de cena `SWF_BASE + 1..7`, bem como os seus quadros. Esses recursos são resolvidos dinamicamente e não estão embutidos no `GameLoaders.swf` principal; por isso, a inspeção do script isoladamente não revela se os IDs/frames estão corretos.
 
 Nenhuma alteração no ActionScript ou nos SWFs foi feita. Nenhum deploy foi realizado. A correção visual permanece pendente até que os recursos externos sejam extraídos e comparados com os estados esperados.
+
+## Verificação dos 21 recursos solicitados pelo Despertar
+
+A partir das funções `UrlUtil.getUrl`, `ResManager.getIconUrlNoHash`, `ResManager.getResUrlNoHash` e `ResManager.hash`, os caminhos canônicos foram reconstruídos e comparados com os nomes MD5 presentes em `frontend/s/res/`.
+
+### 14 imagens dos indicadores
+
+Os 14 arquivos existem no pacote publicado:
+- Iluminados: `icon/ui/UI_GLOBAL_002011.png`, `002021.png`, `002031.png`, `002041.png`, `002051.png`, `002061.png`, `002071.png`.
+- Apagados: `icon/ui/UI_GLOBAL_002012.png`, `002022.png`, `002032.png`, `002042.png`, `002052.png`, `002062.png`, `002072.png`.
+
+Todos os 14 hashes MD5 correspondentes foram encontrados em `frontend/s/res/`. Portanto, não há evidência de ausência desses ícones no pacote do cliente.
+
+### 7 cenas SWF da constelação
+
+O código solicita `ResManager.getResUrl(SWF_BASE + _selectScene)`, onde `SWF_BASE=2080130102000` e `_selectScene` varia de 1 a 7. Os caminhos canônicos são:
+- `resource/ui/UI_102001.swf`
+- `resource/ui/UI_102002.swf`
+- `resource/ui/UI_102003.swf`
+- `resource/ui/UI_102004.swf`
+- `resource/ui/UI_102005.swf`
+- `resource/ui/UI_102006.swf`
+- `resource/ui/UI_102007.swf`
+
+Os sete hashes MD5 esperados não foram encontrados na árvore `frontend/s/res/`. Isso é uma evidência concreta de que as cenas SWF da constelação estão ausentes do pacote atualmente versionado. Essa ausência é compatível com a falha de atualização visual da bolinha na constelação: os ícones de cada sentido estão disponíveis, mas a animação/cena central que representa o progresso por sentimento não está no conjunto de recursos publicado.
+
+### Ação recomendada
+
+Recuperar esses sete arquivos SWF do pacote original/Luthebao ou de uma cópia de recursos íntegra, validar seus frames 0/1..11 e adicionar os recursos ausentes com os hashes esperados. Não substituir o SWF principal nem alterar a lógica de nível sem validar as sete cenas. Após recuperar, executar teste de todos os níveis de fronteira 0, 1, 10, 11, 12 ... 77.
+
+**Conclusão atual:** causa mais provável e verificável para a bolinha da constelação não acender é ausência dos sete arquivos externos de cena SWF no pacote publicado. Os 14 ícones individuais estão presentes. A correção ainda depende de recuperar os sete SWFs originais; nenhum recurso foi inventado ou criado e nenhum deploy foi realizado.
