@@ -23,6 +23,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p /tmp/ffdec
+          exec > >(tee -a /tmp/full-diagnostics.log) 2>&1
+          trap 'status=$?; echo "WORKFLOW_SCRIPT_EXIT=$status"; exit $status' EXIT
           mkdir -p /tmp/ffdec /tmp/decompiled /tmp/verify /tmp/only-target/scripts/com/qeedoo/ui/view/compFore
           python3 - <<'PY'
           from pathlib import Path
@@ -95,6 +98,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ffdec-line-selector-diagnostics
-          path: /tmp/ffdec-import.log
+          path: |
+            /tmp/full-diagnostics.log
+            /tmp/ffdec-import.log
           if-no-files-found: ignore
           retention-days: 7
