@@ -8,6 +8,7 @@ import (
 
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
+	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -299,13 +300,13 @@ func (s *Service) syncPetEquipmentBonuses(ctx context.Context, p *domainpet.Pet)
 			continue
 		}
 
-		addPetEquipmentItemBonuses(&bonuses, item, template)
+		addPetEquipmentItemBonuses(&bonuses, item, template, s.gameDataManager)
 	}
 
 	p.SetEquipmentBonuses(bonuses)
 }
 
-func addPetEquipmentItemBonuses(bonuses *domainpet.EquipmentStatBonuses, item *domainitem.Item, template *models.EquiptTemplateTemplate) {
+func addPetEquipmentItemBonuses(bonuses *domainpet.EquipmentStatBonuses, item *domainitem.Item, template *models.EquiptTemplateTemplate, gameData *gamedata.Manager) {
 	if bonuses == nil || item == nil || template == nil {
 		return
 	}
@@ -351,6 +352,56 @@ func addPetEquipmentItemBonuses(bonuses *domainpet.EquipmentStatBonuses, item *d
 		propNum2 = int(template.PropNum2)
 	}
 	addPetEquipmentPropBonus(bonuses, prop2, propNum2)
+	addPetEquipmentSublimationBonus(bonuses, item, template, gameData)
+}
+
+func addPetEquipmentSublimationBonus(bonuses *domainpet.EquipmentStatBonuses, item *domainitem.Item, template *models.EquiptTemplateTemplate, gameData *gamedata.Manager) {
+	if bonuses == nil || item == nil || template == nil || gameData == nil {
+		return
+	}
+	state := domainitem.ReadSublimationState(item.Properties)
+	if state.Level <= 0 || state.Level > 50 {
+		return
+	}
+	start := petSublimationPropStart(int(template.Position))
+	if start == 0 {
+		return
+	}
+	row := gameData.GetSublimationPet(state.Level)
+	if row == nil {
+		return
+	}
+	props := []float64{row.Prop1, row.Prop2, row.Prop3, row.Prop4}
+	values := []float64{row.PropNum1, row.PropNum2, row.PropNum3, row.PropNum4}
+	for index := start - 1; index < start+1; index++ {
+		addPetEquipmentPropBonusFloat(bonuses, int(props[index]), values[index])
+	}
+}
+
+func petSublimationPropStart(position int) int {
+	switch position {
+	case 50, 51, 52, 56:
+		return 1
+	case 53, 54, 55, 57:
+		return 3
+	default:
+		return 0
+	}
+}
+
+func addPetEquipmentPropBonusFloat(bonuses *domainpet.EquipmentStatBonuses, rawProp int, value float64) {
+	if bonuses == nil || rawProp <= 0 || value == 0 {
+		return
+	}
+	if statProp, ok := petEquipmentPercentPropToStat(rawProp); ok {
+		bonuses.AddPercent(statProp, int(value))
+		return
+	}
+	if statProp, ok := petEquipmentFloatPropToStat(rawProp); ok {
+		bonuses.AddFloat(statProp, value)
+		return
+	}
+	bonuses.AddFlat(rawProp, int(value))
 }
 
 func addPetEquipmentPropBonus(bonuses *domainpet.EquipmentStatBonuses, rawProp, value int) {
