@@ -22,12 +22,58 @@ type questItemEffectHandler struct {
 	service        *Service
 }
 
+var battleMedalItemPoints = map[int]int{
+	1085: 100,  // Huy Chương Vàng
+	1086: 1000, // Huy Chương Tướng Quân
+	1453: 500,  // Huy Chương Thiếu Tướng
+}
+
 func (h *questItemEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
+	if tpl == nil {
+		return false
+	}
 	t := int(tpl.Type)
 	return t == 508 || t == 509 || t == 550
 }
 
+// grantBattleMedalPoints converts the three legacy battle medals into the
+// arena/battle-point currency used by the Flash client (btPnt).
+func grantBattleMedalPoints(char *character.Character, templateID int) (*ItemEffectResult, error) {
+	amount, ok := battleMedalItemPoints[templateID]
+	if !ok {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
+	if char == nil {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
+	if err := char.AddCurrency(character.CurrencyArenaPoint, amount); err != nil {
+		return nil, err
+	}
+	descriptor, ok := character.GameCurrencyDescriptor(character.CurrencyArenaPoint)
+	if !ok {
+		return nil, fmt.Errorf("battle-point currency descriptor is missing")
+	}
+	total, ok := char.GetGameCurrencyTotal(character.CurrencyArenaPoint)
+	if !ok {
+		return nil, fmt.Errorf("battle-point balance is unavailable")
+	}
+	result := NewEffectResult()
+	result.RefreshCharacterView = true
+	result.GrantedCurrencies = append(result.GrantedCurrencies, GrantedCurrencyResult{
+		ClientKey: descriptor.ClientKey,
+		Delta:     int64(amount),
+		Total:     float64(total),
+		Label:     descriptor.Label,
+	})
+	result.Message = fmt.Sprintf("Você recebeu %d pontos de batalha.", amount)
+	return result, nil
+}
+
 func (h *questItemEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
+	if amount, ok := battleMedalItemPoints[int(tpl.ID)]; ok && amount > 0 {
+		return grantBattleMedalPoints(char, int(tpl.ID))
+	}
+
 	if spirituality := (&spiritualityCrystalEffectHandler{}); spirituality.CanHandle(tpl) {
 		return spirituality.Apply(ctx, uctx, char, it, tpl)
 	}
