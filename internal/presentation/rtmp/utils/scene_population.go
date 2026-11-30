@@ -22,7 +22,7 @@ func (d *ScenePopulationDeps) PushOnCreateChars(ctx context.Context, conn *rtmp.
 		return
 	}
 
-	channelCharIDs := d.SceneManager.GetSceneCharacterIDs(channelID, mapID)
+	channelCharIDs := d.SceneManager.GetSceneCharacterIDsForConnection(conn, channelID, mapID)
 	result := make([]map[string]interface{}, 0, len(channelCharIDs))
 	for otherID := range channelCharIDs {
 		if otherID == selfCharID {
