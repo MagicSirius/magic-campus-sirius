@@ -56,7 +56,7 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
-	return state.toWire(), nil
+	return s.panelWire(ctx, charID, state)
 }
 
 func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {

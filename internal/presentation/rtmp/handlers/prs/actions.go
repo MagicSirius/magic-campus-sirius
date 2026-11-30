@@ -53,6 +53,7 @@ func (h *Handler) ReplaceShow(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
+	h.pushPanelRefresh(ctx, charID)
 	return nil, nil
 }
 
@@ -68,6 +69,7 @@ func (h *Handler) CancelShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
+	h.pushPanelRefresh(ctx, charID)
 	return nil, nil
 }
 
@@ -165,8 +167,19 @@ func (h *Handler) UpdateActiveShow(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	if err := h.service.UpdateActiveShow(ctx.Context, charID, expiredShowIDs(args)); err != nil {
 		h.logger.Warn("updateActivePRSShow failed", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
 	}
+	h.pushPanelRefresh(ctx, charID)
 	return nil, nil
+}
+
+func (h *Handler) pushPanelRefresh(ctx *rtmp.RPCContext, charID int64) {
+	panel, err := h.service.GetPanel(ctx.Context, charID)
+	if err != nil {
+		h.logger.Warn("failed to refresh PRS panel stats", zap.Int64("char_id", charID), zap.Error(err))
+		return
+	}
+	h.push(ctx, "updatePRSPanel", panel)
 }
 
 func (h *Handler) push(ctx *rtmp.RPCContext, method string, payload interface{}) {
