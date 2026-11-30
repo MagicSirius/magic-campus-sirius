@@ -66,7 +66,7 @@ func (d *GroupTransportDeps) FollowLeaderToMap(ctx context.Context, leaderID int
 		}
 
 		channelID := conn.GetChannelID()
-		d.SceneManager.BroadcastToScene(channelID, memberOldRoomID, conn.ID, "onCharLeaveScene", member.CharID)
+		d.SceneManager.BroadcastToConnectionScene(conn, channelID, memberOldRoomID, conn.ID, "onCharLeaveScene", member.CharID)
 		conn.SetSceneInfo(newRoomID, member.CharID)
 		d.SceneManager.MoveToScene(channelID, memberOldRoomID, newRoomID, conn)
 
@@ -101,7 +101,7 @@ func (d *GroupTransportDeps) FollowLeaderToMap(ctx context.Context, leaderID int
 		if d.AttachSceneMeta != nil {
 			d.AttachSceneMeta(ctx, member.CharID, playerData)
 		}
-		d.SceneManager.BroadcastToScene(channelID, newRoomID, conn.ID, "onScenePlayerEntered", playerData)
+		d.SceneManager.BroadcastToConnectionScene(conn, channelID, newRoomID, conn.ID, "onScenePlayerEntered", playerData)
 
 		movedAny = true
 	}
