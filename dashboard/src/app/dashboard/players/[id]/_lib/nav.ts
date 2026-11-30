@@ -15,12 +15,12 @@ import {
 } from "lucide-react"
 
 type PlayerNavCategory =
-    | "Core"
-    | "Combat"
-    | "Economy"
-    | "Inventory"
-    | "Customization"
-    | "Systems"
+    | "Principal"
+    | "Combate"
+    | "Economia"
+    | "Inventário"
+    | "Personalização"
+    | "Sistemas"
     | "Social"
 
 export type PlayerNavItem = {
@@ -31,66 +31,66 @@ export type PlayerNavItem = {
 }
 
 export const PLAYER_NAV_ITEMS: PlayerNavItem[] = [
-    { value: "overview", label: "Overview", icon: User, category: "Core" },
+    { value: "overview", label: "Visão geral", icon: User, category: "Principal" },
     {
         value: "progression",
-        label: "Progression",
+        label: "Progressão",
         icon: Sparkles,
-        category: "Core",
+        category: "Principal",
     },
     {
         value: "attributes",
-        label: "Attributes",
+        label: "Atributos",
         icon: Target,
-        category: "Core",
+        category: "Principal",
     },
     {
         value: "combat",
-        label: "Combat Stats",
+        label: "Atributos de combate",
         icon: Swords,
-        category: "Combat",
+        category: "Combate",
     },
-    { value: "wallet", label: "Wallet", icon: Coins, category: "Economy" },
+    { value: "wallet", label: "Carteira", icon: Coins, category: "Economia" },
     {
         value: "resources",
-        label: "Resources",
+        label: "Recursos",
         icon: Backpack,
-        category: "Economy",
+        category: "Economia",
     },
     {
         value: "items",
-        label: "Items",
+        label: "Itens",
         icon: Package,
-        category: "Inventory",
+        category: "Inventário",
     },
     {
         value: "pets",
-        label: "Pets",
+        label: "Mascotes",
         icon: PawPrint,
-        category: "Inventory",
+        category: "Inventário",
     },
     {
         value: "dress-panel",
-        label: "Dress Panel",
+        label: "Vestuário",
         icon: Sparkles,
-        category: "Customization",
+        category: "Personalização",
     },
     {
         value: "life-skills",
-        label: "Life Skills",
+        label: "Habilidades de vida",
         icon: Leaf,
-        category: "Customization",
+        category: "Personalização",
     },
-    { value: "gm", label: "GM", icon: Shield, category: "Systems" },
+    { value: "gm", label: "GM", icon: Shield, category: "Sistemas" },
     {
         value: "feature-state",
-        label: "Game Systems",
+        label: "Sistemas do jogo",
         icon: Boxes,
-        category: "Systems",
+        category: "Sistemas",
     },
     {
         value: "relationships",
-        label: "Quan Hệ (Relationships)",
+        label: "Relacionamentos",
         icon: UsersRound,
         category: "Social",
     },
