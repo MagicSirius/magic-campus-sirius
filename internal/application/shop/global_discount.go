@@ -1,0 +1,80 @@
+// Open-sourced by BaoLT
+
+package shop
+
+import (
+	"fmt"
+
+	"mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata/models"
+)
+
+const globalShopDiscountPercent int64 = 40
+
+// applyGlobalShopDiscount applies the Sirius-wide 40% reduction to a positive
+// price. Integer arithmetic is intentional: the displayed and charged values
+// must be identical. A positive item never becomes free due to rounding.
+func applyGlobalShopDiscount(base int64) int64 {
+	if base <= 0 {
+		return 0
+	}
+	discounted := (base/100)*60 + (base%100)*60/100
+	if discounted < 1 {
+		return 1
+	}
+	return discounted
+}
+
+// applyShopCurrencyDiscount discounts only the currencies covered by the
+// Sirius policy: bound gold (3), gold (4), and Shop bonus / Epoint (223).
+// Silver and all unrelated event currencies retain their original prices.
+func applyShopCurrencyDiscount(base int64, currencyType int) int64 {
+	switch currencyType {
+	case 3, 4, 223:
+		return applyGlobalShopDiscount(base)
+	default:
+		return base
+	}
+}
+
+func calculateShopTotal(unitPrice int64, amount int) (int64, error) {
+	if amount <= 0 {
+		return 0, fmt.Errorf("purchase amount must be positive")
+	}
+	if unitPrice < 0 || (unitPrice > 0 && int64(amount) > int64(^uint64(0)>>1)/unitPrice) {
+		return 0, fmt.Errorf("shop price overflow")
+	}
+	return unitPrice * int64(amount), nil
+}
+
+
+// shopSlotClientDTO emits the Flash client's camelCase slot fields. Prices
+// shown in gold, Epoint and supported secondary-currency fields match the
+// amount charged by BuyItem / BuySystemItem.
+func shopSlotClientDTO(slot *models.ShopSlotTemplate) map[string]interface{} {
+	baseGold := int64(slot.Gold)
+	basePoint := int64(slot.Point)
+	pNum1 := int64(slot.PNum1)
+	pNum2 := int64(slot.PNum2)
+	return map[string]interface{}{
+		"id":       slot.ID,
+		"amount":   int(slot.Amount),
+		"gold":     applyGlobalShopDiscount(baseGold),
+		"gt":       int(slot.Gt),
+		"itemId":   int(slot.ItemID),
+		"money":    int64(slot.Money),
+		"pNum1":    applyShopCurrencyDiscount(pNum1, int(slot.PType1)),
+		"pNum2":    applyShopCurrencyDiscount(pNum2, int(slot.PType2)),
+		"pType1":   int(slot.PType1),
+		"pType2":   int(slot.PType2),
+		"point":    applyShopCurrencyDiscount(basePoint, character.CurrencyExPoint),
+		"position": int(slot.Position),
+		"priceAll": baseGold,
+		"quality":  int(slot.Quality),
+		"r":        slot.R,
+		"sale":     slot.Sale,
+		"sid":      int(slot.Sid),
+		"st":       int(slot.St),
+		"type":     int(slot.Type),
+	}
+}
