@@ -56,6 +56,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	// same leader-follow transport path used by the other NPC teleports.
 	if strings.HasPrefix(funcID, "abyss_dungeon_enter_") {
 		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_enter_"))
+		if npcID != 200 && npcID != 1559 {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
 		char, err := h.charService.GetByID(ctx.Context, characterID)
 		if err != nil {
 			return nil, err
@@ -88,9 +91,11 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if strings.HasPrefix(funcID, "abyss_dungeon_guide_") {
 		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_guide_"))
-		guide := "Labirinto das Chamas do Abismo\\n\\nNível recomendado: 90 ou superior. Forme uma equipe e peça ao líder para iniciar a entrada. A exploração começa no primeiro andar; os próximos andares serão liberados conforme a progressão da equipe."
+		if npcID != 200 && npcID != 1559 {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
+		guide := "Labirinto das Chamas do Abismo\n\nNível recomendado: 90 ou superior. Forme uma equipe e peça ao líder para iniciar a entrada. A exploração começa no primeiro andar; os próximos andares serão liberados conforme a progressão da equipe."
 		ctx.Connection.SendCallback("a", guide)
-		_ = npcID
 		return nil, nil
 	}
 
