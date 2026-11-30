@@ -102,7 +102,7 @@ func (r *PetRepository) FindByID(ctx context.Context, id int64) (*pet.Pet, error
 		&p.GrowRate, &p.GrowRateAdd, &p.UpgradeNum, &p.EvolutionLv, &p.Element,
 		&p.CurrentHP, &p.CurrentMP, &p.MaxHP, &p.MaxMP,
 		&p.IsFollowing, &p.IsMounting, &propertyJSON, &p.CreatedAt, &p.UpdatedAt,
-		&p.AttrPoints, &p.MaxAttrPoints, &p.DistributedAttrPoints, &p.Life,
+		&p.AttrPoints, &p.DistributedAttrPoints, &p.MaxAttrPoints, &p.Life,
 	)
 
 	if err != nil {
@@ -143,7 +143,7 @@ func (r *PetRepository) FindFollowingPet(ctx context.Context, characterID int64)
 		&p.GrowRate, &p.GrowRateAdd, &p.UpgradeNum, &p.EvolutionLv, &p.Element,
 		&p.CurrentHP, &p.CurrentMP, &p.MaxHP, &p.MaxMP,
 		&p.IsFollowing, &p.IsMounting, &propertyJSON, &p.CreatedAt, &p.UpdatedAt,
-		&p.AttrPoints, &p.MaxAttrPoints, &p.DistributedAttrPoints, &p.Life,
+		&p.AttrPoints, &p.DistributedAttrPoints, &p.MaxAttrPoints, &p.Life,
 	)
 
 	if err != nil {
@@ -221,7 +221,7 @@ func (r *PetRepository) scanPets(rows pgx.Rows) ([]*pet.Pet, error) {
 			&p.GrowRate, &p.GrowRateAdd, &p.UpgradeNum, &p.EvolutionLv, &p.Element,
 			&p.CurrentHP, &p.CurrentMP, &p.MaxHP, &p.MaxMP,
 			&p.IsFollowing, &p.IsMounting, &propertyJSON, &p.CreatedAt, &p.UpdatedAt,
-			&p.AttrPoints, &p.MaxAttrPoints, &p.DistributedAttrPoints, &p.Life,
+			&p.AttrPoints, &p.DistributedAttrPoints, &p.MaxAttrPoints, &p.Life,
 		)
 		if err != nil {
 			return nil, pkgerrors.Wrap(err, "failed to scan pet row")
