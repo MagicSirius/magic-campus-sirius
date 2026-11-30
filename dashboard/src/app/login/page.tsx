@@ -29,7 +29,8 @@ export default async function LoginPage() {
 
     return (
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-6 py-16 text-slate-50">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.24),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(249,115,22,0.18),_transparent_36%),linear-gradient(135deg,_rgba(15,23,42,0.98),_rgba(2,6,23,1))]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(https://magic-campus-sirius-production.up.railway.app/s/sv/magic-campus-sirius-loading.jpg)" }} />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.24),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(249,115,22,0.18),_transparent_36%),linear-gradient(135deg,_rgba(15,23,42,0.78),_rgba(2,6,23,0.48))]" />
             <div className="absolute left-[-10%] top-[10%] h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
             <div className="absolute bottom-[-8%] right-[4%] h-72 w-72 rounded-full bg-orange-400/10 blur-3xl" />
 
