@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - flash/export-awaken-language-source
+      - flash/export-language-run
 permissions:
   contents: read
 jobs:
