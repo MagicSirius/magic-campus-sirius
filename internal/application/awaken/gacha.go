@@ -37,7 +37,7 @@ const (
 	AwakenItemID = 4913
 	AwakenEdge   = 77
 
-	AwakenPityStepPercent = 1
+	AwakenPityStepPercent = 5
 	AwakenBuyGoldPerItem  = 10
 )
 
