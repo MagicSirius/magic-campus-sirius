@@ -68,7 +68,7 @@ jobs:
             exit 1
           fi
           # Verify the archive against the checksum published alongside the official Apache release.
-          checksum_url="https://downloads.apache.org/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip.md5"
+          checksum_url="${url}.md5"
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
             --connect-timeout 20 --max-time 60 "$checksum_url" -o work/flex-sdk.zip.md5
           expected_md5="$(awk '{print $1}' work/flex-sdk.zip.md5)"
