@@ -487,7 +487,7 @@ func TestOnSkill_TeachesAndConsumesBook(t *testing.T) {
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	seedFairy(t, repo, 1, f)
-	items.items[600] = &domainitem.Item{ID: 600, TemplateID: 3577, StackCount: 1}
+	items.items[600] = &domainitem.Item{ID: 600, CharacterID: 1, TemplateID: 3577, SlotType: domainitem.SlotTypeBag, StackCount: 1}
 
 	res, err := svc.OnSkill(context.Background(), 1, 7, 600)
 	if err != nil {
@@ -512,7 +512,7 @@ func TestOnSkill_RejectsUnknownTemplateID(t *testing.T) {
 	f := newFairy(7)
 	f.ResetDay = "2026-06-14"
 	seedFairy(t, repo, 1, f)
-	items.items[600] = &domainitem.Item{ID: 600, TemplateID: 9999, StackCount: 1}
+	items.items[600] = &domainitem.Item{ID: 600, CharacterID: 1, TemplateID: 9999, SlotType: domainitem.SlotTypeBag, StackCount: 1}
 
 	res, err := svc.OnSkill(context.Background(), 1, 7, 600)
 	if err == nil || res.Flag {
