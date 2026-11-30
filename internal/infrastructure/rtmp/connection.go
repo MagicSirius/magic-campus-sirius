@@ -271,6 +271,12 @@ func (c *Connection) GetSceneInstanceID() int64 {
 	return c.currentSceneInstanceID
 }
 
+func (c *Connection) ClearSceneInstanceID() {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.currentSceneInstanceID = 0
+}
+
 func (c *Connection) GetCharacterID() int64 {
 	c.mutex.RLock()
 	defer c.mutex.RUnlock()
