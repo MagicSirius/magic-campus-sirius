@@ -40,7 +40,7 @@ export function AdminLoginForm() {
             )
 
             if (authError) {
-                setError(authError.message)
+                setError(authError.message === "Invalid login credentials" ? "E-mail ou senha inválidos." : "Não foi possível autenticar. Verifique suas credenciais.")
                 return
             }
 
@@ -52,7 +52,7 @@ export function AdminLoginForm() {
             setError(
                 err instanceof Error
                     ? err.message
-                    : "Unable to connect to the auth server"
+                    : "Não foi possível conectar ao servidor de autenticação"
             )
         } finally {
             setIsSubmitting(false)
@@ -66,17 +66,16 @@ export function AdminLoginForm() {
                     <Shield className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                    <CardTitle className="text-2xl">Admin Login</CardTitle>
+                    <CardTitle className="text-2xl">Login administrativo</CardTitle>
                     <CardDescription>
-                        Sign in with your Supabase account to access the
-                        dashboard.
+                        Entre com sua conta autorizada para acessar o painel.
                     </CardDescription>
                 </div>
             </CardHeader>
             <CardContent>
                 <form className="space-y-5" onSubmit={handleSubmit}>
                     <div className="space-y-2">
-                        <Label htmlFor="admin-email">Email</Label>
+                        <Label htmlFor="admin-email">E-mail</Label>
                         <div className="relative">
                             <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
@@ -93,7 +92,7 @@ export function AdminLoginForm() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="admin-password">Password</Label>
+                        <Label htmlFor="admin-password">Senha</Label>
                         <div className="relative">
                             <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
@@ -103,7 +102,7 @@ export function AdminLoginForm() {
                                 onChange={event =>
                                     setPassword(event.target.value)
                                 }
-                                placeholder="Enter password"
+                                placeholder="Digite sua senha"
                                 className="pl-10"
                                 autoComplete="current-password"
                                 required
@@ -123,8 +122,8 @@ export function AdminLoginForm() {
                         disabled={isSubmitting}
                     >
                         {isSubmitting
-                            ? "Authenticating..."
-                            : "Sign in to dashboard"}
+                            ? "Autenticando..."
+                            : "Entrar no painel"}
                     </Button>
                 </form>
             </CardContent>
