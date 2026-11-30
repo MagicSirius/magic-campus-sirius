@@ -6,54 +6,54 @@ import {
 } from "../_components/character-field-form"
 
 const BASE_FIELDS: CharacterField[] = [
-    { key: "strength", label: "Strength (STR)", dtoKey: "attStrength" },
-    { key: "agility", label: "Agility (AGI)", dtoKey: "attAgility" },
-    { key: "stamina", label: "Stamina (STA)", dtoKey: "attStamina" },
+    { key: "strength", label: "Força (STR)", dtoKey: "attStrength" },
+    { key: "agility", label: "Agilidade (AGI)", dtoKey: "attAgility" },
+    { key: "stamina", label: "Vitalidade (STA)", dtoKey: "attStamina" },
     {
         key: "intelligence",
-        label: "Intelligence (INT)",
+        label: "Inteligência (INT)",
         dtoKey: "attIntelligence",
     },
-    { key: "spirit", label: "Spirit (Energy)", dtoKey: "attEnergy" },
-    { key: "attrPoints", label: "Attribute Points", dtoKey: "attLastPoint" },
-    { key: "hp", label: "Current HP", dtoKey: "currentHp" },
-    { key: "mp", label: "Current MP", dtoKey: "currentMp" },
-    { key: "sp", label: "Current SP", dtoKey: "currentSp" },
+    { key: "spirit", label: "Espírito (energia)", dtoKey: "attEnergy" },
+    { key: "attrPoints", label: "Pontos de atributos", dtoKey: "attLastPoint" },
+    { key: "hp", label: "HP atual", dtoKey: "currentHp" },
+    { key: "mp", label: "MP atual", dtoKey: "currentMp" },
+    { key: "sp", label: "SP atual", dtoKey: "currentSp" },
 ]
 
 const APTITUDE_FIELDS: CharacterField[] = [
-    { key: "aptStrength", label: "Apt Strength", dtoKey: "aptStrength" },
+    { key: "aptStrength", label: "Aptidão de força", dtoKey: "aptStrength" },
     {
         key: "aptStrengthEvolution",
-        label: "Apt Strength Evo",
+        label: "Evolução da aptidão de força",
         dtoKey: "aptStrengthEvolution",
     },
-    { key: "aptAgility", label: "Apt Agility", dtoKey: "aptAgility" },
+    { key: "aptAgility", label: "Aptidão de agilidade", dtoKey: "aptAgility" },
     {
         key: "aptAgilityEvolution",
-        label: "Apt Agility Evo",
+        label: "Evolução da aptidão de agilidade",
         dtoKey: "aptAgilityEvolution",
     },
-    { key: "aptStamina", label: "Apt Stamina", dtoKey: "aptStamina" },
+    { key: "aptStamina", label: "Aptidão de vitalidade", dtoKey: "aptStamina" },
     {
         key: "aptStaminaEvolution",
-        label: "Apt Stamina Evo",
+        label: "Evolução da aptidão de vitalidade",
         dtoKey: "aptStaminaEvolution",
     },
     {
         key: "aptIntelligence",
-        label: "Apt Intelligence",
+        label: "Aptidão de inteligência",
         dtoKey: "aptIntelligence",
     },
     {
         key: "aptIntelligenceEvolution",
-        label: "Apt Intelligence Evo",
+        label: "Evolução da aptidão de inteligência",
         dtoKey: "aptIntelligenceEvolution",
     },
-    { key: "aptEnergy", label: "Apt Energy", dtoKey: "aptEnergy" },
+    { key: "aptEnergy", label: "Aptidão de energia", dtoKey: "aptEnergy" },
     {
         key: "aptEnergyEvolution",
-        label: "Apt Energy Evo",
+        label: "Evolução da aptidão de energia",
         dtoKey: "aptEnergyEvolution",
     },
 ]
@@ -68,7 +68,7 @@ export function AttributesTab({
     return (
         <div className="space-y-6">
             <CharacterFieldForm
-                title="Attributes"
+                title="Atributos"
                 action="set_attributes"
                 char={char}
                 playerId={playerId}
@@ -77,7 +77,7 @@ export function AttributesTab({
                 note="Stats are recalculated automatically after save."
             />
             <CharacterFieldForm
-                title="Aptitudes"
+                title="Aptidões"
                 action="set_attributes"
                 char={char}
                 playerId={playerId}
