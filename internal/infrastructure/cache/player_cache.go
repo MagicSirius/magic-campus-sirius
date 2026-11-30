@@ -841,6 +841,20 @@ func (c *PlayerCache) SaveAndEvictHotState(ctx context.Context, charID int64) er
 				zap.Int64("char_id", charID),
 				zap.Error(err))
 		}
+		// Hot state is transient and Redis is cleared on disconnect. Persist
+		// the latest vitals before removing it so login cannot restore stale HP.
+		state := buf.Get()
+		if state != nil {
+			char, err := c.charRepo.FindByID(ctx, charID)
+			if err != nil {
+				return fmt.Errorf("load character vitals before hot-state eviction: %w", err)
+			}
+			if char != nil {
+				if err := c.charRepo.UpdateStats(ctx, charID, int(state.CurrentHP), int(state.CurrentMP), char.CurrentSP); err != nil {
+					return fmt.Errorf("persist character vitals before hot-state eviction: %w", err)
+				}
+			}
+		}
 	}
 
 	if err := DeleteHotStateFromRedis(ctx, c.redisClient, charID); err != nil {
