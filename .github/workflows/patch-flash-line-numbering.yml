@@ -18,41 +18,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: fix/line-numbering-1-to-8
-      - name: Identify shipped game package format
-        shell: bash
+      - name: Decode BUS container and inspect payload
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib, struct, zlib, zipfile, io
+          import hashlib, zlib, struct
           p = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027")
           data = p.read_bytes()
-          print("FILE", p, "SIZE", len(data))
-          print("HEADER_HEX", data[:128].hex(" "))
-          print("HEADER_ASCII", repr(data[:64]))
-          print("SHA256", hashlib.sha256(data).hexdigest())
-          signatures = {
-              b"FWS": "SWF uncompressed", b"CWS": "SWF zlib", b"ZWS": "SWF LZMA",
-              b"PK\\x03\\x04": "ZIP", b"\\x1f\\x8b": "GZIP",
-              b"Rar!": "RAR", b"7z\\xbc\\xaf\\x27\\x1c": "7-Zip",
-              b"UnityFS": "UnityFS"
-          }
-          for sig, name in signatures.items():
-              if data.startswith(sig):
-                  print("SIGNATURE", name)
-          for wbits, label in ((zlib.MAX_WBITS, "zlib"), (-zlib.MAX_WBITS, "raw-deflate"), (zlib.MAX_WBITS|16, "gzip")):
+          print("BUS_HEADER", data[:8].hex(" "), "size", len(data))
+          for offset in range(4, 17):
               try:
-                  dec = zlib.decompress(data, wbits)
-                  print("DECOMPRESSED", label, "SIZE", len(dec), "HEADER", dec[:64].hex(" "))
-                  Path("package-decompressed-" + label + ".bin").write_bytes(dec)
+                  dec = zlib.decompress(data[offset:])
+                  out = Path(f"/tmp/bus-payload-offset-{offset}.bin")
+                  out.write_bytes(dec)
+                  print("ZLIB_OK", "offset", offset, "size", len(dec),
+                        "header", dec[:96].hex(" "),
+                        "ascii", repr(dec[:48]),
+                        "sha256", hashlib.sha256(dec).hexdigest())
+                  print("SWF_MARKERS", {m.decode(): dec.find(m) for m in (b"FWS",b"CWS",b"ZWS",b"LineSelectCanvas",b"GameLoader")})
               except Exception as e:
-                  print("NOT", label, str(e)[:180])
-          try:
-              with zipfile.ZipFile(io.BytesIO(data)) as z:
-                  print("ZIP_ENTRIES", z.namelist()[:100])
-          except Exception as e:
-              print("NOT_ZIP", str(e)[:180])
-          for needle in (b"LineSelectCanvas", b"GameLoader", b"SWF", b"FWS", b"CWS", b"ZWS", b"assets", b"config"):
-              pos = data.find(needle)
-              print("STRING", needle.decode("ascii"), "OFFSET", pos)
+                  print("ZLIB_NO", offset, str(e)[:100])
           PY
