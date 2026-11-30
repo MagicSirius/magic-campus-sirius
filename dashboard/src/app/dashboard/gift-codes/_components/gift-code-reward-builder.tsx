@@ -71,7 +71,7 @@ export function GiftCodeRewardBuilder({
         async (reward: GiftCodeRewardDraft) => {
             const query = reward.itemSearch.trim() || reward.itemId.trim()
             if (!query) {
-                toast.error("Enter item name or ID before searching.")
+                toast.error("Informe o nome ou ID do item antes de pesquisar.")
                 return
             }
 
@@ -228,7 +228,7 @@ export function GiftCodeRewardBuilder({
                                             disabled={disabled}
                                         >
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Select reward type" />
+                                                <SelectValue placeholder="Selecione o tipo de recompensa" />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
@@ -301,7 +301,7 @@ export function GiftCodeRewardBuilder({
                                                     Search item by name or ID
                                                 </Label>
                                                 <Input
-                                                    placeholder="e.g. 9020 or item name"
+                                                    placeholder="Ex.: 9020 ou nome do item"
                                                     value={reward.itemSearch}
                                                     onChange={event =>
                                                         onRewardChange(
