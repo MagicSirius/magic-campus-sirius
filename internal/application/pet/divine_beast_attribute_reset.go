@@ -75,7 +75,7 @@ func (s *Service) ResetDivineBeastAttributePoints(ctx context.Context, charID, p
 			if item != nil {
 				s.logger.Warn("Divine beast reset inventory item details",
 					zap.Int64("item_character_id", item.CharacterID),
-					zap.Int64("item_template_id", item.TemplateID),
+					zap.Int("item_template_id", item.TemplateID),
 					zap.Int("item_stack_count", item.StackCount))
 			}
 		}
