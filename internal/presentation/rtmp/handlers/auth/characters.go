@@ -56,6 +56,8 @@ func (h *Handler) ShowCharacterInfo(ctx *rtmp.RPCContext, args []interface{}) (i
 	}
 	if h.itemService != nil {
 		h.itemService.ApplyCharacterElementState(ctx.Context, char)
+		h.itemService.ApplyCharacterMakerSetState(ctx.Context, char)
+		h.itemService.ApplyCharacterStarSetState(ctx.Context, char)
 	}
 
 	return h.buildShowCharacterInfoPayload(ctx, char), nil
@@ -294,6 +296,11 @@ func (h *Handler) buildShowCharacterInfoPayload(ctx *rtmp.RPCContext, char *char
 
 	return map[string]interface{}{
 		"data":            data,
+		// CharactorInfoPanel.onShowChaInfo reads these set fields from the
+		// showChaInfo response root, alongside equiptList/equipActiveList.
+		"makerActive":     char.MakerActive,
+		"qualityType":     char.QualityType,
+		"starType":        char.StarType,
 		"guild":           guildName,
 		"equipActiveList": equipActiveList,
 		"equiptList":      equiptList,
