@@ -9,10 +9,38 @@ import (
 
 	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
+	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata/models"
+	pkgerrors "mcgame-server/pkg/errors"
 )
 
-type potionEffectHandler struct{}
+type potionEffectHandler struct {
+	itemService *Service
+}
+
+type petExperienceGrantService interface {
+	GainExperience(ctx context.Context, charID int64, petID int64, amount int64) (*domainpet.Pet, bool, error)
+}
+
+type petExperienceItemConfig struct {
+	Amount   int64
+	MinLevel int
+}
+
+// These four consumables have explicit values and pet-level requirements in
+// the original item catalog. Keep this registry ID-based so translated names
+// never change gameplay.
+var petExperienceItems = map[int]petExperienceItemConfig{
+	1585: {Amount: 300000},
+	1586: {Amount: 2000000, MinLevel: 30},
+	1587: {Amount: 6400000, MinLevel: 40},
+	1836: {Amount: 12500000, MinLevel: 50},
+}
+
+func IsPetExperienceItem(templateID int) bool {
+	_, ok := petExperienceItems[templateID]
+	return ok
+}
 
 func (h *potionEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 	if int(tpl.UseType) == 3 {
@@ -23,6 +51,31 @@ func (h *potionEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func (h *potionEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
+	if config, ok := petExperienceItems[int(tpl.ID)]; ok {
+		if uctx == nil || uctx.PetID <= 0 || h.itemService == nil || h.itemService.petService == nil {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		petService, ok := h.itemService.petService.(petExperienceGrantService)
+		if !ok {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		pet, _, err := petService.GainExperience(ctx, char.ID, uctx.PetID, config.Amount)
+		if err != nil {
+			return nil, err
+		}
+		if pet == nil {
+			return nil, pkgerrors.ErrSystemError
+		}
+		// The pet's level restriction is independent of the character's item
+		// requirement (ReqLevel), so validate it against the selected pet.
+		if config.MinLevel > 0 && pet.Level < config.MinLevel {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		result := NewEffectResult()
+		result.UpdatedPets = []*domainpet.Pet{pet}
+		return result, nil
+	}
+
 	result := NewEffectResult()
 
 	hpAmount := int(tpl.I1)
