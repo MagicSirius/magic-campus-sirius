@@ -103,7 +103,7 @@ func (h *Handler) SeniorPetJoin(ctx *rtmp.RPCContext, args []interface{}) (inter
 
 func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if err := requireArgs(args, 2); err != nil {
-		return nil, err
+		return map[string]interface{}{"f": false}, nil
 	}
 
 	characterID, err := currentCharacterID(ctx)
@@ -112,29 +112,31 @@ func (h *Handler) PetXd(ctx *rtmp.RPCContext, args []interface{}) (interface{}, 
 	}
 	petID, err := parseInt64Arg(args[0])
 	if err != nil {
-		return nil, err
+		return map[string]interface{}{"f": false}, nil
 	}
-	cultivationType, err := parseIntArg(args[1])
+	itemID, err := parseInt64Arg(args[1])
 	if err != nil {
-		return nil, err
+		return map[string]interface{}{"f": false}, nil
 	}
 
-	p, err := h.petService.Cultivate(ctx.Context, characterID, petID, cultivationType)
+	result, err := h.petService.ResetDivineBeastAttributePoints(ctx.Context, characterID, petID, itemID)
 	if err != nil {
-		return rtmp.ErrorToResponse(err), nil
+		return map[string]interface{}{"f": false}, nil
 	}
 
-	// Keep the open Flash pet panel synchronized without requiring relogin.
-	sendPetAttributeRefresh(ctx, p)
+	// The Flash PetFuncPanel.onXd contract expects f and pet. The detail DTO
+	// includes property.finalStrength..finalEnergy and attLastPoint.
+	sendPetAttributeRefresh(ctx, result.Pet)
 
-	h.logger.Info("Pet cultivation performed",
+	h.logger.Info("Divine beast attribute points reset",
 		zap.Int64("character_id", characterID),
 		zap.Int64("pet_id", petID),
-		zap.Int("cultivation_type", cultivationType))
+		zap.Int64("item_id", itemID),
+		zap.Int("returned_points", result.ReturnedPoints))
 
 	return map[string]interface{}{
-		"success": true,
-		"pet":     p.ToDetailDTO(),
+		"f":   true,
+		"pet": result.Pet.ToDetailDTO(),
 	}, nil
 }
 
