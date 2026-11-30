@@ -64,6 +64,7 @@ type Handler struct {
 	logger           *zap.Logger
 	rewardStates     sync.Map
 	sendCombineMu    sync.Mutex
+	explorerMedalMu  sync.Mutex
 	sendCombineBuy   map[int64]map[string]int
 	rtmpServer       *rtmp.Server
 	startedActSvc    *appactivity.StartedActivityService
@@ -180,6 +181,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getShowTimeInfo", h.GetShowTimeInfo)
 	dispatcher.Register("initEMPanel", h.InitEMPanel)
 	dispatcher.Register("levelUpEMedal", h.LevelUpEMedal)
+	dispatcher.Register("levelUpEMedalByGold", h.LevelUpEMedalByGold)
 	dispatcher.Register("getMCZDData", h.GetMCZDData)
 	dispatcher.Register("getMYTCDataView", h.GetMYTCDataView)
 	dispatcher.Register("getHMTXLSData", h.GetHMTXLSData)

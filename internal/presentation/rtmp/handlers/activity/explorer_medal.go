@@ -13,6 +13,7 @@ import (
 
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	"mcgame-server/internal/infrastructure/rtmp"
+	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
@@ -99,5 +100,91 @@ func (h *Handler) LevelUpEMedal(ctx *rtmp.RPCContext, args []interface{}) (inter
 		zap.Int("new_level", result.Level),
 		zap.Int("score", result.Score))
 
+	return nil, nil
+}
+
+
+// LevelUpEMedalByGold mirrors the Flash client: type 0 costs 50 unbound gold;
+// type 1 costs 500 unbound gold. The session character is authoritative.
+func (h *Handler) LevelUpEMedalByGold(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	_, characterID, err := h.characterID(ctx, "LevelUpEMedalByGold")
+	if err != nil {
+		return nil, err
+	}
+	if len(args) < 2 {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	mode, ok := parseIntArg(args[1])
+	if !ok || (mode != 0 && mode != 1) {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	if h.explorerMedalSvc == nil || h.characterRepo == nil {
+		return nil, pkgerrors.ErrSystemError
+	}
+
+	cost := int64(50)
+	if mode == 1 {
+		cost = 500
+	}
+
+	// Serialize requests handled by this process so double-clicks cannot charge
+	// twice for the same medal tier.
+	h.explorerMedalMu.Lock()
+	defer h.explorerMedalMu.Unlock()
+
+	level, score, err := h.explorerMedalSvc.GetState(ctx.Context, characterID)
+	if err != nil {
+		return nil, err
+	}
+	if level >= appexplorermedal.MaxMedalLevel {
+		_ = ctx.Connection.SendCallback("onSystemSay", "Você já atingiu o nível máximo da Medalha de Exploração.")
+		return nil, nil
+	}
+
+	char, err := h.characterRepo.FindByID(ctx.Context, characterID)
+	if err != nil {
+		return nil, err
+	}
+	if char == nil {
+		return nil, pkgerrors.ErrUnauthorized
+	}
+	if char.Gold < cost {
+		_ = ctx.Connection.SendCallback("onSystemSay", "Ouro insuficiente para evoluir a Medalha de Exploração.")
+		return nil, nil
+	}
+
+	char.Gold -= cost
+	if err := h.characterRepo.Update(ctx.Context, char); err != nil {
+		char.Gold += cost
+		return nil, err
+	}
+
+	result, err := h.explorerMedalSvc.LevelUpByGold(ctx.Context, characterID)
+	if err != nil {
+		// Best-effort refund if the feature-state write failed after the gold
+		// debit. The original error is preserved for logging and the caller.
+		char.Gold += cost
+		if refundErr := h.characterRepo.Update(ctx.Context, char); refundErr != nil {
+			h.logger.Error("LevelUpEMedalByGold: refund failed",
+				zap.Int64("character_id", characterID),
+				zap.Int64("gold_refund", cost),
+				zap.Error(refundErr))
+		}
+		if errors.Is(err, appexplorermedal.ErrAtMaxLevel) {
+			_ = ctx.Connection.SendCallback("onSystemSay", "Você já atingiu o nível máximo da Medalha de Exploração.")
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
+	_ = ctx.Connection.SendCallback("updateEMPanel", []interface{}{result.Level, result.PropMap, result.Score, 0})
+	h.logger.Info("LevelUpEMedalByGold: level up successful",
+		zap.Uint32("conn_id", ctx.ConnID),
+		zap.Int64("character_id", characterID),
+		zap.Int("mode", mode),
+		zap.Int64("gold_spent", cost),
+		zap.Int("new_level", result.Level),
+		zap.Int("score", score))
 	return nil, nil
 }

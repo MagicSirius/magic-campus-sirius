@@ -72,6 +72,16 @@ func (s *Service) BuildPanelResponse(level, score int) []interface{} {
 }
 
 func (s *Service) LevelUp(ctx context.Context, charID int64) (LevelUpResult, error) {
+	return s.advance(ctx, charID, true)
+}
+
+// LevelUpByGold advances one tier without requiring EMP score. The caller is
+// responsible for charging the client-defined gold price before invoking it.
+func (s *Service) LevelUpByGold(ctx context.Context, charID int64) (LevelUpResult, error) {
+	return s.advance(ctx, charID, false)
+}
+
+func (s *Service) advance(ctx context.Context, charID int64, requireScore bool) (LevelUpResult, error) {
 	level, score, err := s.GetState(ctx, charID)
 	if err != nil {
 		return LevelUpResult{}, err
@@ -84,24 +94,22 @@ func (s *Service) LevelUp(ctx context.Context, charID int64) (LevelUpResult, err
 	if nextTemplate == nil {
 		return LevelUpResult{}, ErrAtMaxLevel
 	}
-	requiredScore := int(nextTemplate.Cost)
-	if score < requiredScore {
+	if requireScore && score < int(nextTemplate.Cost) {
 		return LevelUpResult{}, ErrInsufficientScore
 	}
-	newLevel := nextLevel
+
 	newState := &domainfeature.CharacterFeatureState{
 		CharacterID: charID,
 		FeatureKey:  domainfeature.FeatureExplorerMedal,
-		State:       map[string]interface{}{"info": fmt.Sprintf("%d|%d", newLevel, score)},
+		State:       map[string]interface{}{"info": fmt.Sprintf("%d|%d", nextLevel, score)},
 	}
 	if err := s.repo.UpsertCharacterFeatureState(ctx, newState); err != nil {
 		return LevelUpResult{}, fmt.Errorf("explorermedal: persist level up: %w", err)
 	}
-	propMap := s.buildCumulativePropMap(newLevel)
 	return LevelUpResult{
-		Level:   newLevel,
+		Level:   nextLevel,
 		Score:   score,
-		PropMap: propMap,
+		PropMap: s.buildCumulativePropMap(nextLevel),
 	}, nil
 }
 
