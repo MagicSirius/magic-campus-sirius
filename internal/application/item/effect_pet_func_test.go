@@ -247,7 +247,9 @@ func TestPetGrowthPotions_GrantOriginalExperienceAndPersist(t *testing.T) {
 		templateID int
 		wantExp    int64
 	}{
-		{templateID: 2144, wantExp: 300000},
+		{templateID: 961, wantExp: 30000},
+		{templateID: 962, wantExp: 150000},
+		{templateID: 964, wantExp: 300000},
 		{templateID: 1585, wantExp: 300000},
 		{templateID: 1586, wantExp: 2000000},
 		{templateID: 1587, wantExp: 6400000},
@@ -290,7 +292,7 @@ func TestPetGrowthPotions_GrantOriginalExperienceAndPersist(t *testing.T) {
 }
 
 func TestIsPetExperienceItem(t *testing.T) {
-	for _, id := range []int{2144, 1585, 1586, 1587, 1836, 3339} {
+	for _, id := range []int{961, 962, 964, 1585, 1586, 1587, 1836, 3339} {
 		if !IsPetExperienceItem(id) {
 			t.Errorf("expected item %d to be recognized as pet experience item", id)
 		}
