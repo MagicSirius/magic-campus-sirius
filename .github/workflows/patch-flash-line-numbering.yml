@@ -11,27 +11,38 @@ permissions:
   contents: read
 
 jobs:
-  inspect-package:
+  decode-client:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: fix/line-numbering-1-to-8
-      - name: Decompile bootstrap and inspect loader logic
+      - name: Decode XOR-protected CWS game module
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/ffdec /tmp/bootstrap
+          mkdir -p /tmp/ffdec /tmp/decompiled
+          python3 - <<'PY'
+          from pathlib import Path
+          src = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          # The Flash bootstrap's DisplayLoader reverses this exact XOR stream:
+          # byte 1 XOR 1, byte 2 XOR 2, byte 3 XOR 0, repeating.
+          decoded = bytes(b ^ ((i + 1) % 3) for i, b in enumerate(src))
+          print("DECODED_HEADER", decoded[:16].hex(" "))
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit("Decoded asset is not an SWF; refusing to modify it")
+          out = Path("/tmp/game-module.swf")
+          out.write_bytes(decoded)
+          print("Decoded SWF:", len(decoded), "bytes")
+          PY
           curl --fail --location --silent --show-error --retry 3 \
             https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
             -o /tmp/ffdec.zip
           unzip -q /tmp/ffdec.zip -d /tmp/ffdec
           FFDEC_JAR="$(find /tmp/ffdec -name ffdec.jar -print -quit)"
-          java -Xmx3g -jar "$FFDEC_JAR" -export script /tmp/bootstrap frontend/s/sv/GameLoaders.swf
-          for f in /tmp/bootstrap/scripts/ByteLoader.as /tmp/bootstrap/scripts/DisplayLoader.as /tmp/bootstrap/scripts/GameLoader.as /tmp/bootstrap/scripts/GameLoader_LoaderClass.as; do
-            echo "===== $f ====="
-            cat "$f"
-          done
-          echo "===== SWF binary embedded resource markers ====="
-          strings -a frontend/s/sv/GameLoaders.swf | grep -Ei 'assets|BUS|swf|loader|resource|\.bin|\.dat' | head -100 || true
+          test -n "$FFDEC_JAR"
+          java -Xmx4g -jar "$FFDEC_JAR" -export script /tmp/decompiled /tmp/game-module.swf
+          echo "===== Line selector scripts ====="
+          find /tmp/decompiled -type f -iname '*LineSelect*' -print
+          grep -RniE "LineSelectCanvas|Number\(.*id.*\).*\+ *1|getBtnText" /tmp/decompiled || true
