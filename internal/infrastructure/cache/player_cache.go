@@ -841,6 +841,19 @@ func (c *PlayerCache) SaveAndEvictHotState(ctx context.Context, charID int64) er
 				zap.Int64("char_id", charID),
 				zap.Error(err))
 		}
+		// Persist transient vitals before deleting the hot state from Redis.
+		state := buf.Get()
+		if state != nil {
+			char, err := c.charRepo.FindByID(ctx, charID)
+			if err != nil {
+				return fmt.Errorf("load character vitals before hot-state eviction: %w", err)
+			}
+			if char != nil {
+				if err := c.charRepo.UpdateStats(ctx, charID, int(state.CurrentHP), int(state.CurrentMP), char.CurrentSP); err != nil {
+					return fmt.Errorf("persist character vitals before hot-state eviction: %w", err)
+				}
+			}
+		}
 	}
 
 	if err := DeleteHotStateFromRedis(ctx, c.redisClient, charID); err != nil {
@@ -851,7 +864,6 @@ func (c *PlayerCache) SaveAndEvictHotState(ctx context.Context, charID int64) er
 
 	return nil
 }
-
 func (c *PlayerCache) GetHotStateIDs() []int64 {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
