@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - flash/export-awaken-language-source
+      - flash/export-awaken-language-source-fix
 permissions:
   contents: read
 jobs:
