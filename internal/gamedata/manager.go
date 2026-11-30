@@ -103,6 +103,14 @@ func (m *Manager) GetEquipment(id int) *models.EquiptTemplateTemplate {
 	return m.cache.GetEquipment(id)
 }
 
+func (m *Manager) GetSublimation(id int) *models.SublimationTemplate {
+	return m.cache.GetSublimation(id)
+}
+
+func (m *Manager) GetSublimationPet(id int) *models.SublimationPetTemplate {
+	return m.cache.GetSublimationPet(id)
+}
+
 func (m *Manager) GetItem(id int) *models.ItemTemplateTemplate {
 	return m.cache.GetItem(id)
 }
