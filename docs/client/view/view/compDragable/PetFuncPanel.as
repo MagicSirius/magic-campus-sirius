@@ -2383,8 +2383,20 @@ package com.qeedoo.ui.view.compDragable
                 };
                 if (((_arg_1) && (_arg_1.flag)))
                 {
-                    updatePet(_arg_1.petId, "upgradeNum", _arg_1.starNum);
-                    updatePet(_arg_1.petId, "growRateAdd", _arg_1.growRateAdd);
+                // Apply the authoritative RPC result directly to the shared pet
+                // model before refreshing the panels. Avoid two competing async reloads.
+                if (((petList) && (petList[_arg_1.petId])))
+                {
+                    petList[_arg_1.petId]["upgradeNum"] = Number(_arg_1.starNum);
+                    petList[_arg_1.petId]["growRateAdd"] = Number(_arg_1.growRateAdd);
+                    if (((starPet.slotData) && (ToolKit.isEqual(_arg_1.petId, starPet.slotData.id))))
+                    {
+                        starPet.slotData.upgradeNum = Number(_arg_1.starNum);
+                        starPet.slotData.growRateAdd = Number(_arg_1.growRateAdd);
+                    };
+                    _core.view.getUI(ViewManager.PANEL_PETMANAGER).updateView(_arg_1.petId);
+                    _core.view.getUI(ViewManager.PANEL_BAG).petInit();
+                };
                     if (((ToolKit.isEqual(_arg_1.petId, starPet.slotData.id)) && (ToolKit.isEqual(_arg_1.starSlotId, starItem.slotData.id))))
                     {
                         if (ToolKit.isBigThan(_arg_1.num, 0))

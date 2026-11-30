@@ -469,6 +469,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		"level":        p.Level,
 		"exp":          p.ClientExperience(),
 		"upgradeNum":   p.UpgradeNum,
+		"growRateAdd":  p.GrowRateAdd,
 		"element":      domainelement.NormalizeClientElementID(p.Element),
 		"evolutionLv":  p.EvolutionLv,
 		"growRate":     p.GrowRate,

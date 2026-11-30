@@ -114,7 +114,7 @@ func sendPetAttributeRefresh(ctx *rtmp.RPCContext, p *domainpet.Pet) {
 	}
 
 	petDTO := petDTOData(p)
-	for _, key := range []string{"level", "exp", "upgradeNum", "growRate", "element", "evolutionLv", "currentHp", "currentMp", "hpMax", "mpMax", "attLastPoint", "aptStrength", "aptAgility", "aptStamina", "aptIntelligence", "aptEnergy", "aptStrengthEx", "aptAgilityEx", "aptStaminaEx", "aptIntelligenceEx", "aptEnergyEx"} {
+	for _, key := range []string{"level", "exp", "upgradeNum", "growRateAdd", "growRate", "element", "evolutionLv", "currentHp", "currentMp", "hpMax", "mpMax", "attLastPoint", "aptStrength", "aptAgility", "aptStamina", "aptIntelligence", "aptEnergy", "aptStrengthEx", "aptAgilityEx", "aptStaminaEx", "aptIntelligenceEx", "aptEnergyEx"} {
 		value, ok := petDTO[key]
 		if !ok {
 			continue
