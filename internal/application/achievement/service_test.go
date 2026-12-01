@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"strings"
 	"time"
 
 	domainachievement "mcgame-server/internal/domain/achievement"
@@ -660,7 +661,14 @@ func TestBlueAchievementBroadcastsGlobalAnnouncement(t *testing.T) {
 	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
 	if len(notifier.globalPayloads) != 1 { t.Fatalf("global announcements = %#v, want exactly one", notifier.globalPayloads) }
 	if notifier.globalMethods[0] != "onSystemSay" { t.Fatalf("global method = %q, want onSystemSay", notifier.globalMethods[0]) }
-	if notifier.globalPayloads[0] != "Parabéns! Sthellyn desbloqueou a conquista Talento em Ascensão!" { t.Fatalf("global announcement = %v", notifier.globalPayloads[0]) }
+	announcement, ok := notifier.globalPayloads[0].(string)
+	if !ok {
+		t.Fatalf("global announcement payload type = %T, want string", notifier.globalPayloads[0])
+	}
+	if !strings.Contains(announcement, "Parabéns! Sthellyn desbloqueou a conquista") ||
+		!strings.Contains(announcement, `<a href="event:L_ACH|1001|Talento em Ascensão">[Talento em Ascensão]</a>`) {
+		t.Fatalf("global announcement is missing the clickable achievement link: %s", announcement)
+	}
 }
 
 func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
