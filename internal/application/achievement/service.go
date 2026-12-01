@@ -19,6 +19,7 @@ import (
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/internal/presentation/rtmp/chatfmt"
 
 	"go.uber.org/zap"
 )
@@ -871,7 +872,30 @@ func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int6
 			playerName = strings.TrimSpace(character.Name)
 		}
 	}
-	globalMessage := fmt.Sprintf("Parabéns! %s desbloqueou a conquista %s!", playerName, achievementName)
+	linkColor := ""
+	switch int(template.Color) {
+	case 0:
+		linkColor = "#FFFFFF"
+	case 1:
+		linkColor = "#00FF00"
+	case 2:
+		linkColor = "#0066FF"
+	case 3:
+		linkColor = "#FF00FF"
+	case 4:
+		linkColor = "#FFFF00"
+	}
+	achievementLink := chatfmt.FormatLink(chatfmt.Link{
+		Type:    chatfmt.LinkTypeAchievement,
+		ID:      achievementID,
+		Name:    achievementName,
+		Display: achievementName,
+		Color:   linkColor,
+	})
+	if achievementLink == "" {
+		achievementLink = achievementName
+	}
+	globalMessage := fmt.Sprintf("Parabéns! %s desbloqueou a conquista %s!", playerName, achievementLink)
 	s.globalNotifier.BroadcastToAll("onSystemSay", globalMessage)
 }
 
