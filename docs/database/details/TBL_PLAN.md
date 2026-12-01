@@ -59,3 +59,17 @@ Defines every individual loot/reward entry for the game's drop-plan system. A "p
 - `qid` → [[TBL_QUEST]] (quest prerequisite).
 - `st` second segment → creature ID in [[TBL_CREATURE]] (when `t=3`), NPC/scene item ID (other `t` values).
 - Sub-plan tables (all empty in current export): [[TBL_PLAN_KIND]] (id=62), [[TBL_PLAN_REQUIRE]] (id=44), [[TBL_PLAN_AWARD]] (id=43).
+
+
+## Drop-rate scale audit (Sirius production snapshot, 2026-12-01)
+
+The earlier inferred description of `r` as exclusively `0.0–1.0` is not valid for the recovered creature-drop subset (`t=3`). A read-only query against the Sirius production copy returned 15,921 rows:
+
+- 15,559 rows have `0 < r <= 100`.
+- 360 rows have `r = 0`.
+- 2 rows have `r = 150` (plan IDs 39115 and 39247).
+- No rows in this subset have negative `r`.
+
+This observed distribution is inconsistent with the old `0.0–1.0` inference and does not, by itself, prove whether `r` is a percentage, a weight, or another game-specific scale. The existing Sirius `TBL_CREATURE_LOOT.rate` uses a separate runtime scale (the current combat code rolls against 50,000); no conversion should be assumed without the original server algorithm or a validated client/server trace.
+
+A comparison of overlapping source/item pairs found only 15 exact pairs between `TBL_PLAN` and `TBL_CREATURE_LOOT`, with inconsistent rate, quantity, quality, and bind values. Therefore, do not blindly merge, replace, or multiply the two sources. Preserve raw `r`, `q`, `n`, `b`, `p`, and `qid` until their semantics are verified. In particular, skip or quarantine `r=0`, `r=150`, and non-positive quantities from automatic grants pending validation; never coerce quantity zero to one.
