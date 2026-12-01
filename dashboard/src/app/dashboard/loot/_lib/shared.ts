@@ -33,11 +33,11 @@ export const DEFAULT_LOOT_QUERY: LootQueryState = {
 }
 
 export const LOOT_ROLE_LABELS: Record<LootRole, string> = {
-    all: "Tất cả",
+    all: "Todos",
     normal: "Monstro comum",
     "map-boss": "Chefe do mapa",
     npc: "NPC de combate",
-    other: "Khác",
+    other: "Outros",
 }
 
 export const LOOT_RATE_MAX = 50000
