@@ -101,10 +101,17 @@ def patch_tip_map(path):
     s = add_import(path.read_text(encoding="utf-8-sig"))
     if "import com.qeedoo.game.system.Core;" not in s:
         s = s.replace("import com.qeedoo.game.predef.GamePredef;", "import com.qeedoo.game.predef.GamePredef;\n    import com.qeedoo.game.system.Core;", 1)
-    s = add_after(s, "private static var _watcherSetupUtil:IWatcherSetupUtil;", '''
-        private var _waitingForMapData:Boolean = false;
-        private var _pendingMapId:int = -1;
-''', "TipMap state")
+    # FFDec exports can already contain one or both fields from an earlier
+    # partially patched payload. Add only missing declarations and reject duplicates.
+    for field, declaration in (
+        ("_waitingForMapData", "        private var _waitingForMapData:Boolean = false;"),
+        ("_pendingMapId", "        private var _pendingMapId:int = -1;"),
+    ):
+        count = len(re.findall(r"\\bprivate\\s+var\\s+" + re.escape(field) + r"\\b", s))
+        if count > 1:
+            raise ValueError(f"TipMap contains duplicate {field} declarations before patching")
+        if count == 0:
+            s = add_after(s, "private static var _watcherSetupUtil:IWatcherSetupUtil;", "\\n" + declaration, "TipMap " + field)
     handler = '''
       private function onMapDataReceived(param1:GameDataEvent) : void
       {
