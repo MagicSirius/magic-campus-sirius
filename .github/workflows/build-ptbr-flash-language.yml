@@ -185,15 +185,15 @@ jobs:
               'SHOP_TAB_FLYER': 89,
           }
           for tab, shop_id in expected.items():
-              pattern = r'case\\s+GamePredef\\.' + tab + r'\\s*:\\s*shopItemList\\s*=\\s*getShopListById\\s*\\(\\s*' + str(shop_id) + r'\\s*\\)'
+              pattern = r'case\s+GamePredef\.' + tab + r'\s*:\s*shopItemList\s*=\s*getShopListById\s*\(\s*' + str(shop_id) + r'\s*\)'
               if not re.search(pattern, s):
                   raise SystemExit(f'Missing or incorrect initTabs mapping: {tab} -> {shop_id}')
               print(f'OK initTabs: {tab} -> shop {shop_id}')
 
-          if not re.search(r'function\\s+getShopListById\\s*\\(_arg_1:int\\)\\s*:\\s*ArrayCollection', s):
+          if not re.search(r'function\s+getShopListById\s*\(_arg_1:int\)\s*:\s*ArrayCollection', s):
               raise SystemExit('getShopListById helper missing from exported SWF source')
 
-          dictionary = r'var\\s+_local_1:Array\\s*=\\s*\\[\\s*36\\s*,\\s*65\\s*,\\s*66\\s*,\\s*35\\s*,\\s*81\\s*,\\s*67\\s*,\\s*88\\s*,\\s*89\\s*,\\s*70\\s*\\]'
+          dictionary = r'var\s+_local_1:Array\s*=\s*\[\s*36\s*,\s*65\s*,\s*66\s*,\s*35\s*,\s*81\s*,\s*67\s*,\s*88\s*,\s*89\s*,\s*70\s*\]'
           if not re.search(dictionary, s):
               raise SystemExit('Shop search dictionary does not contain the nine stable IDs')
 
