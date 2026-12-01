@@ -326,7 +326,7 @@ func (h *Handler) ToSafe(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	if charErr != nil {
 		h.logger.Warn("Failed to load character after toSafe", zap.Int64("character_id", characterID), zap.Error(charErr))
 	} else if char.CurrentHP <= 0 {
-		storedMaxHP, storedMaxMP := char.MaxHP, char.MaxMP
+		storedMaxHP := char.MaxHP
 
 		// GetByID may return persisted base fields without runtime-derived maxima.
 		// Recalculate before reviving; otherwise MaxHP can be zero and the old
