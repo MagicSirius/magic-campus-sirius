@@ -295,7 +295,7 @@ func (h *Handler) handleNpcTransport(ctx *rtmp.RPCContext, npcID, funcID int) (i
 
 	if cost > 0 {
 		if remainingCurrency < int64(cost) {
-			ctx.Connection.SendCallback("onSystemSay", "Không đủ tiền để di chuyển!")
+			ctx.Connection.SendCallback("onSystemSay", "Dinheiro insuficiente para viajar!")
 			return nil, nil
 		}
 		if currencyKey == "money" {
@@ -311,7 +311,7 @@ func (h *Handler) handleNpcTransport(ctx *rtmp.RPCContext, npcID, funcID int) (i
 		}
 
 		ctx.Connection.SendCallback("onAddMoney", float64(characterID), currencyKey, float64(-int64(cost)), float64(remainingCurrency))
-		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Mất %d %s.", cost, currencyDisplayName(currencyKey)))
+		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Você perdeu %d %s.", cost, currencyDisplayName(currencyKey)))
 	}
 
 	if err := h.teleportToPosition(ctx, characterID, mapID, destX, destY); err != nil {
@@ -382,9 +382,9 @@ func (h *Handler) teleportToPosition(ctx *rtmp.RPCContext, characterID int64, ma
 
 func currencyDisplayName(key string) string {
 	if key == "money" {
-		return "Bạc"
+		return "Prata"
 	}
-	return "Ngân phiếu"
+	return "Cédulas de Prata"
 }
 
 func (h *Handler) handleNpcTutor(ctx *rtmp.RPCContext, npcID, funcID int) (interface{}, error) {

@@ -51,7 +51,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		}
 		cropOptions := make([]map[string]interface{}, 0, len(cropIDs))
 		for _, cropID := range cropIDs {
-			label := fmt.Sprintf("Nông sản %d", cropID)
+			label := fmt.Sprintf("Cultivo %d", cropID)
 			if h.gameData != nil {
 				if cropNPC := h.gameData.GetNPC(cropID); cropNPC != nil {
 					label = fmt.Sprintf("%s (Lv %d)", cropNPC.Name, int(cropNPC.Lv))
@@ -62,7 +62,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 				"func":  fmt.Sprintf("plant_crop_%s_%d_%d", mode, cropID, plotNPCID),
 			})
 		}
-		_ = ctx.Connection.SendCallback("onList", plotNPCID, "Trồng trọt", "Hãy chọn loại nông sản bạn muốn trồng:", cropOptions)
+		_ = ctx.Connection.SendCallback("onList", plotNPCID, "Plantio", "Escolha o cultivo que deseja plantar:", cropOptions)
 		return true, nil
 	}
 
@@ -103,7 +103,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		}
 
 		if h.farmService == nil || h.charService == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Hệ thống nông trại chưa sẵn sàng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O sistema da fazenda não está disponível no momento.")
 			return true, nil
 		}
 		if blocked, err := h.sendBlockingFarmPlotNotice(ctx, characterID, plotNPCID); blocked || err != nil {
@@ -115,7 +115,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			return true, pkgerrors.ErrUnauthorized
 		}
 		if !h.farmPlantSkillLevelEnoughForCharacter(ctx.Context, char, cropID) {
-			_ = ctx.Connection.SendCallback("onSystemSay", "Cấp độ kỹ năng không đủ")
+			_ = ctx.Connection.SendCallback("onSystemSay", "Nível de habilidade insuficiente")
 			return true, nil
 		}
 		if !hasFarmPlantVigor(char, farmPlantVigorCost) {
@@ -132,14 +132,14 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 					return true, nil
 				}
 			}
-			msg := "Không thể trồng cây tại ô đất này."
+			msg := "Não é possível plantar neste terreno."
 			switch {
 			case errors.Is(err, appfarm.ErrInvalidPlotNPCID):
-				msg = "Ô đất không hợp lệ."
+				msg = "Terreno inválido."
 			case errors.Is(err, appfarm.ErrInvalidCropNPCID):
-				msg = "Loại nông sản không hợp lệ."
+				msg = "Tipo de cultivo inválido."
 			case errors.Is(err, appfarm.ErrPlotOccupied):
-				msg = "Ô đất đang có nông sản."
+				msg = "Este terreno já possui um cultivo."
 			}
 			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, msg)
 			return true, nil
@@ -153,9 +153,9 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			}
 		}
 
-		msg := "Đã trồng nông sản thành công."
+		msg := "Cultivo plantado com sucesso."
 		if result != nil && result.CropName != "" && result.Plot != nil {
-			msg = fmt.Sprintf("Đã trồng %s. Thời gian chín: %s.", result.CropName, result.Plot.ReadyAt.Format("15:04:05"))
+			msg = fmt.Sprintf("%s foi plantado. Tempo para amadurecer: %s.", result.CropName, result.Plot.ReadyAt.Format("15:04:05"))
 		}
 		h.applyFarmPlantVigorCost(ctx, char)
 		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, msg)
@@ -170,8 +170,8 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		if blocked, err := h.sendBlockingFarmPlotNotice(ctx, characterID, plotNPCID); blocked || err != nil {
 			return true, err
 		}
-		options := []map[string]interface{}{{"label": "Trồng cây kim tiền (cần hạt giống)", "func": fmt.Sprintf("plant_money_tree_%d", plotNPCID)}}
-		_ = ctx.Connection.SendCallback("onList", plotNPCID, "Nông sản đặc biệt", "Chọn loại nông sản đặc biệt:", options)
+		options := []map[string]interface{}{{"label": "Plantar árvore-da-fortuna (requer semente)", "func": fmt.Sprintf("plant_money_tree_%d", plotNPCID)}}
+		_ = ctx.Connection.SendCallback("onList", plotNPCID, "Cultivos especiais", "Escolha um cultivo especial:", options)
 		return true, nil
 	}
 
@@ -186,7 +186,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		idStr := funcID[len("farm_harvest_now_"):]
 		plotNPCID, _ := strconv.Atoi(idStr)
 		if h.farmService == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Hệ thống nông trại chưa sẵn sàng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O sistema da fazenda não está disponível no momento.")
 			return true, nil
 		}
 
@@ -196,16 +196,16 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			plot, err = h.farmService.GetPlotByNPCID(ctx.Context, plotNPCID)
 		}
 		if err != nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Không thể thu hoạch nông sản.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Não foi possível colher o cultivo.")
 			return true, nil
 		}
 		if plot == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 			return true, nil
 		}
 		if time.Now().Before(plot.ReadyAt) {
 			if ownerCharacterID != characterID {
-				_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Nông sản chưa chín.")
+				_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O cultivo ainda não amadureceu.")
 				return true, nil
 			}
 			_ = ctx.Connection.SendCallback("ripenImmediately", plotNPCID, 9)
@@ -219,17 +219,17 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		idStr := funcID[len("farm_destroy_"):]
 		plotNPCID, _ := strconv.Atoi(idStr)
 		if h.farmService == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Hệ thống nông trại chưa sẵn sàng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O sistema da fazenda não está disponível no momento.")
 			return true, nil
 		}
 
 		plot, err := h.farmService.GetPlot(ctx.Context, characterID, plotNPCID)
 		if err != nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Không thể tiêu diệt nông sản.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Não foi possível remover o cultivo.")
 			return true, nil
 		}
 		if plot == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 			return true, nil
 		}
 
@@ -241,17 +241,17 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		idStr := funcID[len("farm_use_booster_"):]
 		plotNPCID, _ := strconv.Atoi(idStr)
 		if h.farmService == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Hệ thống nông trại chưa sẵn sàng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O sistema da fazenda não está disponível no momento.")
 			return true, nil
 		}
 
 		plot, err := h.farmService.GetPlot(ctx.Context, characterID, plotNPCID)
 		if err != nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Không thể sử dụng thuốc tăng trưởng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Não foi possível usar o fertilizante de crescimento.")
 			return true, nil
 		}
 		if plot == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 			return true, nil
 		}
 
@@ -263,7 +263,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 		idStr := funcID[len("plant_money_tree_"):]
 		plotNPCID, _ := strconv.Atoi(idStr)
 		if h.farmService == nil || h.charService == nil {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Hệ thống nông trại chưa sẵn sàng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O sistema da fazenda não está disponível no momento.")
 			return true, nil
 		}
 		if blocked, err := h.sendBlockingFarmPlotNotice(ctx, characterID, plotNPCID); blocked || err != nil {
@@ -275,7 +275,7 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			return true, pkgerrors.ErrUnauthorized
 		}
 		if !h.farmPlantSkillLevelEnoughForCharacter(ctx.Context, char, 1529) {
-			_ = ctx.Connection.SendCallback("onSystemSay", "Cấp độ kỹ năng không đủ")
+			_ = ctx.Connection.SendCallback("onSystemSay", "Nível de habilidade insuficiente")
 			return true, nil
 		}
 		if !hasFarmPlantVigor(char, farmPlantVigorCost) {
@@ -292,14 +292,14 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 					return true, nil
 				}
 			}
-			msg := "Không thể trồng cây kim tiền."
+			msg := "Não foi possível plantar a árvore-da-fortuna."
 			switch {
 			case errors.Is(err, appfarm.ErrSeedNotFound):
-				msg = "Ngươi không có Hạt Giống Cây Kim Tiền"
+				msg = "Você não possui uma Semente da Árvore-da-Fortuna."
 			case errors.Is(err, appfarm.ErrPlotOccupied):
-				msg = "Ô đất đang có nông sản."
+				msg = "Este terreno já possui um cultivo."
 			case errors.Is(err, appfarm.ErrInvalidPlotNPCID):
-				msg = "Ô đất không hợp lệ."
+				msg = "Terreno inválido."
 			}
 			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, msg)
 			return true, nil
@@ -317,15 +317,15 @@ func (h *Handler) handleFarmScriptAction(ctx *rtmp.RPCContext, characterID int64
 			h.sendFarmCropOn(ctx, characterID, plotNPCID, result.Plot.CropNPCID)
 		}
 		h.applyFarmPlantVigorCost(ctx, char)
-		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Đã trồng cây kim tiền thành công.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Árvore-da-fortuna plantada com sucesso.")
 		h.sendFarmDataUpdate(ctx, characterID)
 		return true, nil
 	}
 
 	if funcID == "view_planting_guide" || strings.HasPrefix(funcID, "view_planting_guide_") {
-		guide := `1. Muốn trồng nông sản trước tiên cần học kỹ năng trồng trọt, sau khi đạt cấp 50 có thể đến Diệu Linh Thôn gặp Đại Sư Kỹ Năng Sống để học.
-2. Khi trồng cần có đất trống, có thể đến Nông Trường Pháp Thuật chọn 1 mảnh đất trống để trồng. Nông sản gồm có ngắn ngày và dài ngày, cấp thấp và cấp cao. Nông sản có cấp độ trồng trọt càng cao thì càng cần kỹ năng cao.
-3. Sau khi nông sản chín, người trồng cần thu hoạch ngay. Nếu sau một thời gian không được thu hoạch thì nông sản sẽ héo và cần phải trồng lại.`
+		guide := `1. Para plantar, primeiro aprenda a habilidade de cultivo. Ao atingir o nível 50, vá à Vila Diaoling e procure o Mestre das Profissões de Vida.
+2. Para plantar, é necessário ter um terreno vazio. Vá à Fazenda Mágica e escolha um espaço disponível. Existem cultivos de curta e longa duração, de níveis baixo e alto. Cultivos de nível mais alto exigem maior nível na habilidade.
+3. Quando o cultivo amadurecer, colha-o imediatamente. Se não for colhido a tempo, murchará e será necessário plantar novamente.`
 		_ = ctx.Connection.SendCallback("a", guide)
 		return true, nil
 	}
@@ -416,13 +416,13 @@ func (h *Handler) sendFarmPlantList(ctx *rtmp.RPCContext, plotNPCID int, npcTemp
 		}
 	}
 
-	content := "Việc trồng trọt sẽ giúp ta thu hoạch được các nông sản phong phú! Nông sản có 2 loại là dài ngày và ngắn ngày, thời gian trưởng thành của loại ngắn ngày là 5 phút, loại dài ngày là 40 phút, 1 lần thu hoạch khá nhiều. Ngươi muốn trồng loại nào?"
+	content := "O plantio permite colher diversos produtos! Há cultivos de curta duração, que amadurecem em 5 minutos, e de longa duração, que amadurecem em 40 minutos e rendem bastante. Qual deseja plantar?"
 	options := []map[string]interface{}{
-		{"label": "Trồng cây ngắn ngày", "func": fmt.Sprintf("plant_short_term_%d", plotNPCID)},
-		{"label": "Trồng cây dài ngày", "func": fmt.Sprintf("plant_long_term_%d", plotNPCID)},
-		{"label": "Trồng nông sản đặc biệt", "func": fmt.Sprintf("plant_special_%d", plotNPCID)},
-		{"label": "Thao tác nông trường", "func": fmt.Sprintf("farm_operation_%d", plotNPCID)},
-		{"label": "Ta muốn xem cách trồng cây", "func": "view_planting_guide"},
+		{"label": "Plantar cultivo de curta duração", "func": fmt.Sprintf("plant_short_term_%d", plotNPCID)},
+		{"label": "Plantar cultivo de longa duração", "func": fmt.Sprintf("plant_long_term_%d", plotNPCID)},
+		{"label": "Plantar cultivo especial", "func": fmt.Sprintf("plant_special_%d", plotNPCID)},
+		{"label": "Ações da fazenda", "func": fmt.Sprintf("farm_operation_%d", plotNPCID)},
+		{"label": "Quero ver como plantar", "func": "view_planting_guide"},
 	}
 
 	if err := ctx.Connection.SendCallbackSync("onList", plotNPCID, npcName, content, options); err != nil {
@@ -432,12 +432,12 @@ func (h *Handler) sendFarmPlantList(ctx *rtmp.RPCContext, plotNPCID int, npcTemp
 
 func (h *Handler) sendFarmOperationList(ctx *rtmp.RPCContext, plotNPCID int) {
 	options := []map[string]interface{}{
-		{"label": "Sử dụng thuốc tăng trưởng", "func": fmt.Sprintf("farm_use_booster_%d", plotNPCID)},
-		{"label": "Lập tức thu hoạch", "func": fmt.Sprintf("farm_harvest_now_%d", plotNPCID)},
-		{"label": "Tiêu diệt", "func": fmt.Sprintf("farm_destroy_%d", plotNPCID)},
+		{"label": "Usar fertilizante de crescimento", "func": fmt.Sprintf("farm_use_booster_%d", plotNPCID)},
+		{"label": "Colher imediatamente", "func": fmt.Sprintf("farm_harvest_now_%d", plotNPCID)},
+		{"label": "Remover plantação", "func": fmt.Sprintf("farm_destroy_%d", plotNPCID)},
 	}
 
-	if err := ctx.Connection.SendCallbackSync("onList", plotNPCID, "Thao tác nông trường", "Bạn muốn thao tác gì?", options); err != nil {
+	if err := ctx.Connection.SendCallbackSync("onList", plotNPCID, "Ações da fazenda", "O que deseja fazer?", options); err != nil {
 		h.logger.Error("Failed to send farm operation list", zap.Error(err))
 	}
 }
@@ -485,7 +485,7 @@ func (h *Handler) applyFarmPlantVigorCost(ctx *rtmp.RPCContext, char *domainchar
 		return
 	}
 
-	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Mất %d điểm sức lực", farmPlantVigorCost))
+	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Você perdeu %d pontos de vigor", farmPlantVigorCost))
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"vigor": char.CurrentSP})
 }
 
@@ -552,7 +552,7 @@ func farmExistingPlotSystemMessage(channelID int, plot *domainfarm.Plot, gameDat
 		channelID = 1
 	}
 
-	locationName := "Nông Trường"
+	locationName := "Fazenda"
 	x := 0
 	y := 0
 	if gameData != nil && plot != nil {
@@ -569,10 +569,10 @@ func farmExistingPlotSystemMessage(channelID int, plot *domainfarm.Plot, gameDat
 	}
 
 	if x > 0 || y > 0 {
-		return fmt.Sprintf("Tại kênh %d - vị trí %s [%d,%d], bạn có một vườn %s", channelID, locationName, x, y, cropName)
+		return fmt.Sprintf("No Canal %d — localização %s [%d,%d], você tem uma plantação de %s", channelID, locationName, x, y, cropName)
 	}
 
-	return fmt.Sprintf("Tại kênh %d - vị trí %s, bạn có một vườn %s", channelID, locationName, cropName)
+	return fmt.Sprintf("No Canal %d — localização %s, você tem uma plantação de %s", channelID, locationName, cropName)
 }
 
 func farmRipeSystemMessage(channelID int, plot *domainfarm.Plot, gameData *gamedata.Manager) string {
@@ -580,7 +580,7 @@ func farmRipeSystemMessage(channelID int, plot *domainfarm.Plot, gameData *gamed
 		channelID = 1
 	}
 
-	locationName := "Nông Trường"
+	locationName := "Fazenda"
 	x := 0
 	y := 0
 	if gameData != nil && plot != nil {
@@ -597,20 +597,20 @@ func farmRipeSystemMessage(channelID int, plot *domainfarm.Plot, gameData *gamed
 	}
 
 	if x > 0 || y > 0 {
-		return fmt.Sprintf("Tại kênh %d - vị trí %s [%d,%d], %s mà bạn trồng đã chín, hãy thu hoạch ngay đi.", channelID, locationName, x, y, cropName)
+		return fmt.Sprintf("No Canal %d — localização %s [%d,%d], seu cultivo de %s amadureceu. Colha agora!", channelID, locationName, x, y, cropName)
 	}
 
-	return fmt.Sprintf("Tại kênh %d - vị trí %s, %s mà bạn trồng đã chín, hãy thu hoạch ngay đi.", channelID, locationName, cropName)
+	return fmt.Sprintf("No Canal %d — localização %s, seu cultivo de %s amadureceu. Colha agora!", channelID, locationName, cropName)
 }
 
 func farmPlotMapName(mapID int) string {
 	switch mapID {
 	case 57:
-		return "Nông Trường Số 1"
+		return "Fazenda 1"
 	case 58:
-		return "Nông Trường Số 2"
+		return "Fazenda 2"
 	default:
-		return "Nông Trường"
+		return "Fazenda"
 	}
 }
 
@@ -622,10 +622,10 @@ func farmCropName(cropNPCID int, gameData *gamedata.Manager) string {
 	}
 
 	if cropNPCID <= 0 {
-		return "nông sản"
+		return "cultivo"
 	}
 
-	return fmt.Sprintf("Nông sản %d", cropNPCID)
+	return fmt.Sprintf("Cultivo %d", cropNPCID)
 }
 
 func (h *Handler) viewedFarmCharacterID(ctx *rtmp.RPCContext, characterID int64) int64 {
@@ -718,7 +718,7 @@ func (h *Handler) startFarmHarvest(ctx *rtmp.RPCContext, characterID int64, owne
 		return err
 	}
 
-	if err := ctx.Connection.SendCallback("onGathering", map[string]interface{}{"hint": " Đang thu hoạch", "delay": 5000}); err != nil {
+	if err := ctx.Connection.SendCallback("onGathering", map[string]interface{}{"hint": " Colhendo", "delay": 5000}); err != nil {
 		h.cancelFarmHarvestTask(ctx.ConnID)
 		_ = ctx.Connection.SendCallback("onSetCharState", map[string]interface{}{"cid": ctx.CharacterID, "state": 1})
 		return err
@@ -771,17 +771,17 @@ func (h *Handler) QuitGatheringClinet(ctx *rtmp.RPCContext, args []interface{}) 
 
 func (h *Handler) finishFarmHarvest(ctx *rtmp.RPCContext, characterID int64, plotNPCID int, result *appfarm.HarvestResult, err error) {
 	if err != nil {
-		msg := "Không thể thu hoạch nông sản."
+		msg := "Não foi possível colher o cultivo."
 		systemMsg := ""
 		switch {
 		case errors.Is(err, appfarm.ErrPlotNotFound):
-			msg = "Bạn chưa trồng."
+			msg = "Você ainda não plantou nada."
 		case errors.Is(err, appfarm.ErrCropNotReady):
-			msg = "Nông sản chưa chín."
+			msg = "O cultivo ainda não amadureceu."
 		case errors.Is(err, appfarm.ErrPlotAlreadyShared):
-			systemMsg = "Bạn đã thu hoạch mảnh vườn này rồi, phải chừa lại cho chủ vườn 1 ít chứ"
+			systemMsg = "Você já colheu esta plantação. Deveria deixar um pouco para o proprietário!"
 		case errors.Is(err, appfarm.ErrPlotSharedOut):
-			systemMsg = "Mảnh vườn này đã được người khác thu hoạch phụ rồi."
+			systemMsg = "Outro jogador já ajudou a colher esta plantação."
 		}
 		if systemMsg != "" {
 			_ = ctx.Connection.SendCallback("onSystemSay", systemMsg)
@@ -807,7 +807,7 @@ func (h *Handler) finishFarmHarvest(ctx *rtmp.RPCContext, characterID int64, plo
 				zap.Int("mastery_gain", farmHarvestPlantMasteryGain),
 				zap.Error(masteryErr))
 		} else if char != nil {
-			_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Độ thành thục của Trồng trọt tăng thêm %d điểm", farmHarvestPlantMasteryGain))
+		_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("A proficiência em Plantio aumentou em %d pontos", farmHarvestPlantMasteryGain))
 			rtmputils.SendLifeSkillStateUpdate(ctx, h.logger, h.skillService, char)
 		}
 	}
@@ -843,7 +843,7 @@ func (h *Handler) RipenImmediately(ctx *rtmp.RPCContext, args []interface{}) (in
 		return nil, err
 	}
 	if plot == nil {
-		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 		return map[string]interface{}{"success": true}, nil
 	}
 	if !time.Now().Before(plot.ReadyAt) {
@@ -868,12 +868,12 @@ func (h *Handler) RipenImmediately(ctx *rtmp.RPCContext, args []interface{}) (in
 		return nil, err
 	}
 
-	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Mất %d vàng", ripenImmediatelyCost))
+	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Você perdeu %d de ouro", ripenImmediatelyCost))
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
 
 	if _, _, err := h.farmService.RipenPlot(ctx.Context, characterID, plotNPCID); err != nil {
 		if errors.Is(err, appfarm.ErrPlotNotFound) {
-			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+			_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 			return map[string]interface{}{"success": true}, nil
 		}
 		return nil, err
@@ -902,23 +902,23 @@ func (h *Handler) DoDoubleHarvest(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	_, alreadyBoosted, err := h.farmService.DoubleHarvestPlot(ctx.Context, characterID, plotNPCID)
 	if err != nil {
-		msg := "Không thể sử dụng thuốc tăng trưởng."
+		msg := "Não foi possível usar o fertilizante de crescimento."
 		switch {
 		case errors.Is(err, appfarm.ErrPlotNotFound):
-			msg = "Bạn chưa trồng."
+			msg = "Você ainda não plantou nada."
 		case errors.Is(err, appfarm.ErrInvalidCropNPCID):
-			msg = "Loại nông sản không hợp lệ."
+			msg = "Tipo de cultivo inválido."
 		}
 		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, msg)
 		return map[string]interface{}{"success": true}, nil
 	}
 
 	if alreadyBoosted {
-		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Nông sản đã được tăng sản lượng.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "A produção do cultivo foi aumentada.")
 		return map[string]interface{}{"success": true}, nil
 	}
 
-	_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Đã sử dụng thuốc tăng trưởng.")
+	_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Fertilizante de crescimento utilizado.")
 	h.sendFarmDataUpdate(ctx, characterID)
 	return map[string]interface{}{"success": true}, nil
 }
@@ -944,7 +944,7 @@ func (h *Handler) Uproot(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 		return nil, err
 	}
 	if plot == nil {
-		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 		return map[string]interface{}{"success": true}, nil
 	}
 
@@ -969,13 +969,13 @@ func (h *Handler) Uproot(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 		return nil, err
 	}
 	if !destroyed {
-		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Bạn chưa trồng.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Você ainda não plantou nada.")
 		return map[string]interface{}{"success": true}, nil
 	}
 
-	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Mất %d vàng", uprootCost))
+	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Você perdeu %d de ouro", uprootCost))
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
-	_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Đã tiêu diệt nông sản trên ô đất này.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O cultivo deste terreno foi removido.")
 	h.sendFarmPlotReset(ctx, plotNPCID)
 	h.sendFarmDataUpdate(ctx, characterID)
 	return map[string]interface{}{"success": true}, nil
