@@ -363,7 +363,7 @@ export default function SceneItemsPage() {
 
                     <div className="mt-4 flex items-center justify-between">
                         <p className="text-sm text-muted-foreground">
-                            Hiển thị {rowStart} - {rowEnd} / {total} elementos de cenário
+                            Exibindo {rowStart} a {rowEnd} de {total} elementos de cenário
                         </p>
 
                         {totalPages > 1 && (
