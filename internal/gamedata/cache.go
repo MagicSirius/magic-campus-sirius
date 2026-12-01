@@ -1299,6 +1299,28 @@ func (c *Cache) GetShopSlotsByStatus(status int) []*models.ShopSlotTemplate {
 	return result
 }
 
+func (c *Cache) GetAllShopSlots() []*models.ShopSlotTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	result := make([]*models.ShopSlotTemplate, 0, len(c.shopSlots))
+	for _, slot := range c.shopSlots {
+		if slot != nil {
+			result = append(result, slot)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Sid == result[j].Sid {
+			if result[i].Position == result[j].Position {
+				return result[i].ID < result[j].ID
+			}
+			return result[i].Position < result[j].Position
+		}
+		return result[i].Sid < result[j].Sid
+	})
+	return result
+}
+
 func (c *Cache) GetShopSlotsBySid(sid int) []*models.ShopSlotTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
