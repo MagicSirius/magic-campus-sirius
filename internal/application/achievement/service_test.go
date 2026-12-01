@@ -669,6 +669,13 @@ func TestBlueAchievementBroadcastsGlobalAnnouncement(t *testing.T) {
 		!strings.Contains(announcement, `<a href="event:L_ACH|1001|Talento em Ascensão">[Talento em Ascensão]</a>`) {
 		t.Fatalf("global announcement is missing the clickable achievement link: %s", announcement)
 	}
+	if len(notifier.methods) != 1 || notifier.methods[0] != "onSystemMidMsgOrNote" || notifier.characterIDs[0] != 99 {
+		t.Fatalf("blue achievement should also send a private AVISO; methods = %#v", notifier.methods)
+	}
+	privateMessage, ok := notifier.payloads[0].(string)
+	if !ok || privateMessage != `Você desbloqueou a conquista <a href="event:L_ACH|1001|Talento em Ascensão">[Talento em Ascensão]</a>!` {
+		t.Fatalf("blue private AVISO does not match the required clickable format: %v", notifier.payloads[0])
+	}
 }
 
 func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
@@ -689,13 +696,12 @@ func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
 	service.SetCharacterNameResolver(achievementTestCharacterNames{name: "Sthellyn"})
 	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
 	if len(notifier.globalPayloads) != 0 { t.Fatalf("global announcements = %#v, want none for green achievements", notifier.globalPayloads) }
-	if len(notifier.characterIDs) < 2 || notifier.methods[len(notifier.methods)-1] != "onSystemSay" {
-		t.Fatalf("green achievement should send a private chat message; methods = %#v", notifier.methods)
+	if len(notifier.methods) != 1 || notifier.methods[0] != "onSystemMidMsgOrNote" || notifier.characterIDs[0] != 99 {
+		t.Fatalf("green achievement should send exactly one private AVISO and no chat/global message; methods = %#v", notifier.methods)
 	}
-	localMessage, ok := notifier.payloads[len(notifier.payloads)-1].(string)
-	if !ok || !strings.Contains(localMessage, "Você desbloqueou a conquista") ||
-		!strings.Contains(localMessage, `<a href="event:L_ACH|1001|Primeiros Passos">[Primeiros Passos]</a>`) {
-		t.Fatalf("green private chat message is missing clickable achievement: %v", notifier.payloads[len(notifier.payloads)-1])
+	localMessage, ok := notifier.payloads[0].(string)
+	if !ok || localMessage != `Você desbloqueou a conquista <a href="event:L_ACH|1001|Primeiros Passos">[Primeiros Passos]</a>!` {
+		t.Fatalf("green private AVISO does not match the required clickable format: %v", notifier.payloads[0])
 	}
 }
 
@@ -717,13 +723,13 @@ func TestWhiteAchievementAppearsOnlyInUnlockingPlayersChat(t *testing.T) {
 	service.SetGlobalNotifier(notifier)
 	if err := service.OnLevelUp(context.Background(), 100, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
 	if len(notifier.globalPayloads) != 0 { t.Fatalf("white achievement must not be broadcast globally: %#v", notifier.globalPayloads) }
-	foundPrivateChat := false
-	for i, method := range notifier.methods {
-		if method == "onSystemSay" && notifier.characterIDs[i] == 100 {
-			foundPrivateChat = strings.Contains(notifier.payloads[i].(string), "Primeiro Contato")
-		}
+	if len(notifier.methods) != 1 || notifier.methods[0] != "onSystemMidMsgOrNote" || notifier.characterIDs[0] != 100 {
+		t.Fatalf("white achievement should send exactly one private AVISO and no chat/global message; methods = %#v", notifier.methods)
 	}
-	if !foundPrivateChat { t.Fatalf("white achievement was not sent to the unlocking player's chat: %#v", notifier.methods) }
+	privateMessage, ok := notifier.payloads[0].(string)
+	if !ok || privateMessage != `Você desbloqueou a conquista <a href="event:L_ACH|1002|Primeiro Contato">[Primeiro Contato]</a>!` {
+		t.Fatalf("white private AVISO does not match the required clickable format: %v", notifier.payloads[0])
+	}
 }
 
 func TestOnLoginAnnouncesOnlyNewRetroactiveUnlocks(t *testing.T) {
