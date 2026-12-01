@@ -277,7 +277,7 @@ export default function CreaturesPage() {
         [updateQuery]
     )
 
-    const clearFiltros = useCallback(() => {
+    const clearFilters = useCallback(() => {
         const nextQuery = {
             ...DEFAULT_CREATURE_QUERY,
             pageSize: queryRef.current.pageSize,
@@ -427,7 +427,7 @@ export default function CreaturesPage() {
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={clearFiltros}
+                            onClick={clearFilters}
                             disabled={loading}
                         >
                             Limpar filtros
@@ -454,7 +454,7 @@ export default function CreaturesPage() {
                                             <div className="flex h-[116px] w-full items-center justify-center">
                                                 <CreaturePreviewImage
                                                     src={item.imageDataUrl}
-                                                    alt={`creature-${item.apprId}`}
+                                                    alt={`criatura-${item.apprId}`}
                                                 />
                                             </div>
                                         ) : (
