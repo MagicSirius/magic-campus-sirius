@@ -316,7 +316,8 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 			currencyType = 1
 		}
 
-		cost, err = calculateShopTotal(int64(shopMoney), amount)
+		unitPrice := applyShopCurrencyDiscount(int64(shopMoney), currencyType)
+		cost, err = calculateShopTotal(unitPrice, amount)
 		if err != nil { return nil, err }
 
 		switch currencyType {
