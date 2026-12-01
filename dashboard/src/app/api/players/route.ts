@@ -36,6 +36,7 @@ type PlayerListItem = {
     playerUid: number
     playerName: string
     accountName: string
+    accountEmail: string
     serverId: number
     serverKey: string
     level: number
@@ -163,6 +164,7 @@ function mapPlayerItem(
         accountName:
             String(account?.username || "").trim() ||
             fallbackAccountLabel(String(row.account_id || "")),
+        accountEmail: String(account?.email || ""),
         serverId: resolveServerID(sessionItem),
         serverKey: resolveServerKey(sessionItem),
         level: asInt(row.level, 1),
