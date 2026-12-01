@@ -29,6 +29,8 @@ const featureKeyLotto = domainfeature.FeatureLotto
 
 type LottoGameData interface {
 	PlansByType(t int) []*models.PlanTemplate
+	GetItem(id int) *models.ItemTemplateTemplate
+	GetEquipment(id int) *models.EquiptTemplateTemplate
 }
 
 type LottoCharProvider interface {
@@ -195,12 +197,34 @@ func resolveBagGrant(entry LottoEntry) (int, domainitem.ItemType, int, error) {
 	}
 }
 
+func validateBagGrantTemplate(gameData LottoGameData, templateID int, itemType domainitem.ItemType) error {
+	if gameData == nil {
+		return fmt.Errorf("lotto: game data unavailable while validating template %d", templateID)
+	}
+	switch itemType {
+	case domainitem.ItemTypeConsumable:
+		if gameData.GetItem(templateID) == nil {
+			return fmt.Errorf("lotto: item template %d not found", templateID)
+		}
+	case domainitem.ItemTypeEquipment:
+		if gameData.GetEquipment(templateID) == nil {
+			return fmt.Errorf("lotto: equipment template %d not found", templateID)
+		}
+	default:
+		return fmt.Errorf("lotto: unsupported inventory item type %d", itemType)
+	}
+	return nil
+}
+
 func (s *Service) grantEntry(ctx context.Context, charID int64, entry LottoEntry) error {
 	if s.itemService == nil {
 		return fmt.Errorf("lotto: item service unavailable")
 	}
 	templateID, itemType, count, err := resolveBagGrant(entry)
 	if err != nil {
+		return err
+	}
+	if err := validateBagGrantTemplate(s.gameData, templateID, itemType); err != nil {
 		return err
 	}
 	_, err = s.itemService.AddItemWithBind(ctx, charID, templateID, itemType, count, entry.B == 1)

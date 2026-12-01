@@ -6,6 +6,8 @@ import (
 	"context"
 	"testing"
 
+	domainitem "mcgame-server/internal/domain/item"
+
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata/models"
 
@@ -13,10 +15,14 @@ import (
 )
 
 type fakeGameData struct {
-	byType map[int][]*models.PlanTemplate
+	byType    map[int][]*models.PlanTemplate
+	items     map[int]*models.ItemTemplateTemplate
+	equipment map[int]*models.EquiptTemplateTemplate
 }
 
 func (g *fakeGameData) PlansByType(t int) []*models.PlanTemplate { return g.byType[t] }
+func (g *fakeGameData) GetItem(id int) *models.ItemTemplateTemplate { return g.items[id] }
+func (g *fakeGameData) GetEquipment(id int) *models.EquiptTemplateTemplate { return g.equipment[id] }
 
 type fakeChars struct {
 	gold int64
@@ -259,5 +265,43 @@ func TestPlanToEntry_PreservesZeroQuantity(t *testing.T) {
 	entry := planToEntry(&models.PlanTemplate{ID: 300, Ti: 29, Ii: 5, N: 0, R: 1})
 	if entry.N != 0 {
 		t.Fatalf("planToEntry changed zero quantity to %d", entry.N)
+	}
+}
+
+
+func TestValidateBagGrantTemplate_RequiresExistingCanonicalTemplate(t *testing.T) {
+	gameData := &fakeGameData{
+		items: map[int]*models.ItemTemplateTemplate{
+			5938: {},
+		},
+		equipment: map[int]*models.EquiptTemplateTemplate{
+			1832: {},
+		},
+	}
+	tests := []struct {
+		name       string
+		templateID int
+		itemType   domainitem.ItemType
+		wantErr    bool
+	}{
+		{name: "existing item", templateID: 5938, itemType: domainitem.ItemTypeConsumable},
+		{name: "missing item 5939", templateID: 5939, itemType: domainitem.ItemTypeConsumable, wantErr: true},
+		{name: "missing item 60901", templateID: 60901, itemType: domainitem.ItemTypeConsumable, wantErr: true},
+		{name: "existing equipment", templateID: 1832, itemType: domainitem.ItemTypeEquipment},
+		{name: "missing equipment 1833", templateID: 1833, itemType: domainitem.ItemTypeEquipment, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateBagGrantTemplate(gameData, tt.templateID, tt.itemType)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("validateBagGrantTemplate error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateBagGrantTemplate_RejectsNilGameData(t *testing.T) {
+	if err := validateBagGrantTemplate(nil, 5939, domainitem.ItemTypeConsumable); err == nil {
+		t.Fatal("nil game data must not allow an unverified reward template")
 	}
 }
