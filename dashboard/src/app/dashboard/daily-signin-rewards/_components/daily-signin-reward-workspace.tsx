@@ -694,7 +694,7 @@ export function DailySigninRewardWorkspace() {
                                                                     )
                                                                 }
                                                                 disabled={saving}
-                                                                aria-label={`Xóa ${draft.itemName}`}
+                                                                aria-label={`Remover ${draft.itemName}`}
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
                                                             </Button>
