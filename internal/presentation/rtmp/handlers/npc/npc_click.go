@@ -384,7 +384,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		options := []map[string]interface{}{
 			{"label": "Adotar Fadinha gratuitamente (Anjo)", "func": "adopt_free_fairy"},
 			{"label": "Comprar outra Fadinha", "func": "buy_other_fairy"},
-			{"label": "Tìm hiểu thông tin về Fadinha", "func": "fairy_info"},
+			{"label": "Conhecer as Fadinhas", "func": "fairy_info"},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
