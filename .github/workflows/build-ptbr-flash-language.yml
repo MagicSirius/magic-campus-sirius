@@ -133,7 +133,7 @@ jobs:
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
           s = p.read_text(encoding='utf-8-sig')
           import re
-          pattern = r'private function getShopListByName\\(_arg_1:String\\):ArrayCollection\\s*\\{.*?\\n\\s*\\}'
+          pattern = r'function\\s+getShopListByName\\s*\\(_arg_1:String\\)\\s*:\\s*ArrayCollection\\s*\\{.*?\\n\\s*\\}'
           match = re.search(pattern, s, re.S)
           if not match:
               raise SystemExit('Could not locate getShopListByName in JPEXS export.')
