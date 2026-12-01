@@ -116,11 +116,19 @@ package com.qeedoo.game.system
                     if (((_local_6 == null) || (_local_6 == ""))) break;
                     _local_6 = _local_6.replace("obj.", "");
                     _local_8 = _local_6.split("=");
+                    if (_local_8.length < 2) continue;
                     _local_9 = _local_8[1];
                     _local_9 = _local_9.replace("'", "");
                     _local_9 = _local_9.replace("'", "");
                     _local_5[_local_8[0]] = _local_9;
                 };
+                if (_local_5.id == null || _local_5.sid == null || _local_5.st == null) return;
+                if (GameData.d[GamePredef.TBL_SHOP_SLOT] == null)
+                    GameData.d[GamePredef.TBL_SHOP_SLOT] = {};
+                if (_core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT] == null)
+                    _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT] = {};
+                if (_core.data.gameDataIndex2[GamePredef.TBL_SHOP_SLOT] == null)
+                    _core.data.gameDataIndex2[GamePredef.TBL_SHOP_SLOT] = {};
                 _local_7 = GameData.d[GamePredef.TBL_SHOP_SLOT][int(_local_5["id"])];
                 if (((_local_7) && (!(_local_7 == null))))
                 {
@@ -148,6 +156,7 @@ package com.qeedoo.game.system
                 {
                     _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_local_5.sid] = {};
                 };
+                GameData.d[GamePredef.TBL_SHOP_SLOT][int(_local_5.id)] = ((_local_7 == null) ? _local_5 : _local_7);
                 _core.data.gameDataIndex2[GamePredef.TBL_SHOP_SLOT][_local_5.st][_local_5.id] = ((_local_7 == null) ? _local_5 : _local_7);
                 _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_local_5.sid][_local_5.id] = ((_local_7 == null) ? _local_5 : _local_7);
             };
