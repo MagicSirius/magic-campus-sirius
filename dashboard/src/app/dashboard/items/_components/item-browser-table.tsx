@@ -62,13 +62,13 @@ export function ItemBrowserTable({
                                 <TableHead>ID</TableHead>
                                 <TableHead>Icon</TableHead>
                                 <TableHead>Nome</TableHead>
-                                <TableHead>Bảng</TableHead>
+                                <TableHead>Tabela</TableHead>
                                 <TableHead>Kind</TableHead>
                                 <TableHead>Type</TableHead>
-                                <TableHead>Cách dùng</TableHead>
-                                <TableHead>Cấp</TableHead>
+                                <TableHead>Modo de uso</TableHead>
+                                <TableHead>Nível</TableHead>
                                 <TableHead>Stack</TableHead>
-                                <TableHead>Khóa</TableHead>
+                                <TableHead>Vínculo</TableHead>
                             </TableRow>
                         </TableHeader>
 
@@ -106,7 +106,7 @@ export function ItemBrowserTable({
                                                     />
                                                 ) : item.hasIconId ? (
                                                     <span className="text-xs text-muted-foreground">
-                                                        Thiếu file
+                                                        Arquivo ausente
                                                     </span>
                                                 ) : (
                                                     <span className="text-xs text-muted-foreground">
