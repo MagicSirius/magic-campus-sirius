@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { HTTP_STATUS } from "@/constants/http-status"
 import { resolveErrorMessage } from "@/lib/api/response"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getBossNamePtBr } from "@/lib/boss-name-translations"
 
 export const dynamic = "force-dynamic"
 
@@ -101,7 +102,7 @@ export async function GET(request: NextRequest) {
 
         const stitched: StitchedRow[] = (bosses || []).map(b => ({
             nid: Number(b.nid),
-            name: String(b.name),
+            name: getBossNamePtBr(String(b.name)),
             kind: b.kind as StitchedRow["kind"],
             tier: b.tier as StitchedRow["tier"],
             mapId: Number(b.map_id),
