@@ -177,7 +177,7 @@ jobs:
               return (addDataToList(_slots));
           }
 
-'''
+          '''
           # Insert immediately before the original helper; do not remove the
           # original name-based helper because unrelated shop flows may use it.
           s = s[:fn_start] + helper + s[fn_start:]
