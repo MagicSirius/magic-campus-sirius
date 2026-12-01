@@ -113,6 +113,8 @@ jobs:
           mkdir -p work/import-client/scripts/com/qeedoo/ui/view/comp
           cp work/export-client/scripts/com/qeedoo/ui/view/compDragable/MapPanel.as \
             work/import-client/scripts/com/qeedoo/ui/view/compDragable/MapPanel.as
+          cp work/export-client/scripts/com/qeedoo/ui/view/comp/TipMap.as \
+            work/import-client/scripts/com/qeedoo/ui/view/comp/TipMap.as
           cp work/export-client/scripts/com/qeedoo/ui/view/comp/StarInstanceMap.as \
             work/import-client/scripts/com/qeedoo/ui/view/comp/StarInstanceMap.as
       - name: Export current Language class
@@ -295,6 +297,7 @@ jobs:
           root = Path('work/verify-client/scripts/com/qeedoo/ui/view')
           checks = {
               'compDragable/MapPanel.as': ['getGameDataList(GamePredef.TBL_MAP)', 'onMapDataReceived'],
+              'comp/TipMap.as': ['getGameDataList(GamePredef.TBL_MAP)', 'getGameDataList(GamePredef.TBL_MAP_CREATURE)', 'onMapDataReceived'],
               'comp/StarInstanceMap.as': ['getGameDataList(GamePredef.TBL_WAR_MAP)', 'onWarMapDataReceived'],
           }
           for rel, required in checks.items():
