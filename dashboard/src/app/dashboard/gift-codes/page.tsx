@@ -242,7 +242,7 @@ export default function GiftCodesPage() {
             const items = await giftCodeService.listCampaigns(50)
             setCampaigns(items)
             if (showToast) {
-                toast.success(`Đã tải ${items.length} campaign gift code`)
+                toast.success(`${items.length} campanhas de códigos promocionais carregadas`)
             }
         } catch (loadError) {
             const message =
@@ -266,7 +266,7 @@ export default function GiftCodesPage() {
     const summaryText = useMemo(() => {
         if (loading) return "Carregando campanhas de códigos..."
         if (refreshing) return "Atualizando lista..."
-        return `Đã tải ${campaigns.length} campaign.`
+        return `${campaigns.length} campanhas carregadas.`
     }, [campaigns.length, loading, refreshing])
 
     const stats = useMemo(() => {
@@ -365,7 +365,7 @@ export default function GiftCodesPage() {
 
             try {
                 await copyTextToClipboard(trimmed)
-                toast.success(`Đã copy ${successLabel}.`)
+                toast.success(`${successLabel} copiado.`)
             } catch {
                 toast.error("Não foi possível copiar.")
             }
@@ -477,7 +477,7 @@ export default function GiftCodesPage() {
         setCreating(true)
         try {
             const created = await giftCodeService.createCampaign(payload)
-            toast.success(`Tạo campaign thành công: ${created.name}`)
+            toast.success(`Campanha criada com sucesso: ${created.name}`)
             handleResetForm()
             setCreateDialogOpen(false)
             await loadCampaigns(false)
@@ -511,7 +511,7 @@ export default function GiftCodesPage() {
             setCampaigns(prev =>
                 prev.map(item => (item.id === updated.id ? updated : item))
             )
-            toast.success(`Đã cập nhật campaign: ${updated.name}`)
+            toast.success(`Campanha atualizada: ${updated.name}`)
             setCreateDialogOpen(false)
             setIsEditMode(false)
             setEditingCampaignId(null)
@@ -575,7 +575,7 @@ export default function GiftCodesPage() {
             codesText: Array.from(generated).join("\n"),
             generateCount: "",
         }))
-        toast.success(`Đã generate ${count} code vào ô danh sách code.`)
+        toast.success(`${count} códigos gerados na lista.`)
     }
 
     const handleToggleCampaignStatus = async (
@@ -609,7 +609,7 @@ export default function GiftCodesPage() {
 
     const handleDeleteCampaign = async (campaign: GiftCodeCampaignView) => {
         const confirmed = globalThis.confirm(
-            `Xóa campaign "${campaign.name}" (${campaign.campaignKey})?`
+            `Excluir a campanha "${campaign.name}" (${campaign.campaignKey})?`
         )
         if (!confirmed) return
 
@@ -618,7 +618,7 @@ export default function GiftCodesPage() {
         try {
             await giftCodeService.deleteCampaign(campaign.id)
             setCampaigns(prev => prev.filter(item => item.id !== campaign.id))
-            toast.success(`Đã xóa campaign: ${campaign.name}`)
+            toast.success(`Campanha excluída: ${campaign.name}`)
         } catch (deleteError) {
             const message =
                 deleteError instanceof Error
@@ -669,9 +669,9 @@ export default function GiftCodesPage() {
                                     : "Criar campanha de códigos"}
                             </DialogTitle>
                             <DialogDescription>
-                                Tách rõ phần thông tin campaign, mã code và
-                                reward để thao tác nhanh hơn. Bạn không cần nhập
-                                JSON thô nữa.
+                                Separe as informações da campanha, os códigos e as
+                                recompensas para facilitar a operação. Não é necessário inserir
+                                JSON manualmente.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -692,7 +692,7 @@ export default function GiftCodesPage() {
                                                 </div>
                                                 <div className="mt-1 font-mono text-xs text-muted-foreground">
                                                     {form.campaignKey.trim() ||
-                                                        "campaign-key sẽ tự sinh nếu để trống"}
+                                                        "A chave da campanha será gerada automaticamente se ficar vazia"}
                                                 </div>
                                             </div>
 
@@ -760,7 +760,7 @@ export default function GiftCodesPage() {
                                                 Recompensas configuradas
                                             </CardTitle>
                                             <CardDescription>
-                                                Kiểm tra nhanh trước khi lưu.
+                                                Revise antes de salvar.
                                             </CardDescription>
                                         </CardHeader>
                                         <CardContent className="flex flex-col gap-3">
@@ -806,7 +806,7 @@ export default function GiftCodesPage() {
                                                     Informações básicas
                                                 </CardTitle>
                                                 <CardDescription>
-                                                    Đặt tên, mô tả và khoảng
+                                                    Defina o nome, a descrição e o período
                                                     thời gian áp dụng.
                                                 </CardDescription>
                                             </CardHeader>
@@ -814,7 +814,7 @@ export default function GiftCodesPage() {
                                                 <div className="flex flex-col gap-2">
                                                     <Label>Campaign key</Label>
                                                     <Input
-                                                        placeholder="Để trống để tự sinh từ tên campaign"
+                                                        placeholder="Deixe vazio para gerar automaticamente a partir do nome da campanha"
                                                         value={form.campaignKey}
                                                         onChange={event =>
                                                             updateFormField(
@@ -916,8 +916,8 @@ export default function GiftCodesPage() {
                                                     Limites de uso
                                                 </CardTitle>
                                                 <CardDescription>
-                                                    Điều chỉnh tổng lượt dùng và
-                                                    số lần mỗi người chơi được
+                                                    Ajuste o total de utilizações e
+                                                    o número de vezes que cada jogador pode
                                                     redeem.
                                                 </CardDescription>
                                             </CardHeader>
@@ -998,8 +998,8 @@ export default function GiftCodesPage() {
                                                     Gerar lista de códigos
                                                 </CardTitle>
                                                 <CardDescription>
-                                                    Bạn có thể dán code thủ công
-                                                    hoặc generate nhanh ngay
+                                                    Você pode colar os códigos manualmente
+                                                    ou gerá-los rapidamente aqui
                                                     trong dashboard.
                                                 </CardDescription>
                                             </CardHeader>
@@ -1040,7 +1040,7 @@ export default function GiftCodesPage() {
                                                     </div>
                                                     <Textarea
                                                         rows={14}
-                                                        placeholder="Mỗi code một dòng. Để trống nếu bạn muốn generate."
+                                                        placeholder="Um código por linha. Deixe vazio para gerar automaticamente."
                                                         value={form.codesText}
                                                         onChange={event =>
                                                             updateFormField(
@@ -1056,7 +1056,7 @@ export default function GiftCodesPage() {
                                                     <p className="text-xs text-muted-foreground">
                                                         Hiện có{" "}
                                                         {totalCodesInForm} code
-                                                        trong ô nhập.
+                                                        no campo de texto.
                                                     </p>
                                                 </div>
 
@@ -1174,10 +1174,10 @@ export default function GiftCodesPage() {
                                         <Card>
                                             <CardHeader>
                                                 <CardTitle>
-                                                    Payload xem trước
+                                                    Prévia dos dados
                                                 </CardTitle>
                                                 <CardDescription>
-                                                    Giữ lại để bạn kiểm tra
+                                                    Mantenha esta prévia para conferência
                                                     nhanh dữ liệu sẽ gửi xuống
                                                     API.
                                                 </CardDescription>
@@ -1205,8 +1205,8 @@ export default function GiftCodesPage() {
                         <div className="flex shrink-0 items-center justify-between border-t bg-background px-6 py-4">
                             <p className="text-sm text-muted-foreground">
                                 {isEditMode
-                                    ? "Đang ở chế độ chỉnh sửa campaign."
-                                    : "Campaign mới sẽ được lưu ngay vào DB giftcode."}
+                                    ? "Modo de edição de campanha."
+                                    : "A nova campanha será salva diretamente no banco de códigos promocionais."}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -1446,7 +1446,7 @@ export default function GiftCodesPage() {
                                             <TableCell>
                                                 <div className="space-y-1 text-xs">
                                                     <div>
-                                                        Bắt đầu:{" "}
+                                                        Início:{" "}
                                                         {formatDate(
                                                             campaign.startsAt
                                                         )}
@@ -1499,7 +1499,7 @@ export default function GiftCodesPage() {
                                                         }
                                                         title={
                                                             cannotDeleteRedeemed
-                                                                ? "Campaign đã có người redeem nên không thể xóa"
+                                                                ? "Esta campanha já possui resgates e não pode ser excluída"
                                                                 : "Excluir campanha"
                                                         }
                                                     >
@@ -1531,7 +1531,7 @@ export default function GiftCodesPage() {
                         <DialogTitle>Lista de códigos de presente</DialogTitle>
                         <DialogDescription>
                             {codesDialogCampaign
-                                ? `${codesDialogCampaign.name} • ${selectedCampaignCodeStats.redeemed}/${selectedCampaignCodeStats.total} mã đã được sử dụng`
+                                ? `${codesDialogCampaign.name} • ${selectedCampaignCodeStats.redeemed}/${selectedCampaignCodeStats.total} códigos utilizados`
                                 : "Kiểm tra trạng thái từng mã trong campaign."}
                         </DialogDescription>
                     </DialogHeader>
@@ -1626,7 +1626,7 @@ export default function GiftCodesPage() {
                                                 colSpan={4}
                                                 className="py-8 text-center text-sm text-muted-foreground"
                                             >
-                                                Campaign này chưa có mã nào.
+                                                Esta campanha ainda não possui códigos.
                                             </TableCell>
                                         </TableRow>
                                     ) : (

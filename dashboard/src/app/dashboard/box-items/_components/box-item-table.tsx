@@ -86,7 +86,7 @@ export function BoxItemTable({
                             <TableRow>
                                 <TableHead className="w-[70px]">ID</TableHead>
                                 <TableHead className="w-[80px]">Icon</TableHead>
-                                <TableHead>Tên vật phẩm</TableHead>
+                                <TableHead>Nome do item</TableHead>
                                 <TableHead className="w-[170px]">
                                     Use type
                                 </TableHead>
@@ -110,7 +110,7 @@ export function BoxItemTable({
                                         className="text-center text-muted-foreground"
                                         colSpan={8}
                                     >
-                                        Không tìm thấy vật phẩm hộp nào.
+                                        Nenhum item de caixa encontrado.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -203,7 +203,7 @@ export function BoxItemTable({
                 <div className="mt-4 flex items-center justify-between">
                     <p className="text-sm text-muted-foreground">
                         Hiển thị {rowStart} - {rowEnd} / {result?.total || 0}{" "}
-                        vật phẩm có thể sử dụng
+                        itens utilizáveis
                     </p>
 
                     {totalPages > 1 && (

@@ -187,11 +187,11 @@ export default function SceneItemsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 className="text-xl font-semibold">
-                        Quản lý Scene Items
+                        Gerenciar elementos de cenário
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Cập nhật vị trí các vật phẩm cảnh (cổng, NPC, vật tương
-                        tác) trên bản đồ.
+                        Atualize a posição dos elementos do cenário (portais, NPCs e objetos
+                        interativos) no mapa.
                     </p>
                 </div>
                 <Button type="button" onClick={refresh} disabled={loading}>
@@ -276,7 +276,7 @@ export default function SceneItemsPage() {
                                                     100 - Cổng ra
                                                 </SelectItem>
                                                 <SelectItem value="101">
-                                                    101 - Hốc cây
+                                                    101 - Toca da árvore
                                                 </SelectItem>
                                             </SelectContent>
                                         </Select>
@@ -315,8 +315,8 @@ export default function SceneItemsPage() {
                                             className="text-center text-muted-foreground py-8"
                                         >
                                             {loading
-                                                ? "Đang tải..."
-                                                : "Không tìm thấy scene item nào."}
+                                                ? "Carregando..."
+                                                : "Nenhum elemento de cenário encontrado."}
                                         </TableCell>
                                     </TableRow>
                                 ) : (

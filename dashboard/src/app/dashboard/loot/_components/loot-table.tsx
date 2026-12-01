@@ -49,20 +49,20 @@ export function LootTable({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
             <div className="grid grid-cols-[80px_1fr_140px_120px_120px_80px] gap-3 border-b px-4 py-2 text-xs font-semibold uppercase text-muted-foreground">
                 <span>CID</span>
-                <span>Tên</span>
+                <span>Nome</span>
                 <span>Vai trò</span>
-                <span>Cấp độ</span>
-                <span>Số lượng rơi</span>
-                <span>Bản đồ</span>
+                <span>Nível</span>
+                <span>Quantidade obtida</span>
+                <span>Mapa</span>
             </div>
             <div className="flex-1 overflow-auto">
                 {loading && rows.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">
-                        Đang tải...
+                        Carregando...
                     </div>
                 ) : rows.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">
-                        Không có dữ liệu.
+                        Nenhum dado encontrado.
                     </div>
                 ) : (
                     rows.map(row => (
@@ -104,7 +104,7 @@ export function LootTable({
                         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                         disabled={loading || currentPage <= 1}
                     >
-                        Trước
+                        Anterior
                     </Button>
                     <span>
                         Trang {currentPage} / {Math.max(totalPages, 1)}

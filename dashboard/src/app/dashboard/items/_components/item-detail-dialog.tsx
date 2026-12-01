@@ -132,13 +132,13 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                         <Badge variant="outline" className="font-mono">#{item.itemId}</Badge>
                     </DialogTitle>
                     <DialogDescription>
-                        {item.description || "Không có mô tả."}
+                        {item.description || "Sem descrição."}
                     </DialogDescription>
                 </DialogHeader>
 
                 {loading && (
                     <p className="text-sm text-muted-foreground py-4 text-center">
-                        Đang tải dữ liệu template...
+                        Carregando dados do modelo...
                     </p>
                 )}
 
@@ -151,11 +151,11 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                         <Separator />
 
                         <div>
-                            <h4 className="text-sm font-semibold mb-2">Thông tin cơ bản</h4>
+                            <h4 className="text-sm font-semibold mb-2">Informações básicas</h4>
                             <div className="rounded-lg border px-3">
                                 <FieldRow label="ID">{val(t, "id")}</FieldRow>
-                                <FieldRow label="Tên">{val(t, "name")}</FieldRow>
-                                <FieldRow label="Mô tả">{val(t, "description")}</FieldRow>
+                                <FieldRow label="Nome">{val(t, "name")}</FieldRow>
+                                <FieldRow label="Descrição">{val(t, "description")}</FieldRow>
                                 <FieldRow label="Bảng template">
                                     {item.templateTableName} (TBL {item.templateTableId})
                                 </FieldRow>
@@ -168,9 +168,9 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                                 <FieldRow label="Cách dùng">
                                     {intVal(t, "use_type")} - {getUseTypeLabel(intVal(t, "use_type"))}
                                 </FieldRow>
-                                <FieldRow label="Yêu cầu cấp">{val(t, "req_level")}</FieldRow>
-                                <FieldRow label="Cấp vật phẩm">{val(t, "item_level")}</FieldRow>
-                                <FieldRow label="Stack tối đa">{val(t, "stack_max")}</FieldRow>
+                                <FieldRow label="Nível necessário">{val(t, "req_level")}</FieldRow>
+                                <FieldRow label="Nível do item">{val(t, "item_level")}</FieldRow>
+                                <FieldRow label="Pilha máxima">{val(t, "stack_max")}</FieldRow>
                                 <FieldRow label="Giá bán">{val(t, "price")}</FieldRow>
                                 <FieldRow label="Vàng">{val(t, "gold")}</FieldRow>
                                 <FieldRow label="Danh dự">{val(t, "honor")}</FieldRow>
@@ -192,7 +192,7 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                                 <h4 className="text-sm font-semibold mb-2">Trang bị</h4>
                                 <div className="rounded-lg border px-3">
                                     <FieldRow label="Vị trí">{val(t, "position")}</FieldRow>
-                                    <FieldRow label="Độ bền tối đa">{val(t, "endure_max")}</FieldRow>
+                                    <FieldRow label="Durabilidade máxima">{val(t, "endure_max")}</FieldRow>
                                     <FieldRow label="Số lỗ khảm">{val(t, "hole_num")}</FieldRow>
                                     <FieldRow label="Set ID">{val(t, "suit_id")}</FieldRow>
                                     <FieldRow label="Số dòng thuộc tính chính">{val(t, "bind_prop_num")}</FieldRow>
@@ -211,10 +211,10 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                                     <FieldRow label="Active Equip ID">{val(t, "active_equip_id")}</FieldRow>
                                     <FieldRow label="Active Prop Type">{val(t, "active_prop_type")}</FieldRow>
                                     <FieldRow label="Active Prop Num">{val(t, "active_prop_num")}</FieldRow>
-                                    <FieldRow label="Có thể sửa">{intVal(t, "repairable") === 1 ? "Có" : "Không"}</FieldRow>
-                                    <FieldRow label="Có thể chế tạo">{intVal(t, "makable") === 1 ? "Có" : "Không"}</FieldRow>
-                                    <FieldRow label="Tỉ lệ thành công">{val(t, "succ_rate")}</FieldRow>
-                                    <FieldRow label="ID template nâng cấp tiếp">{val(t, "next_equ_tid")}</FieldRow>
+                                    <FieldRow label="Pode ser reparado">{intVal(t, "repairable") === 1 ? "Sim" : "Não"}</FieldRow>
+                                    <FieldRow label="Pode ser fabricado">{intVal(t, "makable") === 1 ? "Sim" : "Não"}</FieldRow>
+                                    <FieldRow label="Taxa de sucesso">{val(t, "succ_rate")}</FieldRow>
+                                    <FieldRow label="ID do modelo do próximo aprimoramento">{val(t, "next_equ_tid")}</FieldRow>
                                     <FieldRow label="Bright Code" mono>{val(t, "bright_code")}</FieldRow>
                                     <FieldRow label="Wav Code" mono>{val(t, "wav_code")}</FieldRow>
                                     <FieldRow label="Single Flag">{val(t, "single_flag")}</FieldRow>
@@ -226,7 +226,7 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"req_class" in t && val(t, "req_class") !== "-" && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Yêu cầu nghề nghiệp</h4>
+                                <h4 className="text-sm font-semibold mb-2">Requisitos de profissão</h4>
                                 <div className="rounded-lg border px-3">
                                     <FieldRow label="Req Class">{val(t, "req_class")}</FieldRow>
                                     {"req_class_id" in t && (
@@ -238,14 +238,14 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"require_item1" in t && intVal(t, "require_item1") > 0 && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Vật phẩm cần thiết</h4>
+                                <h4 className="text-sm font-semibold mb-2">Itens necessários</h4>
                                 <div className="rounded-lg border px-3">
-                                    <FieldRow label="Vật phẩm 1">#{val(t, "require_item1")} x{val(t, "require_num1")}</FieldRow>
+                                    <FieldRow label="Item 1">#{val(t, "require_item1")} x{val(t, "require_num1")}</FieldRow>
                                     {intVal(t, "require_item2") > 0 && (
-                                        <FieldRow label="Vật phẩm 2">#{val(t, "require_item2")} x{val(t, "require_num2")}</FieldRow>
+                                        <FieldRow label="Item 2">#{val(t, "require_item2")} x{val(t, "require_num2")}</FieldRow>
                                     )}
                                     {intVal(t, "require_item3") > 0 && (
-                                        <FieldRow label="Vật phẩm 3">#{val(t, "require_item3")} x{val(t, "require_num3")}</FieldRow>
+                                        <FieldRow label="Item 3">#{val(t, "require_item3")} x{val(t, "require_num3")}</FieldRow>
                                     )}
                                 </div>
                             </div>
@@ -253,12 +253,12 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"skill_id" in t && intVal(t, "skill_id") > 0 && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Kỹ năng</h4>
+                                <h4 className="text-sm font-semibold mb-2">Habilidade</h4>
                                 <div className="rounded-lg border px-3">
                                     <FieldRow label="Skill ID">{val(t, "skill_id")}</FieldRow>
                                     <FieldRow label="Loại thuộc tính">{getPropTypeLabel(intVal(t, "prop_type"))} ({intVal(t, "prop_type")})</FieldRow>
                                     <FieldRow label="Số dòng thuộc tính">{val(t, "propl_num")}</FieldRow>
-                                    <FieldRow label="ID nâng cấp tiếp">{val(t, "next_jewel_tid")}</FieldRow>
+                                    <FieldRow label="ID do próximo aprimoramento">{val(t, "next_jewel_tid")}</FieldRow>
                                 </div>
                             </div>
                         )}
@@ -295,21 +295,21 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"i1" in t && intVal(t, "i1") > 0 && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Vật phẩm chế tạo</h4>
+                                <h4 className="text-sm font-semibold mb-2">Itens de fabricação</h4>
                                 <div className="rounded-lg border px-3">
-                                    <FieldRow label="Công thức 1">#{val(t, "i1")} x{val(t, "n1")}</FieldRow>
+                                    <FieldRow label="Receita 1">#{val(t, "i1")} x{val(t, "n1")}</FieldRow>
                                     {intVal(t, "i2") > 0 && (
-                                        <FieldRow label="Công thức 2">#{val(t, "i2")} x{val(t, "n2")}</FieldRow>
+                                        <FieldRow label="Receita 2">#{val(t, "i2")} x{val(t, "n2")}</FieldRow>
                                     )}
                                     {intVal(t, "i3") > 0 && (
-                                        <FieldRow label="Công thức 3">#{val(t, "i3")} x{val(t, "n3")}</FieldRow>
+                                        <FieldRow label="Receita 3">#{val(t, "i3")} x{val(t, "n3")}</FieldRow>
                                     )}
                                 </div>
                             </div>
                         )}
 
                         <div>
-                            <h4 className="text-sm font-semibold mb-2">Dữ liệu thô (JSON)</h4>
+                            <h4 className="text-sm font-semibold mb-2">Dados brutos (JSON)</h4>
                             <pre className="rounded-lg border bg-muted p-3 text-xs overflow-x-auto max-h-64">
                                 {JSON.stringify(t, null, 2)}
                             </pre>

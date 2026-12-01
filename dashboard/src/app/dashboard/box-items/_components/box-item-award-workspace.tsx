@@ -115,13 +115,13 @@ function countLabel(type: number) {
         case 30:
             return "Số tiền"
         case 35:
-            return "Số điểm"
+            return "Quantidade de pontos"
         case 31:
             return "EXP"
         case 32:
             return "Thời gian (s)"
         default:
-            return "Số lượng"
+            return "Quantidade"
     }
 }
 
@@ -157,7 +157,7 @@ function createStaticAvailableAwards(
             awardId: Number(option.value),
             type,
             name: option.label,
-            subtitle: `Thêm phần thưởng ${option.label.toLowerCase()}`,
+            subtitle: `Adicionar recompensa: ${option.label.toLowerCase()}`,
             iconId: 0,
             iconDataUrl: "",
             count: 1,
@@ -178,7 +178,7 @@ function createStaticAvailableAwards(
             awardId: Number(option.value),
             type,
             name: option.label,
-            subtitle: `Thêm phần thưởng ${option.label.toLowerCase()}`,
+            subtitle: `Adicionar recompensa: ${option.label.toLowerCase()}`,
             iconId: 0,
             iconDataUrl: "",
             count: 1,
@@ -200,7 +200,7 @@ function createStaticAvailableAwards(
                 awardId: 0,
                 type,
                 name: "Kinh nghiệm",
-                subtitle: "Thêm phần thưởng kinh nghiệm",
+                subtitle: "Adicionar recompensa de experiência",
                 iconId: 0,
                 iconDataUrl: "",
                 count: 1,
@@ -327,7 +327,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
             const nextItem = await boxItemService.getItem(itemId)
             if (!nextItem) {
                 setItem(null)
-                setItemError(`Không tìm thấy vật phẩm #${itemId}.`)
+                setItemError(`Item #${itemId} não encontrado.`)
                 return
             }
 
@@ -427,7 +427,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
 
         const validDrafts = drafts.filter(isValidAward)
         if (validDrafts.length === 0) {
-            toast.error("Cần ít nhất 1 phần thưởng hợp lệ.")
+            toast.error("É necessária pelo menos 1 recompensa válida.")
             return
         }
 
@@ -454,7 +454,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                             parsed = JSON.parse(trimmedPayloadText)
                         } catch {
                             throw new Error(
-                                `Payload JSON không hợp lệ cho ${awardName}.`
+                                `JSON inválido para a recompensa ${awardName}.`
                             )
                         }
 
@@ -491,7 +491,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
             )
             setDrafts(hydratedDrafts)
             toast.success(
-                `Đã lưu ${hydratedDrafts.length} phần thưởng cho item #${item.itemId}`
+                `${hydratedDrafts.length} recompensas salvas para o item #${item.itemId}`
             )
         } catch (error) {
             toast.error(getErrorMessage(error))
@@ -595,7 +595,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                 </div>
                 <Card className="flex flex-1 items-center justify-center">
                     <CardContent className="pt-6 text-muted-foreground">
-                        Đang tải dữ liệu vật phẩm...
+                        Carregando dados do item...
                     </CardContent>
                 </Card>
             </section>
@@ -616,10 +616,10 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                 <Card className="flex flex-1 items-center justify-center">
                     <CardContent className="pt-6 text-center">
                         <p className="font-medium">
-                            Không thể mở vật phẩm hộp.
+                            Não foi possível abrir o item de caixa.
                         </p>
                         <p className="mt-1 text-sm text-destructive">
-                            {itemError || `Không tìm thấy item #${itemId}.`}
+                            {itemError || `Item #${itemId} não encontrado.`}
                         </p>
                     </CardContent>
                 </Card>
@@ -660,8 +660,8 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                     {item.name}
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Kéo phần thưởng từ card bên trái sang card
-                                    bên phải hoặc dùng các nút mũi tên để thêm
+                                    Arraste as recompensas do painel esquerdo para o painel
+                                    direito ou use as setas para adicioná-las
                                     và gỡ khỏi danh sách.
                                 </p>
                             </div>
@@ -705,11 +705,11 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
                         <CardTitle className="text-lg">
-                            Tất cả phần thưởng
+                            Todas as recompensas
                         </CardTitle>
                         <CardDescription>
-                            Chọn loại phần thưởng, tìm kiếm, rồi bấm mũi tên
-                            hoặc kéo thả sang danh sách bên phải.
+                            Escolha o tipo de recompensa, pesquise e clique na seta
+                            ou arraste para a lista à direita.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
@@ -720,7 +720,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                 disabled={availableLoading}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Loại phần thưởng" />
+                                    <SelectValue placeholder="Tipo de recompensa" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {BOX_ITEM_AWARD_TYPE_OPTIONS.map(option => (
@@ -742,7 +742,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                     onChange={event =>
                                         setAvailableSearch(event.target.value)
                                     }
-                                    placeholder="Tìm theo tên hoặc ID..."
+                                    placeholder="Buscar por nome ou ID..."
                                     className="pl-10"
                                 />
                             </div>
@@ -751,11 +751,11 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto pr-1">
                             {availableLoading ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Đang tải danh sách phần thưởng...
+                                    Carregando lista de recompensas...
                                 </div>
                             ) : availableResults.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Không có phần thưởng phù hợp.
+                                    Nenhuma recompensa correspondente encontrada.
                                 </div>
                             ) : (
                                 availableResults.map(availableAward => (
@@ -803,7 +803,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                                     availableAward
                                                 )
                                             }
-                                            aria-label={`Thêm ${availableAward.name}`}
+                                            aria-label={`Adicionar ${availableAward.name}`}
                                         >
                                             <ChevronRight className="h-4 w-4" />
                                         </Button>
@@ -818,12 +818,12 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                     <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <CardTitle className="text-lg">
-                                Danh sách phần thưởng
+                                Lista de recompensas
                             </CardTitle>
                             <CardDescription>
                                 {drafts.length > 0
-                                    ? `${drafts.length} phần thưởng đang gắn với item #${item.itemId}`
-                                    : "Kéo thả hoặc thêm từ card bên trái để bắt đầu cấu hình phần thưởng."}
+                                    ? `${drafts.length} recompensas associadas ao item #${item.itemId}`
+                                    : "Arraste ou adicione itens do painel esquerdo para começar a configurar as recompensas."}
                             </CardDescription>
                         </div>
 
@@ -836,7 +836,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                             }
                         >
                             <Save className="mr-2 h-4 w-4" />
-                            {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                            {saving ? "Salvando..." : "Salvar alterações"}
                         </Button>
                     </CardHeader>
 
@@ -855,12 +855,12 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                         >
                             {awardsLoading ? (
                                 <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-                                    Đang tải phần thưởng...
+                                    Carregando recompensas...
                                 </div>
                             ) : drafts.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center text-center text-sm text-muted-foreground">
-                                    Chưa có phần thưởng nào. Hãy thêm bằng nút
-                                    mũi tên hoặc kéo thả từ danh sách bên trái.
+                                    Ainda não há recompensas. Adicione usando a seta
+                                    ou arraste a partir da lista à esquerda.
                                 </div>
                             ) : (
                                 drafts.map(draft => (
@@ -914,7 +914,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                                             </Badge>
                                                         ) : (
                                                             <Badge variant="outline">
-                                                                Mới thêm
+                                                                Recém-adicionado
                                                             </Badge>
                                                         )}
                                                     </div>
@@ -998,7 +998,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                                                     100
                                                             )
                                                         }
-                                                        % xác suất chọn
+                                                        % de chance de seleção
                                                     </p>
                                                 ) : null}
                                                 <div className="flex items-center gap-2 pt-1">
@@ -1016,7 +1016,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                                         htmlFor={`guaranteed-${draft._key}`}
                                                         className="cursor-pointer text-xs"
                                                     >
-                                                        Phần thưởng cố định
+                                                        Recompensa garantida
                                                     </Label>
                                                 </div>
                                             </div>
@@ -1026,7 +1026,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                             ) ? (
                                                 <div className="space-y-1">
                                                     <p className="text-xs font-medium text-muted-foreground">
-                                                        Chất lượng
+                                                        Qualidade
                                                     </p>
                                                     <Input
                                                         type="number"
@@ -1089,7 +1089,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
 
                                         <div className="mt-3 space-y-1">
                                             <p className="text-xs font-medium text-muted-foreground">
-                                                Payload JSON tùy chọn
+                                                JSON adicional (opcional)
                                             </p>
                                             <Textarea
                                                 rows={3}

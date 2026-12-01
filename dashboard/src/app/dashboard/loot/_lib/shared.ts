@@ -34,9 +34,9 @@ export const DEFAULT_LOOT_QUERY: LootQueryState = {
 
 export const LOOT_ROLE_LABELS: Record<LootRole, string> = {
     all: "Tất cả",
-    normal: "Quái thường",
-    "map-boss": "Boss bản đồ",
-    npc: "NPC chiến đấu",
+    normal: "Monstro comum",
+    "map-boss": "Chefe do mapa",
+    npc: "NPC de combate",
     other: "Khác",
 }
 

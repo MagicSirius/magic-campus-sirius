@@ -50,7 +50,7 @@ export function EditPositionDialog({
         setSaving(true)
         try {
             await sceneItemService.updatePosition(item.id, posX, posY)
-            toast.success(`Đã cập nhật vị trí #${item.id} → (${posX}, ${posY})`)
+            toast.success(`Posição do elemento #${item.id} atualizada → (${posX}, ${posY})`)
             onSaved()
             onOpenChange(false)
         } catch (err) {
@@ -134,7 +134,7 @@ export function EditPositionDialog({
                             disabled={saving}
                         >
                             <Save className="mr-2 h-4 w-4" />
-                            {saving ? "Đang lưu..." : "Lưu vị trí"}
+                            {saving ? "Salvando..." : "Salvar posição"}
                         </Button>
                     </div>
                 ) : null}

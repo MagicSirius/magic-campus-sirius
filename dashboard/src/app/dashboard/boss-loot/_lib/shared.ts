@@ -31,27 +31,27 @@ export const DEFAULT_BOSS_LOOT_QUERY: BossLootQueryState = {
 
 export const BOSS_LOOT_KIND_LABELS: Record<BossLootKind, string> = {
     all: "Tất cả",
-    ground: "Trên đất",
-    flying: "Trên không",
+    ground: "Terrestre",
+    flying: "Aéreo",
     daily_only: "Daily-only",
 }
 
 export const BOSS_LOOT_TIER_LABELS: Record<BossLootTier, string> = {
     all: "Tất cả tier",
-    normal: "Thường",
+    normal: "Comum",
     mythic: "Huyền thoại",
-    special: "Đặc biệt",
+    special: "Especial",
 }
 
 export const BOSS_LOOT_RATE_MAX = 50000
 
 export const BOSS_LOOT_REWARD_TYPES = [
-    { value: 29, label: "Vật phẩm thường" },
+    { value: 29, label: "Item comum" },
     { value: 19, label: "Trang bị" },
-    { value: 508, label: "Vật phẩm nhiệm vụ (508)" },
-    { value: 509, label: "Vật phẩm nhiệm vụ (509)" },
+    { value: 508, label: "Item de missão (508)" },
+    { value: 509, label: "Item de missão (509)" },
     { value: 550, label: "Pet item bag (550)" },
-    { value: 30, label: "Tiền tệ cơ bản (Bạc/Vàng/Danh vọng)" },
+    { value: 30, label: "Moedas básicas (prata/ouro/honra)" },
     { value: 31, label: "Kinh nghiệm" },
     { value: 35, label: "Tiền tệ wallet (warSprite, heiyaoshiPoint, …)" },
 ] as const
