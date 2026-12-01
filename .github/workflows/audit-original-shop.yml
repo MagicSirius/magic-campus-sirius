@@ -1,0 +1,54 @@
+name: Audit original Luthebao Shop
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/audit-original-shop.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Recover and verify upstream binary
+        run: |
+          set -euo pipefail
+          mkdir -p audit/original audit/sirius audit/ffdec
+          p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
+          curl -fLsS --retry 3 "https://raw.githubusercontent.com/luthebao/mcgame/main/$p" -o audit/original/payload
+          test "$(git hash-object audit/original/payload)" = a061ba9f9c27693723b624efd9ebd4dac2ee3d31
+          cp "$p" audit/sirius/payload
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ('original','sirius'):
+              p=Path('audit')/name
+              b=bytes(v^(i%3) for i,v in enumerate((p/'payload').read_bytes(),1))
+              assert b[:3] in (b'FWS',b'CWS',b'ZWS'), name
+              (p/'game.swf').write_bytes(b)
+          PY
+      - name: Export actual Shop classes from both binaries
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o audit/ffdec.zip
+          unzip -q audit/ffdec.zip -d audit/ffdec
+          jar="$(find audit/ffdec -name ffdec.jar -print -quit)"
+          for name in original sirius; do
+            for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
+              java -Xmx5g -jar "$jar" -selectclass "$cls" -export script "audit/$name/export" "audit/$name/game.swf"
+              test -s "audit/$name/export/scripts/${cls//./\/}.as"
+            done
+          done
+          diff -ru audit/original/export audit/sirius/export > audit/shop.diff || test "$?" = 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: original-shop-isolated-comparison
+          path: |
+            audit/original/game.swf
+            audit/original/export
+            audit/sirius/export
+            audit/shop.diff
+          if-no-files-found: error
