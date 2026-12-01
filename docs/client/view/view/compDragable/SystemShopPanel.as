@@ -2621,6 +2621,12 @@ package com.qeedoo.ui.view.compDragable
             search();
         }
 
+        private function getShopListById(_arg_1:int):ArrayCollection
+        {
+            var _local_2:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_arg_1];
+            return (addDataToList(_local_2));
+        }
+
         private function getShopListByType(_arg_1:String):ArrayCollection
         {
             return (addDataToList(_core.data.gameDataIndex2[GamePredef.TBL_SHOP_SLOT][_arg_1]));
