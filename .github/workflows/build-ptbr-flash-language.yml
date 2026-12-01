@@ -1,16 +1,18 @@
 name: Build PT-BR Flash client language
 on:
   push:
-    branches: ['fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup', 'fix/system-shop-direct-id-lookup']
+    branches: [main, 'fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup', 'fix/system-shop-direct-id-lookup']
     paths:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
+      - 'docs/client/view/view/compDragable/SystemShopPanel.as'
       - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
   pull_request:
     branches: [main]
     paths:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
+      - 'docs/client/view/view/compDragable/SystemShopPanel.as'
       - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
 permissions:
   contents: write
