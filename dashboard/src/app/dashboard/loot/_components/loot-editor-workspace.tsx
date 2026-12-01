@@ -58,13 +58,13 @@ import { LOOT_RATE_MAX } from "../_lib/shared"
 const CURRENCY_REWARD_TYPES = new Set([30, 31, 35])
 const LOOT_REWARD_TYPE_OPTIONS = [
     { value: 29, label: "Item comum" },
-    { value: 19, label: "Trang bị" },
-    { value: 508, label: "Vật phẩm nhiệm vụ (508)" },
-    { value: 509, label: "Vật phẩm nhiệm vụ (509)" },
-    { value: 550, label: "Pet item bag (550)" },
+    { value: 19, label: "Equipamento" },
+    { value: 508, label: "Item de missão (508)" },
+    { value: 509, label: "Item de missão (509)" },
+    { value: 550, label: "Bolsa de item de mascote (550)" },
     { value: 30, label: "Moedas básicas (prata/ouro/honra)" },
-    { value: 31, label: "Kinh nghiệm" },
-    { value: 35, label: "Tiền tệ wallet (warSprite, heiyaoshiPoint, …)" },
+    { value: 31, label: "Experiência" },
+    { value: 35, label: "Moedas da carteira (warSprite, heiyaoshiPoint, …)" },
 ]
 
 function isCurrencyType(t: number) {
@@ -148,7 +148,7 @@ function draftFromCurrency(type: number, awardId: number): DraftRow {
 
 function awardDisplayName(row: DraftRow) {
     if (row.type === 30) return basicCurrencyLabel(row.itemId)
-    if (row.type === 31) return "Kinh nghiệm"
+    if (row.type === 31) return "Experiência"
     if (row.type === 35) return gameCurrencyLabel(row.itemId)
     return row.itemName || `Item ${row.itemId}`
 }
@@ -306,7 +306,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                 <Button asChild variant="outline" size="sm" className="w-fit">
                     <Link href="/dashboard/loot">
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Quay lại danh sách
+                        Voltar à lista
                     </Link>
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
@@ -324,7 +324,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                 <Button asChild variant="outline" size="sm" className="w-fit">
                     <Link href="/dashboard/loot">
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Quay lại danh sách
+                        Voltar à lista
                     </Link>
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
@@ -346,7 +346,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                     <Button asChild variant="outline" size="sm">
                         <Link href="/dashboard/loot">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Quay lại danh sách
+                            Voltar à lista
                         </Link>
                     </Button>
 
@@ -363,7 +363,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="font-mono">
-                                {rows.length} dòng
+                                {rows.length} linhas
                             </Badge>
                             <Badge
                                 variant={
@@ -373,10 +373,10 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                 }
                                 className="font-mono"
                             >
-                                Tỉ lệ {totalRate}/{LOOT_RATE_MAX}
+                                Taxa {totalRate}/{LOOT_RATE_MAX}
                             </Badge>
                             <Badge variant="outline" className="font-mono">
-                                {ratePct.toFixed(2)}% cộng dồn
+                                {ratePct.toFixed(2)}% acumulados
                             </Badge>
                         </div>
                     </div>
@@ -390,7 +390,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                         disabled={loading || saving}
                     >
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        Tải lại
+                        Recarregar
                     </Button>
                     <Button
                         type="button"
@@ -669,7 +669,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                                 size="icon"
                                                 onClick={() => removeRow(r._key)}
                                                 disabled={saving}
-                                                aria-label={`Gỡ ${r.itemName}`}
+                                                aria-label={`Remover ${r.itemName}`}
                                             >
                                                 <ChevronLeft className="h-4 w-4" />
                                             </Button>
@@ -678,7 +678,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                                             <div className="space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                    Rate (/{LOOT_RATE_MAX})
+                                                    Taxa (/{LOOT_RATE_MAX})
                                                 </p>
                                                 <Input
                                                     type="number"
@@ -715,7 +715,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
 
                                             <div className="space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                    Qty min
+                                                    Qtd. mínima
                                                 </p>
                                                 <Input
                                                     type="number"
@@ -736,7 +736,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
 
                                             <div className="space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                    Qty max
+                                                    Qtd. máxima
                                                 </p>
                                                 <Input
                                                     type="number"
@@ -825,7 +825,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="text-xs font-medium text-muted-foreground">
-                                                        Loại (type)
+                                                        Tipo
                                                     </p>
                                                     <Input
                                                         type="number"
@@ -862,9 +862,9 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                                 className="cursor-pointer text-xs"
                                             >
                                                 {r.type === 30
-                                                    ? "Khóa (chuyển sang moneyBind / goldBind)"
+                                                    ? "Bloqueado (convertido para moneyBind / goldBind)"
                                                     : r.type === 35
-                                                      ? "Vinculado (não se aplica a moedas do jogo)"
+                                                      ? "Vinculado (não se aplica às moedas do jogo)"
                                                       : "Vincular item ao ser obtido (bind)"}
                                             </Label>
                                         </div>
