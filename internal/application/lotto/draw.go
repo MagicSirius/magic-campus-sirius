@@ -163,7 +163,9 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 func positiveWeightPlans(pool []*models.PlanTemplate) []*models.PlanTemplate {
 	weighted := make([]*models.PlanTemplate, 0, len(pool))
 	for _, plan := range pool {
-		if plan != nil && plan.R > 0 {
+		// TBL_PLAN quantities are authoritative. Never turn zero, negative, or
+		// fractional stack counts into a different grant during lotto delivery.
+		if plan != nil && plan.R > 0 && plan.N >= 1 && plan.N == float64(int(plan.N)) {
 			weighted = append(weighted, plan)
 		}
 	}
@@ -198,9 +200,6 @@ func (s *Service) rollPlan(pool []*models.PlanTemplate) *models.PlanTemplate {
 
 func planToEntry(p *models.PlanTemplate) LottoEntry {
 	n := int(p.N)
-	if n <= 0 {
-		n = 1
-	}
 	return LottoEntry{
 		Ti: strconv.Itoa(int(p.Ti)),
 		Ii: strconv.Itoa(int(p.Ii)),
