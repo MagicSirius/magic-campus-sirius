@@ -26,7 +26,7 @@ func NewAchievementRepository(db *Database) *AchievementRepository {
 
 
 func (r *AchievementRepository) BackfillCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RetroactiveUnlock, error) {
-	rows, err := r.db.pool.Query(ctx, "select achievement_id, achievement_name from player.backfill_character_achievements($1)", characterID)
+	rows, err := r.db.pool.Query(ctx, "select unlocked_achievement_id as achievement_id, unlocked_achievement_name as achievement_name from player.backfill_character_achievements($1::bigint)", characterID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to backfill retroactive character achievements")
 	}
@@ -47,7 +47,7 @@ func (r *AchievementRepository) BackfillCharacter(ctx context.Context, character
 }
 
 func (r *AchievementRepository) GetProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.Progress, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_achievements($1)", characterID)
+	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_achievements($1::bigint)", characterID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to query character achievements")
 	}
@@ -70,7 +70,7 @@ func (r *AchievementRepository) GetProgressByCharacter(ctx context.Context, char
 }
 
 func (r *AchievementRepository) GetRequirementProgressByCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RequirementProgress, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_achievement_requirements($1)", characterID)
+	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_achievement_requirements($1::bigint)", characterID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to query character achievement requirements")
 	}
@@ -105,7 +105,7 @@ func (r *AchievementRepository) UpsertRequirementProgress(ctx context.Context, p
 		return nil, pkgerrors.ErrInvalidInput
 	}
 	row := r.db.pool.QueryRow(ctx,
-		"select * from player.upsert_character_achievement_requirement($1, $2, $3, $4, $5, $6, $7)",
+		"select * from player.upsert_character_achievement_requirement($1::bigint, $2::integer, $3::integer, $4::integer, $5::integer, $6::boolean, $7::timestamptz)",
 		progress.CharacterID,
 		progress.AchievementID,
 		progress.RequirementID,
@@ -137,7 +137,7 @@ func (r *AchievementRepository) UpsertProgress(ctx context.Context, progress *do
 	}
 
 	row := r.db.pool.QueryRow(ctx,
-		"select * from player.upsert_character_achievement($1, $2, $3, $4, $5, $6, $7, $8)",
+		"select * from player.upsert_character_achievement($1::bigint, $2::integer, $3::integer, $4::integer, $5::boolean, $6::boolean, $7::timestamptz, $8::timestamptz)",
 		progress.CharacterID,
 		progress.AchievementID,
 		progress.Progress,
@@ -153,7 +153,7 @@ func (r *AchievementRepository) UpsertProgress(ctx context.Context, progress *do
 
 func (r *AchievementRepository) MarkCompleted(ctx context.Context, characterID, achievementID int64, completedAt time.Time) (*domainachievement.Progress, error) {
 	row := r.db.pool.QueryRow(ctx,
-		"select * from player.mark_character_achievement_completed($1, $2, $3)",
+		"select * from player.mark_character_achievement_completed($1::bigint, $2::integer, $3::timestamptz)",
 		characterID,
 		achievementID,
 		completedAt,
@@ -164,7 +164,7 @@ func (r *AchievementRepository) MarkCompleted(ctx context.Context, characterID, 
 
 func (r *AchievementRepository) MarkClaimed(ctx context.Context, characterID, achievementID int64, claimedAt time.Time) (*domainachievement.Progress, error) {
 	row := r.db.pool.QueryRow(ctx,
-		"select * from player.mark_character_achievement_claimed($1, $2, $3)",
+		"select * from player.mark_character_achievement_claimed($1::bigint, $2::integer, $3::timestamptz)",
 		characterID,
 		achievementID,
 		claimedAt,
@@ -174,7 +174,7 @@ func (r *AchievementRepository) MarkClaimed(ctx context.Context, characterID, ac
 }
 
 func (r *AchievementRepository) ListClaimedCounts(ctx context.Context, characterID int64) (map[int64]int, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.list_claimed_character_achievements($1)", characterID)
+	rows, err := r.db.pool.Query(ctx, "select * from player.list_claimed_character_achievements($1::bigint)", characterID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to list claimed achievements")
 	}
