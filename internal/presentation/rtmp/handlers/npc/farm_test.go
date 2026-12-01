@@ -51,7 +51,7 @@ func TestFarmExistingPlotSystemMessage(t *testing.T) {
 	plot := &domainfarm.Plot{PlotNPCID: 1707, CropNPCID: 1229}
 
 	got := farmExistingPlotSystemMessage(1, plot, gameData)
-	want := "Tại kênh 1 - vị trí Nông Trường Số 1 [63,122], bạn có một vườn Bắp"
+	want := "No Canal 1 — localização Fazenda 1 [63,122], você tem uma plantação de Bắp"
 	if got != want {
 		t.Fatalf("farmExistingPlotSystemMessage() = %q, expected %q", got, want)
 	}
@@ -62,7 +62,7 @@ func TestFarmRipeSystemMessage(t *testing.T) {
 	plot := &domainfarm.Plot{PlotNPCID: 1707, CropNPCID: 1229}
 
 	got := farmRipeSystemMessage(1, plot, gameData)
-	want := "Tại kênh 1 - vị trí Nông Trường Số 1 [63,122], Bắp mà bạn trồng đã chín, hãy thu hoạch ngay đi."
+	want := "No Canal 1 — localização Fazenda 1 [63,122], seu cultivo de Bắp amadureceu. Colha agora!"
 	if got != want {
 		t.Fatalf("farmRipeSystemMessage() = %q, expected %q", got, want)
 	}
