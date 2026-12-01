@@ -122,6 +122,41 @@ jobs:
           mkdir -p work/import/scripts/com/qeedoo/game/config
           cp work/export/scripts/com/qeedoo/game/config/Language.as \
             work/import/scripts/com/qeedoo/game/config/Language.as
+      - name: Verify character panel tab bindings use PT-BR localization keys
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          panel = Path('docs/client/view/view/compDragable/CharactorPanel.as').read_text(encoding='utf-8-sig')
+          language = Path('tools/flash-language/source/Language.as').read_text(encoding='utf-8-sig')
+          bindings = {
+              'tabBtn0.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*3\\s*\\]',
+              'tabBtn2.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*32\\s*\\]',
+              'tabBtn1.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*4\\s*\\]',
+              'tabBtn3.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*47\\s*\\]',
+              'tabBtn4.label': r'Language\\.MOUNTPANEL_U\\s*\\[\\s*0\\s*\\]',
+          }
+          for target, key_pattern in bindings.items():
+              pattern = key_pattern + r'.{0,260}?' + re.escape(target)
+              if not re.search(pattern, panel, re.S):
+                  raise SystemExit(f'Missing localization binding for {target}')
+          required = [
+              'CHARACTORPANEL_U[7] = "Personagem"',
+              'CHARACTORPANEL_U[3] = "Equipamento"',
+              'CHARACTORPANEL_U[32] = "Arma espiritual"',
+              'CHARACTORPANEL_U[4] = "Atributos"',
+              'CHARACTORPANEL_U[47] = "Constelação"',
+              'MOUNTPANEL_U[0] = "Montaria"',
+              'CHARACTORPANEL_S[25] = "Conjunto de equipamentos assinados"',
+              'CHARACTORPANEL_S[27] = "Conjunto de equipamentos brilhante"',
+          ]
+          missing = [value for value in required if value not in language]
+          if missing:
+              raise SystemExit(f'Missing PT-BR character panel strings: {missing}')
+          print('Character panel tab bindings and PT-BR labels verified.')
+          PY
       - name: Audit source and merged language for residual Vietnamese
         run: |
           set -euo pipefail
