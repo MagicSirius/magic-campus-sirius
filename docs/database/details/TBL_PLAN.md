@@ -131,3 +131,12 @@ Field semantics in the creature subset, based on the observed production rows:
 - 37 rows have `n<=0`; do not coerce them to quantity 1.
 
 This audit confirms that the complete plan set cannot be safely switched on by a single generic weighted-roll loop. Source-key validation, template-type dispatch, original rate semantics, conditional `p`, and pet capture behavior all need explicit handling first.
+
+
+## Corrected rate distribution and lotto-vs-combat distinction
+
+For the 15,921 Sirius `t=3` rows, the verified rate distribution is: 15,019 rows with `0 < r <= 1`; 540 rows with `1 < r <= 100`; 2 rows with `r=150` (plan IDs 39115 and 39247, sources `3-5385` and `3-5401`); and 360 rows with `r=0`. Thus "542 rows above 1" is a count only, not a probability interpretation.
+
+The Sirius `internal/application/lotto/draw.go` code uses `R` as a relative weight for one selection from a lotto pool. This confirms lotto behavior only. It does not prove that creature combat drops use the same weighted-selection algorithm. The original server-side combat caller for `getPlanByRate` was not found in the public Luthebao code search.
+
+Do not convert `r` by multiplying or dividing by 100, 10,000, or 50,000 based only on the current `TBL_CREATURE_LOOT.rate` scale. Do not reuse the lotto weighted roll in combat as an assumed equivalent.
