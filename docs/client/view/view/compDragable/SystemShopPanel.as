@@ -1340,31 +1340,31 @@ package com.qeedoo.ui.view.compDragable
                     shopItemList = getShopListByType(GamePredef.SHOP_SELL_TYPE_NEW);
                     return (2);
                 case GamePredef.SHOP_TAB_PET:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[5]);
+                    shopItemList = getShopListById(67);
                     return (3);
                 case GamePredef.SHOP_TAB_TREASURE:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[1]);
+                    shopItemList = getShopListById(65);
                     return (4);
                 case GamePredef.SHOP_TAB_MATERIAL:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[2]);
+                    shopItemList = getShopListById(66);
                     return (5);
                 case GamePredef.SHOP_TAB_JEWEL:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[0]);
+                    shopItemList = getShopListById(36);
                     return (6);
                 case GamePredef.SHOP_TAB_SCROLL:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[3]);
+                    shopItemList = getShopListById(35);
                     return (7);
                 case GamePredef.SHOP_TAB_BOOK:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[4]);
+                    shopItemList = getShopListById(81);
                     return (8);
                 case GamePredef.SHOP_TAB_POINT:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[15]);
+                    shopItemList = getShopListById(70);
                     return (9);
                 case GamePredef.SHOP_TAB_DRESS:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[6]);
+                    shopItemList = getShopListById(88);
                     return (10);
                 case GamePredef.SHOP_TAB_FLYER:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[7]);
+                    shopItemList = getShopListById(89);
                     return (11);
                 case GamePredef.SHOP_TAB_SEARCH:
                     shopItemList = searchResult;
@@ -1853,11 +1853,11 @@ package com.qeedoo.ui.view.compDragable
         {
             var _local_3:ArrayCollection;
             var _local_4:int;
-            var _local_1:Array = [0, 1, 2, 3, 4, 5, 6, 7, 15];
+            var _local_1:Array = [36, 65, 66, 35, 81, 67, 88, 89, 70];
             var _local_2:int;
             while (_local_2 < _local_1.length)
             {
-                _local_3 = getShopListByName(Language.SYSTEMSHOPPANEL_S[_local_1[_local_2]]);
+                _local_3 = getShopListById(_local_1[_local_2]);
                 _local_4 = 0;
                 while (_local_4 < _local_3.length)
                 {
