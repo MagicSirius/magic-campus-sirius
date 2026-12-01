@@ -11,6 +11,7 @@ import (
 	domainachievement "mcgame-server/internal/domain/achievement"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	domainchar "mcgame-server/internal/domain/character"
 
 	"go.uber.org/zap"
 )
@@ -156,6 +157,8 @@ type achievementTestNotifier struct {
 	characterIDs []int64
 	methods      []string
 	payloads     []interface{}
+	globalMethods []string
+	globalPayloads []interface{}
 }
 
 func (n *achievementTestNotifier) BroadcastToCharacter(characterID int64, method string, payload interface{}) error {
@@ -163,6 +166,17 @@ func (n *achievementTestNotifier) BroadcastToCharacter(characterID int64, method
 	n.methods = append(n.methods, method)
 	n.payloads = append(n.payloads, payload)
 	return nil
+}
+
+func (n *achievementTestNotifier) BroadcastToAll(method string, payload interface{}) {
+	n.globalMethods = append(n.globalMethods, method)
+	n.globalPayloads = append(n.globalPayloads, payload)
+}
+
+type achievementTestCharacterNames struct { name string }
+
+func (r achievementTestCharacterNames) FindByID(ctx context.Context, characterID int64) (*domainchar.Character, error) {
+	return &domainchar.Character{ID: characterID, Name: r.name}, nil
 }
 
 func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
@@ -625,6 +639,49 @@ func TestLevelUpParsesPortugueseAchievementDescriptions(t *testing.T) {
 	}
 }
 
+
+
+func TestBlueAchievementBroadcastsGlobalAnnouncement(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1001, Award: 5, Type: 101, Enable: 1, Color: 2, Name: "Talento em Ascensão", Description: "Personagem atinge o nível 10"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 1, Aid: 1001, Type: 4, Num: 10}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil { t.Fatalf("load achievement table: %v", err) }
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil { t.Fatalf("load achievement requirements: %v", err) }
+	notifier := &achievementTestNotifier{}
+	service := NewService(&achievementTestRepo{}, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+	service.SetGlobalNotifier(notifier)
+	service.SetCharacterNameResolver(achievementTestCharacterNames{name: "Sthellyn"})
+	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
+	if len(notifier.globalPayloads) != 1 { t.Fatalf("global announcements = %#v, want exactly one", notifier.globalPayloads) }
+	if notifier.globalMethods[0] != "onSystemSay" { t.Fatalf("global method = %q, want onSystemSay", notifier.globalMethods[0]) }
+	if notifier.globalPayloads[0] != "Parabéns! Sthellyn desbloqueou a conquista Talento em Ascensão!" { t.Fatalf("global announcement = %v", notifier.globalPayloads[0]) }
+}
+
+func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1001, Type: 101, Enable: 1, Color: 1, Name: "Primeiros Passos", Description: "Personagem atinge o nível 10"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 1, Aid: 1001, Type: 4, Num: 10}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil { t.Fatalf("load achievement table: %v", err) }
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil { t.Fatalf("load achievement requirements: %v", err) }
+	notifier := &achievementTestNotifier{}
+	service := NewService(&achievementTestRepo{}, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+	service.SetGlobalNotifier(notifier)
+	service.SetCharacterNameResolver(achievementTestCharacterNames{name: "Sthellyn"})
+	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
+	if len(notifier.globalPayloads) != 0 { t.Fatalf("global announcements = %#v, want none for green achievements", notifier.globalPayloads) }
+}
 
 func TestOnLoginAnnouncesOnlyNewRetroactiveUnlocks(t *testing.T) {
 	repo := &achievementTestRepo{
