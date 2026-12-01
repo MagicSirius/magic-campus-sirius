@@ -1446,7 +1446,7 @@ export default function GiftCodesPage() {
                                             <TableCell>
                                                 <div className="space-y-1 text-xs">
                                                     <div>
-                                                        Bắt đầu:{" "}
+                                                        Início:{" "}
                                                         {formatDate(
                                                             campaign.startsAt
                                                         )}
