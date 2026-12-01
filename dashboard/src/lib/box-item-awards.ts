@@ -242,7 +242,7 @@ export function boxItemAwardFallbackName(
         case 12:
             return awardId > 0 ? `Pet #${awardId}` : "Pet"
         case 19:
-            return awardId > 0 ? `Equipamento #${awardId}` : "Trang bị"
+            return awardId > 0 ? `Equipamento #${awardId}` : "Equipamento"
         case 30:
             return boxItemCurrencyName(awardId)
         case 31:
@@ -250,7 +250,7 @@ export function boxItemAwardFallbackName(
         case 32:
             return awardId > 0 ? `Buff #${awardId}` : "Buff"
         case 33:
-            return awardId > 0 ? `Título #${awardId}` : "Danh hiệu"
+            return awardId > 0 ? `Título #${awardId}` : "Título"
         case 34:
             return awardId > 0 ? `Habilidade #${awardId}` : "Habilidade"
         case 35:
