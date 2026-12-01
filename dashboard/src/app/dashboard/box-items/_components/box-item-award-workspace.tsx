@@ -200,7 +200,7 @@ function createStaticAvailableAwards(
                 awardId: 0,
                 type,
                 name: "Kinh nghiệm",
-                subtitle: "Thêm phần thưởng kinh nghiệm",
+                subtitle: "Adicionar recompensa de experiência",
                 iconId: 0,
                 iconDataUrl: "",
                 count: 1,
@@ -803,7 +803,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                                     availableAward
                                                 )
                                             }
-                                            aria-label={`Thêm ${availableAward.name}`}
+                                            aria-label={`Adicionar ${availableAward.name}`}
                                         >
                                             <ChevronRight className="h-4 w-4" />
                                         </Button>
