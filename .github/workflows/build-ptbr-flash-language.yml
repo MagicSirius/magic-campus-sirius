@@ -236,7 +236,7 @@ jobs:
           if not p.is_file():
               raise SystemExit('Compiled Language class was not found after import')
           s = p.read_text(encoding='utf-8', errors='replace')
-          required = ['Encerrar encontro automático','Tempo restante permitido para jogar','Confirmar agora','Evolução','Mascotes']
+          required = ['Encerrar encontro automático','Tempo restante permitido para jogar','Confirmar agora','Evolução','Mascotes','Personagem','Equipamento','Arma espiritual','Atributos','Constelação','Montaria','Conjunto de equipamentos assinados','Conjunto de equipamentos brilhantes']
           missing = [value for value in required if value not in s]
           if missing:
               raise SystemExit(f'PT-BR strings missing after SWF import: {missing}')
