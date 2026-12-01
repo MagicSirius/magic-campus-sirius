@@ -46,13 +46,13 @@ export function LootFilters(props: Props) {
             <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-[240px] flex-1">
                     <Label htmlFor="loot-search" className="text-xs">
-                        Tìm theo tên hoặc ID quái
+                        Buscar por nome ou ID do monstro
                     </Label>
                     <Input
                         id="loot-search"
                         value={searchDraft}
                         onChange={e => props.onSearchDraftChange(e.target.value)}
-                        placeholder="Vd. 2204 hoặc Thất Sắc Kê"
+                        placeholder="Ex.: 2204 ou nome do monstro"
                         disabled={loading}
                     />
                 </div>
@@ -91,7 +91,7 @@ export function LootFilters(props: Props) {
                     />
                 </div>
                 <div className="w-28">
-                    <Label className="text-xs">Lv tối đa</Label>
+                    <Label className="text-xs">Nível máximo</Label>
                     <Input
                         type="number"
                         min={1}
@@ -111,7 +111,7 @@ export function LootFilters(props: Props) {
                     onClick={props.onClearFilters}
                     disabled={loading}
                 >
-                    Xóa bộ lọc
+                    Limpar filtros
                 </Button>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
