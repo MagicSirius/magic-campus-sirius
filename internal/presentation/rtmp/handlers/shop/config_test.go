@@ -35,3 +35,23 @@ func TestFlashShopSlotUpdatesSkipsNilSlots(t *testing.T) {
 		t.Fatalf("unexpected updates: %#v", got)
 	}
 }
+
+func TestIsFullShopCatalogRequest(t *testing.T) {
+	tests := []struct {
+		name string
+		args []interface{}
+		want bool
+	}{
+		{name: "no arguments", args: nil, want: true},
+		{name: "explicit Flash null argument", args: []interface{}{nil}, want: true},
+		{name: "specific shop id", args: []interface{}{float64(67)}, want: false},
+		{name: "unexpected extra argument", args: []interface{}{nil, float64(67)}, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isFullShopCatalogRequest(tt.args); got != tt.want {
+				t.Fatalf("isFullShopCatalogRequest(%#v) = %v, want %v", tt.args, got, tt.want)
+			}
+		})
+	}
+}
