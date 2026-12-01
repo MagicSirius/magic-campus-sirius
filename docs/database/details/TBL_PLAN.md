@@ -191,3 +191,12 @@ Therefore, do not wire all `TBL_PLAN` rows into combat drops or copy the lotto w
 ### Source-key prefix is not interchangeable with `t`
 
 The production data also confirms that `t` and the numeric prefix of `st` are not universally identical. Within `t=3`, the 15,921 rows split by `st` prefix as follows: prefix 2 = 46 rows (5 sources), prefix 3 = 15,577 rows (2,252 sources), prefix 4 = 293 rows (18 sources), and prefix 10 = 5 rows (4 sources). Do not use `t` as a substitute for the `st` prefix or assume the second segment is always a creature template ID. The source-family mapping must be recovered from the original caller before these plans are routed.
+
+
+### Recovery result against the public Luthebao baseline
+
+The original public repository's own `supabase/seeds/data_tbl_plan.sql` contains the same 17 plan rows and exact reward references listed above. However, its corresponding `data_tbl_item_template.sql` does not contain item IDs `5939–5942` or `60901–60912`, and its `data_tbl_equipt_template.sql` does not contain equipment ID `1833`. Thus, the public Luthebao seed is internally incomplete for these references: it preserves the plan rows but not the referenced template definitions.
+
+The currently connected Supabase account exposes only the Sirius project; the prior `Sthellyn2/mcgame` repository is private and the GitHub connection cannot read it. No matching private archive or SQL dump is present in the accessible Library files. Consequently, there is not yet a verified canonical source from which to restore these 17 templates.
+
+**Disposition:** keep all 17 plan rows unchanged and keep the corresponding rewards blocked from production use until the canonical template records are obtained. Do not fabricate names, descriptions, icons, item types, quality, stack limits, or use behavior from neighboring IDs. The next required source is the prior project's item/equipment template dump (or a database export containing these exact IDs).
