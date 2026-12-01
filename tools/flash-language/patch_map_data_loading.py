@@ -99,11 +99,12 @@ def patch_map_panel(path):
 
 def patch_tip_map(path):
     s = add_import(path.read_text(encoding="utf-8-sig"))
-    anchor = "public class TipMap extends BasicToolTip implements IBindingClient\n   {"
-    s = add_after(s, anchor, '''
-      private var _core:Core = Core.getInstance();
-      private var _waitingForMapData:Boolean = false;
-      private var _pendingMapId:int = -1;
+    if "import com.qeedoo.game.system.Core;" not in s:
+        s = s.replace("import com.qeedoo.game.predef.GamePredef;", "import com.qeedoo.game.predef.GamePredef;\n    import com.qeedoo.game.system.Core;", 1)
+    s = add_after(s, "        private static var _watcherSetupUtil:IWatcherSetupUtil;", '''
+        private var _core:Core = Core.getInstance();
+        private var _waitingForMapData:Boolean = false;
+        private var _pendingMapId:int = -1;
 ''', "TipMap state")
     handler = '''
       private function onMapDataReceived(param1:GameDataEvent) : void
@@ -120,7 +121,11 @@ def patch_tip_map(path):
          showMap(_pendingMapId);
       }
 '''
-    s = add_after(s, "      public function showMap(", "\n" + handler, "TipMap event handler")
+    if handler.strip() not in s:
+        anchor = "      public function showMap("
+        if anchor not in s:
+            raise ValueError("TipMap event handler: insertion anchor not found")
+        s = s.replace(anchor, handler + "\n" + anchor, 1)
     replacement = '''      public function showMap(param1:int = -1) : void
       {
          var _loc4_:Object = null;
@@ -177,8 +182,8 @@ def patch_tip_map(path):
             }
          }
       }'''
-    path.write_text(replace_method(s, "public function showMap(", replacement, "TipMap showMap"), encoding="utf-8")
-
+    s = replace_method(s, "public function showMap(", replacement, "TipMap showMap")
+    path.write_text(s, encoding="utf-8")
 
 def patch_star_map(path):
     s = add_import(path.read_text(encoding="utf-8-sig"))
