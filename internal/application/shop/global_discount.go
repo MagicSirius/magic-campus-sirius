@@ -25,12 +25,13 @@ func applyGlobalShopDiscount(base int64) int64 {
 	return discounted
 }
 
-// applyShopCurrencyDiscount discounts only the currencies covered by the
-// Sirius policy: bound gold (3), gold (4), and Shop bonus / Epoint (223).
-// Silver and all unrelated event currencies retain their original prices.
+// applyShopCurrencyDiscount applies the Sirius-wide discount to the five
+// currencies covered by the Shop policy: bound silver (1), silver (2),
+// bound gold (3), gold (4), and Bonus/Epoint (223). Event currencies outside
+// this list retain their original prices.
 func applyShopCurrencyDiscount(base int64, currencyType int) int64 {
 	switch currencyType {
-	case 3, 4, 223:
+	case 1, 2, 3, 4, 223:
 		return applyGlobalShopDiscount(base)
 	default:
 		return base
@@ -47,12 +48,11 @@ func calculateShopTotal(unitPrice int64, amount int) (int64, error) {
 	return unitPrice * int64(amount), nil
 }
 
-
 // shopSlotClientDTO emits the Flash client's camelCase slot fields. Prices
-// shown in gold, Epoint and supported secondary-currency fields match the
-// amount charged by BuyItem / BuySystemItem.
+// shown in the client match the amount charged by the Shop purchase handlers.
 func shopSlotClientDTO(slot *models.ShopSlotTemplate, shopType int) map[string]interface{} {
 	baseGold := int64(slot.Gold)
+	baseMoney := int64(slot.Money)
 	basePoint := int64(slot.Point)
 	pNum1 := int64(slot.PNum1)
 	pNum2 := int64(slot.PNum2)
@@ -63,17 +63,20 @@ func shopSlotClientDTO(slot *models.ShopSlotTemplate, shopType int) map[string]i
 		// -1 is the Flash client sentinel for unlimited availability.
 		"currentAmount": -1,
 		"shopType":      shopType,
-		"gold":     applyGlobalShopDiscount(baseGold),
+		"gold":     applyShopCurrencyDiscount(baseGold, 4),
 		"gt":       int(slot.Gt),
 		"itemId":   int(slot.ItemID),
-		"money":    int64(slot.Money),
+		"money":    applyShopCurrencyDiscount(baseMoney, 2),
 		"pNum1":    applyShopCurrencyDiscount(pNum1, int(slot.PType1)),
 		"pNum2":    applyShopCurrencyDiscount(pNum2, int(slot.PType2)),
 		"pType1":   int(slot.PType1),
 		"pType2":   int(slot.PType2),
 		"point":    applyShopCurrencyDiscount(basePoint, character.CurrencyExPoint),
 		"position": int(slot.Position),
-		"priceAll": baseGold,
+		// priceAll is the original bulk-buy/reference price used by the
+		// client data model; keep it unchanged rather than treating it as
+		// the per-item amount charged by BuyItem.
+		"priceAll": int64(slot.PriceAll),
 		"quality":  int(slot.Quality),
 		"r":        slot.R,
 		"sale":     slot.Sale,
