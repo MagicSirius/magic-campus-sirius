@@ -10,6 +10,7 @@ export type PlayerListItem = {
     playerUid: number
     playerName: string
     accountName: string
+    accountEmail: string
     serverId: number
     serverKey: string
     level: number
