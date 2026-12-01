@@ -96,6 +96,13 @@ func (b *HotStateBuffer) Get() *PlayerHotState {
 	return b.current
 }
 
+// Snapshot returns a consistent copy of the current hot state for persistence.
+func (b *HotStateBuffer) Snapshot() *PlayerHotState {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return deepCopyHotState(b.current)
+}
+
 func (b *HotStateBuffer) Update(fn func(*PlayerHotState)) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
