@@ -81,14 +81,14 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
     { key: "lbP14", label: "Pontos do Dia do Trabalho", group: "Eventos", dtoKey: "laborPoint", description: "Also matches lbP_* family" },
     { key: "fishPnt", label: "Pontos de pesca", group: "Eventos", dtoKey: "fishingPoint" },
     { key: "xP23", label: "Pontos do festival Qixi", group: "Eventos", dtoKey: "qixiPoint" },
-    { key: "smP14", label: "Pontos de verão", group: "Eventos", dtoKey: "summerPoint", description: "Also matches smP_* family" },
+    { key: "smP14", label: "Pontos de verão", group: "Eventos", dtoKey: "summerPoint", description: "Também corresponde à família smP_*" },
     { key: "thBirthPnt5", label: "Pontos de aniversário", group: "Eventos", dtoKey: "annualThird" },
     { key: "christmas", label: "Pontos de Natal", group: "Eventos", dtoKey: "xmasPoint", description: "christmas* year-suffixed variants all map here" },
     { key: "nationalDayPnt", label: "Pontos do Dia Nacional", group: "Eventos", dtoKey: "nationalDayPoint" },
     { key: "wcPnt18", label: "Pontos da Copa do Mundo", group: "Eventos", dtoKey: "worldCupPoint" },
     { key: "wcPnt18gold", label: "Ouro da Copa do Mundo", group: "Eventos", dtoKey: "goldWorldCup" },
     { key: "a5Pnt", label: "Pontos olímpicos", group: "Eventos", dtoKey: "summerGamePoint" },
-    { key: "anni2017", label: "Pontos de aniversário do servidor", group: "Eventos", dtoKey: "anniversaryPoint", description: "Despite the year suffix this is the permanent anniversary register" },
+    { key: "anni2017", label: "Pontos de aniversário do servidor", group: "Eventos", dtoKey: "anniversaryPoint", description: "Apesar do sufixo de ano, este é o registro permanente de aniversário" },
     { key: "d11Pnt2020", label: "Pontos do Dia dos Solteiros", group: "Eventos", dtoKey: "double11Point" },
     { key: "explorerPnt", label: "Pontos ShowTime", group: "Eventos", dtoKey: "showTimePoint" },
     { key: "st2312Pnt", label: "Pontos de consumo do aniversário", group: "Eventos", dtoKey: "anniConsumePoint" },
@@ -100,14 +100,14 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
     { key: "petChip", label: "Fragmento de montaria", group: "Especiais", dtoKey: "petChip" },
     { key: "petguardout", label: "Guarda de mascote (saída)", group: "Especiais", dtoKey: "petguardout" },
     { key: "petguardin", label: "Guarda de mascote (entrada)", group: "Especiais", dtoKey: "petguardin" },
-    { key: "shishangdian", label: "Bônus do Shop", group: "Especiais", dtoKey: "shishangdian", description: "Mirrors Character.ShopGold" },
+    { key: "shishangdian", label: "Bônus do Shop", group: "Especiais", dtoKey: "shishangdian", description: "Espelha Character.ShopGold" },
     { key: "mcbeans", label: "MC Beans", group: "Especiais", dtoKey: "mcbeans" },
 
     { key: "magiccystalrec", label: "Pó mágico", group: "Cristais mágicos", dtoKey: "magiccystalrec" },
     { key: "magiccystalpre", label: "Cristal eterno", group: "Cristais mágicos", dtoKey: "magiccystalpre" },
     { key: "magiccystallimit", label: "Cristal supremo", group: "Cristais mágicos", dtoKey: "magiccystallimit" },
 
-    { key: "wisdonCrystal", label: "Cristal da sabedoria", group: "Loja de NPC", dtoKey: "wisdonCrystal", description: "Client typo 'wisdon' — moneyType is mirrored exactly" },
+    { key: "wisdonCrystal", label: "Cristal da sabedoria", group: "Loja de NPC", dtoKey: "wisdonCrystal", description: "O cliente contém o erro de digitação 'wisdon' — o moneyType é espelhado exatamente" },
     { key: "couragePoint", label: "Pontos de coragem", group: "Loja de NPC", dtoKey: "couragePoint" },
     { key: "heroScore2507", label: "Pontos de herói", group: "Loja de NPC", dtoKey: "heroScore2507" },
     { key: "xmCandy24", label: "Doces de Natal", group: "Loja de NPC", dtoKey: "xmCandy24" },
@@ -125,23 +125,23 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
     { key: "point", label: "Pontos", group: "Diários e diversos", dtoKey: "point" },
     { key: "threePvpPnt", label: "Medalha do herói", group: "Diários e diversos", dtoKey: "threePvpPnt" },
 
-    { key: "soulPnt", label: "Pontos de alma", group: "Progressão", dtoKey: "soulPnt", description: "Persisted via Character.SoulPoints — also editable from the Progression tab" },
-    { key: "movePnt", label: "Pontos de ação", group: "Progressão", dtoKey: "movePnt", editable: false, description: "Daily-reset semantics owned by the Magic Estate subsystem — edit via the Magic Estate panel" },
+    { key: "soulPnt", label: "Pontos de alma", group: "Progressão", dtoKey: "soulPnt", description: "Persistido por Character.SoulPoints — também pode ser editado na aba Progressão" },
+    { key: "movePnt", label: "Pontos de ação", group: "Progressão", dtoKey: "movePnt", editable: false, description: "A reinicialização diária é controlada pelo sistema de Propriedade Mágica — edite pelo painel correspondente" },
 
     { key: "realSoulStone", label: "Pedra da alma verdadeira", group: "Alma do mascote", dtoKey: "realSoulStone" },
     { key: "realSoulCrystal", label: "Cristal da alma divina", group: "Alma do mascote", dtoKey: "realSoulCrystal" },
     { key: "realSoulWater", label: "Orvalho de coleta", group: "Alma do mascote", dtoKey: "realSoulWater" },
 
-    { key: "warSprite", label: "Pedra da coragem", group: "Espírito de guerra", dtoKey: "warSprite", description: "Distinct from the warSprite stat-feature JSONB (template maps)" },
+    { key: "warSprite", label: "Pedra da coragem", group: "Espírito de guerra", dtoKey: "warSprite", description: "Diferente do JSONB de atributos warSprite (mapas de modelos)" },
     { key: "battleSprite", label: "Pedra da determinação", group: "Espírito de guerra", dtoKey: "battleSprite" },
 
-    { key: "monsterHeart", label: "Energia demoníaca", group: "Coração de monstro", dtoKey: "monsterHeart", description: "Distinct from the monsterHeart stat-feature JSONB" },
+    { key: "monsterHeart", label: "Energia demoníaca", group: "Coração de monstro", dtoKey: "monsterHeart", description: "Diferente do JSONB de atributos monsterHeart" },
     { key: "mhjingshi", label: "Cristal do coração", group: "Coração de monstro", dtoKey: "mhjingshi" },
 
-    { key: "heiyaoshiPoint", label: "Pedra de obsidiana", group: "Obsidiana", dtoKey: "heiyaoshiPoint", description: "Distinct from the heiyaoshi stat-feature JSONB" },
+    { key: "heiyaoshiPoint", label: "Pedra de obsidiana", group: "Obsidiana", dtoKey: "heiyaoshiPoint", description: "Diferente do JSONB de atributos heiyaoshi" },
     { key: "heiyaoshiPoint2", label: "Essência de obsidiana", group: "Obsidiana", dtoKey: "heiyaoshiPoint2" },
 
-    { key: "energyStone", label: "Pedra de concentração espiritual", group: "Pedras de mascote", dtoKey: "energyStone", description: "Character-scoped despite the panel name" },
+    { key: "energyStone", label: "Pedra de concentração espiritual", group: "Pedras de mascote", dtoKey: "energyStone", description: "Vinculado ao personagem, apesar do nome do painel" },
 
     { key: "npPnt", label: "Energia natural", group: "Formação mágica e estrelas", dtoKey: "npPnt" },
     { key: "elementPnt", label: "Elemento", group: "Formação mágica e estrelas", dtoKey: "elementPnt" },
@@ -223,7 +223,7 @@ export const FEATURE_SYSTEMS: FeatureSystem[] = [
     {
         featureKey: "rune",
         label: "Runa",
-        scalarFields: [{ path: "upLvlHole", label: "Up Level Hole" }],
+        scalarFields: [{ path: "upLvlHole", label: "Nível de aprimoramento do encaixe" }],
     },
     {
         featureKey: "rune_chip",
@@ -233,17 +233,17 @@ export const FEATURE_SYSTEMS: FeatureSystem[] = [
         featureKey: "magic_array",
         label: "Formação mágica",
         scalarFields: [
-            { path: "pickCount", label: "Pick Count", min: 0, max: 12 },
-            { path: "refreshCount", label: "Refresh Count", min: 0, max: 10 },
-            { path: "buyPickCount", label: "Buy Pick Count", min: 0 },
+            { path: "pickCount", label: "Quantidade de escolhas", min: 0, max: 12 },
+            { path: "refreshCount", label: "Quantidade de renovações", min: 0, max: 10 },
+            { path: "buyPickCount", label: "Escolhas compradas", min: 0 },
         ],
     },
     {
         featureKey: "mystery_treasure",
         label: "Tesouro misterioso",
         scalarFields: [
-            { path: "skiLvl", label: "Skill Level", min: 0 },
-            { path: "skiPt", label: "Skill Point", min: 0 },
+            { path: "skiLvl", label: "Nível da habilidade", min: 0 },
+            { path: "skiPt", label: "Pontos de habilidade", min: 0 },
         ],
     },
     {
@@ -254,16 +254,16 @@ export const FEATURE_SYSTEMS: FeatureSystem[] = [
         featureKey: "explorer_medal",
         label: "Medalha de exploração",
         scalarFields: [
-            { path: "level", label: "Level", min: 0, max: 100 },
-            { path: "score", label: "Score", min: 0 },
+            { path: "level", label: "Nível", min: 0, max: 100 },
+            { path: "score", label: "Pontuação", min: 0 },
         ],
     },
     {
         featureKey: "pet_pve",
         label: "Pet PVE",
         scalarFields: [
-            { path: "ppvefloor", label: "PVE Floor", min: 0, max: 150 },
-            { path: "freeTime", label: "Free Time", min: 0, max: 3 },
+            { path: "ppvefloor", label: "Andar do PvE", min: 0, max: 150 },
+            { path: "freeTime", label: "Tentativas gratuitas", min: 0, max: 3 },
         ],
     },
 ]
