@@ -118,7 +118,7 @@ export function LootTable({
                         }
                         disabled={loading || currentPage >= totalPages}
                     >
-                        Sau
+                        Próxima
                     </Button>
                 </div>
             </div>
