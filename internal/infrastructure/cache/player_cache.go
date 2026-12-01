@@ -178,6 +178,24 @@ func (c *PlayerCache) debugLoggerLoop() {
 	}
 }
 
+func refreshCachedCharacterVitals(data *PlayerData, authoritative *character.Character) {
+	if data == nil || authoritative == nil {
+		return
+	}
+	data.mu.Lock()
+	defer data.mu.Unlock()
+	if data.Character == nil {
+		data.Character = authoritative
+		return
+	}
+	data.Character.CurrentHP = authoritative.CurrentHP
+	data.Character.CurrentMP = authoritative.CurrentMP
+	data.Character.CurrentSP = authoritative.CurrentSP
+	data.Character.MaxHP = authoritative.MaxHP
+	data.Character.MaxMP = authoritative.MaxMP
+	data.Character.MaxSP = authoritative.MaxSP
+}
+
 func (c *PlayerCache) LoadPlayer(ctx context.Context, charID int64) (*PlayerData, error) {
 	c.mu.Lock()
 	if existing, ok := c.activeSessions[charID]; ok {
@@ -187,6 +205,15 @@ func (c *PlayerCache) LoadPlayer(ctx context.Context, charID int64) (*PlayerData
 	c.mu.Unlock()
 
 	if cachedData, err := c.loadFromRedis(ctx, charID); err == nil && cachedData != nil {
+		// Redis can outlive a game-server process restart. Treat its inventory
+		// and progression snapshot as a cache, but always reconcile live vitals
+		// with PostgreSQL before exposing the cached character to login handlers.
+		authoritativeChar, dbErr := c.charRepo.FindByID(ctx, charID)
+		if dbErr != nil {
+			return nil, fmt.Errorf("refresh cached character vitals from database: %w", dbErr)
+		}
+		refreshCachedCharacterVitals(cachedData, authoritativeChar)
+
 		c.mu.Lock()
 		if existing, ok := c.activeSessions[charID]; ok {
 			c.mu.Unlock()
@@ -194,7 +221,7 @@ func (c *PlayerCache) LoadPlayer(ctx context.Context, charID int64) (*PlayerData
 		}
 		c.activeSessions[charID] = cachedData
 		c.mu.Unlock()
-		c.logger.Debug("Player data loaded from Redis", zap.Int64("character_id", charID))
+		c.logger.Debug("Player data loaded from Redis with database vitals", zap.Int64("character_id", charID))
 		return cachedData, nil
 	}
 
@@ -796,29 +823,36 @@ func (c *PlayerCache) LoadHotState(ctx context.Context, charID int64) (*HotState
 		return existing, nil
 	}
 
-	hotState, err := LoadHotStateFromRedis(ctx, c.redisClient, charID)
-	wasColdLoad := false
-	if err != nil {
-		wasColdLoad = true
+	hotState, redisErr := LoadHotStateFromRedis(ctx, c.redisClient, charID)
+	wasColdLoad := redisErr != nil || hotState == nil
+
+	// Redis hot state is a performance cache, not the source of truth for HP/MP.
+	// Reconcile it on every login so a stale pre-restart value cannot overwrite
+	// the vitals already loaded from PostgreSQL and shown by onChooseCharactor.
+	char, dbErr := c.charRepo.FindByID(ctx, charID)
+	if dbErr != nil {
+		return nil, fmt.Errorf("load authoritative character vitals for hot state: %w", dbErr)
+	}
+	if char == nil {
+		return nil, fmt.Errorf("character %d not found while loading hot state", charID)
+	}
+	if hotState == nil {
 		hotState = &PlayerHotState{
 			CharID:  charID,
 			Buffs:   make([]int64, 0, 8),
 			Debuffs: make([]int64, 0, 8),
 		}
-
-		char, err := c.charRepo.FindByID(ctx, charID)
-		if err == nil && char != nil {
-			hotState.MapID = int32(char.MapID)
-			hotState.PosX = float32(char.PosX)
-			hotState.PosY = float32(char.PosY)
-			hotState.CurrentHP = int32(char.CurrentHP)
-			hotState.CurrentMP = int32(char.CurrentMP)
-			hotState.MaxHP = int32(char.MaxHP)
-			hotState.MaxMP = int32(char.MaxMP)
-			hotState.TempBagSlots = char.TempBagSlots
-			hotState.MxTempBagSlots = char.MxTempBagSlots
-		}
+		hotState.MapID = int32(char.MapID)
+		hotState.PosX = float32(char.PosX)
+		hotState.PosY = float32(char.PosY)
+		hotState.TempBagSlots = char.TempBagSlots
+		hotState.MxTempBagSlots = char.MxTempBagSlots
 	}
+	hotState.CharID = charID
+	hotState.CurrentHP = int32(char.CurrentHP)
+	hotState.CurrentMP = int32(char.CurrentMP)
+	hotState.MaxHP = int32(char.MaxHP)
+	hotState.MaxMP = int32(char.MaxMP)
 
 	buf := NewHotStateBuffer(charID)
 	buf.current = hotState
