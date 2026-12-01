@@ -846,19 +846,7 @@ func (s *Service) resolveTarget(progress *domainachievement.Progress) int {
 }
 
 func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int64, achievementName string) {
-	if achievementName == "" {
-		return
-	}
-	if s.notifier != nil {
-		message := "Conquista desbloqueada: " + achievementName
-		if err := s.notifier.BroadcastToCharacter(charID, "onSystemMidMsgOrNote", message); err != nil {
-			s.logger.Warn("Failed to send private achievement notice",
-				zap.Int64("character_id", charID),
-				zap.Int64("achievement_id", achievementID),
-				zap.Error(err))
-		}
-	}
-	if s.gameDataManager == nil {
+	if achievementName == "" || s.gameDataManager == nil {
 		return
 	}
 	template := s.gameDataManager.GetAchievement(int(achievementID))
@@ -890,23 +878,24 @@ func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int6
 		achievementLink = achievementName
 	}
 
-	// White and green achievements are shown only to the player who unlocked them.
-	if int(template.Color) < 2 {
-		if s.notifier != nil {
-			localMessage := fmt.Sprintf("Parabéns! Você desbloqueou a conquista %s!", achievementLink)
-			if err := s.notifier.BroadcastToCharacter(charID, "onSystemSay", localMessage); err != nil {
-				s.logger.Warn("Failed to send private achievement chat message",
-					zap.Int64("character_id", charID),
-					zap.Int64("achievement_id", achievementID),
-					zap.Error(err))
-			}
+	// Every achievement sends an [AVISO]-style private notice to its owner.
+	// onSystemMidMsgOrNote is the client's private notice callback.
+	if s.notifier != nil {
+		privateMessage := fmt.Sprintf("Você desbloqueou a conquista %s!", achievementLink)
+		if err := s.notifier.BroadcastToCharacter(charID, "onSystemMidMsgOrNote", privateMessage); err != nil {
+			s.logger.Warn("Failed to send private achievement notice",
+				zap.Int64("character_id", charID),
+				zap.Int64("achievement_id", achievementID),
+				zap.Error(err))
 		}
+	}
+
+	// White and green achievements are private only. Blue, purple and orange
+	// achievements additionally generate a global [Sistema] announcement.
+	if int(template.Color) < 2 || s.globalNotifier == nil {
 		return
 	}
 
-	if s.globalNotifier == nil {
-		return
-	}
 	playerName := fmt.Sprintf("Jogador %d", charID)
 	if s.characterNames != nil {
 		if character, err := s.characterNames.FindByID(ctx, charID); err == nil &&
