@@ -68,11 +68,11 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
 
     { key: "btPnt", label: "Pontos de arena", group: "Batalha", dtoKey: "arenaPoints" },
     { key: "expBattle", label: "Méritos de Batalha / Pontos PK", group: "Batalha", dtoKey: "expBattle" },
-    { key: "dogM", label: "Huy Chương Cẩu", group: "Batalha", dtoKey: "dogMedal" },
-    { key: "cbM", label: "Huy Chương Achilles", group: "Batalha", dtoKey: "achillesMedal" },
-    { key: "act", label: "Huy Chương Liên Minh", group: "Batalha", dtoKey: "groupPvpMedal" },
+    { key: "dogM", label: "Medalha do Cão", group: "Batalha", dtoKey: "dogMedal" },
+    { key: "cbM", label: "Medalha de Aquiles", group: "Batalha", dtoKey: "achillesMedal" },
+    { key: "act", label: "Medalha da Aliança", group: "Batalha", dtoKey: "groupPvpMedal" },
     { key: "paPnt", label: "Pontos de arena de mascotes", group: "Batalha", dtoKey: "petArenaPoint" },
-    { key: "petPK_202504", label: "Điểm HĐ Đấu Trường Pet", group: "Batalha", dtoKey: "petArenaActPoint" },
+    { key: "petPK_202504", label: "Pontos de atividade da Arena de Mascotes", group: "Batalha", dtoKey: "petArenaActPoint" },
 
     { key: "yuandan", label: "Pontos de Ano Novo", group: "Eventos", dtoKey: "newYearPoint", description: "Server may suffix the year (yuandan24) — all map to this key" },
     { key: "lyP14", label: "Pontos do Ano Novo Lunar", group: "Eventos", dtoKey: "lunaPoint", description: "Also matches lyP_* family" },
@@ -91,65 +91,65 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
     { key: "anni2017", label: "Pontos de aniversário do servidor", group: "Eventos", dtoKey: "anniversaryPoint", description: "Despite the year suffix this is the permanent anniversary register" },
     { key: "d11Pnt2020", label: "Pontos do Dia dos Solteiros", group: "Eventos", dtoKey: "double11Point" },
     { key: "explorerPnt", label: "Pontos ShowTime", group: "Eventos", dtoKey: "showTimePoint" },
-    { key: "st2312Pnt", label: "Điểm Tiêu Hao Chu Niên", group: "Eventos", dtoKey: "anniConsumePoint" },
+    { key: "st2312Pnt", label: "Pontos de consumo do aniversário", group: "Eventos", dtoKey: "anniConsumePoint" },
     { key: "txkc2508p", label: "Pontos ShowTime 2", group: "Eventos", dtoKey: "showTime2Point" },
 
     { key: "guildContrib", label: "Contribuição de guilda", group: "Guilda", dtoKey: "guildContrib" },
     { key: "donateContrib", label: "Contribuição por doações", group: "Guilda", dtoKey: "donateContrib" },
 
-    { key: "petChip", label: "Mảnh Thú Cưỡi", group: "Especiais", dtoKey: "petChip" },
-    { key: "petguardout", label: "Vệ Sĩ Pet (Ra)", group: "Especiais", dtoKey: "petguardout" },
-    { key: "petguardin", label: "Vệ Sĩ Pet (Vào)", group: "Especiais", dtoKey: "petguardin" },
+    { key: "petChip", label: "Fragmento de montaria", group: "Especiais", dtoKey: "petChip" },
+    { key: "petguardout", label: "Guarda de mascote (saída)", group: "Especiais", dtoKey: "petguardout" },
+    { key: "petguardin", label: "Guarda de mascote (entrada)", group: "Especiais", dtoKey: "petguardin" },
     { key: "shishangdian", label: "Bônus do Shop", group: "Especiais", dtoKey: "shishangdian", description: "Mirrors Character.ShopGold" },
     { key: "mcbeans", label: "MC Beans", group: "Especiais", dtoKey: "mcbeans" },
 
-    { key: "magiccystalrec", label: "Bụi Ma Thuật", group: "Cristais mágicos", dtoKey: "magiccystalrec" },
-    { key: "magiccystalpre", label: "Pha Lê Vĩnh Hằng", group: "Cristais mágicos", dtoKey: "magiccystalpre" },
-    { key: "magiccystallimit", label: "Pha Lê Cực Hạn", group: "Cristais mágicos", dtoKey: "magiccystallimit" },
+    { key: "magiccystalrec", label: "Pó mágico", group: "Cristais mágicos", dtoKey: "magiccystalrec" },
+    { key: "magiccystalpre", label: "Cristal eterno", group: "Cristais mágicos", dtoKey: "magiccystalpre" },
+    { key: "magiccystallimit", label: "Cristal supremo", group: "Cristais mágicos", dtoKey: "magiccystallimit" },
 
-    { key: "wisdonCrystal", label: "Kết Tinh Trí Thạch", group: "Loja de NPC", dtoKey: "wisdonCrystal", description: "Client typo 'wisdon' — moneyType is mirrored exactly" },
+    { key: "wisdonCrystal", label: "Cristal da sabedoria", group: "Loja de NPC", dtoKey: "wisdonCrystal", description: "Client typo 'wisdon' — moneyType is mirrored exactly" },
     { key: "couragePoint", label: "Pontos de coragem", group: "Loja de NPC", dtoKey: "couragePoint" },
     { key: "heroScore2507", label: "Pontos de herói", group: "Loja de NPC", dtoKey: "heroScore2507" },
     { key: "xmCandy24", label: "Doces de Natal", group: "Loja de NPC", dtoKey: "xmCandy24" },
     { key: "xcds2403p", label: "Pontos de recompensa de evento", group: "Loja de NPC", dtoKey: "xcds2403p" },
 
-    { key: "mysteryCrystal", label: "Kết Tinh Thần Bí", group: "Treinamento da alma", dtoKey: "mysteryCrystal" },
+    { key: "mysteryCrystal", label: "Cristal misterioso", group: "Treinamento da alma", dtoKey: "mysteryCrystal" },
 
-    { key: "decoSilver", label: "Bí Ngân", group: "Decoração", dtoKey: "decoSilver" },
-    { key: "runeExp", label: "Exp Phù Văn", group: "Decoração", dtoKey: "runeExp" },
+    { key: "decoSilver", label: "Prata arcana", group: "Decoração", dtoKey: "decoSilver" },
+    { key: "runeExp", label: "Experiência de runa", group: "Decoração", dtoKey: "runeExp" },
 
-    { key: "yijieElement", label: "Nguyên Tố Cao Năng", group: "Entre servidores", dtoKey: "yijieElement" },
+    { key: "yijieElement", label: "Elemento de alta energia", group: "Entre servidores", dtoKey: "yijieElement" },
 
-    { key: "rebatepoint", label: "Ma Lực Chi Tinh", group: "Diários e diversos", dtoKey: "rebatepoint" },
-    { key: "exPoint", label: "Đổi Điểm Thưởng", group: "Diários e diversos", dtoKey: "exPoint" },
+    { key: "rebatepoint", label: "Essência de poder mágico", group: "Diários e diversos", dtoKey: "rebatepoint" },
+    { key: "exPoint", label: "Pontos de troca de recompensas", group: "Diários e diversos", dtoKey: "exPoint" },
     { key: "point", label: "Pontos", group: "Diários e diversos", dtoKey: "point" },
-    { key: "threePvpPnt", label: "Huy Chương Dũng Sĩ", group: "Diários e diversos", dtoKey: "threePvpPnt" },
+    { key: "threePvpPnt", label: "Medalha do herói", group: "Diários e diversos", dtoKey: "threePvpPnt" },
 
     { key: "soulPnt", label: "Pontos de alma", group: "Progressão", dtoKey: "soulPnt", description: "Persisted via Character.SoulPoints — also editable from the Progression tab" },
     { key: "movePnt", label: "Pontos de ação", group: "Progressão", dtoKey: "movePnt", editable: false, description: "Daily-reset semantics owned by the Magic Estate subsystem — edit via the Magic Estate panel" },
 
-    { key: "realSoulStone", label: "Chân Hồn Thạch", group: "Alma do mascote", dtoKey: "realSoulStone" },
-    { key: "realSoulCrystal", label: "Kết Tinh Thần Dụ", group: "Alma do mascote", dtoKey: "realSoulCrystal" },
-    { key: "realSoulWater", label: "Lộ Thu Thập", group: "Alma do mascote", dtoKey: "realSoulWater" },
+    { key: "realSoulStone", label: "Pedra da alma verdadeira", group: "Alma do mascote", dtoKey: "realSoulStone" },
+    { key: "realSoulCrystal", label: "Cristal da alma divina", group: "Alma do mascote", dtoKey: "realSoulCrystal" },
+    { key: "realSoulWater", label: "Orvalho de coleta", group: "Alma do mascote", dtoKey: "realSoulWater" },
 
-    { key: "warSprite", label: "Dũng Khí Thạch", group: "Espírito de guerra", dtoKey: "warSprite", description: "Distinct from the warSprite stat-feature JSONB (template maps)" },
-    { key: "battleSprite", label: "Ý Chí Thạch", group: "Espírito de guerra", dtoKey: "battleSprite" },
+    { key: "warSprite", label: "Pedra da coragem", group: "Espírito de guerra", dtoKey: "warSprite", description: "Distinct from the warSprite stat-feature JSONB (template maps)" },
+    { key: "battleSprite", label: "Pedra da determinação", group: "Espírito de guerra", dtoKey: "battleSprite" },
 
-    { key: "monsterHeart", label: "Ma Năng", group: "Coração de monstro", dtoKey: "monsterHeart", description: "Distinct from the monsterHeart stat-feature JSONB" },
-    { key: "mhjingshi", label: "Tâm Tinh Thạch", group: "Coração de monstro", dtoKey: "mhjingshi" },
+    { key: "monsterHeart", label: "Energia demoníaca", group: "Coração de monstro", dtoKey: "monsterHeart", description: "Distinct from the monsterHeart stat-feature JSONB" },
+    { key: "mhjingshi", label: "Cristal do coração", group: "Coração de monstro", dtoKey: "mhjingshi" },
 
-    { key: "heiyaoshiPoint", label: "Hắc Diệu Thạch", group: "Obsidiana", dtoKey: "heiyaoshiPoint", description: "Distinct from the heiyaoshi stat-feature JSONB" },
-    { key: "heiyaoshiPoint2", label: "Tinh Hoa Hắc Diệu Thạch", group: "Obsidiana", dtoKey: "heiyaoshiPoint2" },
+    { key: "heiyaoshiPoint", label: "Pedra de obsidiana", group: "Obsidiana", dtoKey: "heiyaoshiPoint", description: "Distinct from the heiyaoshi stat-feature JSONB" },
+    { key: "heiyaoshiPoint2", label: "Essência de obsidiana", group: "Obsidiana", dtoKey: "heiyaoshiPoint2" },
 
-    { key: "energyStone", label: "Tụ Linh Thạch", group: "Pedras de mascote", dtoKey: "energyStone", description: "Character-scoped despite the panel name" },
+    { key: "energyStone", label: "Pedra de concentração espiritual", group: "Pedras de mascote", dtoKey: "energyStone", description: "Character-scoped despite the panel name" },
 
-    { key: "npPnt", label: "Năng Lượng Tự Nhiên", group: "Formação mágica e estrelas", dtoKey: "npPnt" },
-    { key: "elementPnt", label: "Nguyên Tố", group: "Formação mágica e estrelas", dtoKey: "elementPnt" },
-    { key: "starPnt", label: "Điểm Tinh Cung (Star Points)", group: "Formação mágica e estrelas", dtoKey: "starPnt" },
+    { key: "npPnt", label: "Energia natural", group: "Formação mágica e estrelas", dtoKey: "npPnt" },
+    { key: "elementPnt", label: "Elemento", group: "Formação mágica e estrelas", dtoKey: "elementPnt" },
+    { key: "starPnt", label: "Pontos da constelação", group: "Formação mágica e estrelas", dtoKey: "starPnt" },
 
-    { key: "pvePoint", label: "Điểm PVE Pet", group: "Talentos de mascote", dtoKey: "pvePoint" },
+    { key: "pvePoint", label: "Pontos de PvE de mascote", group: "Talentos de mascote", dtoKey: "pvePoint" },
 
-    { key: "stoneSealPoint", label: "Điểm Ấn Thạch", group: "Selo de pedra", dtoKey: "stoneSealPoint" },
+    { key: "stoneSealPoint", label: "Pontos do selo de pedra", group: "Selo de pedra", dtoKey: "stoneSealPoint" },
 ]
 
 export type PlayerActionType =
@@ -218,20 +218,20 @@ export type FeatureSystem = {
 export const FEATURE_SYSTEMS: FeatureSystem[] = [
     {
         featureKey: "monster_heart",
-        label: "Ma Năng (Monster Heart)",
+        label: "Energia demoníaca",
     },
     {
         featureKey: "rune",
-        label: "Phù Văn (Rune)",
+        label: "Runa",
         scalarFields: [{ path: "upLvlHole", label: "Up Level Hole" }],
     },
     {
         featureKey: "rune_chip",
-        label: "Mảnh Phù Văn (Rune Chip)",
+        label: "Fragmento de runa",
     },
     {
         featureKey: "magic_array",
-        label: "Trận Pháp (Magic Array)",
+        label: "Formação mágica",
         scalarFields: [
             { path: "pickCount", label: "Pick Count", min: 0, max: 12 },
             { path: "refreshCount", label: "Refresh Count", min: 0, max: 10 },
@@ -240,7 +240,7 @@ export const FEATURE_SYSTEMS: FeatureSystem[] = [
     },
     {
         featureKey: "mystery_treasure",
-        label: "Bí Bảo (Mystery Treasure)",
+        label: "Tesouro misterioso",
         scalarFields: [
             { path: "skiLvl", label: "Skill Level", min: 0 },
             { path: "skiPt", label: "Skill Point", min: 0 },
@@ -248,11 +248,11 @@ export const FEATURE_SYSTEMS: FeatureSystem[] = [
     },
     {
         featureKey: "deco_hole",
-        label: "Lỗ Trang Trí (Deco Hole)",
+        label: "Encaixe de decoração",
     },
     {
         featureKey: "explorer_medal",
-        label: "Huy Chương Thám Hiểm (Explorer Medal)",
+        label: "Medalha de exploração",
         scalarFields: [
             { path: "level", label: "Level", min: 0, max: 100 },
             { path: "score", label: "Score", min: 0 },
@@ -356,35 +356,35 @@ export const COLOR_PREFIX: Record<
     number,
     { prefix: string; hex: string; label: string }
 > = {
-    0: { prefix: "", hex: "#FFFFFF", label: "Default" },
-    1: { prefix: "Bình Thường", hex: "#FFFFFF", label: "White" },
-    2: { prefix: "Cường Hóa", hex: "#22C55E", label: "Green" },
-    3: { prefix: "Tinh Xảo", hex: "#3B82F6", label: "Blue" },
-    4: { prefix: "Hoàn Mỹ", hex: "#D946EF", label: "Purple" },
-    5: { prefix: "Trác Việt", hex: "#F59E0B", label: "Orange" },
+    0: { prefix: "", hex: "#FFFFFF", label: "Padrão" },
+    1: { prefix: "Normal", hex: "#FFFFFF", label: "Branco" },
+    2: { prefix: "Aprimorado", hex: "#22C55E", label: "Verde" },
+    3: { prefix: "Refinado", hex: "#3B82F6", label: "Azul" },
+    4: { prefix: "Perfeito", hex: "#D946EF", label: "Roxo" },
+    5: { prefix: "Excelente", hex: "#F59E0B", label: "Laranja" },
 }
 
 export const EQUIP_SLOT_LABELS: Array<{ index: number; label: string }> = [
-    { index: 0, label: "Mũ" },
-    { index: 1, label: "Đai" },
-    { index: 2, label: "Vũ khí" },
-    { index: 3, label: "Áo" },
-    { index: 4, label: "Quần" },
-    { index: 5, label: "Trang sức 1" },
-    { index: 6, label: "Trợ thủ" },
-    { index: 7, label: "Dây chuyền" },
-    { index: 8, label: "Nhẫn" },
-    { index: 9, label: "Hộ vai" },
-    { index: 10, label: "Trang sức 2" },
-    { index: 11, label: "Giày" },
-    { index: 12, label: "Găng thu thập" },
-    { index: 13, label: "Phi hành" },
-    { index: 14, label: "Thần khí chính" },
-    { index: 15, label: "Thần khí phụ 1" },
-    { index: 16, label: "Thần khí phụ 2" },
-    { index: 17, label: "Thần khí phụ 3" },
-    { index: 18, label: "Thần khí phụ 4" },
-    { index: 19, label: "Thần khí phụ 5" },
-    { index: 20, label: "Thời trang" },
-    { index: 21, label: "Cánh" },
+    { index: 0, label: "Capacete" },
+    { index: 1, label: "Cinto" },
+    { index: 2, label: "Arma" },
+    { index: 3, label: "Armadura" },
+    { index: 4, label: "Calça" },
+    { index: 5, label: "Acessório 1" },
+    { index: 6, label: "Acessório auxiliar" },
+    { index: 7, label: "Colar" },
+    { index: 8, label: "Anel" },
+    { index: 9, label: "Ombreira" },
+    { index: 10, label: "Acessório 2" },
+    { index: 11, label: "Bota" },
+    { index: 12, label: "Luvas de coleta" },
+    { index: 13, label: "Voo" },
+    { index: 14, label: "Arma divina principal" },
+    { index: 15, label: "Arma divina secundária 1" },
+    { index: 16, label: "Arma divina secundária 2" },
+    { index: 17, label: "Arma divina secundária 3" },
+    { index: 18, label: "Arma divina secundária 4" },
+    { index: 19, label: "Arma divina secundária 5" },
+    { index: 20, label: "Traje" },
+    { index: 21, label: "Asas" },
 ]
