@@ -18,8 +18,8 @@ permissions:
   contents: write
   pull-requests: read
 concurrency:
-  group: ptbr-flash-language-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: ptbr-flash-language-build
+  cancel-in-progress: true
 jobs:
   build-and-verify:
     runs-on: ubuntu-latest
