@@ -186,3 +186,8 @@ Their plan metadata is intact (bound, quantity 1; original `r` values retained).
 The current combat reward path reads `TBL_CREATURE_LOOT` through `GetCreatureLootByCreatureID` in `internal/application/combat/rewards.go`; boss rewards use the dedicated boss-loot service. The server's `PlansByType` consumer is the lotto draw flow, which performs its own relative-weight selection. `PlansBySource` currently has a cache/manager accessor and tests, but no production combat caller was found in the repository search.
 
 Therefore, do not wire all `TBL_PLAN` rows into combat drops or copy the lotto weighted draw into the combat pipeline. The plan rows span many different reward families and include special/sentinel types. Each family needs its own verified caller and award handler.
+
+
+### Source-key prefix is not interchangeable with `t`
+
+The production data also confirms that `t` and the numeric prefix of `st` are not universally identical. Within `t=3`, the 15,921 rows split by `st` prefix as follows: prefix 2 = 46 rows (5 sources), prefix 3 = 15,577 rows (2,252 sources), prefix 4 = 293 rows (18 sources), and prefix 10 = 5 rows (4 sources). Do not use `t` as a substitute for the `st` prefix or assume the second segment is always a creature template ID. The source-family mapping must be recovered from the original caller before these plans are routed.
