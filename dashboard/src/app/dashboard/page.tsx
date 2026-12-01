@@ -122,7 +122,7 @@ export default function DashboardPage() {
                 <div>
                     <h1 className="text-2xl font-bold">Linhas de acesso</h1>
                     <p className="text-sm text-muted-foreground">
-                        Live operator config for the line list served via getLineInfo. Changes propagate in &lt;1s.
+                        Configuração em tempo real das linhas disponibilizadas pelo getLineInfo. As alterações são aplicadas em menos de 1 segundo.
                         Ao colocar uma linha offline ou em manutenção, todos os jogadores conectados nela são desconectados.
                     </p>
                 </div>
@@ -177,11 +177,11 @@ export default function DashboardPage() {
                                     <TableHead>ID</TableHead>
                                     <TableHead>Nome</TableHead>
                                     <TableHead>URL</TableHead>
-                                    <TableHead className="text-right">Max</TableHead>
+                                    <TableHead className="text-right">Máximo</TableHead>
                                     <TableHead>Leilão</TableHead>
                                     <TableHead>Guilda</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">Ações</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -198,7 +198,7 @@ export default function DashboardPage() {
                                         </TableCell>
                                         <TableCell>
                                             <Badge variant={line.guild ? "default" : "outline"}>
-                                                {line.guild ? "yes" : "no"}
+                                                {line.guild ? "Sim" : "Não"}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -217,7 +217,7 @@ export default function DashboardPage() {
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="online">online</SelectItem>
-                                                    <SelectItem value="maintenance">maintenance</SelectItem>
+                                                    <SelectItem value="maintenance">Em manutenção</SelectItem>
                                                     <SelectItem value="offline">offline</SelectItem>
                                                 </SelectContent>
                                             </Select>
@@ -245,7 +245,7 @@ export default function DashboardPage() {
             <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && setDeleteTarget(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete line {deleteTarget?.id}?</AlertDialogTitle>
+                        <AlertDialogTitle>Excluir a linha {deleteTarget?.id}?</AlertDialogTitle>
                         <AlertDialogDescription>
                             O cliente Flash deixará de exibir esta linha em aproximadamente 1 segundo. Os jogadores já conectados
                             não serão desconectados. Esta ação é irreversível.
@@ -253,7 +253,7 @@ export default function DashboardPage() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                        <AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -276,9 +276,9 @@ export default function DashboardPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={maintenanceBusy}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={maintenanceBusy}>Cancelar</AlertDialogCancel>
                         <AlertDialogAction onClick={commitMaintenance} disabled={maintenanceBusy}>
-                            {maintenanceBusy ? "Aplicando…" : "Confirm"}
+                            {maintenanceBusy ? "Aplicando…" : "Confirmar"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
