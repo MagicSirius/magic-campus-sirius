@@ -58,6 +58,7 @@ type Cache struct {
 
 	// Progression
 	plans        map[int]*models.PlanTemplate
+	plansBySource map[string][]*models.PlanTemplate
 	titles       map[int]*models.TitleTemplate
 	achievements map[int]*models.AchievementTemplate
 	achieveReqs  map[int]*models.AchievementRequireTemplate
@@ -203,6 +204,7 @@ func NewCache(logger *zap.Logger) *Cache {
 		buffs:               make(map[int]*models.BuffTemplate),
 		equipSuits:          make(map[int]*models.EquiptSuitTemplate),
 		plans:               make(map[int]*models.PlanTemplate),
+		plansBySource:       make(map[string][]*models.PlanTemplate),
 		titles:              make(map[int]*models.TitleTemplate),
 		achievements:        make(map[int]*models.AchievementTemplate),
 		achieveReqs:         make(map[int]*models.AchievementRequireTemplate),
@@ -468,6 +470,7 @@ func (c *Cache) loadRecord(tableName string, data json.RawMessage) error {
 			return err
 		}
 		c.plans[t.GetID()] = &t
+		c.plansBySource[t.St] = append(c.plansBySource[t.St], &t)
 	case models.TableTitle:
 		var t models.TitleTemplate
 		if err := json.Unmarshal(data, &t); err != nil {
@@ -1635,6 +1638,14 @@ func (c *Cache) PlansByType(t int) []*models.PlanTemplate {
 		}
 	}
 	return plans
+}
+
+// PlansBySource returns reward plans indexed by their original source key (st), e.g. "3-161".
+func (c *Cache) PlansBySource(source string) []*models.PlanTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	plans := c.plansBySource[source]
+	return append([]*models.PlanTemplate(nil), plans...)
 }
 
 func (c *Cache) GetCarveAward(id int) *models.CarveAwardTemplate {
