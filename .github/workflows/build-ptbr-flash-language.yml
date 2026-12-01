@@ -174,6 +174,15 @@ jobs:
           # Replace the actual calls used by setShopListByType. Whitespace and
           # JPEXS line wrapping are deliberately tolerated.
           categories = {5: 67, 1: 65, 2: 66, 0: 36, 3: 35, 4: 81, 15: 70, 6: 88, 7: 89}
+
+          # Emit the actual JPEXS representation before attempting substitutions.
+          lines = s.splitlines()
+          relevant = ('getShopListByName', 'getShopListById', 'setShopListByType',
+                      'initTabs', 'SYSTEMSHOPPANEL_S', 'TBL_SHOP_SLOT', 'gameDataIndex')
+          for line_no, line in enumerate(lines, 1):
+              if any(token in line for token in relevant):
+                  print(f'SHOP_SOURCE:{line_no}: {line}')
+
           for lang_index, shop_id in categories.items():
               pattern = r'getShopListByName\s*\(\s*Language\.SYSTEMSHOPPANEL_S\s*\[\s*' + str(lang_index) + r'\s*\]\s*\)'
               s, count = re.subn(pattern, f'getShopListById({shop_id})', s)
