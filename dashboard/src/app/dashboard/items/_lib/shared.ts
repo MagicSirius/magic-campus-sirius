@@ -59,7 +59,7 @@ export const PAGE_SIZE_OPTIONS = [20, 30, 60, 100, 200]
 const DEFAULT_QUALITY_OPTIONS = [0, 5, 8, 12, 15, 20]
 
 export const QUALITY_LABELS: Record<number, string> = {
-    0: "Common",
+    0: "Comum",
     5: "C",
     8: "B",
     12: "A",
@@ -68,20 +68,20 @@ export const QUALITY_LABELS: Record<number, string> = {
 }
 
 export const ITEM_KIND_LABELS: Record<number, string> = {
-    1: "Vũ khí",
-    2: "Trợ thủ",
-    3: "Trang bị",
-    4: "Trang sức",
+    1: "Armas",
+    2: "Acessórios",
+    3: "Equipamentos",
+    4: "Joias",
     5: "Item",
     6: "Material",
-    7: "Pet",
-    8: "Thần khí",
-    9: "Trang bị pet",
-    10: "Phi hành",
-    11: "Thời trang",
-    12: "Dụng cụ",
-    13: "Cánh",
-    14: "Pena",
+    7: "Mascote",
+    8: "Arma divina",
+    9: "Equipamentos de mascote",
+    10: "Voo",
+    11: "Traje",
+    12: "Ferramentas",
+    13: "Asas",
+    14: "Penas",
 }
 
 export const ITEM_TYPE_LABELS: Record<number, string> = {
@@ -115,7 +115,7 @@ export const ITEM_TYPE_LABELS: Record<number, string> = {
     505: "Livro de habilidades",
     506: "Técnica secreta",
     507: "Material de refinamento",
-    508: "Item nhiệm vụ",
+    508: "Item de missão",
     509: "Chave",
     510: "Cristal Azul Profundo",
     511: "Cristal Vermelho Profundo",
@@ -124,7 +124,7 @@ export const ITEM_TYPE_LABELS: Record<number, string> = {
     514: "Pedra de Transmutação Divina",
     515: "Equipamento de pesca",
     516: "Receita de criação",
-    517: "Túi tiện dụng",
+    517: "Bolsa prática",
     518: "Aprimoramento de asas",
     519: "MW Prop Reset",
     520: "Target Item",
@@ -142,7 +142,7 @@ export const ITEM_TYPE_LABELS: Record<number, string> = {
     603: "Jade",
     604: "Tecido",
     605: "Couro",
-    610: "Cá",
+    610: "Peixes",
     611: "Produtos agrícolas",
     612: "Ervas medicinais",
     700: "Personagem humano",
@@ -151,21 +151,21 @@ export const ITEM_TYPE_LABELS: Record<number, string> = {
     703: "Tipo máquina",
     704: "Tipo demônio",
     705: "Tipo dragão",
-    800: "Thần khí chính",
-    801: "Thần khí phụ",
-    900: "Sừng",
-    901: "Vòng",
+    800: "Arma divina principal",
+    801: "Arma divina secundária",
+    900: "Chifre",
+    901: "Anel",
     902: "Sino",
-    903: "Cánh",
+    903: "Asas",
     904: "Giáp",
-    905: "Vai",
-    906: "Thuộc tính I",
-    907: "Thuộc tính II",
-    1000: "Phi hành",
-    1100: "Thời trang",
+    905: "Ombro",
+    906: "Atributo I",
+    907: "Atributo II",
+    1000: "Voo",
+    1100: "Traje",
     1200: "Luvas de coleta",
     1201: "Vara de pesca",
-    1300: "Cánh",
+    1300: "Asas",
     1400: "Receita de fusão de penas",
     1401: "Pena tipo A",
     1402: "Pena tipo B",
@@ -209,91 +209,91 @@ export const BIND_TYPE_LABELS: Record<number, string> = {
 }
 
 export const KIND_LABELS: Record<number, string> = {
-    1: "Vũ khí",
-    2: "Trợ thủ",
-    3: "Trang bị",
-    4: "Trang sức",
+    1: "Armas",
+    2: "Acessórios",
+    3: "Equipamentos",
+    4: "Joias",
     5: "Item",
     6: "Material",
-    7: "Pet",
-    8: "Thần khí",
-    9: "Trang bị pet",
-    10: "Phi hành",
-    11: "Thời trang",
-    12: "Dụng cụ",
-    13: "Cánh",
-    14: "Pena",
+    7: "Mascote",
+    8: "Arma divina",
+    9: "Equipamentos de mascote",
+    10: "Voo",
+    11: "Traje",
+    12: "Ferramentas",
+    13: "Asas",
+    14: "Penas",
 }
 
 export const PROP_TYPE_OPTIONS: LabelOption[] = [
-    { value: 1, label: "Max HP" },
-    { value: 2, label: "Max MP" },
-    { value: 3, label: "Energy" },
-    { value: 4, label: "Phys ATK" },
-    { value: 5, label: "Magic ATK" },
-    { value: 6, label: "Phys DEF" },
-    { value: 7, label: "Magic DEF" },
-    { value: 8, label: "Accuracy" },
-    { value: 9, label: "Evasion" },
-    { value: 10, label: "Counter" },
-    { value: 11, label: "Speed" },
+    { value: 1, label: "HP máximo" },
+    { value: 2, label: "MP máximo" },
+    { value: 3, label: "Energia" },
+    { value: 4, label: "Ataque físico" },
+    { value: 5, label: "Ataque mágico" },
+    { value: 6, label: "Defesa física" },
+    { value: 7, label: "Defesa mágica" },
+    { value: 8, label: "Precisão" },
+    { value: 9, label: "Esquiva" },
+    { value: 10, label: "Contra-ataque" },
+    { value: 11, label: "Velocidade" },
     { value: 12, label: "Combo" },
-    { value: 13, label: "Critical" },
-    { value: 14, label: "Armor Pen" },
+    { value: 13, label: "Crítico" },
+    { value: 14, label: "Penetração de armadura" },
     { value: 20, label: "STR" },
     { value: 21, label: "AGI" },
     { value: 22, label: "INT" },
     { value: 23, label: "STA" },
     { value: 24, label: "Max HP (%)" },
     { value: 25, label: "Max MP (%)" },
-    { value: 26, label: "Revival Rate" },
-    { value: 27, label: "Crit Resist" },
-    { value: 28, label: "Debuff Resist" },
-    { value: 29, label: "Pen Resist" },
+    { value: 26, label: "Taxa de reviver" },
+    { value: 27, label: "Resistência a crítico" },
+    { value: 28, label: "Resistência a efeitos negativos" },
+    { value: 29, label: "Resistência à penetração" },
 ]
 
 export const ACTIVE_PROP_OPTIONS: LabelOption[] = [
-    { value: 1, label: "Phys ATK" },
-    { value: 2, label: "Magic ATK" },
-    { value: 3, label: "Critical" },
-    { value: 4, label: "Armor Pen" },
-    { value: 5, label: "Phys DMG Reduction" },
-    { value: 6, label: "Magic DMG Reduction" },
-    { value: 7, label: "DMG Reduction" },
-    { value: 8, label: "HP Boost" },
+    { value: 1, label: "Ataque físico" },
+    { value: 2, label: "Ataque mágico" },
+    { value: 3, label: "Crítico" },
+    { value: 4, label: "Penetração de armadura" },
+    { value: 5, label: "Redução de dano físico" },
+    { value: 6, label: "Redução de dano mágico" },
+    { value: 7, label: "Redução de dano" },
+    { value: 8, label: "Bônus de HP" },
 ]
 
 export const ELEMENT_OPTIONS: LabelOption[] = [
-    { value: 0, label: "None" },
-    { value: 1, label: "Light" },
-    { value: 2, label: "Dark" },
-    { value: 3, label: "Wind" },
-    { value: 4, label: "Earth" },
-    { value: 5, label: "Water" },
-    { value: 6, label: "Fire" },
+    { value: 0, label: "Nenhum" },
+    { value: 1, label: "Luz" },
+    { value: 2, label: "Trevas" },
+    { value: 3, label: "Vento" },
+    { value: 4, label: "Terra" },
+    { value: 5, label: "Água" },
+    { value: 6, label: "Fogo" },
 ]
 
 export const QILING_PROP_OPTIONS: LabelOption[] = [
-    { value: 1, label: "Max HP" },
-    { value: 2, label: "Max MP" },
-    { value: 4, label: "Phys ATK" },
-    { value: 5, label: "Magic ATK" },
-    { value: 6, label: "Phys DEF" },
-    { value: 7, label: "Magic DEF" },
-    { value: 8, label: "Accuracy" },
-    { value: 9, label: "Evasion" },
-    { value: 10, label: "Counter" },
-    { value: 11, label: "Speed" },
+    { value: 1, label: "HP máximo" },
+    { value: 2, label: "MP máximo" },
+    { value: 4, label: "Ataque físico" },
+    { value: 5, label: "Ataque mágico" },
+    { value: 6, label: "Defesa física" },
+    { value: 7, label: "Defesa mágica" },
+    { value: 8, label: "Precisão" },
+    { value: 9, label: "Esquiva" },
+    { value: 10, label: "Contra-ataque" },
+    { value: 11, label: "Velocidade" },
     { value: 12, label: "Combo" },
-    { value: 13, label: "Critical" },
-    { value: 14, label: "Armor Pen" },
-    { value: 31, label: "Crit Resist" },
+    { value: 13, label: "Crítico" },
+    { value: 14, label: "Penetração de armadura" },
+    { value: 31, label: "Resistência a crítico" },
     { value: 32, label: "Debuff Accuracy" },
     { value: 34, label: "Immunity" },
-    { value: 58, label: "Debuff Resist" },
+    { value: 58, label: "Resistência a efeitos negativos" },
     { value: 59, label: "Final Phys DMG Red" },
     { value: 60, label: "Final Magic DMG Red" },
-    { value: 61, label: "Pen Resist" },
+    { value: 61, label: "Resistência à penetração" },
     { value: 62, label: "Final Phys DMG Boost" },
     { value: 63, label: "Final Magic DMG Boost" },
     { value: 71, label: "Crit Rate" },
@@ -301,12 +301,12 @@ export const QILING_PROP_OPTIONS: LabelOption[] = [
 ]
 
 export const PRE_NAME_TYPE_OPTIONS: LabelOption[] = [
-    { value: 0, label: "None" },
+    { value: 0, label: "Nenhum" },
     { value: 1, label: "Normal" },
-    { value: 2, label: "Enhanced" },
-    { value: 3, label: "Exquisite" },
-    { value: 4, label: "Perfect" },
-    { value: 5, label: "Excellent" },
+    { value: 2, label: "Aprimorado" },
+    { value: 3, label: "Refinado" },
+    { value: 4, label: "Perfeito" },
+    { value: 5, label: "Excelente" },
 ]
 
 const QILING_PROP_SUFFIX: Record<number, 1 | 2 | 3> = {
@@ -336,19 +336,19 @@ const QILING_PROP_SUFFIX: Record<number, 1 | 2 | 3> = {
 }
 
 const QILING_QUALITY_STEPS = [
-    { minRatio: 1, label: "Orange", color: "#FA5B05" },
-    { minRatio: 0.41, label: "Purple", color: "#FF33FF" },
-    { minRatio: 0.24, label: "Blue", color: "#0066FF" },
-    { minRatio: 0.11, label: "Green", color: "#00FF00" },
-    { minRatio: 0, label: "White", color: "#FFFFFF" },
+    { minRatio: 1, label: "Laranja", color: "#FA5B05" },
+    { minRatio: 0.41, label: "Roxo", color: "#FF33FF" },
+    { minRatio: 0.24, label: "Azul", color: "#0066FF" },
+    { minRatio: 0.11, label: "Verde", color: "#00FF00" },
+    { minRatio: 0, label: "Branco", color: "#FFFFFF" },
 ] as const
 
 export const PROP_SLOT_LABELS: Record<EditablePropSlot, string> = {
-    main1: "Main line 1",
-    main2: "Main line 2",
-    prop1: "Sub line 1",
-    prop2: "Sub line 2",
-    active: "Soul",
+    main1: "Atributo principal 1",
+    main2: "Atributo principal 2",
+    prop1: "Atributo secundário 1",
+    prop2: "Atributo secundário 2",
+    active: "Alma",
 }
 
 export function parseCSVIntegers(raw: string): number[] {
@@ -410,7 +410,7 @@ export function getTemplateTableLabel(
     tableName: string
 ): string {
     if (tableID === 19 || tableName === "equipt_template") {
-        return "Equipt"
+        return "Equipamento"
     }
     if (tableID === 29 || tableName === "item_template") {
         return "Item"
@@ -591,7 +591,7 @@ export function getQilingTierMeta(
 ): { label: string; color: string } {
     if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) {
         return {
-            label: "White",
+            label: "Branco",
             color: "#FFFFFF",
         }
     }
