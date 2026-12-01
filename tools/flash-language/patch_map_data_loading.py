@@ -51,8 +51,8 @@ def patch_map_panel(path):
     handler = '''
       private function onMapDataReceived(_arg_1:GameDataEvent) : void
       {
-         var _loc1_:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
-         if(!_loc1_ || !_loc1_[_currentMapId])
+         var _mapRows:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
+         if(!_mapRows || !_mapRows[_currentMapId])
          {
             return;
          }
@@ -74,8 +74,8 @@ def patch_map_panel(path):
          {
             _player = _core.player;
          }
-         var _loc1_:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
-         if(!_loc1_ || _loc1_.length == 0)
+         var _mapRows:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
+         if(!_mapRows || _mapRows.length == 0)
          {
             if(!_waitingForMapData)
             {
@@ -85,17 +85,17 @@ def patch_map_panel(path):
             }
             return;
          }
-         var _loc2_:Object = _loc1_[_currentMapId];
-         if(!_loc2_)
+         var _mapEntry:Object = _mapRows[_currentMapId];
+         if(!_mapEntry)
          {
             return;
          }
          mc.mid = _currentMapId;
          mc.initView();
-         mapName.text = _loc2_.name;
+         mapName.text = _mapEntry.name;
       }'''
-    path.write_text(replace_method(s, "override public function initView()", replacement, "MapPanel initView"), encoding="utf-8")
-
+    s = replace_method(s, "override public function initView()", replacement, "MapPanel initView")
+    path.write_text(s, encoding="utf-8")
 
 def patch_tip_map(path):
     s = add_import(path.read_text(encoding="utf-8-sig"))
