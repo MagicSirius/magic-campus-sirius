@@ -111,7 +111,7 @@ export default function BossLootPage() {
 
     const summaryText = useMemo(() => {
         if (!result) return loading ? "Carregando dados..." : "Nenhum dado."
-        return `${result.total} boss | Trang ${result.page}/${Math.max(result.totalPages, 1)}`
+        return `${result.total} boss | Página ${result.page}/${Math.max(result.totalPages, 1)}`
     }, [result, loading])
 
     return (
@@ -128,7 +128,7 @@ export default function BossLootPage() {
                     onClick={() => void runSearch(queryRef.current)}
                     disabled={loading}
                 >
-                    <RefreshCcw className="mr-2 h-4 w-4" /> Tải lại
+                    <RefreshCcw className="mr-2 h-4 w-4" /> Atualizar
                 </Button>
             </div>
 
