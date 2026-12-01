@@ -104,3 +104,30 @@ The 17 unresolved references are:
 - Items: plans `36104–36107`, source `3-4573`, item IDs `5939–5942`; and plans `36568–36579`, source `3-4599`, item IDs `60901–60912`.
 
 These rows are all bound (`b=1`), quantity 1, and have no quest prerequisite or non-zero conditional field. Their intended templates were not found in the corresponding current item/equipment template tables. Do not award them until the missing templates are recovered or their IDs are mapped to valid canonical templates from the original source.
+
+
+## Source coverage and runtime handler audit
+
+A read-only join against the Sirius production snapshot found 2,268 distinct creature IDs referenced by `t=3` plan rows. Of these, 1,127 resolve to `TBL_CREATURE` and 1,141 do not. The creature template table itself has 2,016 rows (same count as the Luthebao reference documentation), so this is not simply a missing-table condition. Do not attach unmatched source keys to a guessed creature or automatically roll their plans.
+
+The 15,921 `t=3` rows also contain multiple award-template families:
+
+| `ti` | Rows | Current interpretation |
+|---:|---:|---|
+| 29 | 14,386 | Item templates |
+| 19 | 1,074 | Equipment templates |
+| 12 | 342 | Creature/pet templates (capture or pet-award flow; not ordinary bag items) |
+| 52 | 93 | Skill templates |
+| 86 | 16 | Fairy templates |
+| 98 | 10 | Medal templates |
+
+The current combat loot resolver supports item/equipment inventory delivery (`ti=29/19`) and has a separate caught-pet flow, but it does not provide confirmed reward handlers for the 119 rows using `ti=52/86/98`. These rows must be routed through their correct domain systems or quarantined; they must not be coerced into ordinary inventory items.
+
+Field semantics in the creature subset, based on the observed production rows:
+
+- `q=-1` occurs 893 times and is a sentinel; 2,018 rows have positive `q`, and 13,010 have `q=0`. Positive values vary widely, including decimal pet-growth values, so preserve the numeric value exactly and interpret it by `ti`.
+- `p=-1` occurs 80 times; 571 rows have positive `p`. The existing client has a `p>10` branch in the lotto display, but this does not establish combat semantics. Do not treat every non-zero `p` as a simple boolean or a direct plan ID.
+- Only one creature-plan row has a positive `qid` (`qid=1`); the remaining rows use the no-quest sentinel. Apply quest gating only after confirming the original status rule.
+- 37 rows have `n<=0`; do not coerce them to quantity 1.
+
+This audit confirms that the complete plan set cannot be safely switched on by a single generic weighted-roll loop. Source-key validation, template-type dispatch, original rate semantics, conditional `p`, and pet capture behavior all need explicit handling first.
