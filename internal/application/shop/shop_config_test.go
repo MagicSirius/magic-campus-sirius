@@ -37,12 +37,12 @@ func TestShopSlotClientDTOShowsDiscountedPrices(t *testing.T) {
 		t.Fatalf("pNum1 = %v, want 60", dto["pNum1"])
 	}
 	if dto["pNum2"] != int64(50) {
-		t.Fatalf("unrelated currency pNum2 = %v, want 50", dto["pNum2"])
+		t.Fatalf("battle point pNum2 = %v, want 50", dto["pNum2"])
 	}
-	if dto["money"] != int64(250) {
-		t.Fatalf("silver price changed: %v", dto["money"])
+	if dto["money"] != int64(150) {
+		t.Fatalf("silver price = %v, want discounted 150", dto["money"])
 	}
 	if dto["priceAll"] != int64(1000) {
-		t.Fatalf("original reference price = %v, want 1000", dto["priceAll"])
+		t.Fatalf("bulk/reference price = %v, want original 1000", dto["priceAll"])
 	}
 }

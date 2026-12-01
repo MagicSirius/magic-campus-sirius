@@ -25,15 +25,15 @@ func TestApplyGlobalShopDiscount(t *testing.T) {
 	}
 }
 
-func TestApplyShopCurrencyDiscountOnlyTargetsConfiguredCurrencies(t *testing.T) {
-	for _, currency := range []int{3, 4, 223} {
+func TestApplyShopCurrencyDiscountCoversAllFiveSiriusCurrencies(t *testing.T) {
+	for _, currency := range []int{1, 2, 3, 4, 223} {
 		if got := applyShopCurrencyDiscount(1000, currency); got != 600 {
 			t.Errorf("currency %d: got %d, want 600", currency, got)
 		}
 	}
-	for _, currency := range []int{1, 2, 61, 64, 999} {
+	for _, currency := range []int{0, 7, 61, 64, 999} {
 		if got := applyShopCurrencyDiscount(1000, currency); got != 1000 {
-			t.Errorf("currency %d unexpectedly discounted: got %d", currency, got)
+			t.Errorf("unconfigured currency %d unexpectedly discounted: got %d", currency, got)
 		}
 	}
 }
@@ -51,5 +51,16 @@ func TestCalculateShopTotalValidatesQuantityAndOverflow(t *testing.T) {
 	got, err := calculateShopTotal(60, 3)
 	if err != nil || got != 180 {
 		t.Fatalf("calculateShopTotal = %d, %v; want 180, nil", got, err)
+	}
+}
+
+func TestApplyShopSpecialCurrencyDiscountOnlyDiscountsBonus(t *testing.T) {
+	if got := applyShopSpecialCurrencyDiscount(1000, 223); got != 600 {
+		t.Errorf("Bonus/Epoint price = %d, want 600", got)
+	}
+	for _, currency := range []int{1, 2, 3, 7, 19, 65, 224} {
+		if got := applyShopSpecialCurrencyDiscount(1000, currency); got != 1000 {
+			t.Errorf("special currency %d unexpectedly discounted: got %d", currency, got)
+		}
 	}
 }
