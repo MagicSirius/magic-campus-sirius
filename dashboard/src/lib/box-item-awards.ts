@@ -160,7 +160,7 @@ export function boxItemAwardTypeName(type: number): string {
         case 34:
             return "Habilidade"
         case 35:
-            return "Điểm game"
+            return "Pontos do jogo"
         default:
             return "Item"
     }
@@ -273,7 +273,7 @@ export function boxItemGameCurrencyName(awardId: number): string {
         return match.label
     }
 
-    return awardId > 0 ? `Điểm game #${awardId}` : "Điểm game"
+    return awardId > 0 ? `Pontos do jogo #${awardId}` : "Pontos do jogo"
 }
 
 function normalizeAwardNumber(value: unknown, fallback = 0): number {
