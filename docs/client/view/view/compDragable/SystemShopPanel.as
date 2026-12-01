@@ -1,4 +1,5 @@
 ﻿// Decompiled by BaoLT
+// Sirius PT-BR: categorias da Shop usam IDs internos estáveis, independentes dos rótulos traduzidos.
 // https://github.com/luthebao
 
 //com.qeedoo.ui.view.compDragable.SystemShopPanel
