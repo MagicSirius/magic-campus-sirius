@@ -231,7 +231,7 @@ export async function GET(request: NextRequest) {
             totalPages,
         })
     } catch (error) {
-        const message = resolveErrorMessage(error, "Không tải được danh sách rớt vật phẩm")
+        const message = resolveErrorMessage(error, "Não foi possível carregar a lista de recompensas de itens")
         return NextResponse.json(
             {
                 rows: [],
