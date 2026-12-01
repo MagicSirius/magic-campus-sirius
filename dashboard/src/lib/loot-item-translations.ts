@@ -469,5 +469,8 @@ export const LOOT_ITEM_NAMES_PT_BR: Readonly<Record<number, string>> = {
   5679: "Coração Demoníaco (Brilho Solar Sagrado)",
   5680: "Coração Demoníaco (Brilho do Oceano)",
   5681: "Coração Demoníaco (Brilho de Todas as Coisas)",
+  5682: "Coração Demoníaco (Brilho Espiritual)",
+  5683: "Coração Demoníaco (Concha Estranha)",
+  6226: "Carta de Confissão do Rei Panda",
 };
 export const getLootItemNamePtBr = (id: number, sourceName: string): string => LOOT_ITEM_NAMES_PT_BR[id] ?? sourceName;
