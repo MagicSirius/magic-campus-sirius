@@ -161,7 +161,7 @@ jobs:
           set -euo pipefail
           python3 tools/flash-language/audit_ptbr.py tools/flash-language/source/Language.as
           python3 tools/flash-language/audit_ptbr.py work/import/scripts/com/qeedoo/game/config/Language.as
-      - name: Verify existing Shop category lookup implementation
+      - name: Verify actual Shop tab loader and dictionary
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -169,20 +169,38 @@ jobs:
           import re
 
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
-          source = p.read_text(encoding='utf-8-sig')
-          required_ids = (36, 65, 66, 35, 81, 67, 88, 89, 70)
-          if 'getShopListById' not in source:
-              raise SystemExit('Compiled Shop panel does not contain the ID-based lookup helper.')
-          missing = [shop_id for shop_id in required_ids if not re.search(r'(?<!\\d)' + str(shop_id) + r'(?!\\d)', source)]
-          if missing:
-              raise SystemExit(f'Compiled Shop panel is missing expected category IDs: {missing}')
-          legacy_calls = re.findall(
-              r'getShopListByName\\s*\\(\\s*Language\\.SYSTEMSHOPPANEL_S\\s*\\[\\s*(\\d+)\\s*\\]\\s*\\)',
-              source
-          )
-          if legacy_calls:
-              raise SystemExit(f'Legacy name-based Shop category calls remain and require a dedicated patch: {legacy_calls}')
-          print('Compiled Shop panel already uses ID-based category lookup; obsolete name-based patch is not applicable.')
+          s = p.read_text(encoding='utf-8-sig')
+
+          # JPEXS already exports the source with the ID-based fix. Do not
+          # search for obsolete localized-name calls or inject a duplicate helper.
+          expected = {
+              'SHOP_TAB_PET': 67,
+              'SHOP_TAB_TREASURE': 65,
+              'SHOP_TAB_MATERIAL': 66,
+              'SHOP_TAB_JEWEL': 36,
+              'SHOP_TAB_SCROLL': 35,
+              'SHOP_TAB_BOOK': 81,
+              'SHOP_TAB_POINT': 70,
+              'SHOP_TAB_DRESS': 88,
+              'SHOP_TAB_FLYER': 89,
+          }
+          for tab, shop_id in expected.items():
+              pattern = r'case\s+GamePredef\.' + tab + r'\s*:\s*shopItemList\s*=\s*getShopListById\s*\(\s*' + str(shop_id) + r'\s*\)'
+              if not re.search(pattern, s):
+                  raise SystemExit(f'Missing or incorrect initTabs mapping: {tab} -> {shop_id}')
+              print(f'OK initTabs: {tab} -> shop {shop_id}')
+
+          if not re.search(r'function\s+getShopListById\s*\(_arg_1:int\)\s*:\s*ArrayCollection', s):
+              raise SystemExit('getShopListById helper missing from exported SWF source')
+
+          dictionary = r'var\s+_local_1:Array\s*=\s*\[\s*36\s*,\s*65\s*,\s*66\s*,\s*35\s*,\s*81\s*,\s*67\s*,\s*88\s*,\s*89\s*,\s*70\s*\]'
+          if not re.search(dictionary, s):
+              raise SystemExit('Shop search dictionary does not contain the nine stable IDs')
+
+          if 'getShopListById(_local_1[_local_2])' not in s:
+              raise SystemExit('Shop search dictionary is not loading by ID')
+
+          print('Verified all nine Shop tabs, ID helper and search dictionary.')
           PY
       - name: Diagnose generated ActionScript around parser failure
         run: |
