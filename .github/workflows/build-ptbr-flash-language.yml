@@ -161,18 +161,16 @@ jobs:
           set -euo pipefail
           python3 tools/flash-language/audit_ptbr.py tools/flash-language/source/Language.as
           python3 tools/flash-language/audit_ptbr.py work/import/scripts/com/qeedoo/game/config/Language.as
-      - name: Verify actual Shop tab loader and dictionary
+      - name: Verify canonical Shop source and prepare SWF import
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
-          p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
-          s = p.read_text(encoding='utf-8-sig')
+          source = Path('docs/client/view/view/compDragable/SystemShopPanel.as')
+          target = Path('work/import-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
+          s = source.read_text(encoding='utf-8-sig')
 
-          # JPEXS already exports the source with the ID-based fix. Do not
-          # search for obsolete localized-name calls or inject a duplicate helper.
           expected = {
               'SHOP_TAB_PET': 67,
               'SHOP_TAB_TREASURE': 65,
@@ -184,23 +182,29 @@ jobs:
               'SHOP_TAB_DRESS': 88,
               'SHOP_TAB_FLYER': 89,
           }
+
           for tab, shop_id in expected.items():
-              pattern = r'case\s+GamePredef\.' + tab + r'\s*:\s*shopItemList\s*=\s*getShopListById\s*\(\s*' + str(shop_id) + r'\s*\)'
-              if not re.search(pattern, s):
-                  raise SystemExit(f'Missing or incorrect initTabs mapping: {tab} -> {shop_id}')
-              print(f'OK initTabs: {tab} -> shop {shop_id}')
+              case = f'case GamePredef.{tab}:'
+              call = f'getShopListById({shop_id})'
+              if case not in s:
+                  raise SystemExit(f'Missing Shop tab case in canonical source: {tab}')
+              start = s.index(case)
+              end = s.find('case GamePredef.', start + len(case))
+              block = s[start:] if end < 0 else s[start:end]
+              if call not in block:
+                  raise SystemExit(f'Incorrect Shop ID in canonical source: {tab} expected {shop_id}')
+              print(f'OK canonical source: {tab} -> shop {shop_id}')
 
-          if not re.search(r'function\s+getShopListById\s*\(_arg_1:int\)\s*:\s*ArrayCollection', s):
-              raise SystemExit('getShopListById helper missing from exported SWF source')
-
-          dictionary = r'var\s+_local_1:Array\s*=\s*\[\s*36\s*,\s*65\s*,\s*66\s*,\s*35\s*,\s*81\s*,\s*67\s*,\s*88\s*,\s*89\s*,\s*70\s*\]'
-          if not re.search(dictionary, s):
-              raise SystemExit('Shop search dictionary does not contain the nine stable IDs')
-
+          if 'private function getShopListById' not in s:
+              raise SystemExit('getShopListById helper missing from canonical source')
+          if 'var _local_1:Array = [36, 65, 66, 35, 81, 67, 88, 89, 70];' not in s:
+              raise SystemExit('Shop search dictionary missing or incorrect in canonical source')
           if 'getShopListById(_local_1[_local_2])' not in s:
-              raise SystemExit('Shop search dictionary is not loading by ID')
+              raise SystemExit('Shop search is not using ID lookup in canonical source')
 
-          print('Verified all nine Shop tabs, ID helper and search dictionary.')
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(s, encoding='utf-8')
+          print('Canonical Shop source validated and copied into SWF import tree.')
           PY
       - name: Diagnose generated ActionScript around parser failure
         run: |
