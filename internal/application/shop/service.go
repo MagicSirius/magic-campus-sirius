@@ -26,6 +26,7 @@ type PMExperienceGrantor interface {
 
 type ShopService interface {
 	GetShopConfig(ctx context.Context, shopID int) (*ShopConfigResult, error)
+	GetAllShopSlots(ctx context.Context) ([]map[string]interface{}, error)
 	GetLimitShopSlots(ctx context.Context) ([]map[string]interface{}, error)
 	BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
 	BuySystemItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error)
@@ -122,6 +123,35 @@ func (s *shopService) GetShopConfig(ctx context.Context, shopID int) (*ShopConfi
 		out = append(out, shopSlotClientDTO(&displaySlot, int(shopTemplate.Type)))
 	}
 	return &ShopConfigResult{ShopID: shopID, Name: shopTemplate.Name, Slots: out}, nil
+}
+
+// GetAllShopSlots returns the complete catalog used by the Flash Shop tab.
+// The client calls getShopConfig without arguments during line-list initialization
+// and builds its in-memory indexes from these serialized slot updates.
+func (s *shopService) GetAllShopSlots(ctx context.Context) ([]map[string]interface{}, error) {
+	if s.gameDataRec == nil {
+		return nil, errors.New("game data manager not initialized")
+	}
+	slots := s.gameDataRec.GetAllShopSlots()
+	out := make([]map[string]interface{}, 0, len(slots))
+	for _, slot := range slots {
+		if slot == nil {
+			continue
+		}
+		shopType := 0
+		if shop := s.gameDataRec.GetShop(int(slot.Sid)); shop != nil {
+			shopType = int(shop.Type)
+		}
+		displaySlot := *slot
+		if displaySlot.Gold == 0 && displaySlot.Money == 0 && int(displaySlot.Type) != 19 && displaySlot.PType1 == 0 {
+			if itemTpl := s.gameDataRec.GetItem(int(displaySlot.ItemID)); itemTpl != nil {
+				displaySlot.Gold = itemTpl.Gold
+				displaySlot.Money = itemTpl.Price
+			}
+		}
+		out = append(out, shopSlotClientDTO(&displaySlot, shopType))
+	}
+	return out, nil
 }
 
 // GetLimitShopSlots returns the static TBL_SHOP_SLOT entries marked as
