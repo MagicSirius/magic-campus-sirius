@@ -35,7 +35,7 @@ const PAGE_HEADER_META: Record<string, { title: string; description: string }> =
             description: "Consulte todos os itens do jogo",
         },
         "/dashboard/box-items": {
-            title: "Box Gerenciamento de itens",
+            title: "Gerenciamento de caixas e sacolas",
             description:
                 "Consulte itens utilizáveis e configure suas recompensas",
         },
@@ -84,7 +84,7 @@ function resolvePageMeta(pathname: string) {
     }
     if (pathname.startsWith("/dashboard/boss-loot/")) {
         return {
-            title: "Recompensas de chefes Editor",
+            title: "Editor de recompensas de chefes",
             description:
                 "Ajuste chances, quantidades, filtros e tipos de recompensa",
         }
