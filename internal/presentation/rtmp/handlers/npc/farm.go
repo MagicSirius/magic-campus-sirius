@@ -606,9 +606,9 @@ func farmRipeSystemMessage(channelID int, plot *domainfarm.Plot, gameData *gamed
 func farmPlotMapName(mapID int) string {
 	switch mapID {
 	case 57:
-		return "Fazenda Số 1"
+		return "Fazenda 1"
 	case 58:
-		return "Fazenda Số 2"
+		return "Fazenda 2"
 	default:
 		return "Fazenda"
 	}
@@ -807,7 +807,7 @@ func (h *Handler) finishFarmHarvest(ctx *rtmp.RPCContext, characterID int64, plo
 				zap.Int("mastery_gain", farmHarvestPlantMasteryGain),
 				zap.Error(masteryErr))
 		} else if char != nil {
-			_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Độ thành thục của Plantio tăng thêm %d điểm", farmHarvestPlantMasteryGain))
+		_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("A proficiência em Plantio aumentou em %d pontos", farmHarvestPlantMasteryGain))
 			rtmputils.SendLifeSkillStateUpdate(ctx, h.logger, h.skillService, char)
 		}
 	}
@@ -975,7 +975,7 @@ func (h *Handler) Uproot(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 
 	_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Você perdeu %d de ouro", uprootCost))
 	_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"gold": char.Gold})
-	_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "Đã tiêu diệt cultivo trên ô đất này.")
+		_ = ctx.Connection.SendCallback("onNpcMsg", plotNPCID, "O cultivo deste terreno foi removido.")
 	h.sendFarmPlotReset(ctx, plotNPCID)
 	h.sendFarmDataUpdate(ctx, characterID)
 	return map[string]interface{}{"success": true}, nil
