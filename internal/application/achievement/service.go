@@ -849,51 +849,62 @@ func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int6
 	if achievementName == "" {
 		return
 	}
+
+	var template *models.AchievementTemplate
+	if s.gameDataManager != nil {
+		template = s.gameDataManager.GetAchievement(int(achievementID))
+	}
+
+	achievementLink := achievementName
+	if template != nil {
+		linkColor := ""
+		switch int(template.Color) {
+		case 0:
+			linkColor = "#FFFFFF"
+		case 1:
+			linkColor = "#00FF00"
+		case 2:
+			linkColor = "#0066FF"
+		case 3:
+			linkColor = "#FF00FF"
+		case 4:
+			linkColor = "#FFFF00"
+		}
+		formatted := chatfmt.FormatLink(chatfmt.Link{
+			Type: chatfmt.LinkTypeAchievement,
+			ID: achievementID,
+			Name: achievementName,
+			Display: achievementName,
+			Color: linkColor,
+		})
+		if formatted != "" {
+			achievementLink = formatted
+		}
+	}
+
+	// Every valid unlock sends a private [AVISO] to its owner.
 	if s.notifier != nil {
-		message := "Conquista desbloqueada: " + achievementName
-		if err := s.notifier.BroadcastToCharacter(charID, "onSystemMidMsgOrNote", message); err != nil {
+		privateMessage := fmt.Sprintf("Você desbloqueou a conquista %s!", achievementLink)
+		if err := s.notifier.BroadcastToCharacter(charID, "onSystemMidMsgOrNote", privateMessage); err != nil {
 			s.logger.Warn("Failed to send private achievement notice",
 				zap.Int64("character_id", charID),
 				zap.Int64("achievement_id", achievementID),
 				zap.Error(err))
 		}
 	}
-	if s.globalNotifier == nil || s.gameDataManager == nil {
+
+	// Without a loaded catalogue entry, keep the private notice but do not guess
+	// the quality tier or send an announcement to everyone.
+	if template == nil || int(template.Color) < 2 || s.globalNotifier == nil {
 		return
 	}
-	template := s.gameDataManager.GetAchievement(int(achievementID))
-	if template == nil || int(template.Color) < 2 {
-		return
-	}
+
 	playerName := fmt.Sprintf("Jogador %d", charID)
 	if s.characterNames != nil {
 		if character, err := s.characterNames.FindByID(ctx, charID); err == nil &&
 			character != nil && strings.TrimSpace(character.Name) != "" {
 			playerName = strings.TrimSpace(character.Name)
 		}
-	}
-	linkColor := ""
-	switch int(template.Color) {
-	case 0:
-		linkColor = "#FFFFFF"
-	case 1:
-		linkColor = "#00FF00"
-	case 2:
-		linkColor = "#0066FF"
-	case 3:
-		linkColor = "#FF00FF"
-	case 4:
-		linkColor = "#FFFF00"
-	}
-	achievementLink := chatfmt.FormatLink(chatfmt.Link{
-		Type:    chatfmt.LinkTypeAchievement,
-		ID:      achievementID,
-		Name:    achievementName,
-		Display: achievementName,
-		Color:   linkColor,
-	})
-	if achievementLink == "" {
-		achievementLink = achievementName
 	}
 	globalMessage := fmt.Sprintf("Parabéns! %s desbloqueou a conquista %s!", playerName, achievementLink)
 	s.globalNotifier.BroadcastToAll("onSystemSay", globalMessage)
