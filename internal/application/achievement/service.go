@@ -858,20 +858,14 @@ func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int6
 				zap.Error(err))
 		}
 	}
-	if s.globalNotifier == nil || s.gameDataManager == nil {
+	if s.gameDataManager == nil {
 		return
 	}
 	template := s.gameDataManager.GetAchievement(int(achievementID))
-	if template == nil || int(template.Color) < 2 {
+	if template == nil {
 		return
 	}
-	playerName := fmt.Sprintf("Jogador %d", charID)
-	if s.characterNames != nil {
-		if character, err := s.characterNames.FindByID(ctx, charID); err == nil &&
-			character != nil && strings.TrimSpace(character.Name) != "" {
-			playerName = strings.TrimSpace(character.Name)
-		}
-	}
+
 	linkColor := ""
 	switch int(template.Color) {
 	case 0:
@@ -894,6 +888,31 @@ func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int6
 	})
 	if achievementLink == "" {
 		achievementLink = achievementName
+	}
+
+	// White and green achievements are shown only to the player who unlocked them.
+	if int(template.Color) < 2 {
+		if s.notifier != nil {
+			localMessage := fmt.Sprintf("Parabéns! Você desbloqueou a conquista %s!", achievementLink)
+			if err := s.notifier.BroadcastToCharacter(charID, "onSystemSay", localMessage); err != nil {
+				s.logger.Warn("Failed to send private achievement chat message",
+					zap.Int64("character_id", charID),
+					zap.Int64("achievement_id", achievementID),
+					zap.Error(err))
+			}
+		}
+		return
+	}
+
+	if s.globalNotifier == nil {
+		return
+	}
+	playerName := fmt.Sprintf("Jogador %d", charID)
+	if s.characterNames != nil {
+		if character, err := s.characterNames.FindByID(ctx, charID); err == nil &&
+			character != nil && strings.TrimSpace(character.Name) != "" {
+			playerName = strings.TrimSpace(character.Name)
+		}
 	}
 	globalMessage := fmt.Sprintf("Parabéns! %s desbloqueou a conquista %s!", playerName, achievementLink)
 	s.globalNotifier.BroadcastToAll("onSystemSay", globalMessage)
