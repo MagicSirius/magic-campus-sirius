@@ -129,7 +129,7 @@ export function BoxItemFilters({
                             disabled={loading}
                         >
                             <SelectTrigger className="w-28">
-                                <SelectValue placeholder="Số dòng" />
+                                <SelectValue placeholder="Itens por página" />
                             </SelectTrigger>
                             <SelectContent>
                                 {PAGE_SIZE_OPTIONS.map(size => (
