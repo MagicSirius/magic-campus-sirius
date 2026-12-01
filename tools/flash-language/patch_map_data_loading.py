@@ -51,8 +51,7 @@ def patch_map_panel(path):
     handler = '''
       private function onMapDataReceived(_arg_1:GameDataEvent) : void
       {
-         var _mapRows:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
-         if(!_mapRows || !_mapRows[_currentMapId])
+         if(!_core.data.gameData[GamePredef.TBL_MAP] || !_core.data.gameData[GamePredef.TBL_MAP][_currentMapId])
          {
             return;
          }
@@ -76,8 +75,7 @@ def patch_map_panel(path):
          {
             _player = _core.player;
          }
-         var _mapRows:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
-         if(!_mapRows || _mapRows.length == 0)
+         if(!_core.data.gameData[GamePredef.TBL_MAP] || !_core.data.gameData[GamePredef.TBL_MAP][_currentMapId])
          {
             if(!_waitingForMapData)
             {
@@ -87,14 +85,9 @@ def patch_map_panel(path):
             }
             return;
          }
-         var _mapEntry:Object = _mapRows[_currentMapId];
-         if(!_mapEntry)
-         {
-            return;
-         }
          mc.mid = _currentMapId;
          mc.initView();
-         mapName.text = _mapEntry.name;
+         mapName.text = _core.data.gameData[GamePredef.TBL_MAP][_currentMapId].name;
       }'''
     s = replace_method(s, "override public function initView()", replacement, "MapPanel initView")
     path.write_text(s, encoding="utf-8")
