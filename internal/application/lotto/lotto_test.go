@@ -6,6 +6,8 @@ import (
 	"context"
 	"testing"
 
+	domainitem "mcgame-server/internal/domain/item"
+
 	domainfeature "mcgame-server/internal/domain/statfeature"
 
 	"go.uber.org/zap"
@@ -121,5 +123,60 @@ func TestService_ClaimSingle_OutOfBounds_NoOp(t *testing.T) {
 	}
 	if len(bag) != 1 {
 		t.Fatalf("out-of-bounds claim changed bag: len=%d, want 1", len(bag))
+	}
+}
+
+
+func TestResolveBagGrant_AcceptsInventoryTemplates(t *testing.T) {
+	tests := []struct {
+		name     string
+		entry    LottoEntry
+		wantID   int
+		wantType domainitem.ItemType
+		wantN    int
+	}{
+		{name: "item", entry: LottoEntry{Ti: "29", Ii: "5939", N: 3}, wantID: 5939, wantType: domainitem.ItemTypeConsumable, wantN: 3},
+		{name: "equipment", entry: LottoEntry{Ti: "19", Ii: "1833", N: 1}, wantID: 1833, wantType: domainitem.ItemTypeEquipment, wantN: 1},
+		{name: "legacy equipment table", entry: LottoEntry{Ti: "27", Ii: "900", N: 2}, wantID: 900, wantType: domainitem.ItemTypeEquipment, wantN: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			id, itemType, count, err := resolveBagGrant(tt.entry)
+			if err != nil {
+				t.Fatalf("resolveBagGrant: %v", err)
+			}
+			if id != tt.wantID || itemType != tt.wantType || count != tt.wantN {
+				t.Fatalf("resolveBagGrant = (%d, %d, %d), want (%d, %d, %d)", id, itemType, count, tt.wantID, tt.wantType, tt.wantN)
+			}
+		})
+	}
+}
+
+func TestResolveBagGrant_RejectsUnsupportedTemplateFamilies(t *testing.T) {
+	for _, ti := range []string{"-1", "12", "45", "52", "86", "94", "98", "10000", "101", "119", "123", "124", "127", "unknown"} {
+		t.Run(ti, func(t *testing.T) {
+			_, _, _, err := resolveBagGrant(LottoEntry{Ti: ti, Ii: "5", N: 1})
+			if err == nil {
+				t.Fatalf("unsupported template family %q was accepted", ti)
+			}
+		})
+	}
+}
+
+func TestResolveBagGrant_RejectsNonPositiveQuantity(t *testing.T) {
+	for _, quantity := range []int{0, -1} {
+		_, _, _, err := resolveBagGrant(LottoEntry{Ti: "29", Ii: "5", N: quantity})
+		if err == nil {
+			t.Fatalf("quantity %d was accepted", quantity)
+		}
+	}
+}
+
+func TestResolveBagGrant_RejectsInvalidTemplateID(t *testing.T) {
+	for _, id := range []string{"", "0", "-5", "not-a-number"} {
+		_, _, _, err := resolveBagGrant(LottoEntry{Ti: "29", Ii: id, N: 1})
+		if err == nil {
+			t.Fatalf("template ID %q was accepted", id)
+		}
 	}
 }
