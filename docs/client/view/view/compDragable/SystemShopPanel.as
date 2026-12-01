@@ -2098,6 +2098,16 @@ package com.qeedoo.ui.view.compDragable
             };
         }
 
+        private function getShopListById(_shopId:int):ArrayCollection
+        {
+            var _slots:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_shopId];
+            if (_slots == null)
+            {
+                return (new ArrayCollection());
+            };
+            return (addDataToList(_slots));
+        }
+
         private function getShopListByName(_arg_1:String):ArrayCollection
         {
             var _local_3:*;
