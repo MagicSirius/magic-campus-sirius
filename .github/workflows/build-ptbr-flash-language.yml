@@ -169,17 +169,17 @@ jobs:
           if fn_end is None:
               raise SystemExit('Unbalanced braces in original Shop helper.')
 
-          helper = '''        private function getShopListById(_shopId:int):ArrayCollection
-          {
-              var _slots:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_shopId];
-              if (_slots == null)
-              {
-                  return (new ArrayCollection());
-              };
-              return (addDataToList(_slots));
-          }
-
-          '''
+          helper = (
+              "        private function getShopListById(_shopId:int):ArrayCollection\\n"
+              "        {\\n"
+              "            var _slots:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_shopId];\\n"
+              "            if (_slots == null)\\n"
+              "            {\\n"
+              "                return (new ArrayCollection());\\n"
+              "            };\\n"
+              "            return (addDataToList(_slots));\\n"
+              "        }\\n\\n"
+          )
           # Insert immediately before the original helper; do not remove the
           # original name-based helper because unrelated shop flows may use it.
           s = s[:fn_start] + helper + s[fn_start:]
