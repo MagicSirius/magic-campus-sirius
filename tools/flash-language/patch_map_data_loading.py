@@ -40,7 +40,7 @@ def replace_method(source, signature, replacement, label):
         elif c == "}":
             depth -= 1
             if depth == 0:
-                return source[:start] + replacement + source[i + 1:]
+                return source[:start] + replacement.lstrip() + source[i + 1:]
     raise ValueError(label + ": unmatched method braces")
 
 
@@ -61,8 +61,10 @@ def patch_map_panel(path):
          initView();
       }
 '''
-    s = add_after(s, "      override public function initView() : void", "\n" + handler,
-                  "MapPanel event handler")
+    if re.search(r"private\s+function\s+onMapDataReceived\s*\(", s):
+        s = replace_method(s, "private function onMapDataReceived(", handler.strip(), "MapPanel handler")
+    else:
+        s = s.replace("override public function initView()", handler + "\n      override public function initView()", 1)
     replacement = '''      override public function initView() : void
       {
          if(!initialized)
@@ -111,7 +113,7 @@ def patch_tip_map(path):
         if count > 1:
             raise ValueError(f"TipMap contains duplicate {field} declarations before patching")
         if count == 0:
-            s = add_after(s, "private static var _watcherSetupUtil:IWatcherSetupUtil;", "\\n" + declaration, "TipMap " + field)
+            s = add_after(s, "private static var _watcherSetupUtil:IWatcherSetupUtil;", "\n" + declaration, "TipMap " + field)
     handler = '''
       private function onMapDataReceived(param1:GameDataEvent) : void
       {
@@ -127,7 +129,9 @@ def patch_tip_map(path):
          showMap(_pendingMapId);
       }
 '''
-    if handler.strip() not in s:
+    if re.search(r"private\s+function\s+onMapDataReceived\s*\(", s):
+        s = replace_method(s, "private function onMapDataReceived(", handler.strip(), "TipMap handler")
+    else:
         anchor = "      public function showMap("
         if anchor not in s:
             raise ValueError("TipMap event handler: insertion anchor not found")
@@ -208,7 +212,10 @@ def patch_star_map(path):
          init();
       }
 '''
-    s = add_after(s, "      private var _waitingForWarMapData:Boolean = false;", "\n" + handler, "StarInstanceMap event handler")
+    if re.search(r"private\s+function\s+onWarMapDataReceived\s*\(", s):
+        s = replace_method(s, "private function onWarMapDataReceived(", handler.strip(), "StarInstanceMap handler")
+    else:
+        s = s.replace("private function init()", handler + "\n      private function init()", 1)
     replacement = '''      private function init() : void
       {
          var _loc1_:Array = _core.data.gameData[GamePredef.TBL_WAR_MAP] as Array;
