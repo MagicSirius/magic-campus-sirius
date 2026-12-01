@@ -135,59 +135,12 @@ jobs:
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
           s = p.read_text(encoding='utf-8-sig')
 
-          # Replace every category lookup using the PT-BR label index with the stable TBL_SHOP_SLOT sid.
-          replacements = {5: 67, 1: 65, 2: 66, 0: 36, 3: 35, 4: 81, 15: 70, 6: 88, 7: 89}
-          counts = {}
-          for language_index, shop_id in replacements.items():
-              pattern = rf'getShopListByName\s*\(\s*Language\.SYSTEMSHOPPANEL_S\s*\[\s*{language_index}\s*\]\s*\)'
-              s, count = re.subn(pattern, f'getShopListById({shop_id})', s)
-              counts[language_index] = count
-
-          missing = [index for index, count in counts.items() if count == 0]
-          if missing:
-              raise SystemExit(f'No call sites patched for language category indexes: {missing}; refusing to build unchanged Shop.')
-
-          # The dictionary lookup is used by the search/filter list; patch it too when present.
-          dictionary_pattern = r'_local_3\s*=\s*getShopListByName\s*\(\s*Language\.SYSTEMSHOPPANEL_S\s*\[\s*_local_1\[_local_2\]\s*\]\s*\)\s*;'
-          s, dictionary_count = re.subn(
-              dictionary_pattern,
-              '_local_3 = getShopListById([36, 65, 66, 35, 81, 67, 88, 89, 70][_local_2]);',
-              s,
-              count=1,
-          )
-          if dictionary_count != 1:
-              raise SystemExit('initDictionary shop lookup was not patched; refusing to build.')
-
-          # Replace the original name-based helper with direct sid access.
-          signature = 'getShopListByName'
-          pos = s.find(signature)
-          if pos < 0:
-              raise SystemExit('Original getShopListByName helper not found.')
-          start = s.rfind('function', 0, pos)
-          brace = s.find('{', pos)
-          if start < 0 or brace < 0:
-              raise SystemExit('Shop helper signature/body is incomplete.')
-          depth = 0
-          end = None
-          for index in range(brace, len(s)):
-              if s[index] == '{':
-                  depth += 1
-              elif s[index] == '}':
-                  depth -= 1
-                  if depth == 0:
-                      end = index + 1
-                      break
-          if end is None:
-              raise SystemExit('Shop helper braces are unbalanced.')
-
-          new_method = '''function getShopListById(_arg_1:int):ArrayCollection
-          {
-              return (addDataToList(_core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_arg_1]));
-          }'''
-          s = s[:start] + new_method + s[end:]
-          if s.count('getShopListById(') < 10:
-              raise SystemExit('Direct ID lookup verification failed; expected category and dictionary call sites.')
-
+          # Inspect actual exported source before choosing a patch.
+          lines = s.splitlines()
+          for i, line in enumerate(lines):
+              if any(token in line for token in ('getShopListByName', 'getShopListById', 'SYSTEMSHOPPANEL_S', 'TBL_SHOP_SLOT', 'SHOP_TAB_PET', 'initDictionary')):
+                  print(f'{i+1}: {line}')
+          raise SystemExit('Diagnostic only: inspect actual exported Shop source before patching.')
           p.write_text(s, encoding='utf-8')
           print(f'Patched all 9 categories; call-site counts={counts}; dictionary lookup patched.')
           PY
