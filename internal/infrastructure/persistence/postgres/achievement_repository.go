@@ -26,7 +26,7 @@ func NewAchievementRepository(db *Database) *AchievementRepository {
 
 
 func (r *AchievementRepository) BackfillCharacter(ctx context.Context, characterID int64) ([]*domainachievement.RetroactiveUnlock, error) {
-	rows, err := r.db.pool.Query(ctx, "select achievement_id, achievement_name from player.backfill_character_achievements($1::bigint)", characterID)
+	rows, err := r.db.pool.Query(ctx, "select unlocked_achievement_id as achievement_id, unlocked_achievement_name as achievement_name from player.backfill_character_achievements($1::bigint)", characterID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to backfill retroactive character achievements")
 	}
