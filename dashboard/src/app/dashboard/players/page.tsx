@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Eye, RefreshCw, Search, Settings } from "lucide-react"
+import { Eye, RefreshCw, Search, Settings, Mail } from "lucide-react"
 
 import { usePlayers, type PlayerListItem } from "@/hooks/use-players"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -23,6 +23,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
     Table,
     TableBody,
