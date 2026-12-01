@@ -26,9 +26,9 @@ func applyGlobalShopDiscount(base int64) int64 {
 }
 
 // applyShopCurrencyDiscount applies the Sirius-wide discount to the five
-// currencies covered by the Shop policy: bound silver (1), silver (2),
-// bound gold (3), gold (4), and Bonus/Epoint (223). Event currencies outside
-// this list retain their original prices.
+// currencies covered by the Shop policy: the four base Shop currency
+// selectors (1-4) and Bonus/Epoint (223). Other special currencies are
+// intentionally not discounted.
 func applyShopCurrencyDiscount(base int64, currencyType int) int64 {
 	switch currencyType {
 	case 1, 2, 3, 4, 223:
@@ -36,6 +36,13 @@ func applyShopCurrencyDiscount(base int64, currencyType int) int64 {
 	default:
 		return base
 	}
+}
+
+func applyShopSpecialCurrencyDiscount(base int64, currencyType int) int64 {
+	if currencyType == character.CurrencyExPoint {
+		return applyGlobalShopDiscount(base)
+	}
+	return base
 }
 
 func calculateShopTotal(unitPrice int64, amount int) (int64, error) {
@@ -67,8 +74,8 @@ func shopSlotClientDTO(slot *models.ShopSlotTemplate, shopType int) map[string]i
 		"gt":       int(slot.Gt),
 		"itemId":   int(slot.ItemID),
 		"money":    applyShopCurrencyDiscount(baseMoney, 2),
-		"pNum1":    applyShopCurrencyDiscount(pNum1, int(slot.PType1)),
-		"pNum2":    applyShopCurrencyDiscount(pNum2, int(slot.PType2)),
+		"pNum1":    applyShopSpecialCurrencyDiscount(pNum1, int(slot.PType1)),
+		"pNum2":    applyShopSpecialCurrencyDiscount(pNum2, int(slot.PType2)),
 		"pType1":   int(slot.PType1),
 		"pType2":   int(slot.PType2),
 		"point":    applyShopCurrencyDiscount(basePoint, character.CurrencyExPoint),
