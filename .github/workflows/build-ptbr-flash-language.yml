@@ -132,20 +132,13 @@ jobs:
           from pathlib import Path
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
           s = p.read_text(encoding='utf-8-sig')
-          old = '''        private function getShopListByName(_arg_1:String):ArrayCollection
-          {
-              var _local_3:*;
-              var _local_2:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP][_arg_1];
-              for (_local_3 in _local_2)
-              {
-                  if (_local_2[_local_3])
-                  {
-                      return (addDataToList(_core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_local_2[_local_3].id]));
-                  };
-              };
-              return (null);
-          }'''
-          new = '''        private function getShopListByName(_arg_1:String):ArrayCollection
+          import re
+          pattern = r'private function getShopListByName\\(_arg_1:String\\):ArrayCollection\\s*\\{.*?\\n\\s*\\}'
+          match = re.search(pattern, s, re.S)
+          if not match:
+              raise SystemExit('Could not locate getShopListByName in JPEXS export.')
+          old = match.group(0)
+          new = '''private function getShopListByName(_arg_1:String):ArrayCollection
           {
               var _local_3:*;
               var _local_1:String = _arg_1;
@@ -171,9 +164,7 @@ jobs:
               };
               return (null);
           }'''
-          if old not in s:
-              raise SystemExit('Expected original getShopListByName method not found; refusing to patch an unknown decompilation.')
-          s = s.replace(old, new, 1)
+          s = s[:match.start()] + new + s[match.end():]
           p.write_text(s, encoding='utf-8')
           print('Patched localized shop names to stable original internal category names.')
           PY
