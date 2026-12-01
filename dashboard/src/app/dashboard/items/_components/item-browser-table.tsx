@@ -189,7 +189,7 @@ export function ItemBrowserTable({
                                                     )}
                                                 </span>
                                                 <span className="text-muted-foreground">
-                                                    Cấp VP{" "}
+                                                    Nível do item{" "}
                                                     {item.templateLevel || "-"}
                                                 </span>
                                             </div>
@@ -225,7 +225,7 @@ export function ItemBrowserTable({
 
                 <div className="mt-4 flex items-center justify-between">
                     <p className="text-sm text-muted-foreground">
-                        Hiển thị {rowStart} - {rowEnd} / {result?.total || 0} itens
+                        Exibindo {rowStart} a {rowEnd} de {result?.total || 0} itens
                     </p>
 
                     <div className="flex items-center gap-2">
