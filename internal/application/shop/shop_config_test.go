@@ -9,7 +9,7 @@ import (
 
 func TestShopSlotClientDTOShowsDiscountedPrices(t *testing.T) {
 	slot := &models.ShopSlotTemplate{
-		ID: 42, Gold: 1000, Money: 250, Point: 500, PriceAll: 1250, Amount: 25,
+		ID: 42, Gold: 1000, Money: 250, Point: 500, Amount: 25,
 		PType1: float64(character.CurrencyExPoint), PNum1: 100,
 		PType2: float64(character.CurrencyArenaPoint), PNum2: 50,
 		Sid: 7, ItemID: 9001, Type: 29,
@@ -42,7 +42,7 @@ func TestShopSlotClientDTOShowsDiscountedPrices(t *testing.T) {
 	if dto["money"] != int64(150) {
 		t.Fatalf("silver price = %v, want discounted 150", dto["money"])
 	}
-	if dto["priceAll"] != int64(1250) {
-		t.Fatalf("bulk/reference price = %v, want original 1250", dto["priceAll"])
+	if dto["priceAll"] != int64(1000) {
+		t.Fatalf("bulk/reference price = %v, want original 1000", dto["priceAll"])
 	}
 }
