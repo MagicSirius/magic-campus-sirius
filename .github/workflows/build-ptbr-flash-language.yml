@@ -155,7 +155,7 @@ jobs:
               raise SystemExit('Shop method braces are unbalanced.')
           old = s[start:end]
 
-          new = '''private function getShopListByName(_arg_1:String):ArrayCollection
+          new = '''function getShopListByName(_arg_1:String):ArrayCollection
           {
               var _local_3:*;
               var _local_1:String = _arg_1;
