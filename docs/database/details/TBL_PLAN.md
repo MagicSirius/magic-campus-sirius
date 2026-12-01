@@ -200,3 +200,22 @@ The original public repository's own `supabase/seeds/data_tbl_plan.sql` contains
 The currently connected Supabase account exposes only the Sirius project; the prior `Sthellyn2/mcgame` repository is private and the GitHub connection cannot read it. No matching private archive or SQL dump is present in the accessible Library files. Consequently, there is not yet a verified canonical source from which to restore these 17 templates.
 
 **Disposition:** keep all 17 plan rows unchanged and keep the corresponding rewards blocked from production use until the canonical template records are obtained. Do not fabricate names, descriptions, icons, item types, quality, stack limits, or use behavior from neighboring IDs. The next required source is the prior project's item/equipment template dump (or a database export containing these exact IDs).
+
+
+### Recheck against the Sthellyn-derived Sirius exports (2026-12-01)
+
+The project owner confirmed that the game-data files currently in Sirius are the same dataset imported from Sthellyn. The recovery audit was therefore repeated against the actual Sirius repository exports and production database rather than treating Sthellyn as a separate required integration.
+
+Verified repository exports:
+- `docs/database/game_data/TBL_ITEM_TEMPLATE.json`: 6,468 records; none of IDs `5939–5942` or `60901–60912`.
+- `docs/database/game_data/TBL_EQUIPT_TEMPLATE.json`: 1,872 records; no ID `1833`.
+- `supabase/seeds/data_tbl_item_template.sql`: 6,469 INSERT lines representing 6,468 unique IDs (ID 15 appears twice); none of the 16 missing item IDs.
+- `supabase/seeds/data_tbl_equipt_template.sql`: 1,872 INSERT rows; no equipment ID `1833`.
+
+The same four public baseline files in Luthebao were checked and contain the same counts and omissions. The current Sirius JSON/SQL exports and the public baseline therefore do not contain the missing template definitions. This confirms the gap is already present in the imported game-data snapshot; it is not a failure to query the currently connected Sirius database.
+
+A secondary reference search in the production database found no matching IDs in creature loot, quest awards, shop slots, item-award rows, or recipe products. The only surviving references are the 17 `TBL_PLAN` rows listed above. For plan `20300`, item ID `1833` does exist in `TBL_ITEM_TEMPLATE` as the item "Túi Quà Thăng Tinh Thạch", but it does not exist in `TBL_EQUIPT_TEMPLATE`; this is not a valid substitute for the required equipment template.
+
+The source entities also do not provide a safe way to infer the missing templates: source `3-1273` resolves to an existing creature row, while `3-4573` and `3-4599` do not resolve in the current creature, NPC, NPC-creature, or scene-item-instance tables. Their original `st` keys and reward references must remain unchanged.
+
+**Updated disposition:** no template row can be restored faithfully from the files and database currently in Sirius. Keep the 17 plan references intact and their grants blocked. The remaining valid recovery sources are an older Sthellyn database backup/export that predates this omission, or original client/server data outside the current imported snapshot. Do not infer full template attributes from neighboring IDs.
