@@ -1033,8 +1033,8 @@ export default function GiftCodesPage() {
                                                                 </Button>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
-                                                                Copy toàn bộ
-                                                                danh sách code
+                                                                Copiar tudo
+                                                                lista de códigos
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     </div>
@@ -1067,7 +1067,7 @@ export default function GiftCodesPage() {
                                                                 Prefix
                                                             </Label>
                                                             <Input
-                                                                placeholder="Ví dụ: S1NEW"
+                                                                placeholder="Ex.: S1NEW"
                                                                 value={
                                                                     form.generatePrefix
                                                                 }
@@ -1532,7 +1532,7 @@ de códigos
                         <DialogDescription>
                             {codesDialogCampaign
                                 ? `${codesDialogCampaign.name} • ${selectedCampaignCodeStats.redeemed}/${selectedCampaignCodeStats.total} códigos utilizados`
-                                : "Kiểm tra trạng thái từng mã trong campaign."}
+                                : "Verifique o status de cada código da campanha."}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1652,7 +1652,7 @@ de códigos
                                                                         onClick={() =>
                                                                             void handleCopyText(
                                                                                 code.code,
-                                                                                `mã ${code.code}`
+                                                                                `código ${code.code}`
                                                                             )
                                                                         }
                                                                     >
