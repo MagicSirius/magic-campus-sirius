@@ -94,3 +94,13 @@ Across these six recognized template types, 17 references do not resolve: 16 ite
 Additional observed fields: 2,911 rows have a non-zero `q` override; 651 rows have non-zero `p` (conditional/sub-plan semantics still unverified); 1 row has a positive `qid`; 37 rows have `n <= 0`. These values must be preserved exactly during import. No automatic fallback from non-positive quantity to 1 is safe for a faithful reproduction until the original behavior is confirmed.
 
 The source-key prefix `t=3` spans 2,268 distinct creature IDs. This establishes that it is a substantial creature-associated plan set, but does not establish that every creature is active, killable, or should have every plan row automatically rolled by the current combat pipeline.
+
+
+### Exact missing template references
+
+The 17 unresolved references are:
+
+- Equipment: plan `20300`, source `3-1273`, `ti=19`, item `1833`.
+- Items: plans `36104–36107`, source `3-4573`, item IDs `5939–5942`; and plans `36568–36579`, source `3-4599`, item IDs `60901–60912`.
+
+These rows are all bound (`b=1`), quantity 1, and have no quest prerequisite or non-zero conditional field. Their intended templates were not found in the corresponding current item/equipment template tables. Do not award them until the missing templates are recovered or their IDs are mapped to valid canonical templates from the original source.
