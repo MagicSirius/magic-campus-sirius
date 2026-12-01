@@ -274,7 +274,7 @@ async function lookupTitleOptions(
             id,
             name: row.n || boxItemAwardFallbackName(33, id),
             iconId: 0,
-            subtitle: `ID: ${id} | Danh hiệu`,
+            subtitle: `ID: ${id} | Título`,
         }
     })
 }
