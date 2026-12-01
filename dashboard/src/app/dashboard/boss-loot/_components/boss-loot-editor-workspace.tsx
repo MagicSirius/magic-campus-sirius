@@ -84,7 +84,7 @@ function gameCurrencyLabel(awardId: number) {
 
 function awardDisplayName(row: { rewardType: number; awardId: number; itemName?: string }) {
     if (row.rewardType === 30) return basicCurrencyLabel(row.awardId)
-    if (row.rewardType === 31) return "Kinh nghiệm"
+    if (row.rewardType === 31) return "Experiência"
     if (row.rewardType === 35) return gameCurrencyLabel(row.awardId)
     return row.itemName || `Item ${row.awardId}`
 }
@@ -263,7 +263,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                 <Button asChild variant="outline" size="sm" className="w-fit">
                     <Link href="/dashboard/boss-loot">
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Quay lại danh sách
+                        Voltar à lista
                     </Link>
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
@@ -281,7 +281,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                 <Button asChild variant="outline" size="sm" className="w-fit">
                     <Link href="/dashboard/boss-loot">
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Quay lại danh sách
+                        Voltar à lista
                     </Link>
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
@@ -303,7 +303,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                     <Button asChild variant="outline" size="sm">
                         <Link href="/dashboard/boss-loot">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Quay lại danh sách
+                            Voltar à lista
                         </Link>
                     </Button>
                     <div className="space-y-2">
@@ -321,7 +321,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="font-mono">
-                                {rows.length} dòng
+                                {rows.length} linhas
                             </Badge>
                             <Badge
                                 variant={
@@ -331,10 +331,10 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                 }
                                 className="font-mono"
                             >
-                                Tỉ lệ {totalRate}/{BOSS_LOOT_RATE_MAX}
+                                Taxa {totalRate}/{BOSS_LOOT_RATE_MAX}
                             </Badge>
                             <Badge variant="outline" className="font-mono">
-                                {ratePct.toFixed(2)}% cộng dồn
+                                {ratePct.toFixed(2)}% acumulados
                             </Badge>
                         </div>
                     </div>
@@ -348,7 +348,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                         disabled={loading || saving}
                     >
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        Tải lại
+                        Recarregar
                     </Button>
                     <Button type="button" onClick={() => void save()} disabled={saving}>
                         <Save className="mr-2 h-4 w-4" />
@@ -432,7 +432,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                         EXP
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <div className="font-medium">Kinh nghiệm</div>
+                                        <div className="font-medium">Experiência</div>
                                         <div className="text-xs text-muted-foreground">
                                             EXP adicional recebida pelo personagem quando a recompensa for sorteada
                                         </div>
@@ -506,7 +506,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
 
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
-                        <CardTitle className="text-lg">Bảng loot</CardTitle>
+                        <CardTitle className="text-lg">Tabela de recompensas</CardTitle>
                         <CardDescription>
                             {rows.length > 0
                                 ? `${rows.length} registros associados ao chefe #${detail.nid}`
@@ -594,7 +594,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                     size="icon"
                     onClick={onRemove}
                     disabled={disabled}
-                    aria-label="Gỡ dòng"
+                    aria-label="Remover linha"
                 >
                     <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -688,7 +688,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="any">Tất cả tier</SelectItem>
+                            <SelectItem value="any">Todas as categorias</SelectItem>
                             <SelectItem value="normal">normal</SelectItem>
                             <SelectItem value="mythic">mythic</SelectItem>
                             <SelectItem value="special">special</SelectItem>
@@ -707,7 +707,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="any">Tất cả</SelectItem>
+                            <SelectItem value="any">Todas</SelectItem>
                             <SelectItem value="schedule">schedule</SelectItem>
                             <SelectItem value="daily">daily</SelectItem>
                         </SelectContent>
@@ -737,9 +737,9 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                 />
                 <Label htmlFor={`bound-${row._key}`} className="cursor-pointer text-xs">
                     {isBasicCurrency
-                        ? "Khóa (chuyển sang moneyBind / goldBind)"
+                        ? "Bloqueado (convertido para moneyBind / goldBind)"
                         : isCurrency
-                          ? "Vinculado (não se aplica a moedas do jogo)"
+                          ? "Vinculado (não se aplica às moedas do jogo)"
                           : "Vincular item ao ser obtido"}
                 </Label>
             </div>

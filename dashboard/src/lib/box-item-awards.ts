@@ -6,20 +6,20 @@ export const BOX_ITEM_AWARD_GUARANTEED_KEY = "guaranteed"
 
 export const BOX_ITEM_AWARD_TYPE_OPTIONS = [
     { value: "29", label: "Item" },
-    { value: "19", label: "Trang bị" },
-    { value: "12", label: "Pet" },
-    { value: "30", label: "Bạc / vàng / danh vọng" },
+    { value: "19", label: "Equipamento" },
+    { value: "12", label: "Mascote" },
+    { value: "30", label: "Prata / ouro / honra" },
     { value: "35", label: "Pontos / moedas do jogo" },
-    { value: "31", label: "Kinh nghiệm" },
+    { value: "31", label: "Experiência" },
     { value: "32", label: "Buff" },
-    { value: "33", label: "Danh hiệu" },
+    { value: "33", label: "Título" },
     { value: "34", label: "Habilidade" },
 ] as const
 
 export const BOX_ITEM_CURRENCY_OPTIONS = [
-    { value: "0", label: "Bạc" },
-    { value: "1", label: "Vàng" },
-    { value: "2", label: "Danh vọng" },
+    { value: "0", label: "Prata" },
+    { value: "1", label: "Ouro" },
+    { value: "2", label: "Honra" },
 ] as const
 
 export const BOX_ITEM_GAME_CURRENCY_OPTIONS = [
@@ -37,50 +37,50 @@ export const BOX_ITEM_GAME_CURRENCY_OPTIONS = [
     { value: "17", label: "Pontos de verão (smP14)" },
     { value: "18", label: "Pontos de aniversário (thBirthPnt5)" },
     { value: "19", label: "Pontos da arena de mascotes (paPnt)" },
-    { value: "20", label: "Cống hiến bang hội (guildContrib)" },
+    { value: "20", label: "Contribuição de guilda (guildContrib)" },
     { value: "21", label: "Contribuição por doação (donateContrib)" },
     { value: "22", label: "Pontos de Natal (christmas)" },
     { value: "25", label: "Pontos do Dia Nacional (nationalDayPnt)" },
     { value: "26", label: "Fragmentos de montaria (petChip)" },
     { value: "29", label: "Pontos da Copa do Mundo (wcPnt18)" },
-    { value: "30", label: "Vàng World Cup (wcPnt18gold)" },
+    { value: "30", label: "Ouro da Copa do Mundo (wcPnt18gold)" },
     { value: "31", label: "Pontos olímpicos (a5Pnt)" },
     { value: "49", label: "Pontos de aniversário do jogo (anni2017)" },
     { value: "58", label: "Pontos do Festival dos Solteiros (d11Pnt2020)" },
     { value: "60", label: "Pontos ShowTime (explorerPnt)" },
-    { value: "61", label: "Vàng Shop (shishangdian)" },
+    { value: "61", label: "Moeda de ouro da loja (shishangdian)" },
     { value: "62", label: "Pontos de consumo do aniversário (st2312Pnt)" },
     { value: "64", label: "MC Beans (mcbeans)" },
     { value: "65", label: "Pontos do evento Arena de Mascotes (petPK_202504)" },
     { value: "69", label: "Pontos ShowTime 2 (txkc2508p)" },
-    { value: "73", label: "Bụi Ma Thuật (magiccystalrec)" },
+    { value: "73", label: "Pó mágico (magiccystalrec)" },
     { value: "74", label: "Cristal Eterno (magiccystalpre)" },
     { value: "75", label: "Cristal Supremo (magiccystallimit)" },
-    { value: "200", label: "Vệ Sĩ Pet Ra (petguardout)" },
-    { value: "201", label: "Vệ Sĩ Pet Vào (petguardin)" },
-    { value: "213", label: "Kết Tinh Trí Thạch (wisdonCrystal)" },
+    { value: "200", label: "Guarda de mascote — saída (petguardout)" },
+    { value: "201", label: "Guarda de mascote — entrada (petguardin)" },
+    { value: "213", label: "Cristal da sabedoria (wisdonCrystal)" },
     { value: "214", label: "Pontos de coragem (couragePoint)" },
-    { value: "215", label: "Kết Tinh Thần Bí (mysteryCrystal)" },
+    { value: "215", label: "Cristal misterioso (mysteryCrystal)" },
     { value: "216", label: "Prata mística (decoSilver)" },
     { value: "217", label: "EXP de runas (runeExp)" },
-    { value: "218", label: "Ma Lực Chi Tinh (rebatepoint)" },
+    { value: "218", label: "Essência de poder mágico (rebatepoint)" },
     { value: "219", label: "Pontos de herói (heroScore2507)" },
     { value: "220", label: "Elemento de alta energia (yijieElement)" },
-    { value: "221", label: "Kẹo Giáng Sinh (xmCandy24)" },
+    { value: "221", label: "Doce de Natal (xmCandy24)" },
     { value: "222", label: "Pontos de recompensa de evento (xcds2403p)" },
     { value: "223", label: "Pontos de troca (exPoint)" },
     { value: "224", label: "Pontos (point)" },
     { value: "225", label: "Medalha do Guerreiro (threePvpPnt)" },
     { value: "226", label: "Pedra da Alma Verdadeira (realSoulStone)" },
-    { value: "227", label: "Kết Tinh Thần Dụ (realSoulCrystal)" },
-    { value: "228", label: "Lộ Thu Thập (realSoulWater)" },
-    { value: "229", label: "Dũng Khí Thạch (warSprite)" },
-    { value: "230", label: "Ý Chí Thạch (battleSprite)" },
+    { value: "227", label: "Cristal da alma divina (realSoulCrystal)" },
+    { value: "228", label: "Orvalho de coleta (realSoulWater)" },
+    { value: "229", label: "Pedra da coragem (warSprite)" },
+    { value: "230", label: "Pedra da determinação (battleSprite)" },
     { value: "231", label: "Energia monstruosa (monsterHeart)" },
     { value: "232", label: "Cristal do Coração (mhjingshi)" },
-    { value: "233", label: "Hắc Diệu Thạch (heiyaoshiPoint)" },
-    { value: "234", label: "Tinh Hoa Hắc Diệu Thạch (heiyaoshiPoint2)" },
-    { value: "235", label: "Tụ Linh Thạch (energyStone)" },
+    { value: "233", label: "Pedra de obsidiana (heiyaoshiPoint)" },
+    { value: "234", label: "Essência de obsidiana (heiyaoshiPoint2)" },
+    { value: "235", label: "Pedra de concentração espiritual (energyStone)" },
     { value: "236", label: "Energia natural (npPnt)" },
     { value: "237", label: "Pontos elementais (elementPnt)" },
     { value: "238", label: "Pontos de PvE de mascotes (pvePoint)" },
@@ -89,20 +89,20 @@ export const BOX_ITEM_GAME_CURRENCY_OPTIONS = [
 ] as const
 
 const BOX_ITEM_AWARD_QUALITY_COLOR_LABELS = [
-    "Trắng",
-    "Xanh lá",
+    "Branco",
+    "Verde",
     "Azul",
-    "Tím",
-    "Cam",
+    "Roxo",
+    "Laranja",
 ] as const
 
 const BOX_ITEM_AWARD_PRE_NAME_TYPE_LABELS = [
-    "None",
+    "Nenhum",
     "Normal",
     "Aprimoramento",
-    "Tinh Xảo",
-    "Hoàn Mỹ",
-    "Trác Việt",
+    "Refinado",
+    "Perfeito",
+    "Excelente",
 ] as const
 
 export function normalizeBoxItemAwardType(
@@ -146,17 +146,17 @@ export function normalizeBoxItemAwardPayload(
 export function boxItemAwardTypeName(type: number): string {
     switch (normalizeBoxItemAwardType(type)) {
         case 12:
-            return "Pet"
+            return "Mascote"
         case 19:
-            return "Trang bị"
+            return "Equipamento"
         case 30:
-            return "Bạc / vàng / danh vọng"
+            return "Prata / ouro / honra"
         case 31:
-            return "Kinh nghiệm"
+            return "Experiência"
         case 32:
             return "Buff"
         case 33:
-            return "Danh hiệu"
+            return "Título"
         case 34:
             return "Habilidade"
         case 35:
@@ -224,13 +224,13 @@ export function boxItemAwardLookupPlaceholder(type: number): string {
 export function boxItemCurrencyName(awardId: number): string {
     switch (awardId) {
         case 0:
-            return "Bạc"
+            return "Prata"
         case 1:
-            return "Vàng"
+            return "Ouro"
         case 2:
-            return "Danh vọng"
+            return "Honra"
         default:
-            return `Tiền tệ #${awardId}`
+            return `Moeda #${awardId}`
     }
 }
 
@@ -242,15 +242,15 @@ export function boxItemAwardFallbackName(
         case 12:
             return awardId > 0 ? `Pet #${awardId}` : "Pet"
         case 19:
-            return awardId > 0 ? `Trang bị #${awardId}` : "Trang bị"
+            return awardId > 0 ? `Equipamento #${awardId}` : "Equipamento"
         case 30:
             return boxItemCurrencyName(awardId)
         case 31:
-            return "Kinh nghiệm"
+            return "Experiência"
         case 32:
             return awardId > 0 ? `Buff #${awardId}` : "Buff"
         case 33:
-            return awardId > 0 ? `Danh hiệu #${awardId}` : "Danh hiệu"
+            return awardId > 0 ? `Título #${awardId}` : "Título"
         case 34:
             return awardId > 0 ? `Habilidade #${awardId}` : "Habilidade"
         case 35:
@@ -336,6 +336,6 @@ export function boxItemAwardPreNameTypeLabel(preNameType: number): string {
     const normalizedPreNameType = normalizeBoxItemAwardPreNameType(preNameType)
     return (
         BOX_ITEM_AWARD_PRE_NAME_TYPE_LABELS[normalizedPreNameType] ||
-        `Prefix ${normalizedPreNameType}`
+        `Prefixo ${normalizedPreNameType}`
     )
 }

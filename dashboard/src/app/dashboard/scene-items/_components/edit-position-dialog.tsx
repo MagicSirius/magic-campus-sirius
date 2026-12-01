@@ -65,7 +65,7 @@ export function EditPositionDialog({
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        Chỉnh vị trí
+                        Editar posição
                         {item ? (
                             <Badge variant="outline" className="font-mono">
                                 #{item.id} {item.name}

@@ -203,7 +203,7 @@ function getRewardValidationMessage(
     }
 
     if (parseInteger(reward.amount, 0) <= 0) {
-        return `Reward ${reward.type} cần giá trị > 0.`
+        return `A recompensa ${reward.type} precisa ter um valor maior que 0.`
     }
 
     return null
@@ -807,7 +807,7 @@ export default function GiftCodesPage() {
                                                 </CardTitle>
                                                 <CardDescription>
                                                     Defina o nome, a descrição e o período
-                                                    thời gian áp dụng.
+                                                    de validade.
                                                 </CardDescription>
                                             </CardHeader>
                                             <CardContent className="grid gap-4 md:grid-cols-2">
@@ -831,7 +831,7 @@ export default function GiftCodesPage() {
                                                 <div className="flex flex-col gap-2">
                                                     <Label>Nome da campanha</Label>
                                                     <Input
-                                                        placeholder="Ví dụ: Newbie Pack Tháng 3"
+                                                        placeholder="Ex.: Pacote de iniciante — março"
                                                         value={form.name}
                                                         onChange={event =>
                                                             updateFormField(
@@ -893,7 +893,7 @@ export default function GiftCodesPage() {
                                                     <Label>Descrição</Label>
                                                     <Textarea
                                                         rows={4}
-                                                        placeholder="Ghi chú nhanh cho campaign này"
+                                                        placeholder="Observações rápidas sobre esta campanha"
                                                         value={form.description}
                                                         onChange={event =>
                                                             updateFormField(
@@ -1021,7 +1021,7 @@ export default function GiftCodesPage() {
                                                                     onClick={() =>
                                                                         void handleCopyText(
                                                                             form.codesText,
-                                                                            "danh sách code"
+                                                                            "lista de códigos"
                                                                         )
                                                                     }
                                                                     disabled={
@@ -1033,8 +1033,8 @@ export default function GiftCodesPage() {
                                                                 </Button>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
-                                                                Copy toàn bộ
-                                                                danh sách code
+                                                                Copiar tudo
+                                                                lista de códigos
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     </div>
@@ -1054,7 +1054,7 @@ export default function GiftCodesPage() {
                                                         }
                                                     />
                                                     <p className="text-xs text-muted-foreground">
-                                                        Hiện có{" "}
+                                                        Total atual:{" "}
                                                         {totalCodesInForm} code
                                                         no campo de texto.
                                                     </p>
@@ -1067,7 +1067,7 @@ export default function GiftCodesPage() {
                                                                 Prefix
                                                             </Label>
                                                             <Input
-                                                                placeholder="Ví dụ: S1NEW"
+                                                                placeholder="Ex.: S1NEW"
                                                                 value={
                                                                     form.generatePrefix
                                                                 }
@@ -1147,8 +1147,8 @@ export default function GiftCodesPage() {
                                                             }
                                                         >
                                                             <Ticket className="mr-2 h-4 w-4" />
-                                                            Generate vào danh
-                                                            sách code
+                                                            Gerar na lista
+de códigos
                                                         </Button>
                                                     </CardContent>
                                                 </Card>
@@ -1178,7 +1178,7 @@ export default function GiftCodesPage() {
                                                 </CardTitle>
                                                 <CardDescription>
                                                     Mantenha esta prévia para conferência
-                                                    nhanh dữ liệu sẽ gửi xuống
+                                                    rápida dos dados que serão enviados
                                                     API.
                                                 </CardDescription>
                                             </CardHeader>
@@ -1452,7 +1452,7 @@ export default function GiftCodesPage() {
                                                         )}
                                                     </div>
                                                     <div>
-                                                        Kết thúc:{" "}
+                                                        Término:{" "}
                                                         {formatDate(
                                                             campaign.endsAt
                                                         )}
@@ -1532,7 +1532,7 @@ export default function GiftCodesPage() {
                         <DialogDescription>
                             {codesDialogCampaign
                                 ? `${codesDialogCampaign.name} • ${selectedCampaignCodeStats.redeemed}/${selectedCampaignCodeStats.total} códigos utilizados`
-                                : "Kiểm tra trạng thái từng mã trong campaign."}
+                                : "Verifique o status de cada código da campanha."}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1599,7 +1599,7 @@ export default function GiftCodesPage() {
                                         selectedCampaignCodes
                                             .map(code => code.code)
                                             .join("\n"),
-                                        "toàn bộ mã trong campaign"
+                                        "todos os códigos da campanha"
                                     )
                                 }
                                 disabled={selectedCampaignCodes.length === 0}
@@ -1652,7 +1652,7 @@ export default function GiftCodesPage() {
                                                                         onClick={() =>
                                                                             void handleCopyText(
                                                                                 code.code,
-                                                                                `mã ${code.code}`
+                                                                                `código ${code.code}`
                                                                             )
                                                                         }
                                                                     >

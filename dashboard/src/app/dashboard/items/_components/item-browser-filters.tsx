@@ -36,7 +36,7 @@ function getTypeOptionsForKind(kind: string): { value: number; label: string }[]
     const kindNum = Number(kind)
     const typeIds = KIND_TO_TYPES[kindNum] || []
     return typeIds
-        .map(id => ({ value: id, label: ITEM_TYPE_LABELS[id] || `Loại ${id}` }))
+        .map(id => ({ value: id, label: ITEM_TYPE_LABELS[id] || `Tipo ${id}` }))
         .sort((a, b) => a.value - b.value)
 }
 
@@ -76,7 +76,7 @@ export function ItemBrowserFilters({
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Bộ lọc</CardTitle>
+                <CardTitle>Filtros</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
@@ -107,10 +107,10 @@ export function ItemBrowserFilters({
                         disabled={loading}
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder="Loại trang bị" />
+                            <SelectValue placeholder="Categoria de equipamento" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">Tất cả Kind</SelectItem>
+                            <SelectItem value="all">Todas as categorias</SelectItem>
                             {KIND_OPTIONS.map(option => (
                                 <SelectItem
                                     key={option.value}
@@ -128,10 +128,10 @@ export function ItemBrowserFilters({
                         disabled={loading}
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder="Loại chi tiết" />
+                            <SelectValue placeholder="Tipo de item" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">Tất cả Type</SelectItem>
+                            <SelectItem value="all">Todos os tipos</SelectItem>
                             {typeOptions.map(option => (
                                 <SelectItem
                                     key={option.value}
@@ -151,7 +151,7 @@ export function ItemBrowserFilters({
                         disabled={loading}
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder="Sắp xếp" />
+                            <SelectValue placeholder="Ordenar por" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="item_id">Item ID</SelectItem>
@@ -161,7 +161,7 @@ export function ItemBrowserFilters({
                             <SelectItem value="required_level">
                                 Nível necessário
                             </SelectItem>
-                            <SelectItem value="max_stack">Pilha máxima</SelectItem>
+                            <SelectItem value="max_stack">Quantidade máxima por pilha</SelectItem>
                             <SelectItem value="template_level">
                                 Nível do item
                             </SelectItem>
@@ -176,11 +176,11 @@ export function ItemBrowserFilters({
                         disabled={loading}
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder="Thứ tự" />
+                            <SelectValue placeholder="Ordem" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="asc">Crescente</SelectItem>
-                            <SelectItem value="desc">Giảm dần</SelectItem>
+                            <SelectItem value="desc">Decrescente</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -207,7 +207,7 @@ export function ItemBrowserFilters({
                             disabled={loading}
                         >
                             <SelectTrigger className="w-[110px]">
-                                <SelectValue placeholder="Số dòng" />
+                                <SelectValue placeholder="Itens por página" />
                             </SelectTrigger>
                             <SelectContent>
                                 {PAGE_SIZE_OPTIONS.map(size => (

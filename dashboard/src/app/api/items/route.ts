@@ -270,19 +270,19 @@ function parseItemMetaSummary(raw: unknown): ItemMetaSummary {
 function itemTypeName(itemType: number): string {
     switch (itemType) {
         case 1:
-            return "Trang bị"
+            return "Equipamento"
         case 3:
-            return "Vật liệu"
+            return "Material"
         case 5:
-            return "Vật phẩm"
+            return "Item"
         case 7:
-            return "Tinh thể"
+            return "Cristal"
         case 11:
-            return "Đá khảm"
+            return "Pedra de encaixe"
         case 14:
-            return "Lông vũ"
+            return "Pena"
         default:
-            return `Loại ${itemType}`
+            return `Tipo ${itemType}`
     }
 }
 
