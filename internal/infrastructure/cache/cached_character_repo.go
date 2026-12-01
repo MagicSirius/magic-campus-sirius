@@ -84,15 +84,19 @@ func (r *CachedCharacterRepository) UpdatePosition(ctx context.Context, id int64
 }
 
 func (r *CachedCharacterRepository) UpdateStats(ctx context.Context, id int64, hp, mp, sp int) error {
+	// Vitals must be write-through: they are authoritative runtime state and
+	// must survive an abrupt process restart. The ordinary cached Update path
+	// is write-behind, which can acknowledge success without reaching Postgres.
+	if err := r.delegate.UpdateStats(ctx, id, hp, mp, sp); err != nil {
+		return err
+	}
+
 	if data := r.cache.GetPlayer(id); data != nil {
-		char := data.GetCharacter()
-		if char != nil {
+		if char := data.GetCharacter(); char != nil {
 			char.CurrentHP = hp
 			char.CurrentMP = mp
 			char.CurrentSP = sp
-			data.MarkCharacterDirty()
 		}
-		return nil
 	}
-	return r.delegate.UpdateStats(ctx, id, hp, mp, sp)
+	return nil
 }
