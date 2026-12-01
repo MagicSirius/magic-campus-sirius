@@ -125,7 +125,7 @@ jobs:
           set -euo pipefail
           python3 tools/flash-language/audit_ptbr.py tools/flash-language/source/Language.as
           python3 tools/flash-language/audit_ptbr.py work/import/scripts/com/qeedoo/game/config/Language.as
-      - name: Fix localized system shop category lookup
+      - name: Fix all localized system shop category lookups
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -135,14 +135,66 @@ jobs:
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
           s = p.read_text(encoding='utf-8-sig')
 
-          # The current binary already contains getShopListById; repair the remaining dictionary lookup.
-          old = 'getShopListByName(Language.SYSTEMSHOPPANEL_S[_loc1_[_loc2_]])'
-          new = 'getShopListById(int([36,65,66,35,81,67,88,89,70][_loc2_]))'
-          assert s.count(old) == 1, 'Unexpected dictionary lookup'
-          assert 'private function getShopListById' in s
-          s = s.replace(old, new)
+          # Shop tab -> stable TBL_SHOP.id / TBL_SHOP_SLOT.sid mapping.
+          categories = {
+              5: 67,   # pets
+              1: 65,   # treasures
+              2: 66,   # materials
+              0: 36,   # jewels
+              3: 35,   # scrolls
+              4: 81,   # bookshop
+              15: 70,  # points
+              6: 88,   # outfits
+              7: 89,   # flyers
+          }
+          for language_index, shop_id in categories.items():
+              old = f'getShopListByName(Language.SYSTEMSHOPPANEL_S[{language_index}])'
+              new = f'getShopListById({shop_id})'
+              count = s.count(old)
+              if count != 1:
+                  raise SystemExit(f'Expected exactly one tab lookup for language index {language_index}, found {count}')
+              s = s.replace(old, new, 1)
+
+          # Search dictionary initialization must preload the same nine shop lists by ID.
+          old_dictionary = 'var _local_1:Array = [0, 1, 2, 3, 4, 5, 6, 7, 15];'
+          new_dictionary = 'var _local_1:Array = [36, 65, 66, 35, 81, 67, 88, 89, 70];'
+          if s.count(old_dictionary) != 1:
+              raise SystemExit('Expected original Shop dictionary category array exactly once')
+          s = s.replace(old_dictionary, new_dictionary, 1)
+
+          old_dictionary_call = 'getShopListByName(Language.SYSTEMSHOPPANEL_S[_local_1[_local_2]])'
+          if s.count(old_dictionary_call) != 1:
+              raise SystemExit('Expected original Shop dictionary lookup exactly once')
+          s = s.replace(old_dictionary_call, 'getShopListById(_local_1[_local_2])', 1)
+
+          # Add an ID-based accessor alongside the original name-based helper.
+          marker = '        private function getShopListByName(_arg_1:String):ArrayCollection'
+          if s.count(marker) != 1:
+              raise SystemExit('Could not locate original getShopListByName helper')
+          id_helper = '''        private function getShopListById(_shopId:int):ArrayCollection
+          {
+              var _slots:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_shopId];
+              if (_slots == null)
+              {
+                  return (new ArrayCollection());
+              };
+              return (addDataToList(_slots));
+          }
+
+'''
+          s = s.replace(marker, id_helper + marker, 1)
+
+          # Verify all nine tabs, dictionary path and helper are really in the emitted source.
+          for shop_id in categories.values():
+              if f'getShopListById({shop_id})' not in s:
+                  raise SystemExit(f'Missing direct Shop ID lookup {shop_id}')
+          if 'getShopListById(_local_1[_local_2])' not in s:
+              raise SystemExit('Dictionary initialization is not using Shop IDs')
+          if 'private function getShopListById(_shopId:int)' not in s:
+              raise SystemExit('ID-based Shop helper was not inserted')
+
           p.write_text(s, encoding='utf-8')
-          print('Repaired remaining name-based dictionary lookup')
+          print('Verified all nine Shop tabs and search dictionary now load products by stable shop ID.')
           PY
           mkdir -p work/import-shop/scripts/com/qeedoo/ui/view/compDragable
           cp work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as \
