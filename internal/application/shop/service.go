@@ -118,7 +118,7 @@ func (s *shopService) GetShopConfig(ctx context.Context, shopID int) (*ShopConfi
 				displaySlot.Money = itemTpl.Price
 			}
 		}
-		out = append(out, shopSlotClientDTO(&displaySlot))
+		out = append(out, shopSlotClientDTO(&displaySlot, int(shopTemplate.Type)))
 	}
 	return &ShopConfigResult{ShopID: shopID, Name: shopTemplate.Name, Slots: out}, nil
 }
