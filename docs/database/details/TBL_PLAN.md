@@ -200,3 +200,29 @@ The original public repository's own `supabase/seeds/data_tbl_plan.sql` contains
 The currently connected Supabase account exposes only the Sirius project; the prior `Sthellyn2/mcgame` repository is private and the GitHub connection cannot read it. No matching private archive or SQL dump is present in the accessible Library files. Consequently, there is not yet a verified canonical source from which to restore these 17 templates.
 
 **Disposition:** keep all 17 plan rows unchanged and keep the corresponding rewards blocked from production use until the canonical template records are obtained. Do not fabricate names, descriptions, icons, item types, quality, stack limits, or use behavior from neighboring IDs. The next required source is the prior project's item/equipment template dump (or a database export containing these exact IDs).
+
+
+### Full source-key prefix cross-check (Sirius production snapshot, 2026-12-01)
+
+A read-only aggregate grouped all 31,630 rows by both the `t` column and the first segment of `st`. The values are not universally interchangeable:
+
+| `t` | `st` prefix | Rows | Distinct source IDs |
+|---:|---:|---:|---:|
+| 1 | 1 | 150 | 15 |
+| 1 | 3 | 4 | 2 |
+| 2 | 2 | 6,275 | 162 |
+| 2 | 3 | 100 | 10 |
+| 3 | 2 | 46 | 5 |
+| 3 | 3 | 15,577 | 2,252 |
+| 3 | 4 | 293 | 18 |
+| 3 | 10 | 5 | 4 |
+| 4 | 3 | 84 | 10 |
+| 4 | 4 | 2,890 | 116 |
+| 5–8 | same as `t` | 412 | 57 |
+| 9 | 3 | 5 | 5 |
+| 9 | 9 | 1,818 | 6 |
+| 10–18 | same as `t` | 3,971 | 65 |
+
+The grouped rows total 31,630. The mismatches are concentrated in `t=1,2,3,4,9`; therefore a source lookup must retain the exact `st` string and must not construct it from `t` plus a guessed entity ID. The second segment is not guaranteed to be a creature ID or even an ID from the table implied by `t`.
+
+The runtime `PlansBySource` index correctly keys by the exact `st` string. No production caller currently consumes that accessor. Keep it that way until each source family is tied to a verified original server caller and award path.
