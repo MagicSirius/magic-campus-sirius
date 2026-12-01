@@ -4,9 +4,10 @@
 package shop
 
 import (
-	"mcgame-server/internal/infrastructure/rtmp"
 	"fmt"
 	"strings"
+
+	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
 )
