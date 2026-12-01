@@ -166,7 +166,7 @@ export const ITEM_TYPE_LABELS: Record<number, string> = {
     1200: "Luvas de coleta",
     1201: "Vara de pesca",
     1300: "Cánh",
-    1400: "Công thức dung hợp Pena",
+    1400: "Receita de fusão de penas",
     1401: "Pena tipo A",
     1402: "Pena tipo B",
     1403: "Pena tipo C",
