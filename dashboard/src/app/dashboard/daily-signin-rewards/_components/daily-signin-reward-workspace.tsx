@@ -361,7 +361,7 @@ export function DailySigninRewardWorkspace() {
             const saved = await dailySigninRewardService.save(payload)
             originalsRef.current = saved
             setDrafts(saved.map(rowToDraft))
-            toast.success(`Đã lưu ${saved.length} phần thưởng.`)
+            toast.success(`${saved.length} recompensas salvas.`)
         } catch (error) {
             toast.error(getErrorMessage(error))
         } finally {
@@ -383,9 +383,9 @@ export function DailySigninRewardWorkspace() {
                         Recompensas de presença diária
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Cấu hình data.daily_signin_rewards: kéo vật phẩm từ
-                        card bên trái thả vào nhóm tương ứng bên phải, chỉnh số
-                        lượng / trọng số rồi bấm Lưu.
+                        Configuração de data.daily_signin_rewards: arraste os itens do
+                        painel esquerdo para o grupo correspondente à direita, ajuste a quantidade
+                        e o peso e clique em Salvar.
                     </p>
                 </div>
 
@@ -422,9 +422,9 @@ export function DailySigninRewardWorkspace() {
                             Itens disponíveis
                         </CardTitle>
                         <CardDescription>
-                            Tìm theo tên hoặc ID, kéo thả sang một trong 3 nhóm
-                            inc bên phải hoặc bấm mũi tên để thêm vào nhóm Phần
-                            thưởng ngày (inc=1).
+                            Busque por nome ou ID e arraste para um dos 3 grupos
+                            inc à direita ou clique na seta para adicionar ao grupo de
+                            recompensas diárias (inc=1).
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
@@ -553,8 +553,8 @@ export function DailySigninRewardWorkspace() {
                             Configurar recompensas por grupo
                         </CardTitle>
                         <CardDescription>
-                            Mỗi nhóm là một bucket inc khác nhau. Kéo vật phẩm
-                            từ card bên trái thả vào vùng tương ứng để thêm vào
+                            Cada grupo representa uma categoria inc diferente. Arraste os itens
+                            do painel esquerdo para a área correspondente para adicioná-los
                             nhóm.
                         </CardDescription>
                     </CardHeader>
@@ -608,7 +608,7 @@ export function DailySigninRewardWorkspace() {
                                     >
                                         {list.length === 0 ? (
                                             <span>
-                                                Kéo thả vật phẩm vào đây để thêm
+                                                Arraste os itens para cá para adicioná-los
                                                 vào nhóm này.
                                             </span>
                                         ) : (
@@ -773,7 +773,7 @@ export function DailySigninRewardWorkspace() {
                                                                     </p>
                                                                 ) : !bucket.weighted ? (
                                                                     <p className="text-[11px] text-muted-foreground">
-                                                                        Không
+                                                                        Não
                                                                         áp dụng
                                                                     </p>
                                                                 ) : null}
