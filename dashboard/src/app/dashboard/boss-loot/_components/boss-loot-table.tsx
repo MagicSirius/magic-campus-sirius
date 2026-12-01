@@ -58,21 +58,21 @@ export function BossLootTable({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
             <div className="grid grid-cols-[90px_1fr_120px_110px_90px_120px_90px] gap-3 border-b px-4 py-2 text-xs font-semibold uppercase text-muted-foreground">
                 <span>NID</span>
-                <span>Tên</span>
+                <span>Nome</span>
                 <span>Loại</span>
                 <span>Tier</span>
-                <span>Cấp độ</span>
+                <span>Nível</span>
                 <span>Map / Daily</span>
                 <span>Drops</span>
             </div>
             <div className="flex-1 overflow-auto">
                 {loading && rows.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">
-                        Đang tải...
+                        Carregando...
                     </div>
                 ) : rows.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">
-                        Không có dữ liệu.
+                        Nenhum dado encontrado.
                     </div>
                 ) : (
                     rows.map(row => (
@@ -120,7 +120,7 @@ export function BossLootTable({
                         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                         disabled={loading || currentPage <= 1}
                     >
-                        Trước
+                        Anterior
                     </Button>
                     <span>
                         Trang {currentPage} / {Math.max(totalPages, 1)}
