@@ -79,7 +79,7 @@ const BOSS_NAMES_PT_BR: Readonly<Record<string,string>> = {
   "Mehdi Urboss": "Mehdi Urboss",
 };
 export function getBossNamePtBr(sourceName: string): string {
-  const match = sourceName.match(/^(.*?)(\\s*\\(lv\\d+\\))$/i)
+  const match = sourceName.match(/^(.*?)(\s*\(lv\d+\))$/i)
   const base = match ? match[1].trim() : sourceName
   const translated = BOSS_NAMES_PT_BR[base]
   return translated ? translated + (match ? match[2] : "") : sourceName
