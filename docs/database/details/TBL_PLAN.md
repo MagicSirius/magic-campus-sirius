@@ -218,10 +218,10 @@ A read-only aggregate grouped all 31,630 rows by both the `t` column and the fir
 | 3 | 10 | 5 | 4 |
 | 4 | 3 | 84 | 10 |
 | 4 | 4 | 2,890 | 116 |
-| 5–8 | same as `t` | 1,112 | 57 |
+| 5–8 | same as `t` | 412 | 57 |
 | 9 | 3 | 5 | 5 |
 | 9 | 9 | 1,818 | 6 |
-| 10–18 | same as `t` | 3,961 | 65 |
+| 10–18 | same as `t` | 3,971 | 65 |
 
 The grouped rows total 31,630. The mismatches are concentrated in `t=1,2,3,4,9`; therefore a source lookup must retain the exact `st` string and must not construct it from `t` plus a guessed entity ID. The second segment is not guaranteed to be a creature ID or even an ID from the table implied by `t`.
 
