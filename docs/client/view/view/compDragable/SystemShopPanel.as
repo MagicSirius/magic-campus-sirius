@@ -1340,31 +1340,31 @@ package com.qeedoo.ui.view.compDragable
                     shopItemList = getShopListByType(GamePredef.SHOP_SELL_TYPE_NEW);
                     return (2);
                 case GamePredef.SHOP_TAB_PET:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[5]);
+                    shopItemList = getShopListById(67);
                     return (3);
                 case GamePredef.SHOP_TAB_TREASURE:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[1]);
+                    shopItemList = getShopListById(65);
                     return (4);
                 case GamePredef.SHOP_TAB_MATERIAL:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[2]);
+                    shopItemList = getShopListById(66);
                     return (5);
                 case GamePredef.SHOP_TAB_JEWEL:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[0]);
+                    shopItemList = getShopListById(36);
                     return (6);
                 case GamePredef.SHOP_TAB_SCROLL:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[3]);
+                    shopItemList = getShopListById(35);
                     return (7);
                 case GamePredef.SHOP_TAB_BOOK:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[4]);
+                    shopItemList = getShopListById(81);
                     return (8);
                 case GamePredef.SHOP_TAB_POINT:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[15]);
+                    shopItemList = getShopListById(70);
                     return (9);
                 case GamePredef.SHOP_TAB_DRESS:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[6]);
+                    shopItemList = getShopListById(88);
                     return (10);
                 case GamePredef.SHOP_TAB_FLYER:
-                    shopItemList = getShopListByName(Language.SYSTEMSHOPPANEL_S[7]);
+                    shopItemList = getShopListById(89);
                     return (11);
                 case GamePredef.SHOP_TAB_SEARCH:
                     shopItemList = searchResult;
@@ -2096,6 +2096,13 @@ package com.qeedoo.ui.view.compDragable
                     _core.remote.call("changeMoneyType", new Responder(onChangeMoneyType), 4);
                     return;
             };
+        }
+
+        // Resolve shop categories by their stable TBL_SHOP IDs, not localized display names.
+        // The language arrays are translated for the UI, while TBL_SHOP.name remains in Chinese.
+        private function getShopListById(shopId:int):ArrayCollection
+        {
+            return (addDataToList(_core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][shopId]));
         }
 
         private function getShopListByName(_arg_1:String):ArrayCollection
