@@ -127,7 +127,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          from pathlib import Path
 
           panel = Path('docs/client/view/view/compDragable/CharactorPanel.as').read_text(encoding='utf-8-sig')
           language = Path('tools/flash-language/source/Language.as').read_text(encoding='utf-8-sig')
@@ -139,8 +138,9 @@ jobs:
               'tabBtn4.label': 'Language.MOUNTPANEL_U[0]',
           }
           for target, key in bindings.items():
-              pos = panel.find(key)
-              if pos < 0 or target not in panel[pos:pos + 400]:
+              target_pos = panel.find(target)
+              pos = panel.rfind(key, 0, target_pos)
+              if target_pos < 0 or pos < 0 or target_pos - pos > 500:
                   raise SystemExit(f'Missing localization binding for {target}')
           required = [
               'CHARACTORPANEL_U[7] = "Personagem"',
