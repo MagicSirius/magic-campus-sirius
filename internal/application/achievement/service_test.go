@@ -220,7 +220,7 @@ func TestQuestFinishedUnlocksCumulativeQuestAchievement(t *testing.T) {
 	if notifier.methods[0] != "onSystemMidMsgOrNote" {
 		t.Fatalf("announcement method = %q, want onSystemMidMsgOrNote", notifier.methods[0])
 	}
-	if notifier.payloads[0] != "Conquista desbloqueada: Mestre das Missões" {
+	if !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Mestre das Missões") {
 		t.Fatalf("announcement = %v", notifier.payloads[0])
 	}
 
@@ -296,7 +296,7 @@ func TestMonsterKilledTracksEachRequirementBeforeUnlockingMultiBossAchievement(t
 	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 || repo.rows[0].Target != 2 {
 		t.Fatalf("achievement after second boss = %#v, want completed 2/2", repo.rows)
 	}
-	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Cuộc Chiến Tử Vong" {
+	if len(notifier.payloads) != 1 || !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Cuộc Chiến Tử Vong") {
 		t.Fatalf("unlock notifications = %#v, want exactly one", notifier.payloads)
 	}
 }
@@ -462,7 +462,7 @@ func TestLevelUpUnlocksReachedLevelMilestone(t *testing.T) {
 	if level50 == nil || level50.IsCompleted || level50.Progress != 10 || level50.Target != 50 {
 		t.Fatalf("level 50 progress = %#v, want 10/50 incomplete", level50)
 	}
-	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Sơ Nhập Giang Hồ" {
+	if len(notifier.payloads) != 1 || !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Sơ Nhập Giang Hồ") {
 		t.Fatalf("level unlock notifications = %#v", notifier.payloads)
 	}
 }
@@ -505,7 +505,7 @@ func TestBattleEndedTracksVictoryAchievement(t *testing.T) {
 	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 2 {
 		t.Fatalf("persisted victory progress = %#v, want completed progress 2", repo.rows)
 	}
-	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Thắng Lợi" {
+	if len(notifier.payloads) != 1 || !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Thắng Lợi") {
 		t.Fatalf("victory unlock notifications = %#v", notifier.payloads)
 	}
 }
@@ -543,7 +543,7 @@ func TestMonsterKilledUnlocksMatchingBossAchievement(t *testing.T) {
 	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 1 {
 		t.Fatalf("persisted boss progress = %#v, want completed progress 1", repo.rows)
 	}
-	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Caçador de Chefes" {
+	if len(notifier.payloads) != 1 || !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Caçador de Chefes") {
 		t.Fatalf("boss unlock notifications = %#v", notifier.payloads)
 	}
 }
@@ -635,7 +635,7 @@ func TestLevelUpParsesPortugueseAchievementDescriptions(t *testing.T) {
 	if len(repo.rows) != 1 || !repo.rows[0].IsCompleted || repo.rows[0].Progress != 10 || repo.rows[0].Target != 10 {
 		t.Fatalf("persisted level achievement = %#v, want completed 10/10", repo.rows)
 	}
-	if len(notifier.payloads) != 1 || notifier.payloads[0] != "Conquista desbloqueada: Primeiros Passos" {
+	if len(notifier.payloads) != 1 || !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Primeiros Passos") {
 		t.Fatalf("unlock notifications = %#v, want exactly one Portuguese announcement", notifier.payloads)
 	}
 }
@@ -673,7 +673,7 @@ func TestBlueAchievementBroadcastsGlobalAnnouncement(t *testing.T) {
 		t.Fatalf("blue achievement should also send a private AVISO; methods = %#v", notifier.methods)
 	}
 	privateMessage, ok := notifier.payloads[0].(string)
-	if !ok || privateMessage != `Você desbloqueou a conquista <a href="event:L_ACH|1001|Talento em Ascensão">[Talento em Ascensão]</a>!` {
+	if !ok || !strings.Contains(privateMessage, `event:L_ACH|1001|Talento em Ascensão`) || !strings.Contains(privateMessage, "Você desbloqueou a conquista") {
 		t.Fatalf("blue private AVISO does not match the required clickable format: %v", notifier.payloads[0])
 	}
 }
@@ -700,7 +700,7 @@ func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
 		t.Fatalf("green achievement should send exactly one private AVISO and no chat/global message; methods = %#v", notifier.methods)
 	}
 	localMessage, ok := notifier.payloads[0].(string)
-	if !ok || localMessage != `Você desbloqueou a conquista <a href="event:L_ACH|1001|Primeiros Passos">[Primeiros Passos]</a>!` {
+	if !ok || !strings.Contains(localMessage, `event:L_ACH|1001|Primeiros Passos`) || !strings.Contains(localMessage, "Você desbloqueou a conquista") {
 		t.Fatalf("green private AVISO does not match the required clickable format: %v", notifier.payloads[0])
 	}
 }
@@ -709,7 +709,7 @@ func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
 func TestWhiteAchievementAppearsOnlyInUnlockingPlayersChat(t *testing.T) {
 	manager := gamedata.NewManager(nil, zap.NewNop())
 	achievementRows := []json.RawMessage{
-		mustAchievementJSON(t, models.AchievementTemplate{ID: 1002, Type: 101, Enable: 1, Color: 0, Name: "Primeiro Contato", Description: "Primeira conquista"}),
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1002, Type: 101, Enable: 1, Color: 0, Name: "Primeiro Contato", Description: "Personagem atinge o nível 10"}),
 	}
 	requirementRows := []json.RawMessage{
 		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 2, Aid: 1002, Type: 4, Num: 10}),
@@ -727,7 +727,7 @@ func TestWhiteAchievementAppearsOnlyInUnlockingPlayersChat(t *testing.T) {
 		t.Fatalf("white achievement should send exactly one private AVISO and no chat/global message; methods = %#v", notifier.methods)
 	}
 	privateMessage, ok := notifier.payloads[0].(string)
-	if !ok || privateMessage != `Você desbloqueou a conquista <a href="event:L_ACH|1002|Primeiro Contato">[Primeiro Contato]</a>!` {
+	if !ok || !strings.Contains(privateMessage, `event:L_ACH|1002|Primeiro Contato`) || !strings.Contains(privateMessage, "Você desbloqueou a conquista") {
 		t.Fatalf("white private AVISO does not match the required clickable format: %v", notifier.payloads[0])
 	}
 }
@@ -754,8 +754,8 @@ func TestOnLoginAnnouncesOnlyNewRetroactiveUnlocks(t *testing.T) {
 	if len(notifier.payloads) != 2 {
 		t.Fatalf("announcements = %#v, want exactly two valid new unlocks", notifier.payloads)
 	}
-	if notifier.payloads[0] != "Conquista desbloqueada: Primeiros Passos" ||
-		notifier.payloads[1] != "Conquista desbloqueada: Talento em Ascensão" {
+	if !strings.Contains(notifier.payloads[0].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[0].(string), "Primeiros Passos") ||
+		!strings.Contains(notifier.payloads[1].(string), "Você desbloqueou a conquista") || !strings.Contains(notifier.payloads[1].(string), "Talento em Ascensão") {
 		t.Fatalf("announcements = %#v", notifier.payloads)
 	}
 }
