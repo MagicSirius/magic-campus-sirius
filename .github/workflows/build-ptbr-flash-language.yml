@@ -1,7 +1,7 @@
 name: Build PT-BR Flash client language
 on:
   push:
-    branches: ['fix/ptbr-language-swf-*']
+    branches: ['fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup']
     paths:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
@@ -205,7 +205,7 @@ jobs:
           set -euo pipefail
           java -Xmx6g -jar "$FFDEC_JAR" \
             -config "flexSdkLocation=$FLEX_ROOT" \
-            -importScript work/game-original.swf work/game-ptbr.swf work/import
+            -importScript work/game-shop-ptbr.swf work/game-ptbr.swf work/import
           test -s work/game-ptbr.swf
           test "$(stat -c%s work/game-ptbr.swf)" -gt 1000000
       - name: Re-export and verify compiled Portuguese class
