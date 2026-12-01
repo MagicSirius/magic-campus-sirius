@@ -4,6 +4,7 @@ package gamedata
 
 import (
 	"context"
+	"fmt"
 
 	"go.uber.org/zap"
 
@@ -42,6 +43,9 @@ func (m *Manager) LoadAll(ctx context.Context) error {
 			m.logger.Warn("Failed to load table",
 				zap.String("table", tableName),
 				zap.Error(err))
+			if tableName == models.TableShop || tableName == models.TableShopSlot {
+				return fmt.Errorf("load required Shop table %s: %w", tableName, err)
+			}
 			continue
 		}
 
@@ -49,6 +53,9 @@ func (m *Manager) LoadAll(ctx context.Context) error {
 			m.logger.Warn("Failed to cache table",
 				zap.String("table", tableName),
 				zap.Error(err))
+			if tableName == models.TableShop || tableName == models.TableShopSlot {
+				return fmt.Errorf("cache required Shop table %s: %w", tableName, err)
+			}
 			continue
 		}
 
