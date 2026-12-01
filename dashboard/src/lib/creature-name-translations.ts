@@ -1,0 +1,37 @@
+/** Nomes PT-BR das criaturas exibidas na Tabela de Recompensas. A chave é o nome original de data_tbl_creature. */
+const CREATURE_NAMES_PT_BR: Readonly<Record<string,string>> = {
+  "Kẻ Lang Thang": "Errante",
+  "Thất Vị Kê": "Galo das Sete Especiarias",
+  "Nấm Bướm Hồng": "Cogumelo-Borboleta Rosa",
+  "Tiểu Cổ Thụ": "Árvore Ancestral Jovem",
+  "Lão Cổ Thụ": "Árvore Ancestral Anciã",
+  "Tiểu Hải Tinh": "Pequena Estrela-do-Mar",
+  "Cát Hải Tinh": "Estrela-do-Mar da Areia",
+  "Băng Cung Chiến Sĩ": "Guerreiro do Palácio de Gelo",
+  "Ốc Vệ Sĩ": "Caracol Guarda",
+  "Ốc Đội Trưởng": "Caracol Capitão",
+  "Nấm Đông Cô": "Cogumelo Shiitake",
+  "Hoa Tâm Nam": "Flor-Coração Macho",
+  "Hoa Tâm Nữ": "Flor-Coração Fêmea",
+  "Hải Tặc": "Pirata",
+  "Búp Bê Máy": "Boneco Mecânico",
+  "Tuyết Vực Mai Yêu": "Espírito da Ameixeira da Região Nevada",
+  "Mao Mao Cầu": "Mao Mao",
+  "Băng Cung Chiến Tướng": "General do Palácio de Gelo",
+  "Bối Bối Long": "Dragão Bei Bei",
+  "Tiểu Thái Dương": "Pequeno Sol",
+  "Bối Long": "Dragão Bei",
+  "Tí Hon Đào Đất": "Anão Escavador",
+  "Bò Cạp Tím": "Escorpião Roxo",
+  "Mèo Yêu Tinh Nghịch": "Gato Élfico Travesso",
+  "Gấu Trúc Hồ Lô": "Panda Cabaça",
+  "Lan Thảo Tinh": "Espírito da Orquídea",
+  "Kiến Miệng Rộng": "Formiga de Boca Larga",
+  "Tiểu Sơn Quái": "Pequeno Monstro da Montanha",
+  "Độc Nhãn Ốc Đảo": "Caracol Caolho do Oásis",
+  "Mèo Kính Đen": "Gato de Óculos Escuros",
+  "Gấu Trúc Kungfu": "Panda Kung Fu",
+};
+export function getCreatureNamePtBr(sourceName: string): string {
+  return CREATURE_NAMES_PT_BR[sourceName] ?? sourceName
+}
