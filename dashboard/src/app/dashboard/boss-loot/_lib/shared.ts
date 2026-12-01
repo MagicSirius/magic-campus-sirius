@@ -47,17 +47,17 @@ export const BOSS_LOOT_RATE_MAX = 50000
 
 export const BOSS_LOOT_REWARD_TYPES = [
     { value: 29, label: "Item comum" },
-    { value: 19, label: "Trang bị" },
+    { value: 19, label: "Equipamento" },
     { value: 508, label: "Item de missão (508)" },
     { value: 509, label: "Item de missão (509)" },
     { value: 550, label: "Pet item bag (550)" },
     { value: 30, label: "Moedas básicas (prata/ouro/honra)" },
-    { value: 31, label: "Kinh nghiệm" },
+    { value: 31, label: "Experiência" },
     { value: 35, label: "Moedas especiais (warSprite, heiyaoshiPoint, …)" },
 ] as const
 
 export const BOSS_LOOT_BASIC_CURRENCY_OPTIONS = [
-    { value: 0, key: "money", label: "Bạc (Money)" },
+    { value: 0, key: "money", label: "Prata (Money)" },
     { value: 1, key: "gold", label: "Ouro (Gold)" },
     { value: 2, key: "honor", label: "Honra (Honor)" },
 ]
