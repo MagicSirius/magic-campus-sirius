@@ -245,10 +245,10 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
             }))
             const res = await bossLootService.save(nid, payload)
             if (!res.ok) {
-                toast.error(res.message || "Lưu thất bại")
+                toast.error(res.message || "Falha ao salvar")
                 return
             }
-            toast.success(`Đã lưu ${res.inserted} dòng loot`)
+            toast.success(`${res.inserted} registros de espólio salvos`)
             await load()
         } catch (err) {
             toast.error(getErrorMessage(err))
@@ -268,7 +268,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
                     <CardContent className="pt-6 text-muted-foreground">
-                        Đang tải dữ liệu...
+                        Carregando dados...
                     </CardContent>
                 </Card>
             </section>
@@ -286,9 +286,9 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
                     <CardContent className="pt-6 text-center">
-                        <p className="font-medium">Không mở được cấu hình loot.</p>
+                        <p className="font-medium">Não foi possível abrir a configuração de espólios.</p>
                         <p className="mt-1 text-sm text-destructive">
-                            {error || `Không tìm thấy boss NID ${nid}.`}
+                            {error || `Chefe com NID ${nid} não encontrado.`}
                         </p>
                     </CardContent>
                 </Card>
@@ -352,7 +352,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                     </Button>
                     <Button type="button" onClick={() => void save()} disabled={saving}>
                         <Save className="mr-2 h-4 w-4" />
-                        {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                        {saving ? "Salvando..." : "Salvar alterações"}
                     </Button>
                 </div>
             </div>
@@ -360,10 +360,10 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
             <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
-                        <CardTitle className="text-lg">Thêm phần thưởng</CardTitle>
+                        <CardTitle className="text-lg">Adicionar recompensa</CardTitle>
                         <CardDescription>
-                            Chọn loại phần thưởng, sau đó tìm hoặc chọn để thêm
-                            vào bảng loot bên phải.
+                            Escolha o tipo de recompensa e depois pesquise ou selecione para adicionar
+                            à tabela de espólios à direita.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
@@ -373,7 +373,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                 onValueChange={v => setAddType(Number(v))}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Loại phần thưởng" />
+                                    <SelectValue placeholder="Tipo de recompensa" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {BOSS_LOOT_REWARD_TYPES.map(opt => (
@@ -394,7 +394,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                         type="text"
                                         value={search}
                                         onChange={e => setSearch(e.target.value)}
-                                        placeholder="Tìm vật phẩm theo ID hoặc tên..."
+                                        placeholder="Buscar item por ID ou nome..."
                                         className="pl-10"
                                     />
                                 </div>
@@ -416,7 +416,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                         <div className="min-w-0 flex-1">
                                             <div className="font-medium">{opt.label}</div>
                                             <div className="text-xs text-muted-foreground">
-                                                Bật khóa để rơi {opt.label.toLowerCase()} khóa
+                                                Ativar vínculo para que {opt.label.toLowerCase()} seja vinculado
                                             </div>
                                         </div>
                                         <Plus className="h-4 w-4" />
@@ -434,7 +434,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                     <div className="min-w-0 flex-1">
                                         <div className="font-medium">Kinh nghiệm</div>
                                         <div className="text-xs text-muted-foreground">
-                                            Số EXP nhân vật nhận thêm khi roll trúng
+                                            EXP adicional recebida pelo personagem quando a recompensa for sorteada
                                         </div>
                                     </div>
                                     <Plus className="h-4 w-4" />
@@ -462,11 +462,11 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                 ))
                             ) : optionsLoading ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Đang tải danh sách vật phẩm...
+                                    Carregando lista de itens...
                                 </div>
                             ) : options.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Không có vật phẩm phù hợp.
+                                    Nenhum item correspondente encontrado.
                                 </div>
                             ) : (
                                 options.map(opt => (
@@ -509,16 +509,16 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                         <CardTitle className="text-lg">Bảng loot</CardTitle>
                         <CardDescription>
                             {rows.length > 0
-                                ? `${rows.length} dòng đang gắn với boss #${detail.nid}`
-                                : "Chưa có dòng loot nào. Thêm từ card bên trái để bắt đầu."}
+                                ? `${rows.length} registros associados ao chefe #${detail.nid}`
+                                : "Ainda não há espólios. Adicione itens pelo painel esquerdo para começar."}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex min-h-0 flex-1 flex-col">
                         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto rounded-lg border border-dashed p-3">
                             {rows.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center text-center text-sm text-muted-foreground">
-                                    Chưa có vật phẩm / tiền tệ nào. Thêm từ card
-                                    bên trái.
+                                    Ainda não há itens ou moedas. Adicione pelo painel
+                                    à esquerda.
                                 </div>
                             ) : (
                                 rows.map(r => (
@@ -583,7 +583,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                                     Drop #{row.id}
                                 </Badge>
                             ) : (
-                                <Badge variant="outline">Mới thêm</Badge>
+                                <Badge variant="outline">Recém-adicionado</Badge>
                             )}
                         </div>
                     </div>
@@ -619,7 +619,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                 </div>
 
                 <div className="space-y-1">
-                    <p className="text-xs font-medium text-muted-foreground">Số lượng tối thiểu</p>
+                    <p className="text-xs font-medium text-muted-foreground">Quantidade mínima</p>
                     <Input
                         type="number"
                         min={1}
@@ -632,7 +632,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                 </div>
 
                 <div className="space-y-1">
-                    <p className="text-xs font-medium text-muted-foreground">Số lượng tối đa</p>
+                    <p className="text-xs font-medium text-muted-foreground">Quantidade máxima</p>
                     <Input
                         type="number"
                         min={row.qtyMin}
@@ -647,7 +647,7 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
 
                 {!isCurrency ? (
                     <div className="space-y-1">
-                        <p className="text-xs font-medium text-muted-foreground">Chất lượng</p>
+                        <p className="text-xs font-medium text-muted-foreground">Qualidade</p>
                         <Input
                             type="number"
                             min={0}
@@ -739,20 +739,20 @@ function BossLootRowCard({ row, onUpdate, onRemove, disabled }: RowCardProps) {
                     {isBasicCurrency
                         ? "Khóa (chuyển sang moneyBind / goldBind)"
                         : isCurrency
-                          ? "Khóa (không áp dụng cho game currency)"
-                          : "Khóa vật phẩm khi rơi"}
+                          ? "Vinculado (não se aplica a moedas do jogo)"
+                          : "Vincular item ao ser obtido"}
                 </Label>
             </div>
 
             <div className="mt-3 space-y-1">
-                <Label className="text-xs">Ghi chú (tùy chọn)</Label>
+                <Label className="text-xs">Observação (opcional)</Label>
                 <Textarea
                     rows={2}
                     value={row.notes ?? ""}
                     onChange={e =>
                         onUpdate({ notes: e.target.value ? e.target.value : null })
                     }
-                    placeholder="Mô tả cho admin – không gửi đến client"
+                    placeholder="Descrição para o administrador — não é enviada ao cliente"
                     className="text-xs"
                 />
             </div>
