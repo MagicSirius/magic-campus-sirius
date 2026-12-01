@@ -101,7 +101,7 @@ export default function LootPage() {
 
     const summaryText = useMemo(() => {
         if (!result) return loading ? "Carregando dados..." : "Nenhum dado encontrado."
-        return `${result.total} monstros com tabela de espólios configurada | Trang ${result.page}/${Math.max(result.totalPages, 1)}`
+        return `${result.total} monstros com tabela de espólios configurada | Página ${result.page}/${Math.max(result.totalPages, 1)}`
     }, [result, loading])
 
     return (
@@ -114,7 +114,7 @@ export default function LootPage() {
                     </p>
                 </div>
                 <Button type="button" onClick={() => void runSearch(queryRef.current)} disabled={loading}>
-                    <RefreshCcw className="mr-2 h-4 w-4" /> Tải lại
+                    <RefreshCcw className="mr-2 h-4 w-4" /> Atualizar
                 </Button>
             </div>
 

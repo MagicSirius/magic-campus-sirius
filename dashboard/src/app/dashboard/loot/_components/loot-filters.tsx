@@ -57,7 +57,7 @@ export function LootFilters(props: Props) {
                     />
                 </div>
                 <div className="w-44">
-                    <Label className="text-xs">Vai trò</Label>
+                    <Label className="text-xs">Função</Label>
                     <Select
                         value={query.role}
                         onValueChange={v => props.onRoleChange(v as LootRole)}
@@ -76,7 +76,7 @@ export function LootFilters(props: Props) {
                     </Select>
                 </div>
                 <div className="w-28">
-                    <Label className="text-xs">Lv tối thiểu</Label>
+                    <Label className="text-xs">Nível mínimo</Label>
                     <Input
                         type="number"
                         min={1}

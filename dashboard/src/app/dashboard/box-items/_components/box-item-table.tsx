@@ -85,20 +85,20 @@ export function BoxItemTable({
                         <TableHeader className="sticky top-0 z-10 bg-background">
                             <TableRow>
                                 <TableHead className="w-[70px]">ID</TableHead>
-                                <TableHead className="w-[80px]">Icon</TableHead>
+                                <TableHead className="w-[80px]">Ícone</TableHead>
                                 <TableHead>Nome do item</TableHead>
                                 <TableHead className="w-[170px]">
-                                    Use type
+                                    Tipo de uso
                                 </TableHead>
                                 <TableHead className="w-[100px]">
-                                    Template
+                                    Modelo
                                 </TableHead>
-                                <TableHead className="w-[80px]">Kind</TableHead>
+                                <TableHead className="w-[80px]">Categoria</TableHead>
                                 <TableHead className="w-[80px]">
-                                    Level
+                                    Nível
                                 </TableHead>
                                 <TableHead className="w-[80px]">
-                                    Stack
+                                    Limite
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -176,13 +176,13 @@ export function BoxItemTable({
                                                     )}
                                                 </Badge>
                                                 <span className="font-mono text-muted-foreground">
-                                                    Use {item.useType}
+                                                    Uso {item.useType}
                                                 </span>
                                             </div>
                                         </TableCell>
 
                                         <TableCell className="font-mono text-xs">
-                                            Type {item.templateType}
+                                            Tipo {item.templateType}
                                         </TableCell>
                                         <TableCell className="text-xs">
                                             {getKindLabel(item.kind)}
@@ -202,7 +202,7 @@ export function BoxItemTable({
 
                 <div className="mt-4 flex items-center justify-between">
                     <p className="text-sm text-muted-foreground">
-                        Hiển thị {rowStart} - {rowEnd} / {result?.total || 0}{" "}
+                        Exibindo {rowStart} - {rowEnd} / {result?.total || 0}{" "}
                         itens utilizáveis
                     </p>
 

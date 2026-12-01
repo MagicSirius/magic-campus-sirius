@@ -139,7 +139,7 @@ export default function BoxItemsPage() {
     const summaryText = useMemo(() => {
         if (!result)
             return loading ? "Carregando dados..." : "Nenhum dado."
-        return `Khớp ${result.total} itens utilizáveis | Página ${result.page}/${Math.max(result.totalPages, 1)}`
+        return `${result.total} itens utilizáveis encontrados | Página ${result.page}/${Math.max(result.totalPages, 1)}`
     }, [result, loading])
 
     const rowStart =

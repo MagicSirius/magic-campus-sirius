@@ -55,7 +55,7 @@ export function BossLootFilters(props: Props) {
                     />
                 </div>
                 <div className="w-40">
-                    <Label className="text-xs">Loại</Label>
+                    <Label className="text-xs">Tipo</Label>
                     <Select
                         value={query.kind}
                         onValueChange={v => props.onKindChange(v as BossLootKind)}
