@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic"
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await readDashboardSession()
-    if (!session || session.role !== "adm") return jsonError({ code: "admin_required", message: "Somente um ADM pode alterar o e-mail de uma conta.", status: 403 })
+    if (!session || session.role !== "adm") return NextResponse.json({ code: "admin_required", message: "Somente um ADM pode alterar o e-mail de uma conta." }, { status: 403 })
 
     const { id } = await params
     const playerId = Number(id)
