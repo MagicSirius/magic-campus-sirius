@@ -380,7 +380,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Các Fadinha khi mang bên mình không những trợ giúp sức mạnh cho các chủ nhân mà còn là 1 người bạn đồng hành lý tưởng."
+		content := "As Fadinhas não apenas ajudam seus mestres com seu poder, mas também são companheiras ideais."
 		options := []map[string]interface{}{
 			{"label": "Adotar Fadinha gratuitamente (Anjo)", "func": "adopt_free_fairy"},
 			{"label": "Comprar outra Fadinha", "func": "buy_other_fairy"},
@@ -427,7 +427,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Chào mừng các bạn đến Competição de Pesca !! Người thắng cuộc không chỉ nhận được những danh hiệu quý giá mà còn có thể nhận được các phần thưởng giá trị!\n\n<font color=\"#FF0000\">Thời gian: 14:00~15:00 Chủ nhật hàng tuần</font>"
+		content := "Bem-vindos à Competição de Pesca! Os vencedores recebem títulos valiosos e recompensas especiais!\n\n<font color=\"#FF0000\">Horário: todos os domingos, das 14h às 15h</font>"
 		options := []map[string]interface{}{
 			{"label": "Entrar na área da competição", "func": "fishing_enter"},
 			{"label": "Regras da competição", "func": "fishing_rules"},
@@ -500,7 +500,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		options := []map[string]interface{}{
 			{"label": "Entrar nos Doze Palácios Astrais", "func": "enter_zodiac_palace"},
 			{"label": "Conhecer os Doze Palácios Astrais", "func": "zodiac_info"},
-			{"label": "Instruções đổi danh hiệu tinh cung.", "func": "zodiac_title_guide"},
+			{"label": "Instruções para trocar o título astral.", "func": "zodiac_title_guide"},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
@@ -628,12 +628,12 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Atenção: đừng tin vào mắt mình\nTrong nhóm, quái giao chiến được\nquyết định bởi số tầng thấp nhất của\nthành viên vượt được! Trước khi giao\nchiến có thể xem thông tin BOSS ở mỗi tầng"
+		content := "Atenção: não confie apenas no que vê.\nNo grupo, os monstros enfrentados são\ndeterminados pelo menor andar concluído\nentre os integrantes! Antes da batalha,\nvocê pode consultar os chefes de cada andar."
 
 		options := []map[string]interface{}{
-			{"label": "Lại đây! Ta sẽ đá ngươi khỏi đây", "func": fmt.Sprintf("hlvt_kick_out_%d", npcID)},
-			{"label": "Cho ta biết ta đang đối mặt với ai?", "func": fmt.Sprintf("hlvt_boss_current_%d", npcID)},
-			{"label": "Ta muốn tiếp tục", "func": fmt.Sprintf("hlvt_continue_%d", npcID)},
+			{"label": "Venha cá! Vou expulsá-lo daqui.", "func": fmt.Sprintf("hlvt_kick_out_%d", npcID)},
+			{"label": "Diga-me quem estou enfrentando.", "func": fmt.Sprintf("hlvt_boss_current_%d", npcID)},
+			{"label": "Quero continuar.", "func": fmt.Sprintf("hlvt_continue_%d", npcID)},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
@@ -697,7 +697,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Việc trồng trọt sẽ giúp ta thu hoạch được các nông sản phong phú! Nông sản có 2 loại là dài ngày và ngắn ngày, thời gian trưởng thành của loại ngắn ngày là 5 phút, loại dài ngày là 40 phút, 1 lần thu hoạch khá nhiều. Ngươi muốn trồng loại nào?"
+		content := "O plantio permite colher diversos produtos! Há cultivos de curta duração, que amadurecem em 5 minutos, e de longa duração, que amadurecem em 40 minutos e rendem bastante. Qual deseja plantar?"
 		options := []map[string]interface{}{
 			{"label": "Plantar cultivo de curta duração", "func": fmt.Sprintf("plant_short_term_%d", npcID)},
 			{"label": "Plantar cultivo de longa duração", "func": fmt.Sprintf("plant_long_term_%d", npcID)},
@@ -764,7 +764,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 
 		content := "Desde a fundação da Legião, os demônios tentam destruir nossas conquistas. Após renascer, não se esqueça de entrar para uma Legião!"
 		options := []map[string]interface{}{
-			{"label": "Obter título Quân Hàm", "func": fmt.Sprintf("army_get_title_%d", npcID)},
+			{"label": "Obter título militar", "func": fmt.Sprintf("army_get_title_%d", npcID)},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
@@ -787,7 +787,7 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			{"label": "Instância dos Vampiros (Normal)", "func": fmt.Sprintf("quy_hut_mau_2_%d", npcID)},
 			{"label": "Instância dos Vampiros (Difícil)", "func": fmt.Sprintf("quy_hut_mau_3_%d", npcID)},
 			{"label": "Concluir instância automaticamente", "func": fmt.Sprintf("quy_hut_mau_auto_%d", npcID)},
-			{"label": "Instruções phụ bản", "func": fmt.Sprintf("quy_hut_mau_guide_%d", npcID)},
+			{"label": "Instruções da instância", "func": fmt.Sprintf("quy_hut_mau_guide_%d", npcID)},
 		}
 
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options); err != nil {
@@ -845,10 +845,10 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 
-		content := "Theo lệnh của Ma Vương, ta phụ trách dịch chuyển trong Torre Ilusória, chỉ có người đánh bại Ma Ảnh ở tầng này mới có thể lên tầng cao hơn"
+		content := "Por ordem do Rei Demônio, sou responsável pelos teletransportes da Torre Ilusória. Somente quem derrotar a Sombra Demoníaca deste andar poderá subir ao próximo."
 		options := []map[string]interface{}{
-			{"label": "Dịch Chuyển Torre Ilusória", "func": fmt.Sprintf("hmt_tele_generic_%d", npcID)},
-			{"label": "Vào Torre Ilusória tầng 252", "func": fmt.Sprintf("hmt_trans_252_%d", npcID)},
+			{"label": "Teleporte da Torre Ilusória", "func": fmt.Sprintf("hmt_tele_generic_%d", npcID)},
+			{"label": "Entrar no andar 252 da Torre Ilusória", "func": fmt.Sprintf("hmt_trans_252_%d", npcID)},
 			{"label": "Ver informações de progresso da torre", "func": fmt.Sprintf("hmt_tower_info_%d", npcID)},
 			{"label": "Salvar e sair da torre", "func": fmt.Sprintf("hmt_exit_%d", npcID)},
 		}
