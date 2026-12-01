@@ -15,6 +15,7 @@ import (
 	appevents "mcgame-server/internal/application/events"
 	domainachievement "mcgame-server/internal/domain/achievement"
 	domaincombat "mcgame-server/internal/domain/combat"
+	domainchar "mcgame-server/internal/domain/character"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
@@ -26,10 +27,20 @@ type CharacterNotifier interface {
 	BroadcastToCharacter(characterID int64, method string, payload interface{}) error
 }
 
+type GlobalNotifier interface {
+	BroadcastToAll(method string, payload interface{})
+}
+
+type CharacterNameResolver interface {
+	FindByID(ctx context.Context, characterID int64) (*domainchar.Character, error)
+}
+
 type Service struct {
 	repo            domainachievement.Repository
 	gameDataManager *gamedata.Manager
 	notifier        CharacterNotifier
+	globalNotifier  GlobalNotifier
+	characterNames  CharacterNameResolver
 	logger          *zap.Logger
 	progressMu      sync.Mutex
 	petRepo         domainpet.Repository
@@ -57,6 +68,14 @@ func (s *Service) SetPetRepository(repo domainpet.Repository) {
 
 func (s *Service) SetNotifier(notifier CharacterNotifier) {
 	s.notifier = notifier
+}
+
+func (s *Service) SetGlobalNotifier(notifier GlobalNotifier) {
+	s.globalNotifier = notifier
+}
+
+func (s *Service) SetCharacterNameResolver(resolver CharacterNameResolver) {
+	s.characterNames = resolver
 }
 
 func (s *Service) SetEventBus(bus *appevents.Bus) {
@@ -262,7 +281,7 @@ func (s *Service) OnLevelUp(ctx context.Context, charID int64, oldLevel, newLeve
 			return fmt.Errorf("update level achievement %d at level %d: %w", template.ID, newLevel, err)
 		}
 		if unlocked {
-			s.announceUnlock(charID, template.Name)
+			s.announceUnlock(ctx, charID, template.ID, template.Name)
 		}
 	}
 	return nil
@@ -330,7 +349,7 @@ func (s *Service) OnBattleEnded(ctx context.Context, charID int64, battleType in
 			return fmt.Errorf("update battle achievement %d after battle type %d: %w", template.ID, battleType, err)
 		}
 		if unlocked {
-			s.announceUnlock(charID, template.Name)
+			s.announceUnlock(ctx, charID, template.ID, template.Name)
 		}
 	}
 	return nil
@@ -481,7 +500,7 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 		}
 		existingByID[template.ID] = updated
 		if allCompleted && (currentAchievement == nil || !currentAchievement.IsCompleted) {
-			s.announceUnlock(charID, template.Name)
+			s.announceUnlock(ctx, charID, template.ID, template.Name)
 		}
 	}
 
@@ -619,7 +638,7 @@ func (s *Service) OnMonsterKilled(ctx context.Context, charID, creatureID int64,
 		}
 		existingByID[template.ID] = updated
 		if allCompleted && (currentAchievement == nil || !currentAchievement.IsCompleted) {
-			s.announceUnlock(charID, template.Name)
+			s.announceUnlock(ctx, charID, template.ID, template.Name)
 		}
 	}
 	return nil
@@ -697,7 +716,7 @@ func (s *Service) OnQuestFinished(ctx context.Context, charID, questID int64) er
 			return fmt.Errorf("update quest achievement %d after quest %d: %w", template.ID, questID, err)
 		}
 		if unlocked {
-			s.announceUnlock(charID, template.Name)
+			s.announceUnlock(ctx, charID, template.ID, template.Name)
 		}
 	}
 	return nil
@@ -775,7 +794,7 @@ func (s *Service) OnPetContracted(ctx context.Context, charID int64) error {
 			return fmt.Errorf("update pet collection achievement %d: %w", template.ID, err)
 		}
 		if unlocked && (current == nil || !current.IsCompleted) {
-			s.announceUnlock(charID, template.Name)
+			s.announceUnlock(ctx, charID, template.ID, template.Name)
 		}
 	}
 	return nil
@@ -793,7 +812,7 @@ func (s *Service) OnLogin(ctx context.Context, charID int64) error {
 	}
 	for _, unlock := range unlocks {
 		if unlock != nil && unlock.AchievementID > 0 && strings.TrimSpace(unlock.Name) != "" {
-			s.announceUnlock(charID, unlock.Name)
+			s.announceUnlock(ctx, charID, unlock.AchievementID, unlock.Name)
 		}
 	}
 	return nil
@@ -825,17 +844,35 @@ func (s *Service) resolveTarget(progress *domainachievement.Progress) int {
 	return progress.Progress
 }
 
-func (s *Service) announceUnlock(charID int64, achievementName string) {
-	if s.notifier == nil || achievementName == "" {
+func (s *Service) announceUnlock(ctx context.Context, charID, achievementID int64, achievementName string) {
+	if achievementName == "" {
 		return
 	}
-	message := "Conquista desbloqueada: " + achievementName
-	if err := s.notifier.BroadcastToCharacter(charID, "onSystemMidMsgOrNote", message); err != nil {
-		s.logger.Warn("Failed to announce achievement unlock",
-			zap.Int64("character_id", charID),
-			zap.String("achievement_name", achievementName),
-			zap.Error(err))
+	if s.notifier != nil {
+		message := "Conquista desbloqueada: " + achievementName
+		if err := s.notifier.BroadcastToCharacter(charID, "onSystemMidMsgOrNote", message); err != nil {
+			s.logger.Warn("Failed to send private achievement notice",
+				zap.Int64("character_id", charID),
+				zap.Int64("achievement_id", achievementID),
+				zap.Error(err))
+		}
 	}
+	if s.globalNotifier == nil || s.gameDataManager == nil {
+		return
+	}
+	template := s.gameDataManager.GetAchievement(int(achievementID))
+	if template == nil || int(template.Color) < 2 {
+		return
+	}
+	playerName := fmt.Sprintf("Jogador %d", charID)
+	if s.characterNames != nil {
+		if character, err := s.characterNames.FindByID(ctx, charID); err == nil &&
+			character != nil && strings.TrimSpace(character.Name) != "" {
+			playerName = strings.TrimSpace(character.Name)
+		}
+	}
+	globalMessage := fmt.Sprintf("Parabéns! %s desbloqueou a conquista %s!", playerName, achievementName)
+	s.globalNotifier.BroadcastToAll("onSystemSay", globalMessage)
 }
 
 func (s *Service) resolveCompletionTimestamp(progress *domainachievement.Progress) int64 {
