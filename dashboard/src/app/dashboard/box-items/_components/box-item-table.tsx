@@ -26,7 +26,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { getCategoriaLabel, getUseTypeLabel } from "@/app/dashboard/items/_lib/shared"
+import { getKindLabel, getUseTypeLabel } from "@/app/dashboard/items/_lib/shared"
 import type {
     BoxItemRow,
     BoxItemSearchResult,
@@ -185,13 +185,13 @@ export function BoxItemTable({
                                             Type {item.templateType}
                                         </TableCell>
                                         <TableCell className="text-xs">
-                                            {getCategoriaLabel(item.kind)}
+                                            {getKindLabel(item.kind)}
                                         </TableCell>
                                         <TableCell className="font-mono text-xs">
-                                            {item.requiredNível}
+                                            {item.requiredLevel}
                                         </TableCell>
                                         <TableCell className="font-mono text-xs">
-                                            {item.maxLimite}
+                                            {item.maxStack}
                                         </TableCell>
                                     </TableRow>
                                 ))
