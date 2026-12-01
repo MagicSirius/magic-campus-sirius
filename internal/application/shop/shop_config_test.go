@@ -9,12 +9,24 @@ import (
 
 func TestShopSlotClientDTOShowsDiscountedPrices(t *testing.T) {
 	slot := &models.ShopSlotTemplate{
-		ID: 42, Gold: 1000, Money: 250, Point: 500,
+		ID: 42, Gold: 1000, Money: 250, Point: 500, Amount: 25,
 		PType1: float64(character.CurrencyExPoint), PNum1: 100,
 		PType2: float64(character.CurrencyArenaPoint), PNum2: 50,
 		Sid: 7, ItemID: 9001, Type: 29,
 	}
-	dto := shopSlotClientDTO(slot)
+	dto := shopSlotClientDTO(slot, 2)
+	if dto["itemId"] != 9001 || dto["type"] != 29 {
+		t.Fatalf("item identity fields = itemId:%v type:%v, want 9001/29", dto["itemId"], dto["type"])
+	}
+	if dto["shopType"] != 2 {
+		t.Fatalf("shopType = %v, want parent shop type 2", dto["shopType"])
+	}
+	if dto["currentAmount"] != -1 {
+		t.Fatalf("currentAmount = %v, want -1 (unlimited static shop stock)", dto["currentAmount"])
+	}
+	if dto["amount"] != 25 {
+		t.Fatalf("amount = %v, want configured max-purchase field 25", dto["amount"])
+	}
 	if dto["gold"] != int64(600) {
 		t.Fatalf("gold = %v, want 600", dto["gold"])
 	}

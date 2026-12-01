@@ -4,6 +4,9 @@
 package shop
 
 import (
+	"fmt"
+	"strings"
+
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -105,6 +108,36 @@ func getCurrencyKey(currencyType int) string {
 	}
 }
 
+// flashShopSlotUpdate serializes a slot using the exact string format consumed
+// by CallBackGlobal.parseAndSetShopSlot in the original Flash client.
+func flashShopSlotUpdate(slot map[string]interface{}) string {
+	keys := []string{
+		"id", "amount", "gold", "gt", "itemId", "money",
+		"pNum1", "pNum2", "pType1", "pType2", "point",
+		"position", "priceAll", "quality", "r", "sale",
+		"sid", "st", "type", "currentAmount", "shopType",
+	}
+	id := fmt.Sprint(slot["id"])
+	parts := make([]string, 0, len(keys)+1)
+	parts = append(parts, id)
+	for _, key := range keys {
+		if value, ok := slot[key]; ok {
+			parts = append(parts, fmt.Sprintf("obj.%s='%v'", key, value))
+		}
+	}
+	return strings.Join(parts, ";")
+}
+
+func flashShopSlotUpdates(slots []map[string]interface{}) []string {
+	updates := make([]string, 0, len(slots))
+	for _, slot := range slots {
+		if slot != nil {
+			updates = append(updates, flashShopSlotUpdate(slot))
+		}
+	}
+	return updates
+}
+
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) == 0 {
 		return []interface{}{0, "", []interface{}{}}, nil
@@ -129,7 +162,7 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 		h.logger.Warn("GetShopConfig failed", zap.Int("shop_id", shopID), zap.Error(err))
 		return []interface{}{shopID, "", []interface{}{}}, nil
 	}
-	result := []interface{}{config.ShopID, config.Name, config.Slots}
+	result := []interface{}{config.ShopID, config.Name, flashShopSlotUpdates(config.Slots)}
 	if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
@@ -137,21 +170,27 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 }
 
 func (h *Handler) GetLimitShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	
-	result := []interface{}{0, "", []interface{}{}}
+	slots, err := h.shopService.GetLimitShopSlots(ctx.Context)
+	if err != nil {
+		h.logger.Warn("GetLimitShopConfig failed", zap.Error(err))
+		result := []interface{}{1, err.Error(), []string{}}
+		_ = ctx.Connection.SendCallback("onGetLimitShopConfig", result)
+		return result, nil
+	}
+	result := []interface{}{0, "", flashShopSlotUpdates(slots)}
 	if err := ctx.Connection.SendCallback("onGetLimitShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetLimitShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
-
-	return nil, nil
+	return result, nil
 }
 
 func (h *Handler) GetRemainShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	
+	// The original Flash callback currently only validates the status tuple;
+	// it does not consume any remaining-stock payload. Keep the protocol ACK
+	// explicit until a server-side stock source is introduced.
 	result := []interface{}{0, "", []interface{}{}}
 	if err := ctx.Connection.SendCallback("onGetRemainShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetRemainShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
-
-	return nil, nil
+	return result, nil
 }

@@ -227,6 +227,10 @@ func (m *Manager) GetShopSlotsBySid(sid int) []*models.ShopSlotTemplate {
 	return m.cache.GetShopSlotsBySid(sid)
 }
 
+func (m *Manager) GetShopSlotsByStatus(status int) []*models.ShopSlotTemplate {
+	return m.cache.GetShopSlotsByStatus(status)
+}
+
 func (m *Manager) GetMount(id int) *models.MountTemplate {
 	return m.cache.GetMount(id)
 }

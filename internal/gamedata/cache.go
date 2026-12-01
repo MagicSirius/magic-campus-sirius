@@ -1280,6 +1280,25 @@ func (c *Cache) GetAllPmRights() []*models.PmRightTemplate {
 	return result
 }
 
+func (c *Cache) GetShopSlotsByStatus(status int) []*models.ShopSlotTemplate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	result := make([]*models.ShopSlotTemplate, 0)
+	for _, slot := range c.shopSlots {
+		if int(slot.St) == status {
+			result = append(result, slot)
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Position == result[j].Position {
+			return result[i].ID < result[j].ID
+		}
+		return result[i].Position < result[j].Position
+	})
+	return result
+}
+
 func (c *Cache) GetShopSlotsBySid(sid int) []*models.ShopSlotTemplate {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

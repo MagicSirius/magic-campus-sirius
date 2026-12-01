@@ -51,7 +51,7 @@ func calculateShopTotal(unitPrice int64, amount int) (int64, error) {
 // shopSlotClientDTO emits the Flash client's camelCase slot fields. Prices
 // shown in gold, Epoint and supported secondary-currency fields match the
 // amount charged by BuyItem / BuySystemItem.
-func shopSlotClientDTO(slot *models.ShopSlotTemplate) map[string]interface{} {
+func shopSlotClientDTO(slot *models.ShopSlotTemplate, shopType int) map[string]interface{} {
 	baseGold := int64(slot.Gold)
 	basePoint := int64(slot.Point)
 	pNum1 := int64(slot.PNum1)
@@ -59,6 +59,10 @@ func shopSlotClientDTO(slot *models.ShopSlotTemplate) map[string]interface{} {
 	return map[string]interface{}{
 		"id":       slot.ID,
 		"amount":   int(slot.Amount),
+		// Static NPC shop slots do not have a per-player stock counter.
+		// -1 is the Flash client sentinel for unlimited availability.
+		"currentAmount": -1,
+		"shopType":      shopType,
 		"gold":     applyGlobalShopDiscount(baseGold),
 		"gt":       int(slot.Gt),
 		"itemId":   int(slot.ItemID),
