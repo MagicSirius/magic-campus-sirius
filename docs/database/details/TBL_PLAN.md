@@ -59,3 +59,75 @@ Defines every individual loot/reward entry for the game's drop-plan system. A "p
 - `qid` → [[TBL_QUEST]] (quest prerequisite).
 - `st` second segment → creature ID in [[TBL_CREATURE]] (when `t=3`), NPC/scene item ID (other `t` values).
 - Sub-plan tables (all empty in current export): [[TBL_PLAN_KIND]] (id=62), [[TBL_PLAN_REQUIRE]] (id=44), [[TBL_PLAN_AWARD]] (id=43).
+
+
+## Drop-rate scale audit (Sirius production snapshot, 2026-12-01)
+
+The earlier inferred description of `r` as exclusively `0.0–1.0` is not valid for the recovered creature-drop subset (`t=3`). A read-only query against the Sirius production copy returned 15,921 rows:
+
+- 15,559 rows have `0 < r <= 100`.
+- 360 rows have `r = 0`.
+- 2 rows have `r = 150` (plan IDs 39115 and 39247).
+- No rows in this subset have negative `r`.
+
+This observed distribution is inconsistent with the old `0.0–1.0` inference and does not, by itself, prove whether `r` is a percentage, a weight, or another game-specific scale. The existing Sirius `TBL_CREATURE_LOOT.rate` uses a separate runtime scale (the current combat code rolls against 50,000); no conversion should be assumed without the original server algorithm or a validated client/server trace.
+
+A comparison of overlapping source/item pairs found only 15 exact pairs between `TBL_PLAN` and `TBL_CREATURE_LOOT`, with inconsistent rate, quantity, quality, and bind values. Therefore, do not blindly merge, replace, or multiply the two sources. Preserve raw `r`, `q`, `n`, `b`, `p`, and `qid` until their semantics are verified. In particular, skip or quarantine `r=0`, `r=150`, and non-positive quantities from automatic grants pending validation; never coerce quantity zero to one.
+
+
+## Creature-plan reference integrity (same snapshot)
+
+A second read-only pass resolved the `ti` values against their actual template tables:
+
+| `ti` | Template | Rows |
+|---:|---|---:|
+| 29 | TBL_ITEM_TEMPLATE | 14,386 |
+| 19 | TBL_EQUIPT_TEMPLATE | 1,074 |
+| 12 | TBL_CREATURE | 342 |
+| 52 | TBL_SKILL | 93 |
+| 86 | TBL_FAIRY_TEMPALTE | 16 |
+| 98 | TBL_MEDAL | 10 |
+| **Total** | | **15,921** |
+
+Across these six recognized template types, 17 references do not resolve: 16 item-template references (`ti=29`) and 1 equipment-template reference (`ti=19`). All skill, fairy-template, creature, and medal references resolve. The earlier 136 "unresolved" count was only a partial join that omitted the three less common template tables; it must not be treated as an error count.
+
+Additional observed fields: 2,911 rows have a non-zero `q` override; 651 rows have non-zero `p` (conditional/sub-plan semantics still unverified); 1 row has a positive `qid`; 37 rows have `n <= 0`. These values must be preserved exactly during import. No automatic fallback from non-positive quantity to 1 is safe for a faithful reproduction until the original behavior is confirmed.
+
+The source-key prefix `t=3` spans 2,268 distinct creature IDs. This establishes that it is a substantial creature-associated plan set, but does not establish that every creature is active, killable, or should have every plan row automatically rolled by the current combat pipeline.
+
+
+### Exact missing template references
+
+The 17 unresolved references are:
+
+- Equipment: plan `20300`, source `3-1273`, `ti=19`, item `1833`.
+- Items: plans `36104–36107`, source `3-4573`, item IDs `5939–5942`; and plans `36568–36579`, source `3-4599`, item IDs `60901–60912`.
+
+These rows are all bound (`b=1`), quantity 1, and have no quest prerequisite or non-zero conditional field. Their intended templates were not found in the corresponding current item/equipment template tables. Do not award them until the missing templates are recovered or their IDs are mapped to valid canonical templates from the original source.
+
+
+## Source coverage and runtime handler audit
+
+A read-only join against the Sirius production snapshot found 2,268 distinct creature IDs referenced by `t=3` plan rows. Of these, 1,127 resolve to `TBL_CREATURE` and 1,141 do not. The creature template table itself has 2,016 rows (same count as the Luthebao reference documentation), so this is not simply a missing-table condition. Do not attach unmatched source keys to a guessed creature or automatically roll their plans.
+
+The 15,921 `t=3` rows also contain multiple award-template families:
+
+| `ti` | Rows | Current interpretation |
+|---:|---:|---|
+| 29 | 14,386 | Item templates |
+| 19 | 1,074 | Equipment templates |
+| 12 | 342 | Creature/pet templates (capture or pet-award flow; not ordinary bag items) |
+| 52 | 93 | Skill templates |
+| 86 | 16 | Fairy templates |
+| 98 | 10 | Medal templates |
+
+The current combat loot resolver supports item/equipment inventory delivery (`ti=29/19`) and has a separate caught-pet flow, but it does not provide confirmed reward handlers for the 119 rows using `ti=52/86/98`. These rows must be routed through their correct domain systems or quarantined; they must not be coerced into ordinary inventory items.
+
+Field semantics in the creature subset, based on the observed production rows:
+
+- `q=-1` occurs 893 times and is a sentinel; 2,018 rows have positive `q`, and 13,010 have `q=0`. Positive values vary widely, including decimal pet-growth values, so preserve the numeric value exactly and interpret it by `ti`.
+- `p=-1` occurs 80 times; 571 rows have positive `p`. The existing client has a `p>10` branch in the lotto display, but this does not establish combat semantics. Do not treat every non-zero `p` as a simple boolean or a direct plan ID.
+- Only one creature-plan row has a positive `qid` (`qid=1`); the remaining rows use the no-quest sentinel. Apply quest gating only after confirming the original status rule.
+- 37 rows have `n<=0`; do not coerce them to quantity 1.
+
+This audit confirms that the complete plan set cannot be safely switched on by a single generic weighted-roll loop. Source-key validation, template-type dispatch, original rate semantics, conditional `p`, and pet capture behavior all need explicit handling first.
