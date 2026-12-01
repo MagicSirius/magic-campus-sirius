@@ -138,8 +138,12 @@ func flashShopSlotUpdates(slots []map[string]interface{}) []string {
 	return updates
 }
 
+func isFullShopCatalogRequest(args []interface{}) bool {
+	return len(args) == 0 || (len(args) == 1 && args[0] == nil)
+}
+
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if len(args) == 0 {
+	if isFullShopCatalogRequest(args) {
 		slots, err := h.shopService.GetAllShopSlots(ctx.Context)
 		if err != nil {
 			h.logger.Error("GetShopConfig: failed to load full Shop catalog", zap.Error(err))
