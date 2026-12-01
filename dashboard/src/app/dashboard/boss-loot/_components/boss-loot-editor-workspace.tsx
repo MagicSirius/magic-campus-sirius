@@ -432,7 +432,7 @@ export function BossLootEditorWorkspace({ nid }: { nid: number }) {
                                         EXP
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <div className="font-medium">Kinh nghiệm</div>
+                                        <div className="font-medium">Experiência</div>
                                         <div className="text-xs text-muted-foreground">
                                             EXP adicional recebida pelo personagem quando a recompensa for sorteada
                                         </div>
