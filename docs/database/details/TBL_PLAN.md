@@ -21,7 +21,7 @@ Defines every individual loot/reward entry for the game's drop-plan system. A "p
 | `ti` | int | Template table ID of the item to award. Matches a `GamePredef.TBL_*` constant: `29`=TBL_ITEM_TEMPLATE (most common), `19`=TBL_EQUIPT_TEMPLATE, `12`=TBL_CREATURE (pet capture). Used as `GameData.d[ti][ii]` to look up the item template. Confirmed: `LottoPanel.as:3060`, `GameIntroPanel.as:4447`, `DoubleElevenPanel.as:867`. |
 | `ii` | int | Item ID within the `ti` table (the template row ID). Together `ti`+`ii` form a fully-qualified item reference. Confirmed: `GameIntroPanel.as:4448`, `DoubleElevenPanel.as:868`. |
 | `n` | int | Quantity / stack count to award. Most entries give `1`; multi-stack consumables use higher values (5, 10, 20, 50…). Read as `.n` in `GameIntroPanel.as:4449` and `LottoPanel.as:3084`. |
-| `r` | float | Drop rate / probability weight (0.0–1.0 range observed: `0.010000`–`1.000000`). Used by the server's `getPlanByRate` roll. Values like `0.010000` (1%) or `1.000000` (guaranteed). `(inferred from data; client reads name but does not directly use the numeric value for rolls)` |
+| `r` | float | Numeric drop-rate/weight field. In the Sirius creature subset, most values are `0.0`–`1.0`, but 540 rows are above `1.0` and two are `150.0`. Exact combat interpretation is unverified; do not assume percentages, normalized probabilities, or the lotto relative-weight algorithm. |
 | `q` | float | Quality / growth-rate hint for the awarded item. When `ti=12` (creature/pet), `q` is the pet's growth rate displayed with `colorByGrowRate(q)`. When `ti=19` (equipment), `q*10+6` is used as a quality level override for the link token. Accessed at `LottoPanel.as:3050`, `LottoPanel.as:3079`, `AutoTaskPanel.as:886`, `TaskSweepPanel.as:1483`. `0.00` = no quality override (use template default). |
 | `b` | int | Bind-on-pickup flag. `1` = item awarded bound, `0` = unbound, `-1` = special/no-bind sentinel. `100` appears on 14 rows (inferred: permanent/untradeable). Distribution: `0`×8046, `1`×23512, `-1`×58, `100`×14. `(inferred from data — no direct client usage of this field found)` |
 | `p` | int | Plan condition / sub-kind ID. `0` (majority, 29 719 rows) = no condition. Nonzero values appear to reference a sub-plan or conditional requirement ID (e.g., values 11–116 that cluster as IDs). Client checks `_arg_1.p > 10` at `LottoPanel.as:3017` to branch display logic. `-1` on 118 rows = disabled/excluded. `(inferred from data)` |
@@ -145,3 +145,12 @@ Therefore:
 - Keep the existing 1,127 plan source IDs that resolve to real creature templates as the only candidate set for a future controlled comparison; they are still not automatically safe to activate because reward-type dispatch, rate semantics, conditions and duplicate-source handling remain unresolved.
 
 The earlier wording "recover 1,141 missing creature origins" is superseded by this result. The correct task is to identify why those `st` source keys have no corresponding creature template and whether they are obsolete, refer to another entity family, or are legacy data.
+
+
+## Corrected rate distribution and lotto-vs-combat distinction
+
+For the 15,921 Sirius `t=3` rows, the verified rate distribution is: 15,019 rows with `0 < r <= 1`; 540 rows with `1 < r <= 100`; 2 rows with `r=150` (plan IDs 39115 and 39247, sources `3-5385` and `3-5401`); and 360 rows with `r=0`. The two `r=150` rows are exceptional relative to the main distribution.
+
+The Sirius `internal/application/lotto/draw.go` code uses `R` as a relative weight for one selection from a lotto pool. This confirms lotto behavior only. It does not prove that creature combat drops use the same weighted-selection algorithm. The original server-side combat caller for `getPlanByRate` was not found in the public Luthebao code search.
+
+Do not convert `r` by multiplying or dividing by 100, 10,000, or 50,000 based only on the current `TBL_CREATURE_LOOT.rate` scale. Do not reuse the lotto weighted roll in combat as an assumed equivalent.
