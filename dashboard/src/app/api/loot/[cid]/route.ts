@@ -9,6 +9,7 @@ import {
     resolveIconDirectory,
 } from "@/lib/icons/resolver"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getLootItemNamePtBr } from "@/lib/loot-item-translations"
 
 export const dynamic = "force-dynamic"
 
@@ -171,7 +172,7 @@ export async function GET(
             return {
                 id: Number(d.id),
                 itemId,
-                itemName: nameByItemId.get(itemId) || "",
+                itemName: getLootItemNamePtBr(itemId, nameByItemId.get(itemId) || ""),
                 iconDataUrl: iconDataUrlByItemId.get(itemId) || "",
                 rate: Number(d.rate),
                 quality: Number(d.quality),
