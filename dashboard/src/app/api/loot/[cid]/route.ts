@@ -9,6 +9,7 @@ import {
     resolveIconDirectory,
 } from "@/lib/icons/resolver"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getCreatureNamePtBr } from "@/lib/creature-name-translations"
 import { getLootItemNamePtBr } from "@/lib/loot-item-translations"
 
 export const dynamic = "force-dynamic"
@@ -186,7 +187,7 @@ export async function GET(
 
         return NextResponse.json({
             cid: Number((creatureRes.data as { id: number }).id),
-            name: (creatureRes.data as { name: string }).name,
+            name: getCreatureNamePtBr((creatureRes.data as { name: string }).name),
             drops,
         })
     } catch (error) {

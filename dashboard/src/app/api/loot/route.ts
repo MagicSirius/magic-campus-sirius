@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { HTTP_STATUS } from "@/constants/http-status"
 import { resolveErrorMessage } from "@/lib/api/response"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getCreatureNamePtBr } from "@/lib/creature-name-translations"
 
 export const dynamic = "force-dynamic"
 
@@ -167,7 +168,7 @@ export async function GET(request: NextRequest) {
                     : "other"
             return {
                 cid,
-                name: nameByCid.get(cid) || `#${cid}`,
+                name: getCreatureNamePtBr(nameByCid.get(cid) || `#${cid}`),
                 role,
                 mapIds: map ? Array.from(map.mapIds).sort((a, b) => a - b) : [],
                 level: map?.maxLevel || 0,
