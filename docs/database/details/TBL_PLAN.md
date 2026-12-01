@@ -145,3 +145,44 @@ Therefore:
 - Keep the existing 1,127 plan source IDs that resolve to real creature templates as the only candidate set for a future controlled comparison; they are still not automatically safe to activate because reward-type dispatch, rate semantics, conditions and duplicate-source handling remain unresolved.
 
 The earlier wording "recover 1,141 missing creature origins" is superseded by this result. The correct task is to identify why those `st` source keys have no corresponding creature template and whether they are obsolete, refer to another entity family, or are legacy data.
+
+
+## Complete template-reference audit (Sirius production snapshot)
+
+A read-only reference check covered every `ti` family present in all 31,630 plan rows and compared `ii` to its matching data table. Results:
+
+| `ti` | Template family | Rows | Missing references |
+|---:|---|---:|---:|
+| -1 | Special/sentinel family; not a normal template table | 11 | Not applicable |
+| 12 | Creature | 821 | 0 |
+| 19 | Equipment | 2,727 | 1 |
+| 29 | Item | 22,401 | 16 |
+| 45 | Quest | 1,818 | 0 |
+| 52 | Skill | 152 | 0 |
+| 86 | Fairy | 16 | 0 |
+| 94 | Pet soul | 287 | 0 |
+| 98 | Medal | 311 | 0 |
+| 101 | Pet talent | 1,005 | 0 |
+| 119 | Decoration rune | 736 | 0 |
+| 123 | Mystre | 720 | 0 |
+| 124 | Rune chip | 570 | 0 |
+| 127 | PRS chip | 30 | 0 |
+| 10000 | Special/pseudo reward family; not a normal template table | 25 | Not applicable |
+
+The table-family names are taken from the Sirius `TableIDToName` registry. The 11 `ti=-1` rows and 25 `ti=10000` rows are intentionally kept out of ordinary template lookup until their special award semantics are verified.
+
+### Exact unresolved template references
+
+The 17 missing references in the current Sirius snapshot are:
+
+- Equipment template `1833`: plan `20300`, source `3-1273`.
+- Item templates `5939`, `5940`, `5941`, `5942`: plans `36104–36107`, source `3-4573`.
+- Item templates `60901–60912`: plans `36568–36579`, source `3-4599`.
+
+Their plan metadata is intact (bound, quantity 1; original `r` values retained). Do not delete these plan rows, invent replacement templates, or grant the rewards until the missing template definitions are recovered from the original source or their canonical mapping is verified.
+
+### Runtime ownership: TBL_PLAN is not the combat loot table
+
+The current combat reward path reads `TBL_CREATURE_LOOT` through `GetCreatureLootByCreatureID` in `internal/application/combat/rewards.go`; boss rewards use the dedicated boss-loot service. The server's `PlansByType` consumer is the lotto draw flow, which performs its own relative-weight selection. `PlansBySource` currently has a cache/manager accessor and tests, but no production combat caller was found in the repository search.
+
+Therefore, do not wire all `TBL_PLAN` rows into combat drops or copy the lotto weighted draw into the combat pipeline. The plan rows span many different reward families and include special/sentinel types. Each family needs its own verified caller and award handler.
