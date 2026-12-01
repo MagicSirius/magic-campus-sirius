@@ -111,15 +111,15 @@ function nextKey() {
 function countLabel(type: number) {
     switch (type) {
         case 12:
-            return "Số pet"
+            return "Quantidade de mascotes"
         case 30:
-            return "Số tiền"
+            return "Quantidade de moedas"
         case 35:
             return "Quantidade de pontos"
         case 31:
             return "EXP"
         case 32:
-            return "Thời gian (s)"
+            return "Tempo (s) "
         default:
             return "Quantidade"
     }
@@ -464,7 +464,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                             trimmedPayloadText !== "{}"
                         ) {
                             throw new Error(
-                                `Payload JSON của ${awardName} phải là object.`
+                                `O conteúdo JSON de ${awardName} deve ser um objeto.`
                             )
                         }
                     }
@@ -589,7 +589,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                     <Button asChild variant="outline">
                         <Link href="/dashboard/box-items">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Quay lại danh sách
+                            Voltar à lista
                         </Link>
                     </Button>
                 </div>
@@ -609,7 +609,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                     <Button asChild variant="outline">
                         <Link href="/dashboard/box-items">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Quay lại danh sách
+                            Voltar à lista
                         </Link>
                     </Button>
                 </div>
@@ -634,7 +634,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                     <Button asChild variant="outline" size="sm">
                         <Link href="/dashboard/box-items">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Quay lại danh sách
+                            Voltar à lista
                         </Link>
                     </Button>
 
@@ -661,8 +661,8 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
                                     Arraste as recompensas do painel esquerdo para o painel
-                                    direito ou use as setas para adicioná-las
-                                    và gỡ khỏi danh sách.
+                                    à direita ou use as setas para adicioná-las
+                                    ou removê-las da lista.
                                 </p>
                             </div>
 
@@ -697,7 +697,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                     disabled={awardsLoading || saving}
                 >
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Tải lại
+                    Recarregar
                 </Button>
             </div>
 
@@ -929,7 +929,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                                     void removeDraft(draft)
                                                 }
                                                 disabled={saving}
-                                                aria-label={`Gỡ ${draft.awardName}`}
+                                                aria-label={`Remover ${draft.awardName}`}
                                             >
                                                 <ChevronLeft className="h-4 w-4" />
                                             </Button>
@@ -965,7 +965,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
 
                                             <div className="space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
-                                                    Trọng số
+                                                    Peso
                                                 </p>
                                                 <Input
                                                     type="number"
@@ -1058,7 +1058,7 @@ export function BoxItemAwardWorkspace({ itemId }: BoxItemAwardWorkspaceProps) {
                                             ) ? (
                                                 <div className="space-y-1">
                                                     <p className="text-xs font-medium text-muted-foreground">
-                                                        Tiền tố
+                                                        Prefixo
                                                     </p>
                                                     <Input
                                                         type="number"
