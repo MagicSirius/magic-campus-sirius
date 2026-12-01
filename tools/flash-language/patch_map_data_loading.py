@@ -107,7 +107,7 @@ def patch_tip_map(path):
         ("_waitingForMapData", "        private var _waitingForMapData:Boolean = false;"),
         ("_pendingMapId", "        private var _pendingMapId:int = -1;"),
     ):
-        count = len(re.findall(r"\\bprivate\\s+var\\s+" + re.escape(field) + r"\\b", s))
+        count = len(re.findall(r"\bprivate\s+var\s+" + re.escape(field) + r"\b", s))
         if count > 1:
             raise ValueError(f"TipMap contains duplicate {field} declarations before patching")
         if count == 0:
