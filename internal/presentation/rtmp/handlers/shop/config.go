@@ -149,7 +149,10 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 			h.logger.Error("GetShopConfig: failed to load full Shop catalog", zap.Error(err))
 			result := []interface{}{1, err.Error(), []string{}}
 			_ = ctx.Connection.SendCallback("onGetShopConfig", result)
-			return result, nil
+			// This RPC is callback-driven in the original Flash protocol.
+			// Returning result as well sends a second AMF RPC response that
+			// the client does not expect; acknowledge only through callback.
+			return nil, nil
 		}
 		result := []interface{}{0, "", flashShopSlotUpdates(slots)}
 		if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
@@ -158,7 +161,7 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 		h.logger.Info("GetShopConfig: full Shop catalog sent",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Int("slot_count", len(slots)))
-		return result, nil
+		return nil, nil
 	}
 	shopID := 0
 	switch value := args[0].(type) {
@@ -172,19 +175,19 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 		shopID = int(value)
 	}
 	if shopID <= 0 {
-		return []interface{}{0, "", []interface{}{}}, nil
+		return nil, nil
 	}
 
 	config, err := h.shopService.GetShopConfig(ctx.Context, shopID)
 	if err != nil {
 		h.logger.Warn("GetShopConfig failed", zap.Int("shop_id", shopID), zap.Error(err))
-		return []interface{}{shopID, "", []interface{}{}}, nil
+		return nil, nil
 	}
 	result := []interface{}{config.ShopID, config.Name, flashShopSlotUpdates(config.Slots)}
 	if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
-	return result, nil
+	return nil, nil
 }
 
 func (h *Handler) GetLimitShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -193,13 +196,13 @@ func (h *Handler) GetLimitShopConfig(ctx *rtmp.RPCContext, args []interface{}) (
 		h.logger.Warn("GetLimitShopConfig failed", zap.Error(err))
 		result := []interface{}{1, err.Error(), []string{}}
 		_ = ctx.Connection.SendCallback("onGetLimitShopConfig", result)
-		return result, nil
+		return nil, nil
 	}
 	result := []interface{}{0, "", flashShopSlotUpdates(slots)}
 	if err := ctx.Connection.SendCallback("onGetLimitShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetLimitShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
-	return result, nil
+	return nil, nil
 }
 
 func (h *Handler) GetRemainShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -210,5 +213,5 @@ func (h *Handler) GetRemainShopConfig(ctx *rtmp.RPCContext, args []interface{}) 
 	if err := ctx.Connection.SendCallback("onGetRemainShopConfig", result); err != nil {
 		h.logger.Error("Failed to send onGetRemainShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
 	}
-	return result, nil
+	return nil, nil
 }
