@@ -61,7 +61,7 @@ export function ItemBrowserTable({
                             <TableRow>
                                 <TableHead>ID</TableHead>
                                 <TableHead>Icon</TableHead>
-                                <TableHead>Tên</TableHead>
+                                <TableHead>Nome</TableHead>
                                 <TableHead>Bảng</TableHead>
                                 <TableHead>Kind</TableHead>
                                 <TableHead>Type</TableHead>
@@ -79,7 +79,7 @@ export function ItemBrowserTable({
                                         className="text-center text-muted-foreground"
                                         colSpan={10}
                                     >
-                                        Không tìm thấy vật phẩm nào.
+                                        Nenhum item encontrado.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -110,7 +110,7 @@ export function ItemBrowserTable({
                                                     </span>
                                                 ) : (
                                                     <span className="text-xs text-muted-foreground">
-                                                        Không có
+                                                        Não
                                                     </span>
                                                 )}
                                                 <span className="font-mono text-[11px] text-muted-foreground">
@@ -225,7 +225,7 @@ export function ItemBrowserTable({
 
                 <div className="mt-4 flex items-center justify-between">
                     <p className="text-sm text-muted-foreground">
-                        Hiển thị {rowStart} - {rowEnd} / {result?.total || 0} vật phẩm
+                        Hiển thị {rowStart} - {rowEnd} / {result?.total || 0} itens
                     </p>
 
                     <div className="flex items-center gap-2">
