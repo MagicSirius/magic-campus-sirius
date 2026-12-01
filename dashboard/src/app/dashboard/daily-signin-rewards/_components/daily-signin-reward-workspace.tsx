@@ -771,8 +771,7 @@ export function DailySigninRewardWorkspace() {
                                                                     </p>
                                                                 ) : !bucket.weighted ? (
                                                                     <p className="text-[11px] text-muted-foreground">
-                                                                        Não
-                                                                        áp dụng
+                                                                        Não se aplica
                                                                     </p>
                                                                 ) : null}
                                                             </div>
