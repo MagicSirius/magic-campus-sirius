@@ -6,6 +6,7 @@ on:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
       - 'docs/client/view/view/compDragable/SystemShopPanel.as'
+      - 'docs/client/system/CallBackGlobal.as'
       - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
   pull_request:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
       - 'docs/client/view/view/compDragable/SystemShopPanel.as'
+      - 'docs/client/system/CallBackGlobal.as'
       - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
 permissions:
   contents: write
@@ -204,6 +206,9 @@ jobs:
 
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_text(s, encoding='utf-8')
+          callback = Path('work/import-shop/scripts/com/qeedoo/game/system/CallBackGlobal.as')
+          callback.parent.mkdir(parents=True, exist_ok=True)
+          callback.write_text(Path('docs/client/system/CallBackGlobal.as').read_text(encoding='utf-8-sig'), encoding='utf-8')
           print('Canonical Shop source validated and copied into SWF import tree.')
           PY
       - name: Diagnose generated ActionScript around parser failure
@@ -257,6 +262,22 @@ jobs:
           print(f'Compiled PT-BR Language class verified: {len(s):,} characters')
           PY
           python3 tools/flash-language/audit_ptbr.py work/verify/scripts/com/qeedoo/game/config/Language.as
+      - name: Verify compiled Shop callback
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" -selectclass com.qeedoo.game.system.CallBackGlobal -export script work/verify work/game-ptbr.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path('work/verify/scripts/com/qeedoo/game/system/CallBackGlobal.as').read_text(encoding='utf-8-sig')
+          start = s.index('function parseAndSetShopSlot')
+          end = s.index('function ', start + 10)
+          body = s[start:end]
+          for token in ('GameData.d[GamePredef.TBL_SHOP_SLOT] =', 'gameDataIndex[GamePredef.TBL_SHOP_SLOT] =', 'gameDataIndex2[GamePredef.TBL_SHOP_SLOT] ='):
+              if token not in body:
+                  raise SystemExit('Compiled callback missing initialization: ' + token)
+          if 'GameData.d[GamePredef.TBL_SHOP_SLOT][int(' not in body:
+              raise SystemExit('Compiled callback missing primary table access')
+          PY
       - name: Re-encrypt the verified game payload
         run: |
           set -euo pipefail
