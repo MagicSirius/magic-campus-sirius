@@ -101,7 +101,7 @@ def patch_tip_map(path):
     s = add_import(path.read_text(encoding="utf-8-sig"))
     if "import com.qeedoo.game.system.Core;" not in s:
         s = s.replace("import com.qeedoo.game.predef.GamePredef;", "import com.qeedoo.game.predef.GamePredef;\n    import com.qeedoo.game.system.Core;", 1)
-    s = add_after(s, "        private static var _watcherSetupUtil:IWatcherSetupUtil;", '''
+    s = add_after(s, "private static var _watcherSetupUtil:IWatcherSetupUtil;", '''
         private var _core:Core = Core.getInstance();
         private var _waitingForMapData:Boolean = false;
         private var _pendingMapId:int = -1;
