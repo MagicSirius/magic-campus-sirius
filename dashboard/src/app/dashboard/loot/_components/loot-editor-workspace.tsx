@@ -57,12 +57,12 @@ import { LOOT_RATE_MAX } from "../_lib/shared"
 
 const CURRENCY_REWARD_TYPES = new Set([30, 31, 35])
 const LOOT_REWARD_TYPE_OPTIONS = [
-    { value: 29, label: "Vật phẩm thường" },
+    { value: 29, label: "Item comum" },
     { value: 19, label: "Trang bị" },
     { value: 508, label: "Vật phẩm nhiệm vụ (508)" },
     { value: 509, label: "Vật phẩm nhiệm vụ (509)" },
     { value: 550, label: "Pet item bag (550)" },
-    { value: 30, label: "Tiền tệ cơ bản (money/gold/honor)" },
+    { value: 30, label: "Moedas básicas (prata/ouro/honra)" },
     { value: 31, label: "Kinh nghiệm" },
     { value: 35, label: "Tiền tệ wallet (warSprite, heiyaoshiPoint, …)" },
 ]
@@ -563,7 +563,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                             variant="outline"
                                             size="icon"
                                             onClick={() => addOption(opt)}
-                                            aria-label={`Thêm ${opt.name}`}
+                                            aria-label={`Adicionar ${opt.name}`}
                                         >
                                             <ChevronRight className="h-4 w-4" />
                                         </Button>
