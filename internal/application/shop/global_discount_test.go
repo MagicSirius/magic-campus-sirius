@@ -53,3 +53,14 @@ func TestCalculateShopTotalValidatesQuantityAndOverflow(t *testing.T) {
 		t.Fatalf("calculateShopTotal = %d, %v; want 180, nil", got, err)
 	}
 }
+
+func TestApplyShopSpecialCurrencyDiscountOnlyDiscountsBonus(t *testing.T) {
+	if got := applyShopSpecialCurrencyDiscount(1000, 223); got != 600 {
+		t.Errorf("Bonus/Epoint price = %d, want 600", got)
+	}
+	for _, currency := range []int{1, 2, 3, 7, 19, 65, 224} {
+		if got := applyShopSpecialCurrencyDiscount(1000, currency); got != 1000 {
+			t.Errorf("special currency %d unexpectedly discounted: got %d", currency, got)
+		}
+	}
+}
