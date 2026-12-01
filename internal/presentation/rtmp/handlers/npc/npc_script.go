@@ -162,7 +162,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 				"moneyBind": char.MoneyBind,
 			})
-			ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Mất %d Ngân phiếu.", cost))
+			ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Você perdeu %d Cédulas de Prata.", cost))
 
 			if err := h.teleportToMap(ctx, characterID, mapID); err != nil {
 				return nil, err
@@ -187,7 +187,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 				return nil, err
 			}
 		} else {
-			ctx.Connection.SendCallback("onNpcMsg", id, "Tầng này chưa mở hoặc không có đường đi tiếp.")
+			ctx.Connection.SendCallback("onNpcMsg", id, "Este andar ainda não foi aberto ou não há caminho para continuar.")
 		}
 		return nil, nil
 	}
@@ -195,7 +195,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "hlvt_explore_more_") {
 		idStr := funcID[len("hlvt_explore_more_"):]
 		id, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", id, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", id, "Este recurso ainda está em desenvolvimento.")
 		return nil, nil
 	}
 
@@ -203,21 +203,21 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		idStr := funcID[len("hlvt_boss_current_"):]
 		id, _ := strconv.Atoi(idStr)
 		floor := id - 2300
-		ctx.Connection.SendCallback("a", fmt.Sprintf("Tầng Boss nhóm khiêu chiến: Tầng %d", floor))
+		ctx.Connection.SendCallback("a", fmt.Sprintf("Andar do chefe do desafio em grupo: %d", floor))
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hlvt_kick_out_") {
 		idStr := funcID[len("hlvt_kick_out_"):]
 		id, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", id, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", id, "Este recurso ainda está em desenvolvimento.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hlvt_continue_") {
 		idStr := funcID[len("hlvt_continue_"):]
 		id, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", id, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", id, "Este recurso ainda está em desenvolvimento.")
 		return nil, nil
 	}
 
@@ -236,7 +236,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "farm_quests_") {
 		idStr := funcID[len("farm_quests_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Hiện chưa có nhiệm vụ nông trường mới.")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Não há novas missões da fazenda no momento.")
 		return nil, nil
 	}
 	if handled, err := h.handleFarmScriptAction(ctx, characterID, funcID); handled || err != nil {
@@ -249,7 +249,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		cropIDs := []int{1229, 1230, 1231, 1232, 1233, 1234, 1235, 1236, 1239, 1240, 1525, 1526, 1527, 1528, 1529}
 		cropOptions := make([]map[string]interface{}, 0, len(cropIDs))
 		for _, id := range cropIDs {
-			label := fmt.Sprintf("Nông sản %d", id)
+			label := fmt.Sprintf("Cultivo %d", id)
 			if h.gameData != nil {
 				if npc := h.gameData.GetNPC(id); npc != nil {
 					label = fmt.Sprintf("%s (Lv %d)", npc.Name, int(npc.Lv))
@@ -260,7 +260,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 				"func":  fmt.Sprintf("plant_crop_%d_%d", id, npcID),
 			})
 		}
-		ctx.Connection.SendCallback("onList", npcID, "Trồng trọt", "Hãy chọn loại nông sản bạn muốn trồng:", cropOptions)
+		ctx.Connection.SendCallback("onList", npcID, "Plantio", "Escolha o cultivo que deseja plantar:", cropOptions)
 		return nil, nil
 	}
 
@@ -268,9 +268,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		idStr := funcID[len("plant_special_"):]
 		npcID, _ := strconv.Atoi(idStr)
 		options := []map[string]interface{}{
-			{"label": "Trồng cây kim tiền ( cần hạt giống )", "func": fmt.Sprintf("plant_money_tree_%d", npcID)},
+			{"label": "Plantar árvore-da-fortuna (requer semente)", "func": fmt.Sprintf("plant_money_tree_%d", npcID)},
 		}
-		ctx.Connection.SendCallback("onList", npcID, "Nông sản đặc biệt", "Chọn loại nông sản đặc biệt:", options)
+		ctx.Connection.SendCallback("onList", npcID, "Cultivos especiais", "Escolha um cultivo especial:", options)
 		return nil, nil
 	}
 
@@ -278,38 +278,38 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		idStr := funcID[len("farm_operation_"):]
 		npcID, _ := strconv.Atoi(idStr)
 		options := []map[string]interface{}{
-			{"label": "Sử dụng thuốc tăng trưởng", "func": fmt.Sprintf("farm_use_booster_%d", npcID)},
-			{"label": "Lập tức thu hoạch", "func": fmt.Sprintf("farm_harvest_now_%d", npcID)},
-			{"label": "Tiêu diệt", "func": fmt.Sprintf("farm_destroy_%d", npcID)},
+			{"label": "Usar fertilizante de crescimento", "func": fmt.Sprintf("farm_use_booster_%d", npcID)},
+			{"label": "Colher imediatamente", "func": fmt.Sprintf("farm_harvest_now_%d", npcID)},
+			{"label": "Remover plantação", "func": fmt.Sprintf("farm_destroy_%d", npcID)},
 		}
-		ctx.Connection.SendCallback("onList", npcID, "Thao tác nông trường", "Bạn muốn thao tác gì?", options)
+		ctx.Connection.SendCallback("onList", npcID, "Ações da fazenda", "O que deseja fazer?", options)
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "farm_harvest_now_") {
 		idStr := funcID[len("farm_harvest_now_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn chưa trồng")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Você ainda não plantou nada.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "farm_destroy_") {
 		idStr := funcID[len("farm_destroy_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn không phải là chủ nhân của khu đất này, không sở hữu nông sản ở đây nên không thế thao tác")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Você não é o proprietário deste terreno e não possui cultivos aqui; portanto, não pode realizar ações nele.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "farm_use_booster_") || strings.HasPrefix(funcID, "plant_money_tree_") {
 		idStr := funcID[strings.LastIndex(funcID, "_")+1:]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Este recurso ainda está em desenvolvimento.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "view_planting_guide_") {
-		guide := `1. Muốn trồng nông sản trước tiên cần học kỹ năng trồng trọt, sau khi đạt cấp 50 có thể đến Điêu Linh Thôn gặp Đại Sư Kỹ Năng Sống để học.
-2. Khi trồng cần có đất trồng, có thể đến Nông Trường Pháp Thuật chọn 1 mảnh đất trống để trồng. Nông sản gồm có ngắn ngày và dài ngày, cấp thấp và cấp cao. Nông sản có cấp độ trồng trọt càng cao thì càng cần kỹ năng cao.
+		guide := `1. Muốn trồng nông sản trước tiên cần học kỹ năng trồng trọt, sau khi đạt cấp 50 có thể đến Vila Diaoling gặp Mestre das Profissões de Vida để học.
+2. Khi trồng cần có đất trồng, có thể đến Fazenda Mágica chọn 1 mảnh đất trống để trồng. Nông sản gồm có ngắn ngày và dài ngày, cấp thấp và cấp cao. Nông sản có cấp độ trồng trọt càng cao thì càng cần kỹ năng cao.
 3. Sau khi nông sản chín, người trồng cần thu hoạch ngay, nếu không sẽ bị người khác vào thu hoạch hộ (nông sản ngắn ngày có thể sẽ bị trộm hết, nông sản dài ngày sẽ được giữ lại 1 phần). Nếu sau 20 phút kể từ lúc chín mà không được thu hoạch thì nông sản sẽ héo, cần phải trồng lại.`
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
@@ -328,15 +328,15 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 				return nil, err
 			}
 		} else {
-			ctx.Connection.SendCallback("onNpcMsg", npcID, "13:00-13:05 mỗi ngày đến kênh 7 để vào Chu Ma Điện!")
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Todos os dias, das 13h às 13h05, entre no Canal 7 para acessar o Templo dos Demônios!")
 		}
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "chu_ma_dien_guide_") {
-		guide := `1.13:00-13:05 mỗi ngày, ta có thể giúp các cư dân cấp độ 120 trở lên vào Chu Ma Điện, nhưng chỉ nhận 5 nhóm ít nhất 3 người (đề nghị 5 người)!
-2.Khi vào Chu Ma Điện phải nhớ luôn trong tư thế sẵn sàng chiến đấu! Sau 2 phút các yêu ma Chu Ma sẽ xuất hiện.
-3.Nếu đã vào Chu Ma Điện lại thoát ra thì không thể vào lại trong ngày hôm đó`
+		guide := `1.13:00-13:05 mỗi ngày, ta có thể giúp các cư dân cấp độ 120 trở lên vào Templo dos Demônios, nhưng chỉ nhận 5 nhóm ít nhất 3 người (đề nghị 5 người)!
+2.Khi vào Templo dos Demônios phải nhớ luôn trong tư thế sẵn sàng chiến đấu! Sau 2 phút các yêu ma Chu Ma sẽ xuất hiện.
+3.Nếu đã vào Templo dos Demônios lại thoát ra thì không thể vào lại trong ngày hôm đó`
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
 	}
@@ -348,7 +348,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		if h.groupService != nil {
 			isLeader, err := h.groupService.IsGroupLeader(ctx.Context, characterID)
 			if err != nil || !isLeader {
-				ctx.Connection.SendCallback("onNpcMsg", npcID, "Bạn không phải là nhóm trưởng")
+				ctx.Connection.SendCallback("onNpcMsg", npcID, "Você não é o líder do grupo.")
 				return nil, nil
 			}
 		}
@@ -362,7 +362,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "quy_hut_mau_auto_") {
 		idStr := funcID[strings.LastIndex(funcID, "_")+1:]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Este recurso ainda está em desenvolvimento.")
 		return nil, nil
 	}
 
@@ -382,9 +382,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		npcID, _ := strconv.Atoi(idStr)
 		options := []map[string]interface{}{
 			{"label": "Ok", "func": fmt.Sprintf("hmt_tele_515_%d", npcID)},
-			{"label": "Hủy", "func": fmt.Sprintf("hmt_cancel_%d", npcID)},
+			{"label": "Cancelar", "func": fmt.Sprintf("hmt_cancel_%d", npcID)},
 		}
-		ctx.Connection.SendCallback("onList", npcID, "Khiêu chiến Ảo Ma Tháp", "Bạn có muốn vào Ảo Ma Tháp không?", options)
+		ctx.Connection.SendCallback("onList", npcID, "Desafio da Torre Ilusória", "Deseja entrar na Torre Ilusória?", options)
 		return nil, nil
 	}
 
@@ -401,7 +401,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "hmt_guide_") {
-		guide := `1.Có thể khiêu chiến Ảo Ma Tháp không giới hạn. Số tầng càng cao (giới hạn 400 tầng) thì phần thưởng tu luyện càng nhiều. Khi hoàn thành tầng nào thì vĩnh viễn sẽ được ghi nhận tu luyện ở tầng đó, không cần khiêu chiến lại；
+		guide := `1.Có thể khiêu chiến Torre Ilusória không giới hạn. Số tầng càng cao (giới hạn 400 tầng) thì phần thưởng tu luyện càng nhiều. Khi hoàn thành tầng nào thì vĩnh viễn sẽ được ghi nhận tu luyện ở tầng đó, không cần khiêu chiến lại；
 2.Tu luyện chắc chắn sẽ nhận được exp và có cơ hội nhận Tinh Hoa Hắc Diệu Thạch, Ấn Chương Ảo Ma. Nhân vật có thú cưỡi tiến hóa đến cấp 8 còn được nhận Dược Thủy Tiến Hóa Cao Cấp；
 3.Sau khi tu luyện 10 phút sẽ có được 1 phần thưởng, tu luyện quá lâu sẽ không nhận được phần thưởng mà phải thoát ra vào lại；
 4.Phòng tu luyện cao cấp chỉ chứa được 5 người, mỗi ngày mỗi người tu luyện 1 lần, mỗi lần tiêu hao 1 lượng chiến tích, tối đa tu luyện 6 tiếng 1 lần, nhưng sau 120 phút tu luyện sẽ bị người khác vào cướp phòng；
@@ -420,19 +420,19 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "hmt_guardian_fight_") {
 		idStr := funcID[len("hmt_guardian_fight_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Este recurso ainda está em desenvolvimento.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hmt_trans_252_") {
 		idStr := funcID[len("hmt_trans_252_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onNpcMsg", npcID, "Khiêu chiến cần có trình tự, bạn chưa khiêu chiến ở tầng 252, không thể chuyển")
+		ctx.Connection.SendCallback("onNpcMsg", npcID, "Os desafios devem ser concluídos em ordem. Você ainda não desafiou o andar 252 e não pode avançar.")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "hmt_tower_info_") {
-		ctx.Connection.SendCallback("a", "Số tầng đã khiêu chiến: 0")
+		ctx.Connection.SendCallback("a", "Andares desafiados: 0")
 		return nil, nil
 	}
 
@@ -451,16 +451,16 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "park_status_") {
-		ctx.Connection.SendCallback("a", "Tiến độ lễ hội công viên trên không : Ải thứ 1")
+		ctx.Connection.SendCallback("a", "Progresso do Festival do Parque Celestial: fase 1")
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "park_rules_") {
-		rules := `1. Tổ đội tham gia Công Viên Trên Không, hoàn thành mỗi màn chơi đều nhận thưởng tương ứng
-2. Công Viên Trên Không có thể vào/ra bất kỳ lúc nào; màn chưa vượt qua có thể tiếp tục lần sau, cũng có thể chơi cùng đội khác, nhưng mỗi màn chỉ được nhận thưởng một lần
+		rules := `1. Tổ đội tham gia Parque Celestial, hoàn thành mỗi màn chơi đều nhận thưởng tương ứng
+2. Parque Celestial có thể vào/ra bất kỳ lúc nào; màn chưa vượt qua có thể tiếp tục lần sau, cũng có thể chơi cùng đội khác, nhưng mỗi màn chỉ được nhận thưởng một lần
 3. Nếu tiến độ trong đội không giống nhau, sẽ lấy tiến độ cao nhất để tiếp tục. Những màn chưa hoàn thành trước đó sẽ không thể quay lại nhận thưởng, hãy cố gắng tổ đội với người có tiến độ tương đương
-4. Bí kíp vượt ải có thể giảm độ khó một số màn; trong thời gian mở Công Viên Trên Không, hoàn thành 10 vòng nhiệm vụ học viện, nhiệm vụ trị an hoặc nhiệm vụ 200 vòng đều có xác suất rơi bí kíp
-5. Tiến độ Công Viên Trên Không sẽ được đặt lại sau bảo trì thứ Năm hằng tuần`
+4. Bí kíp vượt ải có thể giảm độ khó một số màn; trong thời gian mở Parque Celestial, hoàn thành 10 vòng nhiệm vụ học viện, nhiệm vụ trị an hoặc nhiệm vụ 200 vòng đều có xác suất rơi bí kíp
+5. Tiến độ Parque Celestial sẽ được đặt lại sau bảo trì thứ Năm hằng tuần`
 		ctx.Connection.SendCallback("a", rules)
 		return nil, nil
 	}
@@ -523,13 +523,13 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 		return nil, nil
 	case "gwc_view_team":
-		ctx.Connection.SendCallback("a", "Danh sách các đội")
+		ctx.Connection.SendCallback("a", "Lista de equipes")
 	case "gwc_view_rules":
-		ctx.Connection.SendCallback("a", "Thông tin mô tả")
+		ctx.Connection.SendCallback("a", "Informações")
 	case "gwc_reward_personal_loss":
-		ctx.Connection.SendCallback("onSystemSay", "Nội trong 3 ngày khi Bang Hội Chiến kết thúc có thể nhận thưởng cá nhân!")
+		ctx.Connection.SendCallback("onSystemSay", "As recompensas individuais podem ser resgatadas em até 3 dias após o término da Guerra de Guildas!")
 	case "gwc_reward_ranking_month":
-		ctx.Connection.SendCallback("onNpcMsg", 211, "Tính năng chiến trường đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 211, "O sistema de campo de batalha ainda está em desenvolvimento.")
 	case "startConstruction":
 		return guildBuildCallbackID(ctx.Connection, guildBuildConstructID), nil
 	case "buildInfo":
@@ -548,13 +548,13 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 		return nil, nil
 	case "receive_x2_spirit", "receive_double_exp", "exchange_war_god_token", "receive_ma_huyet", "view_activity_points":
-		ctx.Connection.SendCallback("onNpcMsg", 186, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 186, "Este recurso ainda está em desenvolvimento.")
 	case "enter_secret_realm", "receive_ranking_reward", "receive_speed_ranking_reward", "secret_realm_guide":
-		ctx.Connection.SendCallback("onNpcMsg", 2351, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 2351, "Este recurso ainda está em desenvolvimento.")
 	case "enter_waiting_room_1", "enter_waiting_room_2", "enter_waiting_room_3", "receive_room_ranking_reward", "waiting_room_guide":
-		ctx.Connection.SendCallback("onNpcMsg", 2071, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 2071, "Este recurso ainda está em desenvolvimento.")
 	case "register_activity", "view_rules":
-		ctx.Connection.SendCallback("onNpcMsg", 47, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 47, "Este recurso ainda está em desenvolvimento.")
 	case "open_shop_45":
 		if err := ctx.Connection.SendCallbackSync("onOpenShop", 45); err != nil {
 			h.logger.Error("Failed to send onOpenShop callback", zap.Error(err))
@@ -564,11 +564,11 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			h.logger.Error("Failed to send openShopById callback", zap.Error(err))
 		}
 	case "related_quests_280":
-		ctx.Connection.SendCallback("onNpcMsg", 280, "Hiện chưa có nhiệm vụ nào.")
+		ctx.Connection.SendCallback("onNpcMsg", 280, "Não há missões disponíveis no momento.")
 	case "clan_training_ask":
-		ctx.Connection.SendCallback("onNpcMsg", 1153, "Bạn chưa khiêu chiến nhiệm vụ tu hành của gia tộc này, hãy đến gặp Trưởng Lão Vô")
+		ctx.Connection.SendCallback("onNpcMsg", 1153, "Você ainda não desafiou a missão de treinamento desta família. Procure o Ancião Wu.")
 	case "view_battle":
-		ctx.Connection.SendCallback("onNpcMsg", 1153, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 1153, "Este recurso ainda está em desenvolvimento.")
 	case "close_dialog":
 	case "adopt_free_fairy":
 		h.adoptFreeFairy(ctx)
@@ -576,19 +576,19 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		h.listBuyableFairies(ctx)
 	case "fairy_info":
 		npcID := 1637
-		npcName := "Tiểu Tinh Linh"
-		content := "Tìm hiểu các thông tin về Tiểu Tinh Linh:"
+		npcName := "Fadinha"
+		content := "Saiba mais sobre a Fadinha:"
 		options := []map[string]interface{}{
-			{"label": "Nhận Tiểu Tinh Linh", "func": "adopt_free_fairy"},
-			{"label": "Thăng cấp Tiểu Tinh Linh", "func": "fairy_level_up"},
-			{"label": "Nuôi dưỡng Tiểu Tinh Linh", "func": "fairy_feed"},
-			{"label": "Cường hóa Tiểu Tinh Linh", "func": "fairy_enhance"},
-			{"label": "Cách thủ hộ chủ nhân", "func": "fairy_guard_guide"},
+			{"label": "Nhận Fadinha", "func": "adopt_free_fairy"},
+			{"label": "Thăng cấp Fadinha", "func": "fairy_level_up"},
+			{"label": "Nuôi dưỡng Fadinha", "func": "fairy_feed"},
+			{"label": "Cường hóa Fadinha", "func": "fairy_enhance"},
+			{"label": "Como proteger o mestre", "func": "fairy_guard_guide"},
 		}
 		ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options)
 	case "fairy_level_up":
 		msg := `【Thăng Cấp Tinh Linh】
-Cấp độ ban đầu của Tiểu Tinh Linh là 1 và có thể tăng đến cấp 20. Thông qua [Quả Tinh Linh] để có thể tăng kinh nghiệm cho các tinh linh, khi điểm kinh nghiệm đạt đến độ nhất định, tinh linh sẽ được thăng cấp. {Quả Tinh Linh} này có thể dùng điểm đấu pet để đổi ở Shop Điểm Thưởng Giác Đấu Đông Huyền.`
+Cấp độ ban đầu của Fadinha là 1 và có thể tăng đến cấp 20. Thông qua [Quả Tinh Linh] để có thể tăng kinh nghiệm cho các tinh linh, khi điểm kinh nghiệm đạt đến độ nhất định, tinh linh sẽ được thăng cấp. {Quả Tinh Linh} này có thể dùng điểm đấu pet để đổi ở Shop Điểm Thưởng Giác Đấu Đông Huyền.`
 		ctx.Connection.SendCallback("a", msg)
 	case "fairy_feed":
 		msg := `【Nuôi Dưỡng Tinh Linh】
@@ -603,74 +603,74 @@ Thông qua các cách nuôi dưỡng Tinh Linh mà tăng thuộc tính trưởng
 Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc tính của bản thân (nhẫn, lực, xảo, thần, trí). Thuộc tính của tinh linh và Lực Thủ Hộ càng cao thì thuộc tính cộng thêm cho nhân vật chủ nhân sẽ càng nhiều.`
 		ctx.Connection.SendCallback("a", msg)
 	case "auto_cultivation":
-		ctx.Connection.SendCallback("onNpcMsg", 434, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 434, "Este recurso ainda está em desenvolvimento.")
 	case "potential_drug_use", "potential_drug_info", "potential_drug_count":
-		ctx.Connection.SendCallback("onNpcMsg", 1666, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 1666, "Este recurso ainda está em desenvolvimento.")
 	case "fishing_enter":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Cuộc thi câu cá diễn ra từ 14h đến 15h Chủ nhật hàng tuần tại kênh 1, mọi người")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "A competição de pesca acontece todos os domingos, das 14h às 15h, no Canal 1. Todos podem participar.")
 	case "fishing_rules":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "Este recurso ainda está em desenvolvimento.")
 	case "fishing_ranking":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Bảng xếp hạng hiện tại đang trống")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "O ranking está vazio no momento.")
 	case "fishing_reward":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Ngươi không nằm trong top 3 thi câu cá, hãy cố gắng thêm nhé !")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "Você não ficou entre os três primeiros na competição de pesca. Continue tentando!")
 	case "battlefield_get_title":
-		ctx.Connection.SendCallback("onNpcMsg", 1860, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 1860, "Este recurso ainda está em desenvolvimento.")
 	case "battlefield_view_rewards":
-		ctx.Connection.SendCallback("a", "Bạn có tổng cộng x huy chương dũng sĩ")
+		ctx.Connection.SendCallback("a", "Você possui um total de X Medalhas de Herói.")
 	case "battlefield_extra_reward":
-		ctx.Connection.SendCallback("onSystemSay", 1860, "Nhận quà bổ sung ở kênh 1")
+		ctx.Connection.SendCallback("onSystemSay", 1860, "Resgate as recompensas extras no Canal 1.")
 	case "battlefield_guide":
-		guide := `1. 20:40-21:00 thứ sáu, hệ thống sẽ thông báo sự kiện để cư dân chuẩn bị, 21:00-22:00 người chơi vào chiến trường 3v3 bằng cách chọn icon Chiến Trường Dũng Sĩ ở phía trên màn hình (trong thời gian sự kiện có thể vào bất cứ lúc nào)
+		guide := `1. 20:40-21:00 thứ sáu, hệ thống sẽ thông báo sự kiện để cư dân chuẩn bị, 21:00-22:00 người chơi vào chiến trường 3v3 bằng cách chọn icon Campo de Batalha dos Heróis ở phía trên màn hình (trong thời gian sự kiện có thể vào bất cứ lúc nào)
 2. Sau khi vào chiến trường phải làm 1 phòng 3 người, người lập phòng là Phòng Trưởng, sau khi tất cả thành viên còn lại chuẩn bị sẵn sàng, Phòng Trưởng nhấp chọn "Bắt đầu" để hệ thống sắp xếp chiến đấu với các phòng khác.
-3. Khi sự kiện bắt đầu, dựa vào đấu sĩ các phòng mà sắp xếp thi đấu. Sau mỗi trận đấu sẽ hồi phục toàn bộ HP-MP và không bị trừng phạt. Phòng liên tiếp thua 5 lần sẽ nhận Buff Cổ Vũ Sĩ Khí (tăng 20% tấn công), tối đa tích lũy đến 100%, sau khi chiến thắng, Buff này sẽ biến mất.
-4. Sau khi kết thúc mỗi trận đấu, dựa vào kết quả thắng thua mà mỗi người chơi có lượng điểm nhất định, cuối cùng dựa vào các điểm này để xếp hạng và phát tặng 'Huy Chương Dũng Sĩ' tương ứng (người chơi có điểm >0 đều được xếp hạng).
-5. 'Huy Chương Dũng Sĩ' dùng để đổi lấy vật phẩm tẩy luyện thần khí phụ ở Shop Điểm Thưởng Giác Đấu Đông Huyền Thành (290,160). Khi sở hữu  1 lượng "Huy Chương Dũng Sĩ" nhất định còn thể đến Bàng Bối Thành gặp Bàng Bối Tế Tự để đổi Danh hiệu đặc biệt! Lượng Huy Chương Dũng Sĩ sẽ không mất! Danh hiệu chỉ có thời hạn 1 tháng.
-6. Nếu sau khi sự kiện kết thúc, không nhận được thưởng có thể đến kênh 1 Bàng Bối Thành (210,90) gặp Bàng Bối Tế Tự để nhận bổ sung! Thời gian lưu trữ quà chỉ đến sáng thứ năm bảo trì định kỳ!`
+3. Khi sự kiện bắt đầu, dựa vào đấu sĩ các phòng mà sắp xếp thi đấu. Sau mỗi trận đấu sẽ hồi phục toàn bộ HP-MP và không bị trừng phạt. Phòng liên tiếp thua 5 lần sẽ nhận Buff Incentivo de Moral (tăng 20% tấn công), tối đa tích lũy đến 100%, sau khi chiến thắng, Buff này sẽ biến mất.
+4. Sau khi kết thúc mỗi trận đấu, dựa vào kết quả thắng thua mà mỗi người chơi có lượng điểm nhất định, cuối cùng dựa vào các điểm này để xếp hạng và phát tặng 'Medalha de Herói' tương ứng (người chơi có điểm >0 đều được xếp hạng).
+5. 'Medalha de Herói' dùng để đổi lấy vật phẩm tẩy luyện thần khí phụ ở Shop Điểm Thưởng Giác Đấu Cidade de Dongxuan (290,160). Khi sở hữu  1 lượng "Medalha de Herói" nhất định còn thể đến Cidade de Pangbei gặp Bàng Bối Tế Tự để đổi Título đặc biệt! Lượng Medalha de Herói sẽ không mất! Título chỉ có thời hạn 1 tháng.
+6. Nếu sau khi sự kiện kết thúc, không nhận được thưởng có thể đến kênh 1 Cidade de Pangbei (210,90) gặp Bàng Bối Tế Tự để nhận bổ sung! Thời gian lưu trữ quà chỉ đến sáng thứ năm bảo trì định kỳ!`
 		ctx.Connection.SendCallback("a", guide)
 	case "dye_self":
 		ctx.Connection.SendCallback("showColorPanel", 2)
 	case "dye_wings_orange":
-		ctx.Connection.SendCallback("onNpcMsg", 1502, "Chỉ có canh Thiên Sứ cam, cánh Bích Không cam, cánh Ác Ma cam mới có thể nhuộm")
+		ctx.Connection.SendCallback("onNpcMsg", 1502, "Somente as Asas de Anjo Dourado, Asas do Céu Azul Dourado e Asas Demoníacas Douradas podem ser tingidas.")
 	case "dye_wings_war_god":
-		ctx.Connection.SendCallback("onNpcMsg", 1502, "Để nhuộm Cánh Chiến Thần cần tiêu phí 1 Chứng Nhận Chiến Thần!")
+		ctx.Connection.SendCallback("onNpcMsg", 1502, "Para tingir as Asas do Deus da Guerra, é necessário consumir 1 Certificado do Deus da Guerra!")
 	case "change_wing_peacock":
-		ctx.Connection.SendCallback("onNpcMsg", 1502, "Vật phẩm không đủ.")
+		ctx.Connection.SendCallback("onNpcMsg", 1502, "Itens insuficientes.")
 	case "dye_wings_timed", "change_char_shape":
-		ctx.Connection.SendCallback("onNpcMsg", 1502, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 1502, "Este recurso ainda está em desenvolvimento.")
 	case "dye_how_to":
-		howTo := `1.Nhuộm màu cần trả một lượng bạc và một số vật phẩm cần thiết. Nhuộm nhân vật cần 3 Thất Sắc Hoa, nhuộm pet cần 3 Cỏ Cầu Vồng.
-2.Thất Sắc Hoa và Cỏ Cầu Vồng có thể mua ở shop hoặc có được khi làm nhiệm vụ sự kiện hoặc nông trường.
-3.Nhuộm cánh cần 10 Lông Vũ Ngũ Sắc, có thể ngẫu nhiên chọn 1 trong 2 màu trong quá trình nhuộm. Hãy chọn cánh mà bạn muốn Nhuộm!
-4.Khi nhuộm cánh còn có cơ hội nhận được hình dáng cánh đặc biệt!
-5.Hình ảnh cánh giới hạn thời gian sẽ bị ghi đè bằng hình ảnh cánh giới hạn thời gian sau.`
+		howTo := `1.O tingimento custa uma quantidade de prata e exige alguns materiais. Nhuộm nhân vật cần 3 Flor das Sete Cores, nhuộm pet cần 3 Grama Arco-Íris.
+2.Flor das Sete Cores và Grama Arco-Íris có thể mua ở shop hoặc có được khi làm nhiệm vụ sự kiện hoặc nông trường.
+3.Para tingir asas, são necessárias 10 Penas Multicoloridas. Durante o processo, uma entre duas cores será escolhida aleatoriamente. Escolha as asas que deseja tingir!
+4.Ao tingir asas, também existe a chance de obter uma aparência especial!
+5.A aparência de asas por tempo limitado será substituída pela nova aparência temporária.`
 		ctx.Connection.SendCallback("a", howTo)
 	case "enter_zodiac_palace":
-		ctx.Connection.SendCallback("onNpcMsg", 1700, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 1700, "Este recurso ainda está em desenvolvimento.")
 	case "zodiac_info":
-		info := `1.Người chơi cấp 80 trở lên mới có thể vào Tinh Cung khiêu chiến với Thủ Hộ Tinh Cung.
-2.Khiêu chiến Thập Nhị Tinh Cung sẽ nhận được Tinh Toái cho Cung tương ứng，Tinh Toái dùng để tăng tốc độ tu luyện thuộc tính Tinh Cung. Khi bắt đầu tu luyện, người chơi mới có thể khiêu chiến với Cung tương ứng, cá nhân hoặc nhóm khiêu chiến đều được.
-3.Cấp cao nhất của các cung là 12, khiêu chiến dần từ Cung cấp thấp đến cao, cấp độ Tinh Cung càng cao thì Tinh Toái nhận được càng nhiều.
+		info := `1.Người chơi cấp 80 trở lên mới có thể vào Palácio Astral khiêu chiến với Thủ Hộ Palácio Astral.
+2.Khiêu chiến Thập Nhị Palácio Astral sẽ nhận được Fragmentos Astrais cho Cung tương ứng，Fragmentos Astrais dùng để tăng tốc độ tu luyện thuộc tính Palácio Astral. Khi bắt đầu tu luyện, người chơi mới có thể khiêu chiến với Cung tương ứng, cá nhân hoặc nhóm khiêu chiến đều được.
+3.Cấp cao nhất của các cung là 12, khiêu chiến dần từ Cung cấp thấp đến cao, cấp độ Palácio Astral càng cao thì Fragmentos Astrais nhận được càng nhiều.
 4.Đánh giá khiêu chiến sẽ dựa vào thời gian khiêu chiến và số lần nhân vật tử vong`
 		ctx.Connection.SendCallback("a", info)
 	case "zodiac_title_guide":
 		guide := `1.Sau mỗi lần khiêu chiến thành công sẽ nhận được điểm tinh cung, cấp độ tinh cung khiêu chiến càng cao thì điểm nhận được càng nhiều.
-2.Danh hiệu tinh cung đổi được có hiệu lực trong 1 tháng, người chơi đã nhận được danh hiệu có thể kéo dài thời gian (1 tháng).
+2.Título tinh cung đổi được có hiệu lực trong 1 tháng, người chơi đã nhận được danh hiệu có thể kéo dài thời gian (1 tháng).
 3.Muốn đổi và kéo dài thời hạn phải mất 450 điểm tinh cung.`
 		ctx.Connection.SendCallback("a", guide)
 	case "boss_extra_reward":
 		ctx.Connection.SendCallback("onSystemSay", " Nhận phần thưởng ở kênh3 ")
 	case "boss_world_info":
-		info := `1.Tham gia sự kiện BOSS Thế Giới vào lúc 14:30 - 15:00 thứ ba, thứ năm, thứ bảy.
+		info := `1.Tham gia sự kiện Chefe Mundial vào lúc 14:30 - 15:00 thứ ba, thứ năm, thứ bảy.
 2.Cá nhân cấp độ 50 trở lên mới được tham gia sự kiện này.
 3.Trong quá trình tham gia sự kiện nếu tử vong sẽ không phải chịu trừng phạt và tự động hồi phục toàn bộ HP - MP.
 4.Mỗi lần hoàn thành 1 trận đấu sẽ nhận được điểm kinh nghiệm và chiến tích. Hệ thống sẽ dựa vào độ sát thương tạo ra của người chơi mà xếp hạng mỗi gia tộc. Sát thương BOSS càng cao thì phần thưởng càng nhiều. Người chơi đạt hạng 1, 2, 3 sẽ nhận được phần thưởng lớn.
 5.Nếu trong quá trình phát thưởng, người chơi không online có thể đến kênh 3 tìm ta nhận thưởng bổ sung!`
 		ctx.Connection.SendCallback("a", info)
 	case "view_quest_937":
-		ctx.Connection.SendCallback("onNpcMsg", 937, "Nghe nói làm cận vệ ở Quyến Cố Thành được trả lương rất khá.")
+		ctx.Connection.SendCallback("onNpcMsg", 937, "Ouvi dizer que os guardas da Cidade de Quangu recebem um ótimo salário.")
 	case "exchange_250", "exchange_25":
-		ctx.Connection.SendCallback("onNpcMsg", 937, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 937, "Este recurso ainda está em desenvolvimento.")
 	case "view_spirit_points":
 		char, err := h.charService.GetByID(ctx.Context, characterID)
 		if err != nil {
@@ -692,13 +692,13 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 			return nil, err
 		}
 	case "hlvt_prev_progress":
-		ctx.Connection.SendCallback("onSystemSay", "Tầng mới chưa mở, vui lòng quay lại sau")
+		ctx.Connection.SendCallback("onSystemSay", "O próximo andar ainda não foi aberto. Volte mais tarde.")
 	case "hlvt_max_possible":
-		ctx.Connection.SendCallback("a", "Tiến độ nhóm khiêu chiến: Tầng 12")
+		ctx.Connection.SendCallback("a", "Progresso do desafio em grupo: andar 12")
 	case "hlvt_max_cleared":
-		ctx.Connection.SendCallback("a", "Tiến độ khiêu chiến : Tầng 11")
+		ctx.Connection.SendCallback("a", "Progresso do desafio: andar 11")
 	case "hlvt_daily_reward":
-		ctx.Connection.SendCallback("onNpcMsg", 2309, "Hôm nay bạn đã nhận thưởng")
+		ctx.Connection.SendCallback("onNpcMsg", 2309, "Você já recebeu a recompensa de hoje.")
 	case "hlvt_goto_dong_huyen":
 		if err := h.teleportToMap(ctx, characterID, 9); err != nil {
 			return nil, err
@@ -708,15 +708,15 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 			return nil, err
 		}
 	case "hlvt_one_floor_left":
-		ctx.Connection.SendCallback("onSystemSay", "Vẫn còn 1 tầng nữa đấy")
+		ctx.Connection.SendCallback("onSystemSay", "Ainda falta mais um andar!")
 	case "hlvt_kick_out":
-		ctx.Connection.SendCallback("onNpcMsg", 2301, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 2301, "Este recurso ainda está em desenvolvimento.")
 	case "hlvt_boss_current_info":
-		ctx.Connection.SendCallback("a", "Tầng Boss nhóm khiêu chiến: Tầng 1")
+		ctx.Connection.SendCallback("a", "Andar do chefe do desafio em grupo: 1")
 	case "hlvt_continue":
-		ctx.Connection.SendCallback("onNpcMsg", 2301, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 2301, "Este recurso ainda está em desenvolvimento.")
 	case "hlvt_explore_more":
-		ctx.Connection.SendCallback("onNpcMsg", 2293, "Tính năng đang phát triển")
+		ctx.Connection.SendCallback("onNpcMsg", 2293, "Este recurso ainda está em desenvolvimento.")
 	default:
 		h.logger.Warn("Unknown NPC script function", zap.String("func_id", funcID))
 	}
