@@ -263,10 +263,10 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
             }))
             const res = await lootService.save(cid, payload)
             if (!res.ok) {
-                toast.error(res.message || "Lưu thất bại")
+                toast.error(res.message || "Falha ao salvar")
                 return
             }
-            toast.success(`Đã lưu ${res.inserted} dòng`)
+            toast.success(`${res.inserted} registros salvos`)
             await load()
         } catch (err) {
             toast.error(getErrorMessage(err))
@@ -311,7 +311,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
                     <CardContent className="pt-6 text-muted-foreground">
-                        Đang tải dữ liệu...
+                        Carregando dados...
                     </CardContent>
                 </Card>
             </section>
@@ -329,9 +329,9 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                 </Button>
                 <Card className="flex flex-1 items-center justify-center">
                     <CardContent className="pt-6 text-center">
-                        <p className="font-medium">Không mở được cấu hình rớt.</p>
+                        <p className="font-medium">Não foi possível abrir a configuração de espólios.</p>
                         <p className="mt-1 text-sm text-destructive">
-                            {error || `Không tìm thấy quái #${cid}.`}
+                            {error || `Monstro #${cid} não encontrado.`}
                         </p>
                     </CardContent>
                 </Card>
@@ -358,8 +358,8 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                             </span>
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            Kéo vật phẩm từ card bên trái sang card bên phải hoặc
-                            bấm mũi tên để thêm và gỡ khỏi bảng rơi.
+                            Arraste os itens do painel esquerdo para o painel direito ou
+                            use as setas para adicionar ou remover itens da tabela de espólios.
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="font-mono">
@@ -398,7 +398,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                         disabled={saving}
                     >
                         <Save className="mr-2 h-4 w-4" />
-                        {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                        {saving ? "Salvando..." : "Salvar alterações"}
                     </Button>
                 </div>
             </div>
@@ -407,11 +407,11 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
                         <CardTitle className="text-lg">
-                            Tất cả vật phẩm
+                            Todos os itens
                         </CardTitle>
                         <CardDescription>
-                            Tìm theo ID hoặc tên rồi kéo sang phải, hoặc bấm nút
-                            mũi tên.
+                            Busque por ID ou nome e arraste para a direita, ou clique no botão
+                            de seta.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
@@ -421,7 +421,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                 onValueChange={v => setAddType(Number(v))}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Loại phần thưởng" />
+                                    <SelectValue placeholder="Tipo de recompensa" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {LOOT_REWARD_TYPE_OPTIONS.map(opt => (
@@ -439,7 +439,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                         type="text"
                                         value={search}
                                         onChange={e => setSearch(e.target.value)}
-                                        placeholder="Tìm vật phẩm theo ID hoặc tên..."
+                                        placeholder="Buscar item por ID ou nome..."
                                         className="pl-10"
                                     />
                                 </div>
@@ -450,7 +450,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                         type="text"
                                         value={search}
                                         onChange={e => setSearch(e.target.value)}
-                                        placeholder="Tìm theo tên tiền tệ..."
+                                        placeholder="Buscar moeda pelo nome..."
                                         className="pl-10"
                                     />
                                 </div>
@@ -472,7 +472,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                         <div className="min-w-0 flex-1">
                                             <div className="font-medium">{opt.label}</div>
                                             <div className="text-xs text-muted-foreground">
-                                                Bật khóa để rơi {opt.label.toLowerCase()} khóa
+                                                Ativar vínculo para que {opt.label.toLowerCase()} seja vinculado
                                             </div>
                                         </div>
                                         <ChevronRight className="h-4 w-4" />
@@ -490,7 +490,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                     <div className="min-w-0 flex-1">
                                         <div className="font-medium">Kinh nghiệm</div>
                                         <div className="text-xs text-muted-foreground">
-                                            EXP cộng vào nhân vật khi roll trúng
+                                            EXP adicionada ao personagem quando a recompensa for sorteada
                                         </div>
                                     </div>
                                     <ChevronRight className="h-4 w-4" />
@@ -518,11 +518,11 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                 ))
                             ) : optionsLoading ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Đang tải danh sách vật phẩm...
+                                    Carregando lista de itens...
                                 </div>
                             ) : options.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-                                    Không có vật phẩm phù hợp.
+                                    Nenhum item correspondente encontrado.
                                 </div>
                             ) : (
                                 options.map(opt => (
@@ -576,11 +576,11 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
 
                 <Card className="flex min-h-0 flex-col">
                     <CardHeader>
-                        <CardTitle className="text-lg">Bảng rơi</CardTitle>
+                        <CardTitle className="text-lg">Tabela de espólios</CardTitle>
                         <CardDescription>
                             {rows.length > 0
-                                ? `${rows.length} dòng đang gắn với quái #${detail.cid}`
-                                : "Kéo thả hoặc thêm từ card bên trái để bắt đầu cấu hình bảng rơi."}
+                                ? `${rows.length} registros associados ao monstro #${detail.cid}`
+                                : "Arraste ou adicione itens do painel esquerdo para começar a configurar a tabela de espólios."}
                         </CardDescription>
                     </CardHeader>
 
@@ -599,8 +599,8 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                         >
                             {rows.length === 0 ? (
                                 <div className="flex flex-1 items-center justify-center text-center text-sm text-muted-foreground">
-                                    Chưa có vật phẩm nào. Hãy thêm bằng nút mũi
-                                    tên hoặc kéo thả từ danh sách bên trái.
+                                    Ainda não há itens. Adicione-os pelo botão de seta
+                                    ou arraste-os da lista à esquerda.
                                 </div>
                             ) : (
                                 rows.map(r => (
@@ -656,7 +656,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                                             </Badge>
                                                         ) : (
                                                             <Badge variant="outline">
-                                                                Mới thêm
+                                                                Recém-adicionado
                                                             </Badge>
                                                         )}
                                                     </div>
@@ -708,7 +708,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                                                 LOOT_RATE_MAX) *
                                                             100
                                                         ).toFixed(2)}
-                                                        % xác suất rơi
+                                                        % de chance de obtenção
                                                     </p>
                                                 ) : null}
                                             </div>
@@ -758,7 +758,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                             {!isCurrencyType(r.type) ? (
                                                 <div className="space-y-1">
                                                     <p className="text-xs font-medium text-muted-foreground">
-                                                        Chất lượng
+                                                        Qualidade
                                                     </p>
                                                     <Input
                                                         type="number"
@@ -864,8 +864,8 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                                 {r.type === 30
                                                     ? "Khóa (chuyển sang moneyBind / goldBind)"
                                                     : r.type === 35
-                                                      ? "Khóa (không áp dụng cho game currency)"
-                                                      : "Khóa vật phẩm khi rơi (bind)"}
+                                                      ? "Vinculado (não se aplica a moedas do jogo)"
+                                                      : "Vincular item ao ser obtido (bind)"}
                                             </Label>
                                         </div>
                                     </div>
