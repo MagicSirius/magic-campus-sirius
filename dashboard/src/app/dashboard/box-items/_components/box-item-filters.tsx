@@ -46,7 +46,7 @@ export function BoxItemFilters({
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Bộ lọc</CardTitle>
+                <CardTitle>Filtros</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_260px_220px]">
@@ -80,10 +80,10 @@ export function BoxItemFilters({
                         disabled={loading}
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder="Type" />
+                            <SelectValue placeholder="Tipo" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">Tất cả Type</SelectItem>
+                            <SelectItem value="all">Todos os tipos</SelectItem>
                             {BOX_ITEM_TYPE_OPTIONS.map(option => (
                                 <SelectItem
                                     key={option.value}
@@ -101,11 +101,11 @@ export function BoxItemFilters({
                         disabled={loading}
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder="Thứ tự" />
+                            <SelectValue placeholder="Ordenação" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="asc">Crescente</SelectItem>
-                            <SelectItem value="desc">Giảm dần</SelectItem>
+                            <SelectItem value="desc">Decrescente</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
