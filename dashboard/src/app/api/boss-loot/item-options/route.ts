@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
 
         return NextResponse.json({ items })
     } catch (error) {
-        const message = resolveErrorMessage(error, "Không tải được danh sách vật phẩm")
+        const message = resolveErrorMessage(error, "Não foi possível carregar a lista de itens")
         return NextResponse.json(
             { items: [], lastError: message },
             { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }

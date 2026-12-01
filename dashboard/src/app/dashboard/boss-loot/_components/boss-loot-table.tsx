@@ -59,11 +59,11 @@ export function BossLootTable({
             <div className="grid grid-cols-[90px_1fr_120px_110px_90px_120px_90px] gap-3 border-b px-4 py-2 text-xs font-semibold uppercase text-muted-foreground">
                 <span>NID</span>
                 <span>Nome</span>
-                <span>Loại</span>
-                <span>Tier</span>
+                <span>Tipo</span>
+                <span>Categoria</span>
                 <span>Nível</span>
-                <span>Map / Daily</span>
-                <span>Drops</span>
+                <span>Mapa / Diário</span>
+                <span>Recompensas</span>
             </div>
             <div className="flex-1 overflow-auto">
                 {loading && rows.length === 0 ? (
@@ -96,9 +96,9 @@ export function BossLootTable({
                             </span>
                             <span>{row.level || "-"}</span>
                             <span className="text-xs text-muted-foreground">
-                                map {row.mapId}
+                                mapa {row.mapId}
                                 {row.dailyBossId !== null
-                                    ? ` · daily ${row.dailyBossId}`
+                                    ? ` · diário ${row.dailyBossId}`
                                     : ""}
                             </span>
                             <span>{row.dropCount}</span>
@@ -123,7 +123,7 @@ export function BossLootTable({
                         Anterior
                     </Button>
                     <span>
-                        Trang {currentPage} / {Math.max(totalPages, 1)}
+                        Página {currentPage} / {Math.max(totalPages, 1)}
                     </span>
                     <Button
                         type="button"
@@ -134,7 +134,7 @@ export function BossLootTable({
                         }
                         disabled={loading || currentPage >= totalPages}
                     >
-                        Sau
+                        Próxima
                     </Button>
                 </div>
             </div>

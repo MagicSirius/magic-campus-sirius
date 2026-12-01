@@ -60,7 +60,7 @@ export default function DashboardPage() {
             const entry = serverSettings.find(item => item.key === MAINTENANCE_KEY)
             setMaintenance(Boolean(entry?.value))
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to load dashboard")
+            toast.error(error instanceof Error ? error.message : "Falha ao carregar o painel")
         } finally {
             setLoading(false)
         }
@@ -74,9 +74,9 @@ export default function DashboardPage() {
         try {
             const updated = await gatewayConfigService.update(line.id, { status: next })
             setLines(prev => prev.map(l => (l.id === updated.id ? updated : l)))
-            toast.success(`Line ${line.id} set to ${next}`)
+            toast.success(`Linha ${line.id} definida como ${next === "online" ? "online" : next === "maintenance" ? "em manutenção" : "offline"}`)
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Status update failed")
+            toast.error(error instanceof Error ? error.message : "Falha ao atualizar o status")
         }
     }
 
@@ -85,9 +85,9 @@ export default function DashboardPage() {
         try {
             await gatewayConfigService.remove(deleteTarget.id)
             setLines(prev => prev.filter(l => l.id !== deleteTarget.id))
-            toast.success(`Line ${deleteTarget.id} deleted`)
+            toast.success(`Linha ${deleteTarget.id} excluída`)
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Delete failed")
+            toast.error(error instanceof Error ? error.message : "Falha ao excluir")
         } finally {
             setDeleteTarget(null)
         }
@@ -105,11 +105,11 @@ export default function DashboardPage() {
             setMaintenance(Boolean(item.value))
             toast.success(
                 next
-                    ? "Maintenance enabled — all connected players are being kicked"
-                    : "Maintenance disabled — logins re-enabled",
+                    ? "Manutenção ativada — todos os jogadores conectados serão desconectados"
+                    : "Manutenção desativada — os logins foram liberados",
             )
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to update maintenance mode")
+            toast.error(error instanceof Error ? error.message : "Falha ao atualizar o modo de manutenção")
         } finally {
             setMaintenanceBusy(false)
             setPendingMaintenance(null)
@@ -120,34 +120,34 @@ export default function DashboardPage() {
         <div className="space-y-6 p-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold">Gateway Lines</h1>
+                    <h1 className="text-2xl font-bold">Linhas de acesso</h1>
                     <p className="text-sm text-muted-foreground">
-                        Live operator config for the line list served via getLineInfo. Changes propagate in &lt;1s.
-                        Flipping a line to offline/maintenance kicks all connected players on that line.
+                        Configuração em tempo real das linhas disponibilizadas pelo getLineInfo. As alterações são aplicadas em menos de 1 segundo.
+                        Ao colocar uma linha offline ou em manutenção, todos os jogadores conectados nela são desconectados.
                     </p>
                 </div>
                 <Button asChild>
-                    <Link href="/dashboard/lines/new">New Line</Link>
+                    <Link href="/dashboard/lines/new">Nova linha</Link>
                 </Button>
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Global maintenance</CardTitle>
+                    <CardTitle>Manutenção global</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="flex items-center justify-between gap-4">
                         <div className="space-y-1">
                             <p className="text-sm font-medium">
-                                Maintenance mode
+                                Modo de manutenção
                                 {maintenance === true ? (
-                                    <Badge variant="destructive" className="ml-2">enabled</Badge>
+                                    <Badge variant="destructive" className="ml-2">ativada</Badge>
                                 ) : maintenance === false ? (
-                                    <Badge variant="secondary" className="ml-2">disabled</Badge>
+                                    <Badge variant="secondary" className="ml-2">desativada</Badge>
                                 ) : null}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                                When enabled, all logins are blocked and every connected player is kicked.
+                                Quando ativado, todos os logins são bloqueados e os jogadores conectados são desconectados.
                             </p>
                         </div>
                         <Switch
@@ -161,27 +161,27 @@ export default function DashboardPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Configured lines ({lines.length})</CardTitle>
+                    <CardTitle>Linhas configuradas ({lines.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {loading ? (
-                        <p className="text-sm text-muted-foreground">Loading…</p>
+                        <p className="text-sm text-muted-foreground">Carregando…</p>
                     ) : lines.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            No lines yet. Create one to start advertising channels to the Flash client.
+                            Nenhuma linha cadastrada. Crie uma linha para disponibilizar canais ao cliente Flash.
                         </p>
                     ) : (
                         <Table>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>ID</TableHead>
-                                    <TableHead>Name</TableHead>
+                                    <TableHead>Nome</TableHead>
                                     <TableHead>URL</TableHead>
-                                    <TableHead className="text-right">Max</TableHead>
-                                    <TableHead>Auction</TableHead>
-                                    <TableHead>Guild</TableHead>
+                                    <TableHead className="text-right">Máximo</TableHead>
+                                    <TableHead>Leilão</TableHead>
+                                    <TableHead>Guilda</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">Ações</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -193,12 +193,12 @@ export default function DashboardPage() {
                                         <TableCell className="text-right">{line.max_clients}</TableCell>
                                         <TableCell>
                                             <Badge variant={line.auction ? "default" : "outline"}>
-                                                {line.auction ? "yes" : "no"}
+                                                {line.auction ? "Sim" : "Não"}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
                                             <Badge variant={line.guild ? "default" : "outline"}>
-                                                {line.guild ? "yes" : "no"}
+                                                {line.guild ? "Sim" : "Não"}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -217,21 +217,21 @@ export default function DashboardPage() {
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="online">online</SelectItem>
-                                                    <SelectItem value="maintenance">maintenance</SelectItem>
+                                                    <SelectItem value="maintenance">Em manutenção</SelectItem>
                                                     <SelectItem value="offline">offline</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </TableCell>
                                         <TableCell className="text-right space-x-2">
                                             <Button variant="outline" size="sm" asChild>
-                                                <Link href={`/dashboard/lines/${line.id}`}>Edit</Link>
+                                                <Link href={`/dashboard/lines/${line.id}`}>Editar</Link>
                                             </Button>
                                             <Button
                                                 variant="destructive"
                                                 size="sm"
                                                 onClick={() => setDeleteTarget(line)}
                                             >
-                                                Delete
+                                                Excluir
                                             </Button>
                                         </TableCell>
                                     </TableRow>
@@ -245,15 +245,15 @@ export default function DashboardPage() {
             <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && setDeleteTarget(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete line {deleteTarget?.id}?</AlertDialogTitle>
+                        <AlertDialogTitle>Excluir a linha {deleteTarget?.id}?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            The Flash client will stop advertising this line within ~1 second. Already-connected
-                            players are not kicked. This action is irreversible.
+                            O cliente Flash deixará de exibir esta linha em aproximadamente 1 segundo. Os jogadores já conectados
+                            não serão desconectados. Esta ação é irreversível.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -266,19 +266,19 @@ export default function DashboardPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             {pendingMaintenance
-                                ? "Enable maintenance mode?"
-                                : "Disable maintenance mode?"}
+                                ? "Ativar o modo de manutenção?"
+                                : "Desativar o modo de manutenção?"}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {pendingMaintenance
-                                ? "All currently-connected players will be kicked within ~1 second, and new logins will be rejected with a 'server not ready' message until this is turned off."
-                                : "Logins will be re-enabled immediately. Connected players (if any) are unaffected."}
+                                ? "Todos os jogadores conectados serão desconectados em aproximadamente 1 segundo. Novos logins serão recusados com uma mensagem de servidor indisponível até a manutenção ser desativada."
+                                : "Os logins serão liberados imediatamente. Os jogadores que já estiverem conectados não serão afetados."}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={maintenanceBusy}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={maintenanceBusy}>Cancelar</AlertDialogCancel>
                         <AlertDialogAction onClick={commitMaintenance} disabled={maintenanceBusy}>
-                            {maintenanceBusy ? "Applying…" : "Confirm"}
+                            {maintenanceBusy ? "Aplicando…" : "Confirmar"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

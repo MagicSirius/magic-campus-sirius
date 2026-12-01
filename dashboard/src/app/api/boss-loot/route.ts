@@ -159,7 +159,7 @@ export async function GET(request: NextRequest) {
             totalPages,
         })
     } catch (error) {
-        const message = resolveErrorMessage(error, "Không tải được danh sách boss loot")
+        const message = resolveErrorMessage(error, "Não foi possível carregar a lista de recompensas de chefes")
         return NextResponse.json(
             {
                 rows: [],

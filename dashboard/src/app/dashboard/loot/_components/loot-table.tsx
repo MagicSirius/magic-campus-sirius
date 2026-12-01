@@ -50,7 +50,7 @@ export function LootTable({
             <div className="grid grid-cols-[80px_1fr_140px_120px_120px_80px] gap-3 border-b px-4 py-2 text-xs font-semibold uppercase text-muted-foreground">
                 <span>CID</span>
                 <span>Nome</span>
-                <span>Vai trò</span>
+                <span>Função</span>
                 <span>Nível</span>
                 <span>Quantidade obtida</span>
                 <span>Mapa</span>
@@ -107,7 +107,7 @@ export function LootTable({
                         Anterior
                     </Button>
                     <span>
-                        Trang {currentPage} / {Math.max(totalPages, 1)}
+                        Página {currentPage} / {Math.max(totalPages, 1)}
                     </span>
                     <Button
                         type="button"
@@ -118,7 +118,7 @@ export function LootTable({
                         }
                         disabled={loading || currentPage >= totalPages}
                     >
-                        Sau
+                        Próxima
                     </Button>
                 </div>
             </div>

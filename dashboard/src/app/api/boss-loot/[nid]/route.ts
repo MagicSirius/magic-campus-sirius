@@ -231,7 +231,7 @@ export async function GET(
             drops,
         })
     } catch (error) {
-        const message = resolveErrorMessage(error, "Không tải được chi tiết boss loot")
+        const message = resolveErrorMessage(error, "Não foi possível carregar os detalhes das recompensas do chefe")
         return NextResponse.json({ error: message }, { status: HTTP_STATUS.INTERNAL_SERVER_ERROR })
     }
 }
@@ -319,7 +319,7 @@ export async function PUT(
 
         return NextResponse.json({ ok: true, inserted: rows.length })
     } catch (error) {
-        const message = resolveErrorMessage(error, "Không lưu được cấu hình boss loot")
+        const message = resolveErrorMessage(error, "Não foi possível salvar a configuração de recompensas do chefe")
         return NextResponse.json(
             { ok: false, message },
             { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }

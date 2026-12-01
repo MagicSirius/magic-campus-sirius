@@ -315,40 +315,40 @@ export default function CreaturesPage() {
     const summaryText = useMemo(() => {
         if (!result) {
             return loading
-                ? "Loading creature data..."
-                : "No creature data available."
+                ? "Carregando dados das criaturas..."
+                : "Nenhum dado de criatura disponível."
         }
-        return `Matched ${result.total} creature | Page ${result.page}/${Math.max(
+        return `Encontradas ${result.total} criaturas | Página ${result.page}/${Math.max(
             result.totalPages,
             1
-        )} | Loaded ${result.mappingCount} mapping`
+        )} | ${result.mappingCount} associações carregadas`
     }, [result, loading])
 
     const metaText = result
-        ? `Source: ${result.sourceFile} | Image dir: ${result.imageDirectory} | Files: ${result.imageCount} | Last refresh: ${new Date(
+        ? `Origem: ${result.sourceFile} | Pasta de imagens: ${result.imageDirectory} | Arquivos: ${result.imageCount} | Última atualização: ${new Date(
               result.lastRefresh
-          ).toLocaleString("vi-VN")}`
+          ).toLocaleString("pt-BR")}`
         : ""
 
     return (
         <section className="flex h-[calc(100vh-10rem)] min-h-[640px] flex-col gap-4 overflow-hidden">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 className="text-xl font-semibold">Creature Browser</h2>
+                    <h2 className="text-xl font-semibold">Navegador de criaturas</h2>
                     <p className="text-sm text-muted-foreground">
-                        Map creature names from monster_appr.json to image
-                        assets.
+                        Consulte as criaturas e suas associações com as imagens do arquivo monster_appr.json
+                        
                     </p>
                 </div>
                 <Button type="button" onClick={refreshData} disabled={loading}>
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Refresh Data
+                    Atualizar dados
                 </Button>
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Filters</CardTitle>
+                    <CardTitle>Filtros</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-4">
@@ -357,7 +357,7 @@ export default function CreaturesPage() {
                                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     type="text"
-                                    placeholder="Creature name or appr id..."
+                                    placeholder="Nome da criatura ou ID de aparência..."
                                     autoComplete="off"
                                     value={searchDraft}
                                     onChange={event =>
@@ -376,15 +376,15 @@ export default function CreaturesPage() {
                             disabled={loading}
                         >
                             <SelectTrigger>
-                                <SelectValue placeholder="Image" />
+                                <SelectValue placeholder="Imagem" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All</SelectItem>
+                                <SelectItem value="all">Todas</SelectItem>
                                 <SelectItem value="with">
-                                    Only with file
+                                    Somente com imagem
                                 </SelectItem>
                                 <SelectItem value="without">
-                                    Only missing file
+                                    Somente sem imagem
                                 </SelectItem>
                             </SelectContent>
                         </Select>
@@ -397,7 +397,7 @@ export default function CreaturesPage() {
                             disabled={loading}
                         >
                             <SelectTrigger>
-                                <SelectValue placeholder="Page Size" />
+                                <SelectValue placeholder="Itens por página" />
                             </SelectTrigger>
                             <SelectContent>
                                 {PAGE_SIZE_OPTIONS.map(size => (
@@ -430,7 +430,7 @@ export default function CreaturesPage() {
                             onClick={clearFilters}
                             disabled={loading}
                         >
-                            Clear
+                            Limpar filtros
                         </Button>
                     </div>
                 </CardContent>
@@ -441,7 +441,7 @@ export default function CreaturesPage() {
                     <div className="grid min-h-0 flex-1 gap-3 overflow-auto rounded-md p-4 [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]">
                         {!result || result.items.length === 0 ? (
                             <div className="col-span-full rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                                No matching creature found.
+                                Nenhuma criatura encontrada.
                             </div>
                         ) : (
                             result.items.map(item => (
@@ -454,12 +454,12 @@ export default function CreaturesPage() {
                                             <div className="flex h-[116px] w-full items-center justify-center">
                                                 <CreaturePreviewImage
                                                     src={item.imageDataUrl}
-                                                    alt={`creature-${item.apprId}`}
+                                                    alt={`criatura-${item.apprId}`}
                                                 />
                                             </div>
                                         ) : (
                                             <div className="flex h-[96px] w-[96px] items-center justify-center rounded-md border border-dashed bg-muted/20 text-xs text-muted-foreground transition-colors duration-200 group-hover:bg-muted/30">
-                                                No image
+                                                Sem imagem
                                             </div>
                                         )}
 
@@ -479,8 +479,8 @@ export default function CreaturesPage() {
 
                     <div className="mt-4 flex items-center justify-between">
                         <p className="text-sm text-muted-foreground">
-                            Showing {rowStart} - {rowEnd} of{" "}
-                            {result?.total || 0} creatures
+                            Exibindo {rowStart} a {rowEnd} de{" "}
+                            {result?.total || 0} criaturas
                         </p>
 
                         <div className="flex items-center gap-2">
@@ -500,7 +500,7 @@ export default function CreaturesPage() {
                             </Button>
 
                             <span className="text-sm text-muted-foreground">
-                                Page {currentPage}/{totalPages}
+                                Página {currentPage}/{totalPages}
                             </span>
 
                             <Button
