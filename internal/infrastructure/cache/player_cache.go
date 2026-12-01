@@ -363,6 +363,48 @@ func (c *PlayerCache) SaveAllDirty(ctx context.Context) (*center.SaveStats, erro
 		}
 	}
 
+
+	// Hot combat vitals are held separately from PlayerData. Persist them
+	// independently so a process restart does not depend on Redis surviving.
+	c.mu.RLock()
+	hotStateIDs := make([]int64, 0, len(c.hotStates))
+	for id := range c.hotStates {
+		hotStateIDs = append(hotStateIDs, id)
+	}
+	c.mu.RUnlock()
+
+	for _, charID := range hotStateIDs {
+		c.mu.RLock()
+		buf := c.hotStates[charID]
+		c.mu.RUnlock()
+		if buf == nil {
+			continue
+		}
+
+		state := buf.Snapshot()
+		if state == nil {
+			continue
+		}
+
+		char, err := c.charRepo.FindByID(ctx, charID)
+		if err != nil {
+			c.logger.Error("Failed to load character before persisting hot-state vitals",
+				zap.Int64("character_id", charID), zap.Error(err))
+			continue
+		}
+		if char == nil {
+			continue
+		}
+
+		if err := c.charRepo.UpdateStats(ctx, charID, int(state.CurrentHP), int(state.CurrentMP), char.CurrentSP); err != nil {
+			c.logger.Error("Failed to persist hot-state vitals",
+				zap.Int64("character_id", charID), zap.Error(err))
+			continue
+		}
+		stats.DirtyCount++
+		stats.SavedCount++
+	}
+
 	return stats, nil
 }
 
