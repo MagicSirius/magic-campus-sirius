@@ -51,7 +51,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, nil
 	}
 
-	// Liệt Diễm Thâm Uyên uses the original four floor maps (517-520).
+	// Abyss of Flames uses the original four floor maps (517-520).
 	// Validate the selected difficulty before moving the party. Persisting the
 	// run and applying difficulty-specific monster/reward tuning are handled by
 	// the dungeon runtime integration, not by this legacy public-map transport.
@@ -308,9 +308,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "view_planting_guide_") {
-		guide := `1. Muốn trồng nông sản trước tiên cần học kỹ năng trồng trọt, sau khi đạt cấp 50 có thể đến Vila Diaoling gặp Mestre das Profissões de Vida để học.
-2. Khi trồng cần có đất trồng, có thể đến Fazenda Mágica chọn 1 mảnh đất trống để trồng. Nông sản gồm có ngắn ngày và dài ngày, cấp thấp và cấp cao. Nông sản có cấp độ trồng trọt càng cao thì càng cần kỹ năng cao.
-3. Sau khi nông sản chín, người trồng cần thu hoạch ngay, nếu không sẽ bị người khác vào thu hoạch hộ (nông sản ngắn ngày có thể sẽ bị trộm hết, nông sản dài ngày sẽ được giữ lại 1 phần). Nếu sau 20 phút kể từ lúc chín mà không được thu hoạch thì nông sản sẽ héo, cần phải trồng lại.`
+		guide := `1. Para plantar, primeiro é necessário aprender a habilidade de cultivo. Ao atingir o nível 50, vá à Vila Diaoling e procure o Mestre das Profissões de Vida.
+2. Para plantar, é preciso ter um terreno. Vá à Fazenda Mágica e escolha um espaço vazio. Existem cultivos de curta e longa duração, de níveis baixo e alto. Quanto maior o nível exigido pelo cultivo, maior deverá ser seu nível na habilidade.
+3. Quando o cultivo amadurecer, colha-o imediatamente; caso contrário, outros jogadores poderão colher por você. Cultivos de curta duração podem ser totalmente roubados, enquanto os de longa duração deixam parte da produção. Se não for colhido em até 20 minutos após amadurecer, o cultivo murchará e será necessário plantar novamente.`
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
 	}
@@ -334,9 +334,9 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "chu_ma_dien_guide_") {
-		guide := `1.13:00-13:05 mỗi ngày, ta có thể giúp các cư dân cấp độ 120 trở lên vào Templo dos Demônios, nhưng chỉ nhận 5 nhóm ít nhất 3 người (đề nghị 5 người)!
-2.Khi vào Templo dos Demônios phải nhớ luôn trong tư thế sẵn sàng chiến đấu! Sau 2 phút các yêu ma Chu Ma sẽ xuất hiện.
-3.Nếu đã vào Templo dos Demônios lại thoát ra thì không thể vào lại trong ngày hôm đó`
+		guide := `1. Todos os dias, das 13h às 13h05, posso ajudar jogadores de nível 120 ou superior a entrar no Templo dos Demônios. São aceitos apenas 5 grupos, com pelo menos 3 integrantes cada (recomendamos grupos de 5).
+2. Ao entrar no Templo dos Demônios, esteja sempre preparado para lutar! Os demônios aparecerão após 2 minutos.
+3. Se sair do Templo dos Demônios depois de entrar, você não poderá retornar no mesmo dia.`
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
 	}
@@ -367,12 +367,12 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "quy_hut_mau_guide_") {
-		guide := `1. Mỗi người cần mang theo vật phẩm vào phụ bản thì mới có thể tạo phụ bản
-2. Người tạo phụ bản sẽ mặc định trở thành trưởng nhóm phụ bản, tất cả các nhiệm vụ trong phụ bản chỉ có trưởng nhóm mới có thể nhận và trả, các thành viên còn lại cần làm theo các nhắc nhở mà hệ thống đưa ra 
-3. Trong bản đồ phụ bản, có thể rời nhóm và tạo lại nhóm bất kỳ lúc nào, tuy nhiên không thể đổi trưởng nhóm 
-4. Nếu đổi kênh sẽ bị đẩy ra khỏi phụ bản 
-5. Nếu bị rớt mạng trong phụ bản, khi đăng nhập cần chọn lại kênh lúc nãy, nếu chọn kênh khác sẽ bị đẩy ra khỏi phụ bản 
-6. Nếu nhóm trưởng rời khỏi phụ bản thì các nhiệm vụ sẽ không thể làm tiếp`
+		guide := `1. Cada participante precisa levar o item de entrada para criar a instância.
+2. Quem criar a instância será automaticamente o líder. Somente o líder poderá aceitar e entregar as missões da instância; os demais membros devem seguir as orientações do sistema.
+3. Dentro da instância, é possível sair do grupo e formar outro a qualquer momento, mas não é possível trocar o líder.
+4. Ao mudar de canal, você será expulso da instância.
+5. Se sua conexão cair dentro da instância, ao entrar novamente escolha o mesmo canal. Se escolher outro canal, será expulso.
+6. Se o líder sair da instância, não será possível continuar as missões.`
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
 	}
@@ -401,14 +401,14 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "hmt_guide_") {
-		guide := `1.Có thể khiêu chiến Torre Ilusória không giới hạn. Số tầng càng cao (giới hạn 400 tầng) thì phần thưởng tu luyện càng nhiều. Khi hoàn thành tầng nào thì vĩnh viễn sẽ được ghi nhận tu luyện ở tầng đó, không cần khiêu chiến lại；
-2.Tu luyện chắc chắn sẽ nhận được exp và có cơ hội nhận Tinh Hoa Hắc Diệu Thạch, Ấn Chương Ảo Ma. Nhân vật có thú cưỡi tiến hóa đến cấp 8 còn được nhận Dược Thủy Tiến Hóa Cao Cấp；
-3.Sau khi tu luyện 10 phút sẽ có được 1 phần thưởng, tu luyện quá lâu sẽ không nhận được phần thưởng mà phải thoát ra vào lại；
-4.Phòng tu luyện cao cấp chỉ chứa được 5 người, mỗi ngày mỗi người tu luyện 1 lần, mỗi lần tiêu hao 1 lượng chiến tích, tối đa tu luyện 6 tiếng 1 lần, nhưng sau 120 phút tu luyện sẽ bị người khác vào cướp phòng；
-5.Phòng tu luyện công cộng không giới hạn số người vào, số lần tu luyện, tối đa tu luyện 9 tiếng 1 lần, phần thưởng tương đối thấp hơn phòng tu luyện cao cấp；
-6.Từ 3h - 8h mỗi ngày là thời gian quét dọn phòng tu luyện, người chơi không thể vào；
-7.Ở phòng tu luyện cần có đội pet thi đấu để giúp chủ nhân canh chừng.
-8.Mỗi tuần có 1 lượt dùng 999 vàng để tái thiết lập tiến độ khiêu chiến từ tầng 1 (cần rời Phòng Tu Luyện và nhận thưởng trước). 0 giờ thứ 2 hàng tuần bắt đầu tuần mới)`
+		guide := `1. É possível desafiar a Torre Ilusória sem limite de tentativas. Quanto mais alto o andar (até o limite de 400), maiores serão as recompensas de treinamento. Cada andar concluído fica registrado permanentemente, sem necessidade de repeti-lo.
+2. O treinamento garante experiência e oferece a chance de obter Essência de Obsidiana e Insígnia da Ilusão. Personagens com montaria evoluída até o nível 8 também podem receber Poção Avançada de Evolução.
+3. A cada 10 minutos de treinamento, você recebe uma recompensa. Se permanecer por tempo excessivo, deixará de receber recompensas; saia e entre novamente.
+4. A sala avançada comporta até 5 pessoas. Cada jogador pode treinar uma vez por dia, consumindo pontos de batalha, por até 6 horas. Após 120 minutos, outro jogador poderá tomar a sala.
+5. A sala pública não limita o número de participantes nem de entradas. Cada sessão pode durar até 9 horas, mas as recompensas são menores que as da sala avançada.
+6. Diariamente, das 3h às 8h, as salas passam por manutenção e não podem ser acessadas.
+7. Na sala de treinamento, é necessário ter uma equipe de mascotes de combate para proteger o jogador.
+8. Uma vez por semana, é possível gastar 999 de ouro para reiniciar o progresso dos desafios a partir do andar 1. Antes disso, saia da Sala de Treinamento e resgate as recompensas. A nova semana começa à meia-noite de segunda-feira.`
 		ctx.Connection.SendCallback("a", guide)
 		return nil, nil
 	}
@@ -456,11 +456,11 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	if strings.HasPrefix(funcID, "park_rules_") {
-		rules := `1. Tổ đội tham gia Parque Celestial, hoàn thành mỗi màn chơi đều nhận thưởng tương ứng
-2. Parque Celestial có thể vào/ra bất kỳ lúc nào; màn chưa vượt qua có thể tiếp tục lần sau, cũng có thể chơi cùng đội khác, nhưng mỗi màn chỉ được nhận thưởng một lần
-3. Nếu tiến độ trong đội không giống nhau, sẽ lấy tiến độ cao nhất để tiếp tục. Những màn chưa hoàn thành trước đó sẽ không thể quay lại nhận thưởng, hãy cố gắng tổ đội với người có tiến độ tương đương
-4. Bí kíp vượt ải có thể giảm độ khó một số màn; trong thời gian mở Parque Celestial, hoàn thành 10 vòng nhiệm vụ học viện, nhiệm vụ trị an hoặc nhiệm vụ 200 vòng đều có xác suất rơi bí kíp
-5. Tiến độ Parque Celestial sẽ được đặt lại sau bảo trì thứ Năm hằng tuần`
+		rules := `1. Forme uma equipe para participar do Parque Celestial. Cada fase concluída concede uma recompensa.
+2. Você pode entrar e sair do Parque Celestial a qualquer momento. Fases não concluídas podem ser retomadas depois, inclusive com outra equipe, mas cada fase concede recompensa apenas uma vez.
+3. Se os membros da equipe tiverem progressos diferentes, será considerado o maior progresso. Não será possível voltar para receber recompensas de fases anteriores já ultrapassadas; procure formar equipe com jogadores de progresso semelhante.
+4. Manuais de desafio podem reduzir a dificuldade de algumas fases. Enquanto o Parque Celestial estiver aberto, há chance de obtê-los ao concluir 10 rodadas de missões da academia, missões de patrulha ou missões de 200 rodadas.
+5. O progresso do Parque Celestial é reiniciado após a manutenção semanal de quinta-feira.`
 		ctx.Connection.SendCallback("a", rules)
 		return nil, nil
 	}
@@ -475,7 +475,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if strings.HasPrefix(funcID, "army_get_title_") {
 		idStr := funcID[len("army_get_title_"):]
 		npcID, _ := strconv.Atoi(idStr)
-		ctx.Connection.SendCallback("onSystemSay", npcID, " Đã nhận danh hiệu Quân Đoàn, sau khi hết hạn mới có thể nhận tiếp!")
+		ctx.Connection.SendCallback("onSystemSay", npcID, "Você já recebeu o título da Legião. Só poderá receber outro quando o atual expirar!")
 		return nil, nil
 	}
 
@@ -492,7 +492,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			"st":  1,
 			"data": map[string]interface{}{
 				"id":   1,
-				"name": "Thử nghiệm nhiệm vụ",
+			"name": "Missão de teste",
 				"type": 1,
 			},
 		}
@@ -506,7 +506,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			return nil, err
 		}
 		if !hasGuild {
-			ctx.Connection.SendCallback("onNpcMsg", 211, "Bạn chưa gia nhập bang hội.")
+			ctx.Connection.SendCallback("onNpcMsg", 211, "Você ainda não entrou em uma guilda.")
 			return nil, nil
 		}
 	case "gwc_enter_map":
@@ -515,7 +515,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			return nil, err
 		}
 		if !hasGuild {
-			ctx.Connection.SendCallback("onNpcMsg", 211, "Bạn chưa  gia nhập bang hội.")
+			ctx.Connection.SendCallback("onNpcMsg", 211, "Você ainda não entrou em uma guilda.")
 			return nil, nil
 		}
 		if err := h.teleportToPosition(ctx, characterID, 54, 2600, 760); err != nil {
@@ -523,11 +523,11 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 		return nil, nil
 	case "gwc_view_team":
-		ctx.Connection.SendCallback("a", "Lista de equipes")
+			ctx.Connection.SendCallback("a", "Lista de equipes")
 	case "gwc_view_rules":
 		ctx.Connection.SendCallback("a", "Informações")
 	case "gwc_reward_personal_loss":
-		ctx.Connection.SendCallback("onSystemSay", "As recompensas individuais podem ser resgatadas em até 3 dias após o término da Guerra de Guildas!")
+			ctx.Connection.SendCallback("onSystemSay", "As recompensas individuais podem ser resgatadas em até 3 dias após o término da Guerra de Guildas!")
 	case "gwc_reward_ranking_month":
 		ctx.Connection.SendCallback("onNpcMsg", 211, "O sistema de campo de batalha ainda está em desenvolvimento.")
 	case "startConstruction":
@@ -566,7 +566,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	case "related_quests_280":
 		ctx.Connection.SendCallback("onNpcMsg", 280, "Não há missões disponíveis no momento.")
 	case "clan_training_ask":
-		ctx.Connection.SendCallback("onNpcMsg", 1153, "Você ainda não desafiou a missão de treinamento desta família. Procure o Ancião Wu.")
+			ctx.Connection.SendCallback("onNpcMsg", 1153, "Você ainda não desafiou a missão de treinamento desta família. Procure o Ancião Wu.")
 	case "view_battle":
 		ctx.Connection.SendCallback("onNpcMsg", 1153, "Este recurso ainda está em desenvolvimento.")
 	case "close_dialog":
@@ -579,28 +579,28 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		npcName := "Fadinha"
 		content := "Saiba mais sobre a Fadinha:"
 		options := []map[string]interface{}{
-			{"label": "Nhận Fadinha", "func": "adopt_free_fairy"},
-			{"label": "Thăng cấp Fadinha", "func": "fairy_level_up"},
-			{"label": "Nuôi dưỡng Fadinha", "func": "fairy_feed"},
-			{"label": "Cường hóa Fadinha", "func": "fairy_enhance"},
+			{"label": "Obter Fadinha", "func": "adopt_free_fairy"},
+			{"label": "Evoluir Fadinha", "func": "fairy_level_up"},
+			{"label": "Cuidar da Fadinha", "func": "fairy_feed"},
+			{"label": "Fortalecer Fadinha", "func": "fairy_enhance"},
 			{"label": "Como proteger o mestre", "func": "fairy_guard_guide"},
 		}
 		ctx.Connection.SendCallbackSync("onList", npcID, npcName, content, options)
 	case "fairy_level_up":
-		msg := `【Thăng Cấp Tinh Linh】
-Cấp độ ban đầu của Fadinha là 1 và có thể tăng đến cấp 20. Thông qua [Quả Tinh Linh] để có thể tăng kinh nghiệm cho các tinh linh, khi điểm kinh nghiệm đạt đến độ nhất định, tinh linh sẽ được thăng cấp. {Quả Tinh Linh} này có thể dùng điểm đấu pet để đổi ở Shop Điểm Thưởng Giác Đấu Đông Huyền.`
+		msg := `【Evolução da Fadinha】
+A Fadinha começa no nível 1 e pode chegar ao nível 20. Use [Frutas de Fada] para conceder experiência às fadinhas. Quando acumularem experiência suficiente, elas subirão de nível. As [Frutas de Fada] podem ser trocadas por pontos de batalha de mascotes na Loja de Recompensas de Batalha de Dongxuan.`
 		ctx.Connection.SendCallback("a", msg)
 	case "fairy_feed":
-		msg := `【Nuôi Dưỡng Tinh Linh】
-Khi các tinh linh trong trạng thái thủ hộ, tùy thuộc vào số lần chiến đấu mà giảm Độ no. Thông qua việc Cho Ăn các nguyên liệu chế tạo để tăng Độ no này. Độ no càng cao thì lực thủ hộ của tinh linh sẽ càng mạnh và trợ thủ thuộc tính cho nhân vật càng nhiều.`
+		msg := `【Cuidados com a Fadinha】
+Enquanto estiver protegendo o personagem, a fadinha perderá saciedade conforme o número de batalhas. Alimente-a com materiais de fabricação para recuperar a saciedade. Quanto maior a saciedade, maior será seu poder de proteção e os atributos de apoio concedidos ao personagem.`
 		ctx.Connection.SendCallback("a", msg)
 	case "fairy_enhance":
-		msg := `【Cường Hóa Tinh Linh】
-Thông qua các cách nuôi dưỡng Tinh Linh mà tăng thuộc tính trưởng thành cho nó. Mỗi lần nuôi dưỡng tinh linh sẽ tăng được điểm trưởng thành. Khi điểm trưởng thành đầy thì tăng được cấp độ trưởng thành cho tinh linh cũng như có hệ số thuộc tính của tinh linh. Cấp độ trưởng thành được chia thành 5 giai đoạn (trắng -> lục -> lam -> tím -> cam). Mỗi giai đoạn chia từ cấp 1 - 10. Cứ tăng lên được 1 giai đoạn thì Lực thủ hộ cũng tăng theo.`
+		msg := `【Fortalecimento da Fadinha】
+Cuide da fadinha para aumentar seus atributos de crescimento. Cada cuidado concede pontos de crescimento. Quando a barra estiver cheia, o nível de crescimento e o multiplicador de atributos da fadinha aumentarão. Existem cinco estágios de qualidade (branco, verde, azul, roxo e laranja), cada um com níveis de 1 a 10. Ao avançar um estágio, o poder de proteção também aumenta.`
 		ctx.Connection.SendCallback("a", msg)
 	case "fairy_guard_guide":
-		msg := `【Cách Thủ Hộ Chủ Nhân】
-Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc tính của bản thân (nhẫn, lực, xảo, thần, trí). Thuộc tính của tinh linh và Lực Thủ Hộ càng cao thì thuộc tính cộng thêm cho nhân vật chủ nhân sẽ càng nhiều.`
+		msg := `【Como proteger o mestre】
+Quando a fadinha estiver no estado de {Proteção}, poderá aumentar cinco atributos próprios (resistência, força, destreza, espírito e inteligência). Quanto maiores forem os atributos da fadinha e seu poder de proteção, maiores serão os bônus concedidos ao personagem.`
 		ctx.Connection.SendCallback("a", msg)
 	case "auto_cultivation":
 		ctx.Connection.SendCallback("onNpcMsg", 434, "Este recurso ainda está em desenvolvimento.")
@@ -621,12 +621,12 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 	case "battlefield_extra_reward":
 		ctx.Connection.SendCallback("onSystemSay", 1860, "Resgate as recompensas extras no Canal 1.")
 	case "battlefield_guide":
-		guide := `1. 20:40-21:00 thứ sáu, hệ thống sẽ thông báo sự kiện để cư dân chuẩn bị, 21:00-22:00 người chơi vào chiến trường 3v3 bằng cách chọn icon Campo de Batalha dos Heróis ở phía trên màn hình (trong thời gian sự kiện có thể vào bất cứ lúc nào)
-2. Sau khi vào chiến trường phải làm 1 phòng 3 người, người lập phòng là Phòng Trưởng, sau khi tất cả thành viên còn lại chuẩn bị sẵn sàng, Phòng Trưởng nhấp chọn "Bắt đầu" để hệ thống sắp xếp chiến đấu với các phòng khác.
-3. Khi sự kiện bắt đầu, dựa vào đấu sĩ các phòng mà sắp xếp thi đấu. Sau mỗi trận đấu sẽ hồi phục toàn bộ HP-MP và không bị trừng phạt. Phòng liên tiếp thua 5 lần sẽ nhận Buff Incentivo de Moral (tăng 20% tấn công), tối đa tích lũy đến 100%, sau khi chiến thắng, Buff này sẽ biến mất.
-4. Sau khi kết thúc mỗi trận đấu, dựa vào kết quả thắng thua mà mỗi người chơi có lượng điểm nhất định, cuối cùng dựa vào các điểm này để xếp hạng và phát tặng 'Medalha de Herói' tương ứng (người chơi có điểm >0 đều được xếp hạng).
-5. 'Medalha de Herói' dùng để đổi lấy vật phẩm tẩy luyện thần khí phụ ở Shop Điểm Thưởng Giác Đấu Cidade de Dongxuan (290,160). Khi sở hữu  1 lượng "Medalha de Herói" nhất định còn thể đến Cidade de Pangbei gặp Bàng Bối Tế Tự để đổi Título đặc biệt! Lượng Medalha de Herói sẽ không mất! Título chỉ có thời hạn 1 tháng.
-6. Nếu sau khi sự kiện kết thúc, không nhận được thưởng có thể đến kênh 1 Cidade de Pangbei (210,90) gặp Bàng Bối Tế Tự để nhận bổ sung! Thời gian lưu trữ quà chỉ đến sáng thứ năm bảo trì định kỳ!`
+		guide := `1. Às sextas-feiras, das 20h40 às 21h, o sistema anunciará o evento para que os jogadores se preparem. Das 21h às 22h, entre no Campo de Batalha 3 contra 3 pelo ícone correspondente no topo da tela. Durante o evento, é possível entrar a qualquer momento.
+2. Ao entrar, forme uma sala com 3 jogadores. Quem criar a sala será o líder. Quando os demais estiverem prontos, o líder deverá clicar em "Começar" para que o sistema organize o confronto com outras salas.
+3. As partidas serão organizadas conforme os combatentes de cada sala. Após cada batalha, HP e MP serão totalmente restaurados, sem penalidade. Uma sala que perder 5 vezes seguidas receberá o bônus Incentivo de Moral, que aumenta o ataque em 20%, acumulando até 100%. O bônus desaparece após uma vitória.
+4. Ao fim de cada partida, cada jogador recebe pontos conforme o resultado. A classificação final será baseada nesses pontos e determinará a quantidade de Medalhas de Herói distribuídas. Todos os jogadores com pontuação acima de zero entram no ranking.
+5. As Medalhas de Herói podem ser trocadas por itens de purificação de artefatos secundários na Loja de Recompensas de Batalha da Cidade de Dongxuan (290,160). Com uma quantidade suficiente de medalhas, também é possível visitar o Sacerdote de Pangbei na Cidade de Pangbei para trocar por um título especial. As medalhas não serão consumidas; o título dura apenas um mês.
+6. Se não receber a recompensa após o evento, vá ao Canal 1 da Cidade de Pangbei (210,90) e fale com o Sacerdote de Pangbei para resgatá-la. As recompensas ficam disponíveis somente até a manhã da manutenção semanal de quinta-feira.`
 		ctx.Connection.SendCallback("a", guide)
 	case "dye_self":
 		ctx.Connection.SendCallback("showColorPanel", 2)
@@ -639,33 +639,33 @@ Sau khi tinh linh ở trạng thái {Thủ hộ} thì có thể tăng 5 thuộc 
 	case "dye_wings_timed", "change_char_shape":
 		ctx.Connection.SendCallback("onNpcMsg", 1502, "Este recurso ainda está em desenvolvimento.")
 	case "dye_how_to":
-		howTo := `1.O tingimento custa uma quantidade de prata e exige alguns materiais. Nhuộm nhân vật cần 3 Flor das Sete Cores, nhuộm pet cần 3 Grama Arco-Íris.
-2.Flor das Sete Cores và Grama Arco-Íris có thể mua ở shop hoặc có được khi làm nhiệm vụ sự kiện hoặc nông trường.
-3.Para tingir asas, são necessárias 10 Penas Multicoloridas. Durante o processo, uma entre duas cores será escolhida aleatoriamente. Escolha as asas que deseja tingir!
-4.Ao tingir asas, também existe a chance de obter uma aparência especial!
-5.A aparência de asas por tempo limitado será substituída pela nova aparência temporária.`
+		howTo := `1. O tingimento custa uma quantidade de prata e exige alguns materiais. Para tingir o personagem, são necessárias 3 Flores das Sete Cores; para tingir um mascote, são necessárias 3 Gramas Arco-Íris.
+2. As Flores das Sete Cores e a Grama Arco-Íris podem ser compradas na loja ou obtidas em missões de evento e da fazenda.
+3. Para tingir asas, são necessárias 10 Penas Multicoloridas. Durante o processo, uma entre duas cores será escolhida aleatoriamente. Escolha as asas que deseja tingir!
+4. Ao tingir asas, também existe a chance de obter uma aparência especial!
+5. A aparência de asas por tempo limitado será substituída pela nova aparência temporária.`
 		ctx.Connection.SendCallback("a", howTo)
 	case "enter_zodiac_palace":
 		ctx.Connection.SendCallback("onNpcMsg", 1700, "Este recurso ainda está em desenvolvimento.")
 	case "zodiac_info":
-		info := `1.Người chơi cấp 80 trở lên mới có thể vào Palácio Astral khiêu chiến với Thủ Hộ Palácio Astral.
-2.Khiêu chiến Thập Nhị Palácio Astral sẽ nhận được Fragmentos Astrais cho Cung tương ứng，Fragmentos Astrais dùng để tăng tốc độ tu luyện thuộc tính Palácio Astral. Khi bắt đầu tu luyện, người chơi mới có thể khiêu chiến với Cung tương ứng, cá nhân hoặc nhóm khiêu chiến đều được.
-3.Cấp cao nhất của các cung là 12, khiêu chiến dần từ Cung cấp thấp đến cao, cấp độ Palácio Astral càng cao thì Fragmentos Astrais nhận được càng nhiều.
-4.Đánh giá khiêu chiến sẽ dựa vào thời gian khiêu chiến và số lần nhân vật tử vong`
+		info := `1. Somente jogadores de nível 80 ou superior podem entrar no Palácio Astral e desafiar seu Guardião.
+2. Ao desafiar os Doze Palácios Astrais, você receberá Fragmentos Astrais do palácio correspondente. Eles aceleram o treinamento dos atributos astrais. Depois de iniciar o treinamento, será possível desafiar o palácio correspondente, individualmente ou em grupo.
+3. Cada palácio possui até 12 níveis. Os desafios devem ser feitos em ordem crescente; quanto maior o nível do Palácio Astral, mais Fragmentos Astrais serão recebidos.
+4. A avaliação do desafio considera o tempo gasto e o número de vezes que o personagem morreu.`
 		ctx.Connection.SendCallback("a", info)
 	case "zodiac_title_guide":
-		guide := `1.Sau mỗi lần khiêu chiến thành công sẽ nhận được điểm tinh cung, cấp độ tinh cung khiêu chiến càng cao thì điểm nhận được càng nhiều.
-2.Título tinh cung đổi được có hiệu lực trong 1 tháng, người chơi đã nhận được danh hiệu có thể kéo dài thời gian (1 tháng).
-3.Muốn đổi và kéo dài thời hạn phải mất 450 điểm tinh cung.`
+		guide := `1. Cada desafio concluído com sucesso concede pontos astrais. Quanto maior o nível do Palácio Astral desafiado, mais pontos você receberá.
+2. O título do Palácio Astral obtido na troca é válido por um mês. Quem já possui o título pode renovar sua duração por mais um mês.
+3. A troca ou renovação do título custa 450 pontos astrais.`
 		ctx.Connection.SendCallback("a", guide)
 	case "boss_extra_reward":
-		ctx.Connection.SendCallback("onSystemSay", " Nhận phần thưởng ở kênh3 ")
+		ctx.Connection.SendCallback("onSystemSay", "Resgate sua recompensa no Canal 3.")
 	case "boss_world_info":
-		info := `1.Tham gia sự kiện Chefe Mundial vào lúc 14:30 - 15:00 thứ ba, thứ năm, thứ bảy.
-2.Cá nhân cấp độ 50 trở lên mới được tham gia sự kiện này.
-3.Trong quá trình tham gia sự kiện nếu tử vong sẽ không phải chịu trừng phạt và tự động hồi phục toàn bộ HP - MP.
-4.Mỗi lần hoàn thành 1 trận đấu sẽ nhận được điểm kinh nghiệm và chiến tích. Hệ thống sẽ dựa vào độ sát thương tạo ra của người chơi mà xếp hạng mỗi gia tộc. Sát thương BOSS càng cao thì phần thưởng càng nhiều. Người chơi đạt hạng 1, 2, 3 sẽ nhận được phần thưởng lớn.
-5.Nếu trong quá trình phát thưởng, người chơi không online có thể đến kênh 3 tìm ta nhận thưởng bổ sung!`
+		info := `1. Participe do evento Chefe Mundial às terças, quintas e sábados, das 14h30 às 15h.
+2. Somente jogadores de nível 50 ou superior podem participar.
+3. Se morrer durante o evento, não haverá penalidade e HP e MP serão restaurados automaticamente.
+4. Cada batalha concluída concede experiência e pontos de batalha. O sistema classificará cada família com base no dano causado por seus jogadores. Quanto maior o dano ao chefe, melhores serão as recompensas. Os jogadores em 1º, 2º e 3º lugares receberão prêmios especiais.
+5. Se estiver offline durante a distribuição das recompensas, procure-me no Canal 3 para resgatá-las posteriormente!`
 		ctx.Connection.SendCallback("a", info)
 	case "view_quest_937":
 		ctx.Connection.SendCallback("onNpcMsg", 937, "Ouvi dizer que os guardas da Cidade de Quangu recebem um ótimo salário.")
