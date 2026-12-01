@@ -102,21 +102,20 @@ def patch_tip_map(path):
     if "import com.qeedoo.game.system.Core;" not in s:
         s = s.replace("import com.qeedoo.game.predef.GamePredef;", "import com.qeedoo.game.predef.GamePredef;\n    import com.qeedoo.game.system.Core;", 1)
     s = add_after(s, "private static var _watcherSetupUtil:IWatcherSetupUtil;", '''
-        private var _core:Core = Core.getInstance();
         private var _waitingForMapData:Boolean = false;
         private var _pendingMapId:int = -1;
 ''', "TipMap state")
     handler = '''
       private function onMapDataReceived(param1:GameDataEvent) : void
       {
-         var _loc1_:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
-         var _loc2_:Array = _core.data.gameData[GamePredef.TBL_MAP_CREATURE] as Array;
+         var _loc1_:Array = Core.getInstance().data.gameData[GamePredef.TBL_MAP] as Array;
+         var _loc2_:Array = Core.getInstance().data.gameData[GamePredef.TBL_MAP_CREATURE] as Array;
          if(!_loc1_ || _loc1_.length == 0 || !_loc2_ || _loc2_.length == 0)
          {
             return;
          }
-         _core.data.removeEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP,onMapDataReceived);
-         _core.data.removeEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP_CREATURE,onMapDataReceived);
+         Core.getInstance().data.removeEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP,onMapDataReceived);
+         Core.getInstance().data.removeEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP_CREATURE,onMapDataReceived);
          _waitingForMapData = false;
          showMap(_pendingMapId);
       }
@@ -131,18 +130,18 @@ def patch_tip_map(path):
          var _loc4_:Object = null;
          var _loc5_:Boolean = false;
          var _loc6_:int = 0;
-         var _loc7_:Array = _core.data.gameData[GamePredef.TBL_MAP] as Array;
-         var _loc8_:Array = _core.data.gameData[GamePredef.TBL_MAP_CREATURE] as Array;
+         var _loc7_:Array = Core.getInstance().data.gameData[GamePredef.TBL_MAP] as Array;
+         var _loc8_:Array = Core.getInstance().data.gameData[GamePredef.TBL_MAP_CREATURE] as Array;
          if(!_loc7_ || _loc7_.length == 0 || !_loc8_ || _loc8_.length == 0)
          {
             _pendingMapId = param1;
             if(!_waitingForMapData)
             {
                _waitingForMapData = true;
-               _core.data.addEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP,onMapDataReceived);
-               _core.data.addEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP_CREATURE,onMapDataReceived);
-               _core.data.getGameDataList(GamePredef.TBL_MAP);
-               _core.data.getGameDataList(GamePredef.TBL_MAP_CREATURE);
+               Core.getInstance().data.addEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP,onMapDataReceived);
+               Core.getInstance().data.addEventListener(GameDataEvent.DATA_RECIEVED + "_" + GamePredef.TBL_MAP_CREATURE,onMapDataReceived);
+               Core.getInstance().data.getGameDataList(GamePredef.TBL_MAP);
+               Core.getInstance().data.getGameDataList(GamePredef.TBL_MAP_CREATURE);
             }
             return;
          }
