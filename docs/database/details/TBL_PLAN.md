@@ -219,3 +219,30 @@ A secondary reference search in the production database found no matching IDs in
 The source entities also do not provide a safe way to infer the missing templates: source `3-1273` resolves to an existing creature row, while `3-4573` and `3-4599` do not resolve in the current creature, NPC, NPC-creature, or scene-item-instance tables. Their original `st` keys and reward references must remain unchanged.
 
 **Updated disposition:** no template row can be restored faithfully from the files and database currently in Sirius. Keep the 17 plan references intact and their grants blocked. The remaining valid recovery sources are an older Sthellyn database backup/export that predates this omission, or original client/server data outside the current imported snapshot. Do not infer full template attributes from neighboring IDs.
+
+
+## Template behavior validation for the 17 unresolved references (2026-12-01)
+
+A production read-only query rechecked every affected plan row, including the binding flag:
+
+| Plan IDs | Template table / IDs | Source key | Quantity | Quality override | Bound | Stored `r` |
+|---|---|---|---:|---:|---:|---|
+| 20300 | Equipment 1833 (`ti=19`) | `3-1273` | 1 | 0.00 | yes | 1.000000 |
+| 36104–36107 | Items 5939–5942 (`ti=29`) | `3-4573` | 1 each | 0.00 | yes | 0.150000 / 0.250000 / 0.200000 / 0.100000 |
+| 36568–36579 | Items 60901–60912 (`ti=29`) | `3-4599` | 1 each | 0.00 | yes | 1.000000 each |
+
+For these 17 rows, `qid=-1` and `p=0`. The stored `r` values are preserved exactly; their actual game-facing probability meaning is not certified by this check. In particular, they must not be converted to percentages or treated as independent guaranteed drops.
+
+### Runtime behavior checked
+
+- `TBL_PLAN.ti=29` is resolved as an item template; `ti=19` is resolved as an equipment template.
+- Lotto claim uses `resolveBagGrant`, then `validateBagGrantTemplate`, and only then `AddItemWithBind`. A missing canonical template causes the claim to fail instead of creating a guessed item.
+- The `b=1` flag is passed to the grant path as bound-on-pickup. `n=1` is preserved as the quantity. `q=0.00` means no quality override is recorded for these entries.
+- Item use dispatch depends on the missing template's `type`, `use_type`, `req_level`, `kind`, `stack_max`, `skill_id`, `prop_type`, `propl_num`, and other fields. The server has type-specific handlers; without the actual row, it is impossible to certify whether an entry is a potion, book, package, material, pet item, or another effect.
+- Equipment use/equip requires the real `position`, `kind`, `req_level`, `main_prop1/2`, `main_prop_num1/2`, `prop1/2`, `prop_num1/2`, `active_equip_id`, durability, appearance and related fields. The equip path rejects missing templates, invalid positions, pet-equipment kind 9, and broken equipment. None of these attributes can be reconstructed from the plan row.
+
+### Validation disposition
+
+**Plan metadata: validated. Template attributes and in-game effects: not validated, because the 17 template rows are absent from every accessible canonical export.** The item/equipment model structs and runtime dispatch contracts are present, but they describe the schema and mechanics, not the missing values. Neighboring IDs are not reliable substitutes.
+
+No production data was changed and no item was granted during this validation. The new regression coverage enumerates all 16 missing item IDs plus equipment 1833 and requires the canonical-template validator to reject each absent record.
