@@ -161,7 +161,7 @@ jobs:
           set -euo pipefail
           python3 tools/flash-language/audit_ptbr.py tools/flash-language/source/Language.as
           python3 tools/flash-language/audit_ptbr.py work/import/scripts/com/qeedoo/game/config/Language.as
-      - name: Fix actual Shop tab loader lookups
+      - name: Verify actual Shop tab loader and dictionary
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -171,70 +171,36 @@ jobs:
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
           s = p.read_text(encoding='utf-8-sig')
 
-          # Replace the actual calls used by setShopListByType. Whitespace and
-          # JPEXS line wrapping are deliberately tolerated.
-          categories = {5: 67, 1: 65, 2: 66, 0: 36, 3: 35, 4: 81, 15: 70, 6: 88, 7: 89}
+          # JPEXS already exports the source with the ID-based fix. Do not
+          # search for obsolete localized-name calls or inject a duplicate helper.
+          expected = {
+              'SHOP_TAB_PET': 67,
+              'SHOP_TAB_TREASURE': 65,
+              'SHOP_TAB_MATERIAL': 66,
+              'SHOP_TAB_JEWEL': 36,
+              'SHOP_TAB_SCROLL': 35,
+              'SHOP_TAB_BOOK': 81,
+              'SHOP_TAB_POINT': 70,
+              'SHOP_TAB_DRESS': 88,
+              'SHOP_TAB_FLYER': 89,
+          }
+          for tab, shop_id in expected.items():
+              pattern = r'case\\s+GamePredef\\.' + tab + r'\\s*:\\s*shopItemList\\s*=\\s*getShopListById\\s*\\(\\s*' + str(shop_id) + r'\\s*\\)'
+              if not re.search(pattern, s):
+                  raise SystemExit(f'Missing or incorrect initTabs mapping: {tab} -> {shop_id}')
+              print(f'OK initTabs: {tab} -> shop {shop_id}')
 
-          # Emit the actual JPEXS representation before attempting substitutions.
-          lines = s.splitlines()
-          relevant = ('getShopListByName', 'getShopListById', 'setShopListByType',
-                      'initTabs', 'SYSTEMSHOPPANEL_S', 'TBL_SHOP_SLOT', 'gameDataIndex')
-          for line_no, line in enumerate(lines, 1):
-              if any(token in line for token in relevant):
-                  print(f'SHOP_SOURCE:{line_no}: {line}')
+          if not re.search(r'function\\s+getShopListById\\s*\\(_arg_1:int\\)\\s*:\\s*ArrayCollection', s):
+              raise SystemExit('getShopListById helper missing from exported SWF source')
 
-          for lang_index, shop_id in categories.items():
-              pattern = r'getShopListByName\s*\(\s*Language\.SYSTEMSHOPPANEL_S\s*\[\s*' + str(lang_index) + r'\s*\]\s*\)'
-              s, count = re.subn(pattern, f'getShopListById({shop_id})', s)
-              if count < 1:
-                  raise SystemExit(f'No call to localized shop category index {lang_index} found; refusing to build unchanged SWF.')
-              print(f'category index {lang_index} -> shop id {shop_id}: {count} call(s)')
+          dictionary = r'var\\s+_local_1:Array\\s*=\\s*\\[\\s*36\\s*,\\s*65\\s*,\\s*66\\s*,\\s*35\\s*,\\s*81\\s*,\\s*67\\s*,\\s*88\\s*,\\s*89\\s*,\\s*70\\s*\\]'
+          if not re.search(dictionary, s):
+              raise SystemExit('Shop search dictionary does not contain the nine stable IDs')
 
-          # Locate the existing name-based helper by signature and balanced braces.
-          signature = 'getShopListByName'
-          pos = s.find(signature)
-          if pos < 0:
-              raise SystemExit('Original getShopListByName helper not found.')
-          fn_start = s.rfind('function', 0, pos)
-          brace = s.find('{', pos)
-          if fn_start < 0 or brace < 0:
-              raise SystemExit('Could not parse original Shop helper boundaries.')
-          depth = 0
-          fn_end = None
-          for i in range(brace, len(s)):
-              if s[i] == '{':
-                  depth += 1
-              elif s[i] == '}':
-                  depth -= 1
-                  if depth == 0:
-                      fn_end = i + 1
-                      break
-          if fn_end is None:
-              raise SystemExit('Unbalanced braces in original Shop helper.')
+          if 'getShopListById(_local_1[_local_2])' not in s:
+              raise SystemExit('Shop search dictionary is not loading by ID')
 
-          helper = (
-              "        private function getShopListById(_shopId:int):ArrayCollection\\n"
-              "        {\\n"
-              "            var _slots:Object = _core.data.gameDataIndex[GamePredef.TBL_SHOP_SLOT][_shopId];\\n"
-              "            if (_slots == null)\\n"
-              "            {\\n"
-              "                return (new ArrayCollection());\\n"
-              "            };\\n"
-              "            return (addDataToList(_slots));\\n"
-              "        }\\n\\n"
-          )
-          # Insert immediately before the original helper; do not remove the
-          # original name-based helper because unrelated shop flows may use it.
-          s = s[:fn_start] + helper + s[fn_start:]
-
-          for shop_id in categories.values():
-              if f'getShopListById({shop_id})' not in s:
-                  raise SystemExit(f'Verification failed for shop id {shop_id}')
-          if 'private function getShopListById(_shopId:int)' not in s:
-              raise SystemExit('ID-based Shop helper missing after patch.')
-
-          p.write_text(s, encoding='utf-8')
-          print('Verified direct-ID lookups for all nine Shop categories.')
+          print('Verified all nine Shop tabs, ID helper and search dictionary.')
           PY
           mkdir -p work/import-shop/scripts/com/qeedoo/ui/view/compDragable
           cp work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as \
