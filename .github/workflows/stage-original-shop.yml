@@ -1,0 +1,43 @@
+name: Stage verified original Shop candidate
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/stage-original-shop.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: 15552066760
+          run-id: 46770077603
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify and stage exact candidate
+        run: |
+          set -euo pipefail
+          p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
+          git hash-object "$p"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('candidate')
+          b=next(p.rglob('candidate-payload')).read_bytes()
+          s=next(p.rglob('candidate.swf')).read_bytes()
+          assert bytes(v^(i%3) for i,v in enumerate(b,1))==s
+          assert s[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027').write_bytes(b)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$p"
+          if ! git diff --cached --quiet; then
+            git commit -m 'Stage verified original Shop SWF [skip ci]'
+            git push origin HEAD
+          fi
