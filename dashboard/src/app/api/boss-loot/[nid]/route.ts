@@ -9,6 +9,7 @@ import {
     resolveIconDirectory,
 } from "@/lib/icons/resolver"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getBossNamePtBr } from "@/lib/boss-name-translations"
 import { getLootItemNamePtBr } from "@/lib/loot-item-translations"
 
 export const dynamic = "force-dynamic"

@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
         let q = supabase
             .from("vw_item_source")
-            .select("item_id, name, icon_id, template_type")
+            .select("item_id, name, icon_id, template_type, template_table_id")
             .order("item_id", { ascending: true })
             .limit(limit)
 
@@ -54,6 +54,7 @@ export async function GET(request: NextRequest) {
                 name: string
                 icon_id: number | null
                 template_type: number
+                template_table_id: number
             }>).map(async row => {
                 const iconId = Math.max(0, Number(row.icon_id || 0))
                 let iconDataUrl = ""
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
                 }
                 return {
                     itemId: Number(row.item_id),
-                    name: Number(row.template_type) === 29 ? getLootItemNamePtBr(Number(row.item_id), row.name) : row.name,
+                    name: Number(row.template_table_id) === 29 ? getLootItemNamePtBr(Number(row.item_id), row.name) : row.name,
                     iconId,
                     iconDataUrl,
                     templateType: Number(row.template_type),
