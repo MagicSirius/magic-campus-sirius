@@ -199,7 +199,7 @@ function createStaticAvailableAwards(
                 key: `${type}:0`,
                 awardId: 0,
                 type,
-                name: "Kinh nghiệm",
+                name: "Experiência",
                 subtitle: "Adicionar recompensa de experiência",
                 iconId: 0,
                 iconDataUrl: "",
