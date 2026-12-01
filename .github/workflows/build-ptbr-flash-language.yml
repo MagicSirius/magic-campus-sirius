@@ -202,9 +202,6 @@ jobs:
 
           print('Verified all nine Shop tabs, ID helper and search dictionary.')
           PY
-          mkdir -p work/import-shop/scripts/com/qeedoo/ui/view/compDragable
-          cp work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as \
-            work/import-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as
       - name: Diagnose generated ActionScript around parser failure
         run: |
           set -euo pipefail
