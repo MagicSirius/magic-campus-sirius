@@ -209,8 +209,8 @@ The project owner confirmed that the game-data files currently in Sirius are the
 Verified repository exports:
 - `docs/database/game_data/TBL_ITEM_TEMPLATE.json`: 6,468 records; none of IDs `5939–5942` or `60901–60912`.
 - `docs/database/game_data/TBL_EQUIPT_TEMPLATE.json`: 1,872 records; no ID `1833`.
-- `supabase/seeds/data_tbl_item_template.sql`: 6,468 INSERT rows; none of the 16 missing item IDs.
-- `supabase/seeds/data_tbl_equipt_template.sql`: 1,871 INSERT rows plus header/terminator; no equipment ID `1833`.
+- `supabase/seeds/data_tbl_item_template.sql`: 6,469 INSERT lines representing 6,468 unique IDs (ID 15 appears twice); none of the 16 missing item IDs.
+- `supabase/seeds/data_tbl_equipt_template.sql`: 1,872 INSERT rows; no equipment ID `1833`.
 
 The same four public baseline files in Luthebao were checked and contain the same counts and omissions. The current Sirius JSON/SQL exports and the public baseline therefore do not contain the missing template definitions. This confirms the gap is already present in the imported game-data snapshot; it is not a failure to query the currently connected Sirius database.
 
