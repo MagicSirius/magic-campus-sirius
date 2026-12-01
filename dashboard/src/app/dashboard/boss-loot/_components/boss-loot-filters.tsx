@@ -44,13 +44,13 @@ export function BossLootFilters(props: Props) {
             <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-[240px] flex-1">
                     <Label htmlFor="boss-loot-search" className="text-xs">
-                        Tìm theo tên / NID / daily ID
+                        Buscar por nome / NID / ID diário
                     </Label>
                     <Input
                         id="boss-loot-search"
                         value={searchDraft}
                         onChange={e => props.onSearchDraftChange(e.target.value)}
-                        placeholder="Vd. 706 hoặc 2204 hoặc Thất Sắc Kê"
+                        placeholder="Ex.: 706, 2204 ou nome do chefe"
                         disabled={loading}
                     />
                 </div>
@@ -128,7 +128,7 @@ export function BossLootFilters(props: Props) {
                     onClick={props.onClearFilters}
                     disabled={loading}
                 >
-                    Xóa bộ lọc
+                    Limpar filtros
                 </Button>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
