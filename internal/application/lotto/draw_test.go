@@ -183,3 +183,46 @@ func TestDraw_FreeQuotaResetsOnNewDay(t *testing.T) {
 		t.Fatalf("quota did not reset; gold spent: %d", chars.gold)
 	}
 }
+
+func TestDraw_ZeroWeightPlansAreNeverSelected(t *testing.T) {
+	svc, _ := newDrawService(1000)
+	svc.SetGameData(&fakeGameData{byType: map[int][]*models.PlanTemplate{
+		1: {
+			{ID: 100, Ti: 29, Ii: 999, N: 1, R: 0},
+			{ID: 101, Ti: 29, Ii: 5, N: 1, R: 2},
+		},
+	}})
+	for i := 0; i < 100; i++ {
+		plan := svc.rollPlan(svc.gameData.PlansByType(1))
+		if plan == nil || plan.ID != 101 {
+			t.Fatalf("roll selected zero-weight plan: %#v", plan)
+		}
+	}
+}
+
+func TestDraw_AllZeroWeightsRejectedBeforeCharging(t *testing.T) {
+	svc, chars := newDrawService(1000)
+	svc.SetGameData(&fakeGameData{byType: map[int][]*models.PlanTemplate{
+		2: {
+			{ID: 201, Ti: 19, Ii: 900, N: 1, R: 0},
+			{ID: 202, Ti: 19, Ii: 901, N: 1, R: -1},
+		},
+	}})
+	if _, err := svc.Draw(context.Background(), drawChar, 2, 1); err != ErrLottoNoPool {
+		t.Fatalf("all-zero-weight pool should be rejected, got %v", err)
+	}
+	if chars.gold != 1000 {
+		t.Fatalf("gold changed for invalid pool: %d", chars.gold)
+	}
+	lottoLen, _ := svc.BagLengths(context.Background(), drawChar)
+	if lottoLen != 0 {
+		t.Fatalf("invalid pool deposited %d entries", lottoLen)
+	}
+}
+
+func TestPositiveWeightPlans_IgnoreNilAndNonPositive(t *testing.T) {
+	got := positiveWeightPlans([]*models.PlanTemplate{nil, {ID: 1, R: 0}, {ID: 2, R: -1}, {ID: 3, R: 0.5}})
+	if len(got) != 1 || got[0].ID != 3 {
+		t.Fatalf("positiveWeightPlans = %#v, want only ID 3", got)
+	}
+}
