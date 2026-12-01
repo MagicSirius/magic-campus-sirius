@@ -19,7 +19,7 @@ import {
 import {
     AlertDialog,
     AlertDialogAction,
-    AlertDialogCancelar,
+    AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
@@ -44,7 +44,7 @@ const MAINTENANCE_KEY = "maintenance_mode"
 export default function DashboardPage() {
     const [lines, setLines] = useState<GatewayLine[]>([])
     const [loading, setLoading] = useState(true)
-    const [deleteTarget, setExcluirTarget] = useState<GatewayLine | null>(null)
+    const [deleteTarget, setDeleteTarget] = useState<GatewayLine | null>(null)
     const [maintenance, setMaintenance] = useState<boolean | null>(null)
     const [pendingMaintenance, setPendingMaintenance] = useState<boolean | null>(null)
     const [maintenanceBusy, setMaintenanceBusy] = useState(false)
@@ -80,7 +80,7 @@ export default function DashboardPage() {
         }
     }
 
-    async function handleExcluir() {
+    async function handleDelete() {
         if (!deleteTarget) return
         try {
             await gatewayConfigService.remove(deleteTarget.id)
@@ -89,7 +89,7 @@ export default function DashboardPage() {
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Falha ao excluir")
         } finally {
-            setExcluirTarget(null)
+            setDeleteTarget(null)
         }
     }
 
@@ -229,7 +229,7 @@ export default function DashboardPage() {
                                             <Button
                                                 variant="destructive"
                                                 size="sm"
-                                                onClick={() => setExcluirTarget(line)}
+                                                onClick={() => setDeleteTarget(line)}
                                             >
                                                 Excluir
                                             </Button>
@@ -242,7 +242,7 @@ export default function DashboardPage() {
                 </CardContent>
             </Card>
 
-            <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && setExcluirTarget(null)}>
+            <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && setDeleteTarget(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Excluir a linha {deleteTarget?.id}?</AlertDialogTitle>
@@ -252,8 +252,8 @@ export default function DashboardPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancelar>Cancelarar</AlertDialogCancelar>
-                        <AlertDialogAction onClick={handleExcluir}>Excluir</AlertDialogAction>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -276,9 +276,9 @@ export default function DashboardPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancelar disabled={maintenanceBusy}>Cancelarar</AlertDialogCancelar>
+                        <AlertDialogCancel disabled={maintenanceBusy}>Cancelar</AlertDialogCancel>
                         <AlertDialogAction onClick={commitMaintenance} disabled={maintenanceBusy}>
-                            {maintenanceBusy ? "Aplicando…" : "Confirmarar"}
+                            {maintenanceBusy ? "Aplicando…" : "Confirmar"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
