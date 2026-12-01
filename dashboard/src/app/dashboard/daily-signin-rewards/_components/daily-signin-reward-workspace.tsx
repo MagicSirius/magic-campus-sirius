@@ -536,7 +536,7 @@ export function DailySigninRewardWorkspace() {
                                             variant="outline"
                                             size="icon"
                                             onClick={() => addDraft(item, 1)}
-                                            aria-label={`Thêm ${item.name} vào nhóm phần thưởng ngày`}
+                                            aria-label={`Adicionar ${item.name} ao grupo de recompensas diárias`}
                                         >
                                             <ChevronRight className="h-4 w-4" />
                                         </Button>
