@@ -135,14 +135,14 @@ jobs:
           p = Path('work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
           s = p.read_text(encoding='utf-8-sig')
 
-          # Inspect actual exported source before choosing a patch.
-          lines = s.splitlines()
-          for i, line in enumerate(lines):
-              if any(token in line for token in ('getShopListByName', 'getShopListById', 'SYSTEMSHOPPANEL_S', 'TBL_SHOP_SLOT', 'SHOP_TAB_PET', 'initDictionary')):
-                  print(f'{i+1}: {line}')
-          raise SystemExit('Diagnostic only: inspect actual exported Shop source before patching.')
+          # The current binary already contains getShopListById; repair the remaining dictionary lookup.
+          old = 'getShopListByName(Language.SYSTEMSHOPPANEL_S[_loc1_[_loc2_]])'
+          new = 'getShopListById(int([36,65,66,35,81,67,88,89,70][_loc2_]))'
+          assert s.count(old) == 1, 'Unexpected dictionary lookup'
+          assert 'private function getShopListById' in s
+          s = s.replace(old, new)
           p.write_text(s, encoding='utf-8')
-          print(f'Patched all 9 categories; call-site counts={counts}; dictionary lookup patched.')
+          print('Repaired remaining name-based dictionary lookup')
           PY
           mkdir -p work/import-shop/scripts/com/qeedoo/ui/view/compDragable
           cp work/export-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as \
