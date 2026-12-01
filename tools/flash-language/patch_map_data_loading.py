@@ -202,7 +202,7 @@ def patch_star_map(path):
          init();
       }
 '''
-    s = add_after(s, "      private function init()", "\n" + handler, "StarInstanceMap event handler")
+    s = add_after(s, "      private var _waitingForWarMapData:Boolean = false;", "\n" + handler, "StarInstanceMap event handler")
     replacement = '''      private function init() : void
       {
          var _loc1_:Array = _core.data.gameData[GamePredef.TBL_WAR_MAP] as Array;
