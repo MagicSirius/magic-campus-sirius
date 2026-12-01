@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"strconv"
 	"sync"
 	"time"
 
@@ -175,22 +176,33 @@ func (s *Service) AddToBag(ctx context.Context, charID int64, kind string, entry
 	return s.saveState(ctx, charID, state)
 }
 
+func resolveBagGrant(entry LottoEntry) (int, domainitem.ItemType, int, error) {
+	templateID, err := strconv.Atoi(entry.Ii)
+	if err != nil || templateID <= 0 {
+		return 0, 0, 0, fmt.Errorf("lotto: invalid template id %q", entry.Ii)
+	}
+	if entry.N <= 0 {
+		return 0, 0, 0, fmt.Errorf("lotto: invalid reward quantity %d", entry.N)
+	}
+
+	switch entry.Ti {
+	case "29":
+		return templateID, domainitem.ItemTypeConsumable, entry.N, nil
+	case "19", "27":
+		return templateID, domainitem.ItemTypeEquipment, entry.N, nil
+	default:
+		return 0, 0, 0, fmt.Errorf("lotto: unsupported reward template table %q", entry.Ti)
+	}
+}
+
 func (s *Service) grantEntry(ctx context.Context, charID int64, entry LottoEntry) error {
 	if s.itemService == nil {
 		return fmt.Errorf("lotto: item service unavailable")
 	}
-	templateID := parseInt(entry.Ii)
-	if templateID <= 0 {
-		return fmt.Errorf("lotto: invalid template id %q", entry.Ii)
+	templateID, itemType, count, err := resolveBagGrant(entry)
+	if err != nil {
+		return err
 	}
-	count := entry.N
-	if count <= 0 {
-		count = 1
-	}
-	itemType := domainitem.ItemTypeConsumable
-	if entry.Ti == "19" || entry.Ti == "27" {
-		itemType = domainitem.ItemTypeEquipment
-	}
-	_, err := s.itemService.AddItemWithBind(ctx, charID, templateID, itemType, count, entry.B == 1)
+	_, err = s.itemService.AddItemWithBind(ctx, charID, templateID, itemType, count, entry.B == 1)
 	return err
 }
