@@ -1,0 +1,1 @@
+UPDATE data.data_tbl_npc SET on_service_text = 'O Chefe da Recompensa em Ouro permite desafios em diferentes níveis e concede grandes quantidades de Notas de Ouro. A partir do nível 20, recomendamos formar um grupo para enfrentá-lo.\nAo vencer o desafio de nível 5, você receberá 1.000 Notas de Prata.\nAo vencer o desafio de nível 10, você receberá…' WHERE id = 143;
