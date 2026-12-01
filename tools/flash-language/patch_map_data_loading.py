@@ -241,17 +241,30 @@ def main():
     root = parser.parse_args().root / "scripts/com/qeedoo/ui/view"
     files = {
         "MapPanel": root / "compDragable/MapPanel.as",
+        "TipMap": root / "comp/TipMap.as",
         "StarInstanceMap": root / "comp/StarInstanceMap.as",
     }
     for name, path in files.items():
         if not path.is_file():
             raise SystemExit(f"Missing FFDec export {name}: {path}")
     patch_map_panel(files["MapPanel"])
+    patch_tip_map(files["TipMap"])
     patch_star_map(files["StarInstanceMap"])
+    required = {
+        "MapPanel": ["GameDataEvent.DATA_RECIEVED", "getGameDataList(GamePredef.TBL_MAP)"],
+        "TipMap": [
+            "GameDataEvent.DATA_RECIEVED",
+            "getGameDataList(GamePredef.TBL_MAP)",
+            "getGameDataList(GamePredef.TBL_MAP_CREATURE)",
+            "onMapDataReceived",
+        ],
+        "StarInstanceMap": ["GameDataEvent.DATA_RECIEVED", "getGameDataList(GamePredef.TBL_WAR_MAP)"],
+    }
     for name, path in files.items():
         data = path.read_text(encoding="utf-8")
-        if "GameDataEvent.DATA_RECIEVED" not in data or "getGameDataList" not in data:
-            raise SystemExit(f"{name} patch verification failed")
+        missing = [token for token in required[name] if token not in data]
+        if missing:
+            raise SystemExit(f"{name} patch verification failed; missing: {missing}")
         print(f"PATCHED {name}: {path.stat().st_size:,} bytes")
 
 
