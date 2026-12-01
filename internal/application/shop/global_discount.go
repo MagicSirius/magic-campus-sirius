@@ -73,10 +73,9 @@ func shopSlotClientDTO(slot *models.ShopSlotTemplate, shopType int) map[string]i
 		"pType2":   int(slot.PType2),
 		"point":    applyShopCurrencyDiscount(basePoint, character.CurrencyExPoint),
 		"position": int(slot.Position),
-		// priceAll is the original bulk-buy/reference price used by the
-		// client data model; keep it unchanged rather than treating it as
+		// priceAll remains the original reference/bulk-buy field. It is not
 		// the per-item amount charged by BuyItem.
-		"priceAll": int64(slot.PriceAll),
+		"priceAll": baseGold,
 		"quality":  int(slot.Quality),
 		"r":        slot.R,
 		"sale":     slot.Sale,
