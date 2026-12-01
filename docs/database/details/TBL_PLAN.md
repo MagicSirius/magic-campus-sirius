@@ -131,3 +131,17 @@ Field semantics in the creature subset, based on the observed production rows:
 - 37 rows have `n<=0`; do not coerce them to quantity 1.
 
 This audit confirms that the complete plan set cannot be safely switched on by a single generic weighted-roll loop. Source-key validation, template-type dispatch, original rate semantics, conditional `p`, and pet capture behavior all need explicit handling first.
+
+
+## Cross-check against the original Luthebao creature seed
+
+The original `supabase/seeds/data_tbl_creature.sql` was inspected in four line-range reads: it contains exactly 2,016 unique creature template IDs, ranging from 1 to 2,330. A set comparison against the Sirius `data.data_tbl_creature` table found no missing IDs and no extra IDs: Sirius already matches the original creature-template ID set exactly.
+
+This corrects an important interpretation of the previous source-coverage query. The 1,141 unmatched values are not missing creature templates that can be restored from Luthebao. They are distinct second segments of `st` in the `t=3` plan rows that do not exist as creature-template IDs in either the original Luthebao creature seed or Sirius. The 969 values above the creature table's maximum ID are especially clear orphan references; the remaining 172 are gaps inside the ID range, not proof of missing templates.
+
+Therefore:
+- Do not import or fabricate creature templates to satisfy these plan references.
+- Treat the 1,141 source keys as orphaned/unresolved plan sources until the original server-side `getPlanByRate` caller and source-ID mapping are verified.
+- Keep the existing 1,127 plan source IDs that resolve to real creature templates as the only candidate set for a future controlled comparison; they are still not automatically safe to activate because reward-type dispatch, rate semantics, conditions and duplicate-source handling remain unresolved.
+
+The earlier wording "recover 1,141 missing creature origins" is superseded by this result. The correct task is to identify why those `st` source keys have no corresponding creature template and whether they are obsolete, refer to another entity family, or are legacy data.
