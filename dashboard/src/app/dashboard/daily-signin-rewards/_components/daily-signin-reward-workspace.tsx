@@ -554,8 +554,7 @@ export function DailySigninRewardWorkspace() {
                         </CardTitle>
                         <CardDescription>
                             Cada grupo representa uma categoria inc diferente. Arraste os itens
-                            do painel esquerdo para a área correspondente para adicioná-los
-                            nhóm.
+                            do painel esquerdo para a área correspondente para adicioná-los.
                         </CardDescription>
                     </CardHeader>
 
@@ -585,11 +584,11 @@ export function DailySigninRewardWorkspace() {
                                             {bucket.title}
                                         </h3>
                                         <Badge variant="outline">
-                                            {list.length} mục
+                                            {list.length} itens
                                         </Badge>
                                         {bucket.weighted ? (
                                             <Badge variant="secondary">
-                                                Tổng trọng số: {totalWeight}
+                                                Peso total: {totalWeight}
                                             </Badge>
                                         ) : null}
                                     </div>
@@ -609,7 +608,7 @@ export function DailySigninRewardWorkspace() {
                                         {list.length === 0 ? (
                                             <span>
                                                 Arraste os itens para cá para adicioná-los
-                                                vào nhóm này.
+                                                a este grupo.
                                             </span>
                                         ) : (
                                             list.map(draft => {
@@ -768,8 +767,7 @@ export function DailySigninRewardWorkspace() {
                                                                         {
                                                                             ratePercent
                                                                         }
-                                                                        % xác
-                                                                        suất
+                                                                        % de chance
                                                                     </p>
                                                                 ) : !bucket.weighted ? (
                                                                     <p className="text-[11px] text-muted-foreground">
