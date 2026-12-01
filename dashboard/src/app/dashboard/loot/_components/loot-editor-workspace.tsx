@@ -488,7 +488,7 @@ export function LootEditorWorkspace({ cid }: { cid: number }) {
                                         EXP
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <div className="font-medium">Kinh nghiệm</div>
+                                        <div className="font-medium">Experiência</div>
                                         <div className="text-xs text-muted-foreground">
                                             EXP adicionada ao personagem quando a recompensa for sorteada
                                         </div>
