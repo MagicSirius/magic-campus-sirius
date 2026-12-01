@@ -131,19 +131,23 @@ export async function GET(
         const nameByItemId = new Map<number, string>()
         const iconIdByItemId = new Map<number, number>()
         if (itemIds.length > 0) {
+            // Creature loot rows in this table use item-template IDs (type 29).
+            // Query the source table directly: vw_item_source UNIONs item and
+            // equipment templates, whose IDs can overlap and return the wrong name.
             const namesRes = await supabase
-                .from("vw_item_source")
-                .select("item_id, name, icon_id")
-                .in("item_id", itemIds)
+                .schema("data")
+                .from("data_tbl_item_template")
+                .select("id, name, icon_code")
+                .in("id", itemIds)
             if (namesRes.error) throw new Error(namesRes.error.message)
             for (const row of (namesRes.data || []) as Array<{
-                item_id: number | string
+                id: number | string
                 name: string
-                icon_id: number | string | null
+                icon_code: number | string | null
             }>) {
-                const id = Number(row.item_id)
+                const id = Number(row.id)
                 nameByItemId.set(id, row.name)
-                iconIdByItemId.set(id, Math.max(0, Number(row.icon_id || 0)))
+                iconIdByItemId.set(id, Math.max(0, Number(row.icon_code || 0)))
             }
         }
 
