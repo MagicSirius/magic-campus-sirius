@@ -100,17 +100,17 @@ export default function LootPage() {
     const rowEnd = result ? Math.min(currentPage * query.pageSize, result.total) : 0
 
     const summaryText = useMemo(() => {
-        if (!result) return loading ? "Đang tải dữ liệu..." : "Không có dữ liệu."
-        return `${result.total} quái có cấu hình rơi | Trang ${result.page}/${Math.max(result.totalPages, 1)}`
+        if (!result) return loading ? "Carregando dados..." : "Nenhum dado encontrado."
+        return `${result.total} monstros com tabela de espólios configurada | Trang ${result.page}/${Math.max(result.totalPages, 1)}`
     }, [result, loading])
 
     return (
         <section className="flex h-[calc(100vh-10rem)] min-h-[640px] flex-col gap-4 overflow-hidden">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 className="text-xl font-semibold">Quản lý rớt vật phẩm</h2>
+                    <h2 className="text-xl font-semibold">Gerenciamento de espólios</h2>
                     <p className="text-sm text-muted-foreground">
-                        Cấu hình bảng rơi sau khi kết thúc trận đấu cho từng loại quái.
+                        Configure os espólios recebidos após as batalhas para cada tipo de monstro.
                     </p>
                 </div>
                 <Button type="button" onClick={() => void runSearch(queryRef.current)} disabled={loading}>
