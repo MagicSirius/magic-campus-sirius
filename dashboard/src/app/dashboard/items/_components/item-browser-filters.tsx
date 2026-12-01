@@ -85,7 +85,7 @@ export function ItemBrowserFilters({
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="text"
-                                placeholder="Tên, item ID..."
+                                placeholder="Nome ou ID do item..."
                                 autoComplete="off"
                                 value={searchDraft}
                                 onChange={event =>
@@ -155,15 +155,15 @@ export function ItemBrowserFilters({
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="item_id">Item ID</SelectItem>
-                            <SelectItem value="name">Tên</SelectItem>
+                            <SelectItem value="name">Nome</SelectItem>
                             <SelectItem value="kind">Kind</SelectItem>
                             <SelectItem value="template_type">Type</SelectItem>
                             <SelectItem value="required_level">
-                                Yêu cầu cấp
+                                Nível necessário
                             </SelectItem>
-                            <SelectItem value="max_stack">Stack tối đa</SelectItem>
+                            <SelectItem value="max_stack">Pilha máxima</SelectItem>
                             <SelectItem value="template_level">
-                                Cấp vật phẩm
+                                Nível do item
                             </SelectItem>
                         </SelectContent>
                     </Select>
@@ -179,7 +179,7 @@ export function ItemBrowserFilters({
                             <SelectValue placeholder="Thứ tự" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="asc">Tăng dần</SelectItem>
+                            <SelectItem value="asc">Crescente</SelectItem>
                             <SelectItem value="desc">Giảm dần</SelectItem>
                         </SelectContent>
                     </Select>
@@ -224,7 +224,7 @@ export function ItemBrowserFilters({
                             onClick={onClearFilters}
                             disabled={loading}
                         >
-                            Xóa bộ lọc
+                            Limpar filtros
                         </Button>
                     </div>
                 </div>
