@@ -223,6 +223,10 @@ func (m *Manager) GetAllPmRights() []*models.PmRightTemplate {
 	return m.cache.GetAllPmRights()
 }
 
+func (m *Manager) GetAllShopSlots() []*models.ShopSlotTemplate {
+	return m.cache.GetAllShopSlots()
+}
+
 func (m *Manager) GetShopSlotsBySid(sid int) []*models.ShopSlotTemplate {
 	return m.cache.GetShopSlotsBySid(sid)
 }
