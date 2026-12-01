@@ -5,6 +5,7 @@ package scene
 
 import (
 	"context"
+	"fmt"
 	"errors"
 	"strconv"
 	"time"
@@ -322,16 +323,47 @@ func (h *Handler) ToSafe(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	_ = rtmputils.UpsertSocialPresence(ctx.Context, h.presenceStore, characterID, "", currentRoomID, safeX, safeY, ctx.Connection.GetChannelID())
 
 	char, charErr := h.charService.GetByID(ctx.Context, characterID)
-	if charErr == nil && char.CurrentHP <= 0 {
-		char.CurrentHP = char.MaxHP / 2
-		char.CurrentMP = char.MaxMP / 2
-		if char.CurrentHP < 1 {
-			char.CurrentHP = 1
+	if charErr != nil {
+		h.logger.Warn("Failed to load character after toSafe", zap.Int64("character_id", characterID), zap.Error(charErr))
+	} else if char.CurrentHP <= 0 {
+		storedMaxHP := char.MaxHP
+
+		// GetByID may return persisted base fields without runtime-derived maxima.
+		// Recalculate before reviving; otherwise MaxHP can be zero and the old
+		// fallback silently restores exactly 1 HP.
+		char.RecalculateStats()
+		if h.itemService != nil {
+			bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, characterID)
+			char.ApplyEquipmentBonuses(bonuses)
 		}
+
+		if char.MaxHP <= 0 {
+			h.logger.Error("Cannot revive character in toSafe: effective MaxHP is not valid",
+				zap.Int64("character_id", characterID),
+				zap.Int("stored_hp", char.CurrentHP),
+				zap.Int("stored_max_hp", storedMaxHP),
+				zap.Int("recalculated_max_hp", char.MaxHP),
+				zap.Int("recalculated_max_mp", char.MaxMP))
+			return nil, fmt.Errorf("cannot revive character %d: effective MaxHP is %d", characterID, char.MaxHP)
+		}
+
+		char.CurrentHP = max(1, char.MaxHP/2)
+		char.CurrentMP = max(0, char.MaxMP/2)
 		if err := h.charService.Save(ctx.Context, char); err != nil {
-			h.logger.Warn("Failed to save character after toSafe revive", zap.Error(err))
+			h.logger.Error("Failed to save character after toSafe revive",
+				zap.Int64("character_id", characterID),
+				zap.Int("restored_hp", char.CurrentHP),
+				zap.Int("effective_max_hp", char.MaxHP),
+				zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
 		}
-		ctx.Connection.SendCallback("onUPP", map[string]interface{}{
+		h.logger.Info("Character revived by toSafe",
+			zap.Int64("character_id", characterID),
+			zap.Int("stored_max_hp", storedMaxHP),
+			zap.Int("effective_max_hp", char.MaxHP),
+			zap.Int("restored_hp", char.CurrentHP),
+			zap.Int("restored_mp", char.CurrentMP))
+		_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 			"currentHp": char.CurrentHP,
 			"currentMp": char.CurrentMP,
 		})
