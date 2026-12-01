@@ -6,11 +6,24 @@ package combat
 import (
 	"strconv"
 
+	domainchar "mcgame-server/internal/domain/character"
+
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
+
+func (h *Handler) refreshEffectiveCharacterVitals(ctx *rtmp.RPCContext, char *domainchar.Character) {
+	if char == nil {
+		return
+	}
+	char.RecalculateStats()
+	if h.itemService != nil {
+		bonuses := h.itemService.AggregateEquipmentStats(ctx.Context, char.ID)
+		char.ApplyEquipmentBonuses(bonuses)
+	}
+}
 
 func (h *Handler) MazeRecover(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
@@ -41,6 +54,8 @@ func (h *Handler) MazeRecover(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	h.refreshEffectiveCharacterVitals(ctx, char)
+
 	if hp > 0 {
 		char.CurrentHP += hp
 		if char.CurrentHP > char.MaxHP {
@@ -48,7 +63,8 @@ func (h *Handler) MazeRecover(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		}
 
 		if err := h.charService.Save(ctx.Context, char); err != nil {
-			h.logger.Warn("Failed to save character after maze recover", zap.Error(err))
+			h.logger.Error("Failed to persist character recovery", zap.Int64("character_id", characterID), zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
 		}
 
 		ctx.Connection.SendCallback("onUPP", map[string]interface{}{
@@ -72,6 +88,8 @@ func (h *Handler) UseBloodBag(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	h.refreshEffectiveCharacterVitals(ctx, char)
+
 	const hpRestore = 500
 	char.CurrentHP += hpRestore
 	if char.CurrentHP > char.MaxHP {
@@ -79,8 +97,9 @@ func (h *Handler) UseBloodBag(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	if err := h.charService.Save(ctx.Context, char); err != nil {
-		h.logger.Warn("Failed to save character after use blood bag", zap.Error(err))
-	}
+			h.logger.Error("Failed to persist character recovery", zap.Int64("character_id", characterID), zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
+		}
 
 	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"hp": char.CurrentHP,
@@ -106,6 +125,8 @@ func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interf
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	h.refreshEffectiveCharacterVitals(ctx, char)
+
 	goldCost := int64(100)
 	if char.MoneyBind < goldCost {
 		h.logger.Warn("BBGoldRelive: insufficient gold",
@@ -122,8 +143,9 @@ func (h *Handler) BBGoldRelive(ctx *rtmp.RPCContext, args []interface{}) (interf
 	char.CurrentHP = char.MaxHP
 	char.CurrentMP = char.MaxMP
 	if err := h.charService.Save(ctx.Context, char); err != nil {
-		h.logger.Warn("Failed to save character after bb gold relive", zap.Error(err))
-	}
+			h.logger.Error("Failed to persist character recovery", zap.Int64("character_id", characterID), zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
+		}
 
 	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"currentHp": char.CurrentHP,
@@ -151,14 +173,17 @@ func (h *Handler) BBNormalRelive(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	h.refreshEffectiveCharacterVitals(ctx, char)
+
 	char.CurrentHP = char.MaxHP / 2
 	char.CurrentMP = char.MaxMP / 2
 	if char.CurrentHP < 1 {
 		char.CurrentHP = 1
 	}
 	if err := h.charService.Save(ctx.Context, char); err != nil {
-		h.logger.Warn("Failed to save character after bb normal relive", zap.Error(err))
-	}
+			h.logger.Error("Failed to persist character recovery", zap.Int64("character_id", characterID), zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
+		}
 
 	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"currentHp": char.CurrentHP,
@@ -194,11 +219,14 @@ func (h *Handler) FreeRelive(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	h.refreshEffectiveCharacterVitals(ctx, char)
+
 	char.CurrentHP = char.MaxHP
 	char.CurrentMP = char.MaxMP
 	if err := h.charService.Save(ctx.Context, char); err != nil {
-		h.logger.Warn("Failed to save character after free relive", zap.Error(err))
-	}
+			h.logger.Error("Failed to persist character recovery", zap.Int64("character_id", characterID), zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
+		}
 
 	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"currentHp": char.CurrentHP,
@@ -248,11 +276,14 @@ func (h *Handler) ReliveUseItem(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return rtmp.ErrorToResponse(err), nil
 	}
 
+	h.refreshEffectiveCharacterVitals(ctx, char)
+
 	char.CurrentHP = char.MaxHP
 	char.CurrentMP = char.MaxMP
 	if err := h.charService.Save(ctx.Context, char); err != nil {
-		h.logger.Warn("Failed to save character after relive", zap.Error(err))
-	}
+			h.logger.Error("Failed to persist character recovery", zap.Int64("character_id", characterID), zap.Error(err))
+			return rtmp.ErrorToResponse(err), nil
+		}
 
 	ctx.Connection.SendCallback("onUPP", map[string]interface{}{
 		"currentHp": char.CurrentHP,
