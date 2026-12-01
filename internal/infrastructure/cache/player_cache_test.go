@@ -511,6 +511,49 @@ func TestPlayerCache_LoadPlayer(t *testing.T) {
 	}
 }
 
+func TestRefreshCachedCharacterVitals_UsesDatabaseValues(t *testing.T) {
+	cached := NewPlayerData(1)
+	cached.Character = &character.Character{
+		ID: 1, CurrentHP: 1, CurrentMP: 1, CurrentSP: 1,
+		MaxHP: 100, MaxMP: 50, MaxSP: 25,
+	}
+	authoritative := &character.Character{
+		ID: 1, CurrentHP: 876, CurrentMP: 432, CurrentSP: 21,
+		MaxHP: 1200, MaxMP: 600, MaxSP: 30,
+	}
+
+	refreshCachedCharacterVitals(cached, authoritative)
+
+	got := cached.GetCharacter()
+	if got.CurrentHP != 876 || got.CurrentMP != 432 || got.CurrentSP != 21 {
+		t.Fatalf("cached vitals = HP:%d MP:%d SP:%d, want HP:876 MP:432 SP:21", got.CurrentHP, got.CurrentMP, got.CurrentSP)
+	}
+	if got.MaxHP != 1200 || got.MaxMP != 600 || got.MaxSP != 30 {
+		t.Fatalf("cached maxima = HP:%d MP:%d SP:%d, want HP:1200 MP:600 SP:30", got.MaxHP, got.MaxMP, got.MaxSP)
+	}
+}
+
+func TestPlayerCache_LoadHotState_UsesDatabaseVitals(t *testing.T) {
+	cache, charRepo, _, _, _, _ := newTestPlayerCache(t)
+	charRepo.characters[1] = &character.Character{
+		ID: 1, MapID: 7, PosX: 11, PosY: 22,
+		CurrentHP: 876, CurrentMP: 432, MaxHP: 1200, MaxMP: 600,
+		TempBagSlots: 5, MxTempBagSlots: 250,
+	}
+
+	buf, err := cache.LoadHotState(context.Background(), 1)
+	if err != nil {
+		t.Fatalf("LoadHotState failed: %v", err)
+	}
+	state := buf.Snapshot()
+	if state.CurrentHP != 876 || state.CurrentMP != 432 {
+		t.Fatalf("hot-state vitals = HP:%d MP:%d, want HP:876 MP:432", state.CurrentHP, state.CurrentMP)
+	}
+	if state.MaxHP != 1200 || state.MaxMP != 600 {
+		t.Fatalf("hot-state maxima = HP:%d MP:%d, want HP:1200 MP:600", state.MaxHP, state.MaxMP)
+	}
+}
+
 func TestPlayerCache_LoadPlayer_AlreadyCached(t *testing.T) {
 	cache, charRepo, _, _, _, _ := newTestPlayerCache(t)
 	ctx := context.Background()
