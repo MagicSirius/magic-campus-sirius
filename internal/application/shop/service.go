@@ -269,7 +269,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	if shopSlot.PType1 > 0 {
 		// --- SPECIAL CURRENCY LOGIC (PType1) ---
 		currencyType = int(shopSlot.PType1)
-		unitPrice := applyShopCurrencyDiscount(int64(shopSlot.PNum1), currencyType)
+		unitPrice := applyShopSpecialCurrencyDiscount(int64(shopSlot.PNum1), currencyType)
 		cost, err = calculateShopTotal(unitPrice, amount)
 		if err != nil { return nil, err }
 
@@ -342,7 +342,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	// 3a. Calculate Cost for PType2 (Secondary Cost)
 	if shopSlot.PType2 > 0 {
 		currencyType2 := int(shopSlot.PType2)
-		unitPrice2 := applyShopCurrencyDiscount(int64(shopSlot.PNum2), currencyType2)
+		unitPrice2 := applyShopSpecialCurrencyDiscount(int64(shopSlot.PNum2), currencyType2)
 		cost2, err := calculateShopTotal(unitPrice2, amount)
 		if err != nil { return nil, err }
 
