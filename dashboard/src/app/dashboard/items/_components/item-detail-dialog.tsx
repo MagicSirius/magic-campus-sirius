@@ -151,7 +151,7 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                         <Separator />
 
                         <div>
-                            <h4 className="text-sm font-semibold mb-2">Thông tin cơ bản</h4>
+                            <h4 className="text-sm font-semibold mb-2">Informações básicas</h4>
                             <div className="rounded-lg border px-3">
                                 <FieldRow label="ID">{val(t, "id")}</FieldRow>
                                 <FieldRow label="Nome">{val(t, "name")}</FieldRow>
