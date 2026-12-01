@@ -22,7 +22,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-and-verify:
-    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'github-actions[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -122,6 +121,41 @@ jobs:
           mkdir -p work/import/scripts/com/qeedoo/game/config
           cp work/export/scripts/com/qeedoo/game/config/Language.as \
             work/import/scripts/com/qeedoo/game/config/Language.as
+      - name: Verify character panel tab bindings use PT-BR localization keys
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          panel = Path('docs/client/view/view/compDragable/CharactorPanel.as').read_text(encoding='utf-8-sig')
+          language = Path('tools/flash-language/source/Language.as').read_text(encoding='utf-8-sig')
+          bindings = {
+              'tabBtn0.label': 'Language.CHARACTORPANEL_U[3]',
+              'tabBtn2.label': 'Language.CHARACTORPANEL_U[32]',
+              'tabBtn1.label': 'Language.CHARACTORPANEL_U[4]',
+              'tabBtn3.label': 'Language.CHARACTORPANEL_U[47]',
+              'tabBtn4.label': 'Language.MOUNTPANEL_U[0]',
+          }
+          for target, key in bindings.items():
+              target_pos = panel.find(target)
+              pos = panel.rfind(key, 0, target_pos)
+              if target_pos < 0 or pos < 0 or target_pos - pos > 500:
+                  raise SystemExit(f'Missing localization binding for {target}')
+          required = [
+              'CHARACTORPANEL_U[7] = "Personagem"',
+              'CHARACTORPANEL_U[3] = "Equipamento"',
+              'CHARACTORPANEL_U[32] = "Arma espiritual"',
+              'CHARACTORPANEL_U[4] = "Atributos"',
+              'CHARACTORPANEL_U[47] = "Constelação"',
+              'MOUNTPANEL_U[0] = "Montaria"',
+              'CHARACTORPANEL_S[25] = "Conjunto de equipamentos assinados"',
+              'CHARACTORPANEL_S[27] = "Conjunto de equipamentos brilhante"',
+          ]
+          missing = [value for value in required if value not in language]
+          if missing:
+              raise SystemExit(f'Missing PT-BR character panel strings: {missing}')
+          print('Character panel tab bindings and PT-BR labels verified.')
+          PY
       - name: Audit source and merged language for residual Vietnamese
         run: |
           set -euo pipefail
@@ -236,7 +270,7 @@ jobs:
           if not p.is_file():
               raise SystemExit('Compiled Language class was not found after import')
           s = p.read_text(encoding='utf-8', errors='replace')
-          required = ['Encerrar encontro automático','Tempo restante permitido para jogar','Confirmar agora','Evolução','Mascotes']
+          required = ['Encerrar encontro automático','Tempo restante permitido para jogar','Confirmar agora','Evolução','Mascotes','Personagem','Equipamento','Arma espiritual','Atributos','Constelação','Montaria','Conjunto de equipamentos assinados','Conjunto de equipamentos brilhantes']
           missing = [value for value in required if value not in s]
           if missing:
               raise SystemExit(f'PT-BR strings missing after SWF import: {missing}')
