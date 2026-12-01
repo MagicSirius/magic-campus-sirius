@@ -73,3 +73,24 @@ The earlier inferred description of `r` as exclusively `0.0–1.0` is not valid 
 This observed distribution is inconsistent with the old `0.0–1.0` inference and does not, by itself, prove whether `r` is a percentage, a weight, or another game-specific scale. The existing Sirius `TBL_CREATURE_LOOT.rate` uses a separate runtime scale (the current combat code rolls against 50,000); no conversion should be assumed without the original server algorithm or a validated client/server trace.
 
 A comparison of overlapping source/item pairs found only 15 exact pairs between `TBL_PLAN` and `TBL_CREATURE_LOOT`, with inconsistent rate, quantity, quality, and bind values. Therefore, do not blindly merge, replace, or multiply the two sources. Preserve raw `r`, `q`, `n`, `b`, `p`, and `qid` until their semantics are verified. In particular, skip or quarantine `r=0`, `r=150`, and non-positive quantities from automatic grants pending validation; never coerce quantity zero to one.
+
+
+## Creature-plan reference integrity (same snapshot)
+
+A second read-only pass resolved the `ti` values against their actual template tables:
+
+| `ti` | Template | Rows |
+|---:|---|---:|
+| 29 | TBL_ITEM_TEMPLATE | 14,386 |
+| 19 | TBL_EQUIPT_TEMPLATE | 1,074 |
+| 12 | TBL_CREATURE | 342 |
+| 52 | TBL_SKILL | 93 |
+| 86 | TBL_FAIRY_TEMPALTE | 16 |
+| 98 | TBL_MEDAL | 10 |
+| **Total** | | **15,921** |
+
+Across these six recognized template types, 17 references do not resolve: 16 item-template references (`ti=29`) and 1 equipment-template reference (`ti=19`). All skill, fairy-template, creature, and medal references resolve. The earlier 136 "unresolved" count was only a partial join that omitted the three less common template tables; it must not be treated as an error count.
+
+Additional observed fields: 2,911 rows have a non-zero `q` override; 651 rows have non-zero `p` (conditional/sub-plan semantics still unverified); 1 row has a positive `qid`; 37 rows have `n <= 0`. These values must be preserved exactly during import. No automatic fallback from non-positive quantity to 1 is safe for a faithful reproduction until the original behavior is confirmed.
+
+The source-key prefix `t=3` spans 2,268 distinct creature IDs. This establishes that it is a substantial creature-associated plan set, but does not establish that every creature is active, killable, or should have every plan row automatically rolled by the current combat pipeline.
