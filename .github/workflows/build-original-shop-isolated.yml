@@ -1,0 +1,99 @@
+name: Build isolated original Shop
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/build-original-shop-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Recover original and current SWF
+        run: |
+          set -euo pipefail
+          mkdir -p work/original work/current work/ffdec work/import/scripts/com/qeedoo/game/config
+          p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
+          curl -fLsS --retry 3 "https://raw.githubusercontent.com/luthebao/mcgame/main/$p" -o work/original/payload
+          test "$(git hash-object work/original/payload)" = a061ba9f9c27693723b624efd9ebd4dac2ee3d31
+          cp "$p" work/current/payload
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ('original','current'):
+              p=Path('work')/name
+              b=bytes(v^(i%3) for i,v in enumerate((p/'payload').read_bytes(),1))
+              assert b[:3] in (b'FWS',b'CWS',b'ZWS')
+              (p/'game.swf').write_bytes(b)
+          PY
+      - name: Export original Shop and current language
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          jar="$(find work/ffdec -name ffdec.jar -print -quit)"
+          for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
+            java -Xmx5g -jar "$jar" -selectclass "$cls" -export script work/original/export work/original/game.swf
+          done
+          java -Xmx5g -jar "$jar" -selectclass com.qeedoo.game.config.Language -export script work/current/export work/current/game.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          root=Path('work')
+          rel=Path('scripts/com/qeedoo/game/config/Language.as')
+          orig=(root/'original/export'/rel).read_text(encoding='utf-8-sig')
+          cur=(root/'current/export'/rel).read_text(encoding='utf-8-sig')
+          for i in (0,1,2,3,4,5,6,7,15):
+              pattern=rf'(?m)^\s*SYSTEMSHOPPANEL_S\[{i}\]\s*=.*?;\s*$'
+              old=re.findall(pattern,orig)
+              assert len(old)==1, i
+              cur,n=re.subn(pattern,lambda m:old[0],cur)
+              assert n==1,i
+          (root/'import'/rel).write_text(cur,encoding='utf-8')
+          for rel in (Path('scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as'),Path('scripts/com/qeedoo/game/system/CallBackGlobal.as')):
+              target=root/'import'/rel
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(root/'original/export'/rel,target)
+          PY
+      - name: Install Flex SDK
+        run: |
+          set -euo pipefail
+          mkdir -p work/flex
+          curl -fLsS --retry 3 https://archive.apache.org/dist/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip -o work/flex.zip
+          unzip -q work/flex.zip -d work/flex
+      - name: Compile isolated candidate and verify
+        run: |
+          set -euo pipefail
+          jar="$(find work/ffdec -name ffdec.jar -print -quit)"
+          cfg="$(find work/flex -path '*/frameworks/flex-config.xml' -print -quit)"
+          flex="$(dirname "$(dirname "$cfg")")"
+          java -Xmx6g -jar "$jar" -config "flexSdkLocation=$flex" -importScript work/current/game.swf work/candidate.swf work/import
+          for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
+            java -Xmx5g -jar "$jar" -selectclass "$cls" -export script work/verify work/candidate.swf
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('work/verify/scripts/com/qeedoo')
+          s=(p/'ui/view/compDragable/SystemShopPanel.as').read_text()
+          assert len(re.findall(r'getShopListByName\(Language.SYSTEMSHOPPANEL_S\[\d+\]\)',s))==9
+          lang=(p/'game/config/Language.as').read_text()
+          for i,v in zip((0,1,2,3,4,5,6,7,15),('商城宝石','商城宝物','商城材料','商城卷轴','商城书店','商城宠物','商城时装','商城飞行器','商城积分')):
+              assert f'SYSTEMSHOPPANEL_S[{i}] = "{v}"' in lang
+          assert 'Encerrar encontro automático' in lang
+          b=Path('work/candidate.swf').read_bytes()
+          assert b[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('work/candidate-payload').write_bytes(bytes(v^(i%3) for i,v in enumerate(b,1)))
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: isolated-original-shop-candidate
+          path: |
+            work/candidate.swf
+            work/candidate-payload
+            work/verify
+          if-no-files-found: error
