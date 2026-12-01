@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-and-verify:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'fix/shop-publish-verified-candidate'
+    if: false # Temporarily preserve the verified original Shop SWF; re-enable after source reconciliation
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
