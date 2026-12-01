@@ -689,6 +689,41 @@ func TestGreenAchievementDoesNotBroadcastGlobally(t *testing.T) {
 	service.SetCharacterNameResolver(achievementTestCharacterNames{name: "Sthellyn"})
 	if err := service.OnLevelUp(context.Background(), 99, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
 	if len(notifier.globalPayloads) != 0 { t.Fatalf("global announcements = %#v, want none for green achievements", notifier.globalPayloads) }
+	if len(notifier.characterIDs) < 2 || notifier.methods[len(notifier.methods)-1] != "onSystemSay" {
+		t.Fatalf("green achievement should send a private chat message; methods = %#v", notifier.methods)
+	}
+	localMessage, ok := notifier.payloads[len(notifier.payloads)-1].(string)
+	if !ok || !strings.Contains(localMessage, "Você desbloqueou a conquista") ||
+		!strings.Contains(localMessage, `<a href="event:L_ACH|1001|Primeiros Passos">[Primeiros Passos]</a>`) {
+		t.Fatalf("green private chat message is missing clickable achievement: %v", notifier.payloads[len(notifier.payloads)-1])
+	}
+}
+
+
+func TestWhiteAchievementAppearsOnlyInUnlockingPlayersChat(t *testing.T) {
+	manager := gamedata.NewManager(nil, zap.NewNop())
+	achievementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementTemplate{ID: 1002, Type: 101, Enable: 1, Color: 0, Name: "Primeiro Contato", Description: "Primeira conquista"}),
+	}
+	requirementRows := []json.RawMessage{
+		mustAchievementJSON(t, models.AchievementRequireTemplate{ID: 2, Aid: 1002, Type: 4, Num: 10}),
+	}
+	if err := manager.GetCache().LoadTable(models.TableAchievement, achievementRows); err != nil { t.Fatalf("load achievement table: %v", err) }
+	if err := manager.GetCache().LoadTable(models.TableAchievementRequire, requirementRows); err != nil { t.Fatalf("load achievement requirements: %v", err) }
+	notifier := &achievementTestNotifier{}
+	service := NewService(&achievementTestRepo{}, zap.NewNop())
+	service.SetGameDataManager(manager)
+	service.SetNotifier(notifier)
+	service.SetGlobalNotifier(notifier)
+	if err := service.OnLevelUp(context.Background(), 100, 9, 10); err != nil { t.Fatalf("OnLevelUp() error = %v", err) }
+	if len(notifier.globalPayloads) != 0 { t.Fatalf("white achievement must not be broadcast globally: %#v", notifier.globalPayloads) }
+	foundPrivateChat := false
+	for i, method := range notifier.methods {
+		if method == "onSystemSay" && notifier.characterIDs[i] == 100 {
+			foundPrivateChat = strings.Contains(notifier.payloads[i].(string), "Primeiro Contato")
+		}
+	}
+	if !foundPrivateChat { t.Fatalf("white achievement was not sent to the unlocking player's chat: %#v", notifier.methods) }
 }
 
 func TestOnLoginAnnouncesOnlyNewRetroactiveUnlocks(t *testing.T) {
