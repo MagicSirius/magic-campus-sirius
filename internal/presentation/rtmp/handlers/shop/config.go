@@ -175,13 +175,13 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 		shopID = int(value)
 	}
 	if shopID <= 0 {
-		return []interface{}{0, "", []interface{}{}}, nil
+		return nil, nil
 	}
 
 	config, err := h.shopService.GetShopConfig(ctx.Context, shopID)
 	if err != nil {
 		h.logger.Warn("GetShopConfig failed", zap.Int("shop_id", shopID), zap.Error(err))
-		return []interface{}{shopID, "", []interface{}{}}, nil
+		return nil, nil
 	}
 	result := []interface{}{config.ShopID, config.Name, flashShopSlotUpdates(config.Slots)}
 	if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
@@ -196,7 +196,7 @@ func (h *Handler) GetLimitShopConfig(ctx *rtmp.RPCContext, args []interface{}) (
 		h.logger.Warn("GetLimitShopConfig failed", zap.Error(err))
 		result := []interface{}{1, err.Error(), []string{}}
 		_ = ctx.Connection.SendCallback("onGetLimitShopConfig", result)
-		return result, nil
+		return nil, nil
 	}
 	result := []interface{}{0, "", flashShopSlotUpdates(slots)}
 	if err := ctx.Connection.SendCallback("onGetLimitShopConfig", result); err != nil {
