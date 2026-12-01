@@ -120,7 +120,7 @@ export default function BossLootPage() {
                 <div>
                     <h2 className="text-xl font-semibold">Recompensas de chefes</h2>
                     <p className="text-sm text-muted-foreground">
-                        Configure recompensas de chefes agendados (terrestres e voadores) e diários. Suporta itens, moedas e experiência.
+                        Configure as recompensas de chefes com horários definidos (terrestres e voadores) e dos chefes diários. Inclui itens, moedas e experiência.
                     </p>
                 </div>
                 <Button
