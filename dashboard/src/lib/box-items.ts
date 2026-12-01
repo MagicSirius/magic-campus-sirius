@@ -18,7 +18,7 @@ export const BOX_ITEM_TYPE_OPTIONS = [
     { value: 514, label: "514 - Pedra de Transmutação Divina" },
     { value: 515, label: "515 - Equipamento de pesca" },
     { value: 516, label: "516 - Receita de criação" },
-    { value: 517, label: "517 - Túi tiện dụng" },
+    { value: 517, label: "517 - Bolsa utilitária" },
     { value: 518, label: "518 - Aprimoramento de asas" },
     { value: 519, label: "519 - MW Prop Reset" },
     { value: 520, label: "520 - Target Item" },
@@ -29,7 +29,7 @@ export const BOX_ITEM_TYPE_OPTIONS = [
     { value: 527, label: "527 - Pavilhão do Qilin" },
     { value: 550, label: "550 - Outros" },
     { value: 551, label: "551 - Adicionar estrela" },
-    { value: 552, label: "552 - Velocidade de estrelas" },
+    { value: 552, label: "552 - Velocidade das estrelas" },
 ] as const
 
 export const BOX_ITEM_ALLOWED_TYPES = BOX_ITEM_TYPE_OPTIONS.map(
