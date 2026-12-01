@@ -140,7 +140,21 @@ func flashShopSlotUpdates(slots []map[string]interface{}) []string {
 
 func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) == 0 {
-		return []interface{}{0, "", []interface{}{}}, nil
+		slots, err := h.shopService.GetAllShopSlots(ctx.Context)
+		if err != nil {
+			h.logger.Error("GetShopConfig: failed to load full Shop catalog", zap.Error(err))
+			result := []interface{}{1, err.Error(), []string{}}
+			_ = ctx.Connection.SendCallback("onGetShopConfig", result)
+			return result, nil
+		}
+		result := []interface{}{0, "", flashShopSlotUpdates(slots)}
+		if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
+			h.logger.Error("Failed to send full onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Error(err))
+		}
+		h.logger.Info("GetShopConfig: full Shop catalog sent",
+			zap.Uint32("conn_id", ctx.ConnID),
+			zap.Int("slot_count", len(slots)))
+		return result, nil
 	}
 	shopID := 0
 	switch value := args[0].(type) {
