@@ -182,7 +182,7 @@ export function BoxItemTable({
                                         </TableCell>
 
                                         <TableCell className="font-mono text-xs">
-                                            Type {item.templateType}
+                                            Tipo {item.templateType}
                                         </TableCell>
                                         <TableCell className="text-xs">
                                             {getKindLabel(item.kind)}
