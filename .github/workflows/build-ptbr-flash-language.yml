@@ -127,20 +127,20 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          from pathlib import Path
 
           panel = Path('docs/client/view/view/compDragable/CharactorPanel.as').read_text(encoding='utf-8-sig')
           language = Path('tools/flash-language/source/Language.as').read_text(encoding='utf-8-sig')
           bindings = {
-              'tabBtn0.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*3\\s*\\]',
-              'tabBtn2.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*32\\s*\\]',
-              'tabBtn1.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*4\\s*\\]',
-              'tabBtn3.label': r'Language\\.CHARACTORPANEL_U\\s*\\[\\s*47\\s*\\]',
-              'tabBtn4.label': r'Language\\.MOUNTPANEL_U\\s*\\[\\s*0\\s*\\]',
+              'tabBtn0.label': 'Language.CHARACTORPANEL_U[3]',
+              'tabBtn2.label': 'Language.CHARACTORPANEL_U[32]',
+              'tabBtn1.label': 'Language.CHARACTORPANEL_U[4]',
+              'tabBtn3.label': 'Language.CHARACTORPANEL_U[47]',
+              'tabBtn4.label': 'Language.MOUNTPANEL_U[0]',
           }
-          for target, key_pattern in bindings.items():
-              pattern = key_pattern + r'.{0,260}?' + re.escape(target)
-              if not re.search(pattern, panel, re.S):
+          for target, key in bindings.items():
+              pos = panel.find(key)
+              if pos < 0 or target not in panel[pos:pos + 400]:
                   raise SystemExit(f'Missing localization binding for {target}')
           required = [
               'CHARACTORPANEL_U[7] = "Personagem"',
