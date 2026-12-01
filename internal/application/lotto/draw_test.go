@@ -220,9 +220,44 @@ func TestDraw_AllZeroWeightsRejectedBeforeCharging(t *testing.T) {
 	}
 }
 
-func TestPositiveWeightPlans_IgnoreNilAndNonPositive(t *testing.T) {
-	got := positiveWeightPlans([]*models.PlanTemplate{nil, {ID: 1, R: 0}, {ID: 2, R: -1}, {ID: 3, R: 0.5}})
-	if len(got) != 1 || got[0].ID != 3 {
-		t.Fatalf("positiveWeightPlans = %#v, want only ID 3", got)
+func TestPositiveWeightPlans_RejectInvalidWeightsAndQuantities(t *testing.T) {
+	got := positiveWeightPlans([]*models.PlanTemplate{
+		nil,
+		{ID: 1, R: 0, N: 1},
+		{ID: 2, R: 2, N: 0},
+		{ID: 3, R: 2, N: -1},
+		{ID: 4, R: 2, N: 0.5},
+		{ID: 5, R: 2, N: 1.5},
+		{ID: 6, R: 0.5, N: 1},
+	})
+	if len(got) != 1 || got[0].ID != 6 {
+		t.Fatalf("positiveWeightPlans = %#v, want only ID 6", got)
+	}
+}
+
+func TestDraw_InvalidQuantitiesRejectedBeforeCharging(t *testing.T) {
+	svc, chars := newDrawService(1000)
+	svc.SetGameData(&fakeGameData{byType: map[int][]*models.PlanTemplate{
+		2: {
+			{ID: 201, Ti: 19, Ii: 900, N: 0, R: 1},
+			{ID: 202, Ti: 19, Ii: 901, N: -1, R: 2},
+		},
+	}})
+	if _, err := svc.Draw(context.Background(), drawChar, 2, 1); err != ErrLottoNoPool {
+		t.Fatalf("invalid-quantity pool should be rejected, got %v", err)
+	}
+	if chars.gold != 1000 {
+		t.Fatalf("gold changed for invalid-quantity pool: %d", chars.gold)
+	}
+	lottoLen, _ := svc.BagLengths(context.Background(), drawChar)
+	if lottoLen != 0 {
+		t.Fatalf("invalid-quantity pool deposited %d entries", lottoLen)
+	}
+}
+
+func TestPlanToEntry_PreservesZeroQuantity(t *testing.T) {
+	entry := planToEntry(&models.PlanTemplate{ID: 300, Ti: 29, Ii: 5, N: 0, R: 1})
+	if entry.N != 0 {
+		t.Fatalf("planToEntry changed zero quantity to %d", entry.N)
 	}
 }
