@@ -196,7 +196,7 @@ export default function SceneItemsPage() {
                 </div>
                 <Button type="button" onClick={refresh} disabled={loading}>
                     <RefreshCcw className="mr-2 h-4 w-4" />
-                    Tải lại
+                    Recarregar
                 </Button>
             </div>
 
@@ -212,9 +212,9 @@ export default function SceneItemsPage() {
                                         ID
                                     </TableHead>
                                     <TableHead className="w-[180px]">
-                                        Phù từ
+                                        Origem
                                     </TableHead>
-                                    <TableHead>Phù tới</TableHead>
+                                    <TableHead>Destino</TableHead>
                                     <TableHead className="w-[80px]">
                                         Template
                                     </TableHead>
@@ -261,19 +261,19 @@ export default function SceneItemsPage() {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="0">
-                                                    Tất cả
+                                                    Todos
                                                 </SelectItem>
                                                 <SelectItem value="38">
-                                                    38 - Cổng truyền
+                                                    38 - Portal de teletransporte
                                                 </SelectItem>
                                                 <SelectItem value="98">
-                                                    98 - Quan tài
+                                                    98 - Caixão
                                                 </SelectItem>
                                                 <SelectItem value="99">
-                                                    99 - Cổng vào
+                                                    99 - Portal de entrada
                                                 </SelectItem>
                                                 <SelectItem value="100">
-                                                    100 - Cổng ra
+                                                    100 - Portal de saída
                                                 </SelectItem>
                                                 <SelectItem value="101">
                                                     101 - Toca da árvore
@@ -363,7 +363,7 @@ export default function SceneItemsPage() {
 
                     <div className="mt-4 flex items-center justify-between">
                         <p className="text-sm text-muted-foreground">
-                            Hiển thị {rowStart} - {rowEnd} / {total} scene items
+                            Hiển thị {rowStart} - {rowEnd} / {total} elementos de cenário
                         </p>
 
                         {totalPages > 1 && (
