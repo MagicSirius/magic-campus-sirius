@@ -156,7 +156,7 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                                 <FieldRow label="ID">{val(t, "id")}</FieldRow>
                                 <FieldRow label="Nome">{val(t, "name")}</FieldRow>
                                 <FieldRow label="Descrição">{val(t, "description")}</FieldRow>
-                                <FieldRow label="Bảng template">
+                                <FieldRow label="Tabela de modelo">
                                     {item.templateTableName} (TBL {item.templateTableId})
                                 </FieldRow>
                                 <FieldRow label="Kind">
@@ -165,19 +165,19 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                                 <FieldRow label="Type">
                                     {intVal(t, "type")} - {getTemplateTypeLabel(intVal(t, "type"))}
                                 </FieldRow>
-                                <FieldRow label="Cách dùng">
+                                <FieldRow label="Modo de uso">
                                     {intVal(t, "use_type")} - {getUseTypeLabel(intVal(t, "use_type"))}
                                 </FieldRow>
                                 <FieldRow label="Nível necessário">{val(t, "req_level")}</FieldRow>
                                 <FieldRow label="Nível do item">{val(t, "item_level")}</FieldRow>
                                 <FieldRow label="Pilha máxima">{val(t, "stack_max")}</FieldRow>
-                                <FieldRow label="Giá bán">{val(t, "price")}</FieldRow>
-                                <FieldRow label="Vàng">{val(t, "gold")}</FieldRow>
-                                <FieldRow label="Danh dự">{val(t, "honor")}</FieldRow>
-                                <FieldRow label="Khóa">
+                                <FieldRow label="Preço de venda">{val(t, "price")}</FieldRow>
+                                <FieldRow label="Ouro">{val(t, "gold")}</FieldRow>
+                                <FieldRow label="Honra">{val(t, "honor")}</FieldRow>
+                                <FieldRow label="Vínculo">
                                     {getBindTypeLabel(intVal(t, "bind_type"))} ({intVal(t, "bind_type")})
                                 </FieldRow>
-                                <FieldRow label="Giao dịch">
+                                <FieldRow label="Negociável">
                                     {getTradableLabel(intVal(t, "tradable"))} ({intVal(t, "tradable")})
                                 </FieldRow>
                                 <FieldRow label="Icon Code" mono>{val(t, "icon_code")}</FieldRow>
@@ -189,23 +189,23 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"position" in t && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Trang bị</h4>
+                                <h4 className="text-sm font-semibold mb-2">Equipamento</h4>
                                 <div className="rounded-lg border px-3">
-                                    <FieldRow label="Vị trí">{val(t, "position")}</FieldRow>
+                                    <FieldRow label="Posição">{val(t, "position")}</FieldRow>
                                     <FieldRow label="Durabilidade máxima">{val(t, "endure_max")}</FieldRow>
-                                    <FieldRow label="Số lỗ khảm">{val(t, "hole_num")}</FieldRow>
-                                    <FieldRow label="Set ID">{val(t, "suit_id")}</FieldRow>
-                                    <FieldRow label="Số dòng thuộc tính chính">{val(t, "bind_prop_num")}</FieldRow>
-                                    <FieldRow label="Thuộc tính chính 1">
+                                    <FieldRow label="Quantidade de encaixes">{val(t, "hole_num")}</FieldRow>
+                                    <FieldRow label="ID do conjunto">{val(t, "suit_id")}</FieldRow>
+                                    <FieldRow label="Quantidade de atributos principais">{val(t, "bind_prop_num")}</FieldRow>
+                                    <FieldRow label="Atributo principal 1">
                                         {getPropTypeLabel(intVal(t, "main_prop1"))} ({intVal(t, "main_prop1")}) = {val(t, "main_prop_num1")}
                                     </FieldRow>
-                                    <FieldRow label="Thuộc tính chính 2">
+                                    <FieldRow label="Atributo principal 2">
                                         {getPropTypeLabel(intVal(t, "main_prop2"))} ({intVal(t, "main_prop2")}) = {val(t, "main_prop_num2")}
                                     </FieldRow>
-                                    <FieldRow label="Thuộc tính phụ 1">
+                                    <FieldRow label="Atributo secundário 1">
                                         {getPropTypeLabel(intVal(t, "prop1"))} ({intVal(t, "prop1")}) = {val(t, "prop_num1")}
                                     </FieldRow>
-                                    <FieldRow label="Thuộc tính phụ 2">
+                                    <FieldRow label="Atributo secundário 2">
                                         {getPropTypeLabel(intVal(t, "prop2"))} ({intVal(t, "prop2")}) = {val(t, "prop_num2")}
                                     </FieldRow>
                                     <FieldRow label="Active Equip ID">{val(t, "active_equip_id")}</FieldRow>
@@ -256,8 +256,8 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
                                 <h4 className="text-sm font-semibold mb-2">Habilidade</h4>
                                 <div className="rounded-lg border px-3">
                                     <FieldRow label="Skill ID">{val(t, "skill_id")}</FieldRow>
-                                    <FieldRow label="Loại thuộc tính">{getPropTypeLabel(intVal(t, "prop_type"))} ({intVal(t, "prop_type")})</FieldRow>
-                                    <FieldRow label="Số dòng thuộc tính">{val(t, "propl_num")}</FieldRow>
+                                    <FieldRow label="Tipo de atributo">{getPropTypeLabel(intVal(t, "prop_type"))} ({intVal(t, "prop_type")})</FieldRow>
+                                    <FieldRow label="Quantidade de atributos">{val(t, "propl_num")}</FieldRow>
                                     <FieldRow label="ID do próximo aprimoramento">{val(t, "next_jewel_tid")}</FieldRow>
                                 </div>
                             </div>
@@ -265,7 +265,7 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"artifact_skill" in t && val(t, "artifact_skill") !== "-" && val(t, "artifact_skill") !== "" && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Thần Khí Skill</h4>
+                                <h4 className="text-sm font-semibold mb-2">Habilidade da arma divina</h4>
                                 <div className="rounded-lg border px-3">
                                     <FieldRow label="Artifact Skill">{val(t, "artifact_skill")}</FieldRow>
                                 </div>
@@ -274,7 +274,7 @@ export function ItemDetailDialog({ open, onOpenChange, item }: ItemDetailDialogP
 
                         {"pro_time" in t && val(t, "pro_time") !== "-" && val(t, "pro_time") !== "" && (
                             <div>
-                                <h4 className="text-sm font-semibold mb-2">Thời gian chế tạo</h4>
+                                <h4 className="text-sm font-semibold mb-2">Tempo de fabricação</h4>
                                 <div className="rounded-lg border px-3">
                                     <FieldRow label="Pro Time">{val(t, "pro_time")}</FieldRow>
                                 </div>
