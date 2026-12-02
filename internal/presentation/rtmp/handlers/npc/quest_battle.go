@@ -22,11 +22,15 @@ func (h *Handler) tryHandleQuestBattleNPCClick(ctx *rtmp.RPCContext, characterID
 	}
 
 	npcTemplate := h.gameData.GetNPC(npcID)
-	if npcTemplate == nil || !isQuestBattleNPCType(creature.NPCType(npcTemplate.Type)) {
+	legendQuestID := legendQuestBattleID(npcID)
+	if npcTemplate == nil || (!isQuestBattleNPCType(creature.NPCType(npcTemplate.Type)) && legendQuestID == 0) {
 		return false, nil, nil
 	}
 
 	questIDs := npcTemplate.ParsePipeDelimitedInts(npcTemplate.SubType)
+	if legendQuestID != 0 {
+		questIDs = []int{legendQuestID}
+	}
 
 	matchedQuestID, creatureIDs, ok := h.resolveQuestBattleCreatureIDs(ctx.Context, characterID, npcID, questIDs)
 	if !ok || len(creatureIDs) == 0 {
@@ -243,4 +247,17 @@ func (h *Handler) broadcastQuestBattleCharState(conn *rtmp.Connection, character
 		"cid":   characterID,
 		"state": state,
 	})
+}
+
+// legendQuestBattleID permits only the catalog-backed encounters on mixed-purpose NPCs.
+func legendQuestBattleID(npcID int) int {
+	switch npcID {
+	case 1840:
+		return 1940
+	case 310:
+		return 1947
+	case 1841:
+		return 1943
+	}
+	return 0
 }
