@@ -51,11 +51,17 @@ func TestPetExperiencePotionAppliesCatalogAmountToSelectedPet(t *testing.T) {
 		amount     int64
 		minLevel   int
 	}{
-		{templateID: 2144, amount: 300000},
+		{templateID: 961, amount: 30000},
+		{templateID: 962, amount: 150000},
+		{templateID: 964, amount: 300000},
+		{templateID: 1139, amount: 300000},
+		{templateID: 1173, amount: 3000000},
+		{templateID: 1451, amount: 100000000},
 		{templateID: 1585, amount: 300000},
 		{templateID: 1586, amount: 2000000, minLevel: 30},
 		{templateID: 1587, amount: 6400000, minLevel: 40},
 		{templateID: 1836, amount: 12500000, minLevel: 50},
+		{templateID: 3339, amount: 100000000, minLevel: 80},
 	}
 
 	for _, test := range tests {
@@ -111,10 +117,13 @@ func TestPetExperiencePotionRejectsPetBelowRequiredLevelWithoutGrant(t *testing.
 }
 
 func TestIsPetExperienceItem(t *testing.T) {
-	for _, id := range []int{2144, 1585, 1586, 1587, 1836} {
+	for _, id := range []int{961, 962, 964, 1139, 1173, 1451, 1585, 1586, 1587, 1836, 3339} {
 		if !IsPetExperienceItem(id) {
 			t.Errorf("IsPetExperienceItem(%d) = false, want true", id)
 		}
+	}
+	if IsPetExperienceItem(2144) {
+		t.Fatal("gift bag template 2144 was incorrectly treated as a pet experience potion")
 	}
 	if IsPetExperienceItem(1584) {
 		t.Fatal("unregistered item 1584 was treated as a pet experience potion")
