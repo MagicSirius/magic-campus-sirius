@@ -30,7 +30,7 @@ func scanLoopState(row loopStateScanner) (*quest.LoopState, error) {
 
 	if err := row.Scan(
 		&state.ID, &state.CharacterID, &state.LoopID, &state.Ft,
-		&state.TakeDateMs, &state.Active, &activeQuestID, &state.StageQuestIDs, &state.UpdatedAt,
+		&state.TakeDateMs, &state.Active, &activeQuestID, &state.UpdatedAt, &state.StageQuestIDs,
 	); err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to scan quest loop state")
 	}
