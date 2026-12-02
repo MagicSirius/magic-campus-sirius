@@ -17,6 +17,7 @@ import (
 type petExperienceTestService struct {
 	pet       *domainpet.Pet
 	lastGrant int64
+	saved int
 }
 
 func (s *petExperienceTestService) ContractPets(context.Context, int64, []int) ([]*domainpet.Pet, error) {
@@ -33,6 +34,13 @@ func (s *petExperienceTestService) GetPetDetail(_ context.Context, charID int64,
 	}
 	pet := *s.pet
 	return &pet, nil
+}
+
+func (s *petExperienceTestService) Save(_ context.Context, pet *domainpet.Pet) error {
+	s.saved++
+	copy := *pet
+	s.pet = &copy
+	return nil
 }
 
 func (s *petExperienceTestService) GainExperience(_ context.Context, charID int64, petID int64, amount int64) (*domainpet.Pet, bool, error) {
@@ -129,3 +137,32 @@ func TestIsPetExperienceItem(t *testing.T) {
 		t.Fatal("unregistered item 1584 was treated as a pet experience potion")
 	}
 }
+
+func TestPetLoyaltyPotionsPersistSelectedPetAndUpdateDTO(t *testing.T) {
+	for id, amount := range map[int]int{425: 5, 426: 30, 427: 100} {
+		t.Run(strconv.Itoa(id), func(t *testing.T) {
+			petService := &petExperienceTestService{pet: &domainpet.Pet{ID: 99, CharacterID: 7, Property: map[string]interface{}{"close": 50}}}
+			service := NewService(nil, zap.NewNop())
+			service.SetPetService(petService)
+			handler := &potionEffectHandler{itemService: service}
+			result, err := handler.Apply(context.Background(), &UseContext{PetID: 99}, &domainchar.Character{ID: 7}, &domainitem.Item{ID: 123}, &models.ItemTemplateTemplate{ID: int64(id), Type: 501, UseType: 2})
+			if err != nil { t.Fatalf("Apply() error = %v", err) }
+			want := 50 + amount
+			if want > domainpet.MaxPetLoyalty { want = domainpet.MaxPetLoyalty }
+			if petService.pet.Loyalty() != want { t.Fatalf("loyalty = %d, want %d", petService.pet.Loyalty(), want) }
+			if petService.saved != 1 { t.Fatalf("Save calls = %d, want 1", petService.saved) }
+			if result == nil || len(result.UpdatedPets) != 1 || result.UpdatedPets[0].ToDTO()["close"] != want { t.Fatalf("updated pet DTO does not expose loyalty: %#v", result) }
+		})
+	}
+}
+
+func TestPetLoyaltyPotionRejectsAtMaximumWithoutSaving(t *testing.T) {
+	petService := &petExperienceTestService{pet: &domainpet.Pet{ID: 99, CharacterID: 7, Property: map[string]interface{}{"close": 100}}}
+	service := NewService(nil, zap.NewNop())
+	service.SetPetService(petService)
+	handler := &potionEffectHandler{itemService: service}
+	_, err := handler.Apply(context.Background(), &UseContext{PetID: 99}, &domainchar.Character{ID: 7}, &domainitem.Item{ID: 123}, &models.ItemTemplateTemplate{ID: 425, Type: 501, UseType: 2})
+	if !errors.Is(err, errors.ErrCannotUseItem) { t.Fatalf("Apply() error = %v, want ErrCannotUseItem", err) }
+	if petService.saved != 0 { t.Fatalf("Save calls = %d, want 0", petService.saved) }
+}
+
