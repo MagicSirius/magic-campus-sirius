@@ -2023,6 +2023,10 @@ func (s *Service) AddItemWithBindAndColor(ctx context.Context, charID int64, tem
 	if maxStack <= 0 {
 		maxStack = 1
 	}
+	if isTimedTransportScroll(templateID) {
+		// Timed passes must remain separate instances so each has its own expiry.
+		maxStack = 1
+	}
 
 	var lastModifiedItem *item.Item
 	totalAdded := 0
