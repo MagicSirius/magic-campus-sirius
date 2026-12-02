@@ -108,7 +108,7 @@ func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		roll, rollErr := secureWingStarRoll()
 		if rollErr != nil {
 			h.logger.Error("AddWingStar: secure random roll failed", zap.Error(rollErr))
-			return nil, pkgerrors.ErrInternal
+			return nil, pkgerrors.ErrSystemError
 		}
 		outcome, resolveErr := appitem.ResolveWingStarAttempt(currentLevel, roll)
 		if resolveErr != nil {
