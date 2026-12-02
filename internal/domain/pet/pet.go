@@ -405,6 +405,7 @@ func (p *Pet) AddLoyalty(amount int) bool {
 		return false
 	}
 	current := p.Loyalty()
+	original := current
 	if current >= MaxPetLoyalty {
 		return false
 	}
@@ -417,7 +418,7 @@ func (p *Pet) AddLoyalty(amount int) bool {
 	}
 	p.Property["close"] = current
 	p.UpdatedAt = time.Now()
-	return current > p.Loyalty()
+	return current > original
 }
 
 func (p *Pet) GainExperience(amount int64) (leveledUp bool) {
