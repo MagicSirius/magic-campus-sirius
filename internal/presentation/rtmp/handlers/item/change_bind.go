@@ -139,7 +139,7 @@ func (h *Handler) ChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	if materialItem.StackCount < materialCount {
 		return fail, nil
 	}
-	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItem.ID, materialCount)
+	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItem.ID, int(materialCount))
 	if consumeErr != nil {
 		return rtmp.ErrorToResponse(consumeErr), nil
 	}
