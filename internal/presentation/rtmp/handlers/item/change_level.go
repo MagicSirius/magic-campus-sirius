@@ -320,14 +320,9 @@ func (h *Handler) ChangeLevel(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 	ctx.Connection.SendCallback("onUPP", charMoneyUpdatePayload(char))
 
-	resultColorCode := materialColor
-	if resultColorCode <= 0 {
-		resultColorCode = domainitem.NormalizeEquipmentColorCode(int(nextTemplate.Color))
-	}
-
 	newEquipment, err := h.itemService.AddItemWithBindAndColorAtSlot(
 		ctx.Context, characterID, nextEquTid,
-		domainitem.ItemTypeEquipment, 1, oldIsBound, resultColorCode, oldSlotType, oldSlotIndex,
+		domainitem.ItemTypeEquipment, 1, oldIsBound, equipment.ColorCode, oldSlotType, oldSlotIndex,
 	)
 	if err != nil {
 		h.logger.Error("ChangeLevel: failed to create upgraded equipment",
@@ -337,14 +332,13 @@ func (h *Handler) ChangeLevel(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return map[string]interface{}{"f": false}, nil
 	}
 
-	updatedEquipment, updateErr := h.itemService.AssignRandomEquipmentElement(ctx.Context, newEquipment.ID)
-	if updateErr != nil {
-		h.logger.Warn("ChangeLevel: failed to assign random element",
+	newEquipment, err = h.itemService.PreserveEquipmentUpgradeState(ctx.Context, equipment, newEquipment.ID)
+	if err != nil {
+		h.logger.Error("ChangeLevel: failed to preserve equipment enhancements",
 			zap.Int64("char_id", characterID),
 			zap.Int64("item_id", newEquipment.ID),
-			zap.Error(updateErr))
-	} else {
-		newEquipment = updatedEquipment
+			zap.Error(err))
+		return map[string]interface{}{"f": false}, nil
 	}
 
 	ctx.Connection.SendCallback("onAddCharactorSlot", h.itemDTO(newEquipment))
