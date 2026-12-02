@@ -200,7 +200,20 @@ func TestAdvancedPetLongevityPillRejectsPetAtMaximum(t *testing.T) {
 	if petService.saved != 0 { t.Fatalf("Save calls = %d, want 0", petService.saved) }
 }
 
-func TestIsPetLifeItem(t *testing.T) {
-	if !IsPetLifeItem(1534) { t.Fatal("item 1534 must be recognized as pet longevity") }
-	if IsPetLifeItem(1533) { t.Fatal("item 1533 must not be assigned an unverified amount") }
+func TestPetLongevityPillRestores1000AndPersists(t *testing.T) {
+	petService := &petExperienceTestService{pet: &domainpet.Pet{ID: 99, CharacterID: 7, Life: 2500}}
+	service := NewService(nil, zap.NewNop())
+	service.SetPetService(petService)
+	handler := &potionEffectHandler{itemService: service}
+	result, err := handler.Apply(context.Background(), &UseContext{PetID: 99}, &domainchar.Character{ID: 7}, &domainitem.Item{ID: 123}, &models.ItemTemplateTemplate{ID: 1533, Type: 501, UseType: 2})
+	if err != nil { t.Fatalf("Apply() error = %v", err) }
+	if petService.pet.Life != 3500 { t.Fatalf("pet life = %d, want 3500", petService.pet.Life) }
+	if petService.saved != 1 { t.Fatalf("Save calls = %d, want 1", petService.saved) }
+	if result == nil || len(result.UpdatedPets) != 1 || result.UpdatedPets[0].Life != 3500 { t.Fatalf("updated pets = %#v", result) }
+}
+
+func TestPetLongevityPillsAreRecognized(t *testing.T) {
+	for _, id := range []int{1533, 1534} {
+		if !IsPetLifeItem(id) { t.Fatalf("item %d must be recognized as pet longevity", id) }
+	}
 }
