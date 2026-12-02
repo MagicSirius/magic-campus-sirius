@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"time"
 
+	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -27,7 +28,7 @@ import (
 )
 
 func todayKey() string {
-	now := time.Now().UTC()
+	now := time.Now().In(models.GameTimezone)
 	return strconv.Itoa(int(now.Month())-1) + "|" + strconv.Itoa(now.Day())
 }
 
