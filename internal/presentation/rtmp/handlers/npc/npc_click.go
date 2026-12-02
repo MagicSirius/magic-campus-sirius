@@ -890,8 +890,11 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 			}
 		}
 		options := []map[string]interface{}{
-			{"label": "Loja de materiais para asas", "func": "open_wing_shop_1571"},
-			{"label": "Informações sobre os serviços de asas", "func": "wing_services_info_1571"},
+			{"label": "Remodelação das asas (penas)", "func": "wing_services_info_1571"},
+			{"label": "Comprar adereços relacionados com asas", "func": "open_wing_shop_1571"},
+			{"label": "Trocar pacote de Asas da Luz", "func": "wing_services_info_1571"},
+			{"label": "Saiba mais sobre as asas", "func": "wing_services_info_1571"},
+			{"label": "Saiba mais sobre as penas", "func": "wing_services_info_1571"},
 		}
 		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName,
 			"Escolha o serviço que deseja consultar:", options); err != nil {
