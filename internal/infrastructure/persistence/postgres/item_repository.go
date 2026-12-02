@@ -368,6 +368,80 @@ func (r *ItemRepository) CountBySlotType(ctx context.Context, charID int64, slot
 	return count, nil
 }
 
+// UpgradeWingStarAtomic locks both inventory rows and commits material
+// consumption plus the equipment star/property update as one transaction.
+func (r *ItemRepository) UpgradeWingStarAtomic(ctx context.Context, characterID, equipmentID, materialID int64, materialTemplateID, materialCount, newStarLevel int) (*item.Item, *item.Item, bool, error) {
+	if characterID <= 0 || equipmentID <= 0 || materialID <= 0 || materialCount < 1 || materialCount > 5 || newStarLevel < 0 || newStarLevel > 10 {
+		return nil, nil, false, pkgerrors.ErrInvalidInput
+	}
+	tx, err := r.db.pool.Begin(ctx)
+	if err != nil {
+		return nil, nil, false, pkgerrors.Wrap(err, "begin wing star upgrade")
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	readItem := func(id int64) (*item.Item, error) {
+		it := &item.Item{}
+		var propertiesJSON []byte
+		err := tx.QueryRow(ctx, `select id, character_id, template_id, item_type, slot_type, slot_index,
+			stack_count, is_bound, durability, max_durability, enchant_level, star_level,
+			color_code, properties, created_at, updated_at
+			from player.character_items where id = $1 and character_id = $2 for update`, id, characterID).Scan(
+			&it.ID, &it.CharacterID, &it.TemplateID, &it.ItemType, &it.SlotType, &it.SlotIndex,
+			&it.StackCount, &it.IsBound, &it.Durability, &it.MaxDurability, &it.EnchantLevel,
+			&it.StarLevel, &it.ColorCode, &propertiesJSON, &it.CreatedAt, &it.UpdatedAt,
+		)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) { return nil, pkgerrors.ErrItemNotFound }
+			return nil, pkgerrors.Wrap(err, "lock wing upgrade item")
+		}
+		if len(propertiesJSON) > 0 {
+			if err := json.Unmarshal(propertiesJSON, &it.Properties); err != nil { return nil, pkgerrors.Wrap(err, "decode wing properties") }
+		}
+		if it.Properties == nil { it.Properties = make(map[string]interface{}) }
+		return it, nil
+	}
+
+	equipment, err := readItem(equipmentID)
+	if err != nil { return nil, nil, false, err }
+	material, err := readItem(materialID)
+	if err != nil { return nil, nil, false, err }
+	if equipment.ItemType != item.ItemTypeEquipment || equipment.StarLevel < 0 || equipment.StarLevel >= 10 ||
+		(newStarLevel != equipment.StarLevel && newStarLevel != equipment.StarLevel+1) {
+		return nil, nil, false, pkgerrors.ErrInvalidInput
+	}
+	if material.TemplateID != materialTemplateID || material.StackCount < materialCount {
+		return nil, nil, false, pkgerrors.ErrItemNotOwned
+	}
+
+	if newStarLevel != equipment.StarLevel {
+		if _, err := tx.Exec(ctx, `update player.character_items
+			set star_level = $2,
+			properties = jsonb_set(coalesce(properties, '{}'::jsonb), '{upgradeNum}', to_jsonb($2::integer), true),
+			updated_at = now() where id = $1 and character_id = $3`, equipmentID, newStarLevel, characterID); err != nil {
+			return nil, nil, false, pkgerrors.Wrap(err, "persist wing star level")
+		}
+		equipment.StarLevel = newStarLevel
+		equipment.Properties["upgradeNum"] = newStarLevel
+	}
+
+	deleted := material.StackCount == materialCount
+	if deleted {
+		if _, err := tx.Exec(ctx, "delete from player.character_items where id = $1 and character_id = $2", materialID, characterID); err != nil {
+			return nil, nil, false, pkgerrors.Wrap(err, "consume wing star material")
+		}
+	} else {
+		material.StackCount -= materialCount
+		if _, err := tx.Exec(ctx, "update player.character_items set stack_count = $2, updated_at = now() where id = $1 and character_id = $3", materialID, material.StackCount, characterID); err != nil {
+			return nil, nil, false, pkgerrors.Wrap(err, "update wing star material stack")
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, nil, false, pkgerrors.Wrap(err, "commit wing star upgrade")
+	}
+	return equipment, material, deleted, nil
+}
+
 func (r *ItemRepository) scanItems(rows pgx.Rows) ([]*item.Item, error) {
 	var items []*item.Item
 	for rows.Next() {
