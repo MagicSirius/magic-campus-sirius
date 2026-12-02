@@ -6,6 +6,8 @@ package activity
 import (
 	"time"
 
+	"mcgame-server/internal/gamedata/models"
+
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
