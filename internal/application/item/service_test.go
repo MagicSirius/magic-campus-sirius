@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"testing"
+	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domaindress "mcgame-server/internal/domain/dress"
@@ -1059,5 +1061,67 @@ func questRewardTestInt(value interface{}) int {
 		return int(typed)
 	default:
 		return 0
+	}
+}
+
+
+func TestTimedTransportScrolls_StartExpiryOnAcquisitionAndRemainReusable(t *testing.T) {
+	for _, tc := range []struct {
+		templateID int
+		duration   time.Duration
+	}{
+		{templateID: timedTransportScrollWeek, duration: 7 * 24 * time.Hour},
+		{templateID: timedTransportScrollMonth, duration: 30 * 24 * time.Hour},
+	} {
+		t.Run(strconv.Itoa(tc.templateID), func(t *testing.T) {
+			repo := newItemServiceTestRepo()
+			svc := NewService(repo, zap.NewNop())
+
+			manager := gamedata.NewManager(nil, zap.NewNop())
+			raw, err := json.Marshal(models.ItemTemplateTemplate{ID: int64(tc.templateID), StackMax: 99999})
+			if err != nil {
+				t.Fatalf("marshal item template: %v", err)
+			}
+			if err := manager.GetCache().LoadTable(models.TableItemTemplate, []json.RawMessage{raw}); err != nil {
+				t.Fatalf("load item template: %v", err)
+			}
+			svc.SetGameDataManager(manager)
+
+			beforeAdd := time.Now()
+			added, err := svc.AddItemWithBind(context.Background(), 1, tc.templateID, domainitem.ItemTypeConsumable, 1, false)
+			if err != nil {
+				t.Fatalf("add timed transport scroll: %v", err)
+			}
+			expiryRaw, ok := added.Properties["t"].(string)
+			if !ok {
+				t.Fatalf("expected instance expiry string, got %#v", added.Properties["t"])
+			}
+			expiryMillis, err := strconv.ParseInt(expiryRaw, 10, 64)
+			if err != nil {
+				t.Fatalf("parse instance expiry: %v", err)
+			}
+			expiry := time.UnixMilli(expiryMillis)
+			if expiry.Before(beforeAdd.Add(tc.duration-time.Minute)) || expiry.After(time.Now().Add(tc.duration+time.Minute)) {
+				t.Fatalf("expiry %v is not approximately acquisition time + %v", expiry, tc.duration)
+			}
+
+			used, usedTemplateID, err := svc.ConsumeItemByTemplateIDs(context.Background(), 1, []int{tc.templateID})
+			if err != nil {
+				t.Fatalf("use timed transport scroll: %v", err)
+			}
+			if used == nil || usedTemplateID != tc.templateID {
+				t.Fatalf("expected reusable scroll %d, got item=%v templateID=%d", tc.templateID, used, usedTemplateID)
+			}
+			persisted, err := repo.FindByID(context.Background(), added.ID)
+			if err != nil {
+				t.Fatalf("scroll should remain in inventory after use: %v", err)
+			}
+			if persisted.StackCount != 1 {
+				t.Fatalf("scroll stack after use = %d, want 1", persisted.StackCount)
+			}
+			if persisted.Properties["t"] != expiryRaw {
+				t.Fatalf("scroll expiry changed after use: got %#v, want %q", persisted.Properties["t"], expiryRaw)
+			}
+		})
 	}
 }
