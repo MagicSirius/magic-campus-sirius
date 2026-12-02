@@ -131,7 +131,7 @@ func NewService(charRepo domainchar.Repository, gameData *gamedata.Manager, logg
 func (s *Service) SetClock(c Clock) { s.clock = c }
 
 func (s *Service) today() string {
-	return s.clock.Now().UTC().Format("2006-01-02")
+	return s.clock.Now().In(models.GameTimezone).Format("2006-01-02")
 }
 
 func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Character, *domaindress.Info, bool, error) {
