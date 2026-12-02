@@ -47,7 +47,7 @@ var (
 )
 
 func ppveToday() string {
-	return time.Now().Format("2006-01-02")
+	return time.Now().In(models.GameTimezone).Format("2006-01-02")
 }
 
 type PPVEGameData interface {
