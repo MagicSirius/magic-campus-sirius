@@ -2596,6 +2596,48 @@ func (s *Service) UpdateEquipmentElement(ctx context.Context, itemID int64, elem
 	return it, nil
 }
 
+
+// PreserveEquipmentUpgradeState carries instance quality and enhancements to the
+// replacement item created by changeLevel. The next-tier template changes, but
+// instance progress belongs to the player's equipment and must not be rerolled.
+func (s *Service) PreserveEquipmentUpgradeState(ctx context.Context, source *item.Item, targetID int64) (*item.Item, error) {
+	if source == nil || source.ItemType != item.ItemTypeEquipment {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	target, err := s.itemRepo.FindByID(ctx, targetID)
+	if err != nil {
+		return nil, err
+	}
+	if target == nil || target.ItemType != item.ItemTypeEquipment || target.CharacterID != source.CharacterID {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+
+	target.ColorCode = source.ColorCode
+	target.StarLevel = source.StarLevel
+	target.EnchantLevel = source.EnchantLevel
+	if source.Durability != nil {
+		value := *source.Durability
+		target.Durability = &value
+	}
+	if source.MaxDurability != nil {
+		value := *source.MaxDurability
+		target.MaxDurability = &value
+	}
+	if source.Properties != nil {
+		target.Properties = make(map[string]interface{}, len(source.Properties))
+		for key, value := range source.Properties {
+			target.Properties[key] = value
+		}
+	} else {
+		target.Properties = make(map[string]interface{})
+	}
+	target.Properties["upgradeNum"] = source.StarLevel
+	if err := s.itemRepo.Update(ctx, target); err != nil {
+		return nil, err
+	}
+	return target, nil
+}
+
 func (s *Service) UpdateEquipmentStarLevel(ctx context.Context, itemID int64, starLevel int) (*item.Item, error) {
 	it, err := s.itemRepo.FindByID(ctx, itemID)
 	if err != nil {
