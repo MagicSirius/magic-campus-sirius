@@ -7,6 +7,7 @@ package social
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -238,106 +239,103 @@ func (s *Service) GetTeacherStudentList(ctx context.Context, characterID int64) 
 func (s *Service) FindTeacher(ctx context.Context, characterID int64, teacherName string) (map[string]any, error) {
 	teacherID, exactName, err := s.infoProvider.GetCharacterIDByName(ctx, teacherName)
 	if err != nil {
-		return map[string]any{"t": 2, "f": 1}, nil // Player not found
+		if errors.Is(err, pkgerrors.ErrCharacterNotFound) {
+			return map[string]any{"t": 2, "f": 1}, nil
+		}
+		return nil, err
 	}
-
 	if teacherID == characterID {
 		return map[string]any{"t": 2, "f": 7}, nil
 	}
 
-	// Check if already has a teacher
 	existingTeacher, err := s.repo.FindByCharacterAndType(ctx, characterID, social.RelationshipTypeTutor)
-	if err == nil && len(existingTeacher) > 0 {
-		// Check if this teacher is already the teacher (reverse relationship)
+	if err != nil {
+		return nil, err
+	}
+	if len(existingTeacher) > 0 {
 		for _, rel := range existingTeacher {
 			if rel.OtherID == teacherID {
-				return map[string]any{"t": 2, "f": 2}, nil // Already has this teacher
+				return map[string]any{"t": 2, "f": 2}, nil
 			}
 		}
-		return map[string]any{"t": 2, "f": 3}, nil // Already has a teacher
+		return map[string]any{"t": 2, "f": 3}, nil
 	}
 
-	// Check if teacher already has too many students (limit to 5 for example)
 	teacherStudents, err := s.repo.FindByCharacterAndType(ctx, teacherID, social.RelationshipTypeTutor)
-	if err == nil && len(teacherStudents) >= 5 {
-		return map[string]any{"t": 2, "f": 4}, nil // Teacher has too many students
+	if err != nil {
+		return nil, err
+	}
+	if len(teacherStudents) >= 5 {
+		return map[string]any{"t": 2, "f": 4}, nil
 	}
 
-	// Check level requirements (teacher must be higher level)
 	teacherInfo, err := s.infoProvider.GetCharacterBasicInfo(ctx, teacherID)
 	if err != nil {
-		return map[string]any{"t": 2, "f": 5}, nil // Cannot get teacher info
+		return nil, err
 	}
-
 	charInfo, err := s.infoProvider.GetCharacterBasicInfo(ctx, characterID)
 	if err != nil {
-		return map[string]any{"t": 2, "f": 5}, nil // Cannot get character info
+		return nil, err
 	}
-
+	if teacherInfo == nil || charInfo == nil {
+		return map[string]any{"t": 2, "f": 5}, nil
+	}
 	if teacherInfo.Exp <= charInfo.Exp {
-		return map[string]any{"t": 2, "f": 6}, nil // Teacher level too low
+		return map[string]any{"t": 2, "f": 6}, nil
 	}
 
-	// Return success - client will handle the actual relationship creation
-	return map[string]any{
-		"t": 1,
-		"i": teacherID,
-		"n": exactName,
-	}, nil
+	return map[string]any{"t": 1, "i": teacherID, "n": exactName}, nil
 }
 
 func (s *Service) FindStudent(ctx context.Context, characterID int64, studentName string) (map[string]any, error) {
 	studentID, exactName, err := s.infoProvider.GetCharacterIDByName(ctx, studentName)
 	if err != nil {
-		return map[string]any{"t": 2, "f": 1}, nil // Player not found
+		if errors.Is(err, pkgerrors.ErrCharacterNotFound) {
+			return map[string]any{"t": 2, "f": 1}, nil
+		}
+		return nil, err
 	}
-
 	if studentID == characterID {
 		return map[string]any{"t": 1, "f": 8}, nil
 	}
 
-	// Check if character already has a teacher
 	existingTeacher, err := s.repo.FindByCharacterAndType(ctx, studentID, social.RelationshipTypeTutor)
-	if err == nil && len(existingTeacher) > 0 {
-		return map[string]any{"t": 2, "f": 2}, nil // Student already has a teacher
+	if err != nil {
+		return nil, err
+	}
+	if len(existingTeacher) > 0 {
+		return map[string]any{"t": 2, "f": 2}, nil
 	}
 
-	// Check if already has this student
 	existingStudents, err := s.repo.FindByCharacterAndType(ctx, characterID, social.RelationshipTypeTutor)
-	if err == nil {
-		for _, rel := range existingStudents {
-			if rel.OtherID == studentID {
-				return map[string]any{"t": 2, "f": 3}, nil // Already has this student
-			}
+	if err != nil {
+		return nil, err
+	}
+	for _, rel := range existingStudents {
+		if rel.OtherID == studentID {
+			return map[string]any{"t": 2, "f": 3}, nil
 		}
 	}
-
-	// Check student limit
 	if len(existingStudents) >= 5 {
-		return map[string]any{"t": 2, "f": 4}, nil // Too many students
+		return map[string]any{"t": 2, "f": 4}, nil
 	}
 
-	// Check level requirements
 	teacherInfo, err := s.infoProvider.GetCharacterBasicInfo(ctx, characterID)
 	if err != nil {
-		return map[string]any{"t": 2, "f": 5}, nil
+		return nil, err
 	}
-
 	studentInfo, err := s.infoProvider.GetCharacterBasicInfo(ctx, studentID)
 	if err != nil {
+		return nil, err
+	}
+	if teacherInfo == nil || studentInfo == nil {
+		return map[string]any{"t": 2, "f": 5}, nil
+	}
+	if teacherInfo.Exp <= studentInfo.Exp {
 		return map[string]any{"t": 2, "f": 5}, nil
 	}
 
-	if teacherInfo.Exp <= studentInfo.Exp {
-		return map[string]any{"t": 2, "f": 5}, nil // Teacher level too low
-	}
-
-	// Return success
-	return map[string]any{
-		"t": 1,
-		"i": studentID,
-		"n": exactName,
-	}, nil
+	return map[string]any{"t": 2, "i": studentID, "n": exactName}, nil
 }
 
 func (s *Service) DeleteStudent(ctx context.Context, characterID, studentID int64) (map[string]any, error) {
