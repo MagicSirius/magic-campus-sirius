@@ -384,3 +384,36 @@ func TestPetBagHandler_CanHandle(t *testing.T) {
 		t.Fatal("expected to NOT handle choose-one")
 	}
 }
+
+func TestPotionHandler_RejectsUnimplementedPetConsumableWithoutConsuming(t *testing.T) {
+	h := &potionEffectHandler{}
+	char := &domainchar.Character{ID: 1, MaxHP: 100, CurrentHP: 50, MaxMP: 100, CurrentMP: 50}
+	it := &domainitem.Item{ID: 1, TemplateID: 425, StackCount: 1}
+	tpl := &models.ItemTemplateTemplate{ID: 425, Type: 501, UseType: 2}
+
+	result, err := h.Apply(context.Background(), nil, char, it, tpl)
+	if err == nil {
+		t.Fatal("expected unsupported pet consumable to be rejected")
+	}
+	if result != nil {
+		t.Fatalf("expected nil result, got %#v", result)
+	}
+	if char.CurrentHP != 50 || char.CurrentMP != 50 {
+		t.Fatalf("character vitals unexpectedly changed: HP=%d MP=%d", char.CurrentHP, char.CurrentMP)
+	}
+}
+
+func TestPotionHandler_RejectsPotionWhenTargetStatIsAlreadyFull(t *testing.T) {
+	h := &potionEffectHandler{}
+	char := &domainchar.Character{ID: 1, MaxHP: 100, CurrentHP: 100}
+	it := &domainitem.Item{ID: 1, TemplateID: 1, StackCount: 1}
+	tpl := &models.ItemTemplateTemplate{ID: 1, Type: 501, UseType: 3}
+
+	result, err := h.Apply(context.Background(), nil, char, it, tpl)
+	if err == nil {
+		t.Fatal("expected potion to be rejected when it restores no HP or MP")
+	}
+	if result != nil {
+		t.Fatalf("expected nil result, got %#v", result)
+	}
+}
