@@ -251,6 +251,13 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 				rewards["loopBonusItem"] = bonusItem.ToDTO()
 			}
 		}
+		// Persist the tenth completed round before deactivation. The database
+		// trigger records the permanent automatic-cultivation unlock only for
+		// a genuinely completed 10/10 manual cycle; cancellation stays locked.
+		state.Ft = newFt
+		if _, err := s.loopRepo.Upsert(ctx, state); err != nil {
+			return nil, nil, err
+		}
 		if _, err := s.loopRepo.Deactivate(ctx, charID, state.LoopID); err != nil {
 			return nil, nil, err
 		}
