@@ -2370,7 +2370,8 @@ func (s *Service) UpdateCraftedEquipmentQuality(ctx context.Context, itemID int6
 }
 
 func (s *Service) UpdateQuestRewardEquipmentQuality(ctx context.Context, itemID int64, quality int) (*item.Item, error) {
-	return s.updateEquipmentQuality(ctx, itemID, quality, item.QuestRewardEquipmentColorCodeFromQuality(quality), true, 0)
+	colorCode := item.QuestRewardEquipmentColorCodeFromQuality(quality)
+	return s.updateEquipmentQuality(ctx, itemID, quality, colorCode, true, item.EquipmentPrefixTypeFromColorCode(colorCode))
 }
 
 func (s *Service) ApplyEquipmentAwardAttributes(ctx context.Context, itemID int64, quality int, preNameType int) (*item.Item, error) {
