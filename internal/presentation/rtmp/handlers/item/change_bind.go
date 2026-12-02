@@ -136,7 +136,7 @@ func (h *Handler) ChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	newBind1 := changeBindRollValue(bindMax)
 	newBind2 := changeBindRollValue(bindMax)
 
-	if materialItem.StackCount < materialCount {
+	if materialItem.StackCount < int(materialCount) {
 		return fail, nil
 	}
 	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItem.ID, int(materialCount))
