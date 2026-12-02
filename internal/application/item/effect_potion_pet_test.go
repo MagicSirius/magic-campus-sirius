@@ -2,6 +2,7 @@ package item
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"strconv"
 
@@ -151,7 +152,7 @@ func TestPetLoyaltyPotionsPersistSelectedPetAndUpdateDTO(t *testing.T) {
 			if want > domainpet.MaxPetLoyalty { want = domainpet.MaxPetLoyalty }
 			if petService.pet.Loyalty() != want { t.Fatalf("loyalty = %d, want %d", petService.pet.Loyalty(), want) }
 			if petService.saved != 1 { t.Fatalf("Save calls = %d, want 1", petService.saved) }
-			if result == nil || len(result.UpdatedPets) != 1 || result.UpdatedPets[0].ToDTO()["close"] != want { t.Fatalf("updated pet DTO does not expose loyalty: %#v", result) }
+			if result == nil || len(result.UpdatedPets) != 1 || fmt.Sprint(result.UpdatedPets[0].ToDTO()["close"]) != fmt.Sprint(want) { t.Fatalf("updated pet DTO does not expose loyalty: %#v", result) }
 		})
 	}
 }
