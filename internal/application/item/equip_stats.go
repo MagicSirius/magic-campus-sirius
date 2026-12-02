@@ -116,11 +116,9 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 		s.aggregateMagicWeaponBaseStats(eq, tpl, bonuses)
 		return
 	}
-	if tpl != nil && int(tpl.Kind) == 13 {
-		// Wing templates are the canonical source for their four basic stats.
-		// Older wing instances may still carry stale mainProp/prop values copied
-		// from the old template, so do not let those snapshots override the
-		// corrected catalog values. Keep instance-specific bind bonuses.
+	if tpl != nil && int(tpl.Kind) == 13 && hasLegacySpecialWingBaseStats(eq) {
+		// Only replace the known stale values on the three special blue wings.
+		// Other wing instances may contain legitimately rerolled attributes.
 		aggregateWingBaseStats(eq, tpl, bonuses)
 		return
 	}
@@ -167,6 +165,20 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 		propNum2 = int(tpl.PropNum2)
 	}
 	addEquipmentPropBonus(bonuses, prop2, propNum2)
+}
+
+func hasLegacySpecialWingBaseStats(eq *domainitem.Item) bool {
+	if eq == nil || (eq.TemplateID != 1676 && eq.TemplateID != 1677 && eq.TemplateID != 1678) {
+		return false
+	}
+	return equipPropertyInt(eq.Properties, "mainProp1") == 11 &&
+		equipPropertyInt(eq.Properties, "mainPropNum1") == 300 &&
+		equipPropertyInt(eq.Properties, "mainProp2") == 1 &&
+		equipPropertyInt(eq.Properties, "mainPropNum2") == 1100 &&
+		equipPropertyInt(eq.Properties, "prop1") == 6 &&
+		equipPropertyInt(eq.Properties, "propNum1") == 2300 &&
+		equipPropertyInt(eq.Properties, "prop2") == 7 &&
+		equipPropertyInt(eq.Properties, "propNum2") == 2300
 }
 
 // aggregateWingBaseStats always reads the four base attributes from the wing
