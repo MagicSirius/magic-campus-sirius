@@ -4,25 +4,25 @@ import (
 	"context"
 	"errors"
 
+	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/predef"
-	"mcgame-server/internal/domain/quest"
 )
 
 // SpiritualityAutoStageReward is a side-effect-free snapshot of one original
 // Divine Cultivation stage. Award records are preserved verbatim so item IDs,
 // quantities, quality, type and binding-related source fields are not lost.
 type SpiritualityAutoStageReward struct {
-	QuestID       int                            `json:"questId"`
-	Experience    int64                          `json:"experience"`
-	Money         int64                          `json:"money"`
-	MoneyType     int                            `json:"moneyType"`
-	Awards        []map[string]interface{}       `json:"awards"`
+	QuestID    int                      `json:"questId"`
+	Experience int64                    `json:"experience"`
+	Money      int64                    `json:"money"`
+	MoneyType  int                      `json:"moneyType"`
+	Awards     []map[string]interface{} `json:"awards"`
 }
 
 // BuildSpiritualityAutoRewardPlanFromLoopState only accepts a fully completed,
 // inactive manual cycle and uses the exact quest IDs recorded as each stage
 // was completed. It never guesses or re-rolls the ten random stages.
-func (s *Service) BuildSpiritualityAutoRewardPlanFromLoopState(ctx context.Context, state *quest.LoopState) ([]SpiritualityAutoStageReward, error) {
+func (s *Service) BuildSpiritualityAutoRewardPlanFromLoopState(ctx context.Context, state *domainquest.LoopState) ([]SpiritualityAutoStageReward, error) {
 	if state == nil || state.LoopID != loopDivineCultivationLid || state.Active || state.Ft != 10 || len(state.StageQuestIDs) != 10 {
 		return nil, errors.New("a completed manual 10-stage Divine Cultivation cycle is required")
 	}
