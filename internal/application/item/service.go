@@ -2398,7 +2398,7 @@ func (s *Service) updateEquipmentQuality(ctx context.Context, itemID int64, qual
 
 	prefixType := item.NormalizeEquipmentPrefixType(overridePrefixType)
 	if prefixType <= 0 {
-		prefixType = item.EquipmentPrefixTypeFromQuality(quality)
+		prefixType = item.EquipmentPrefixTypeFromColorCode(colorCode)
 	}
 	if prefixType <= 0 {
 		prefixType = item.ResolveEquipmentPrefixType(it.Properties["preNameType"], colorCode)
