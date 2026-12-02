@@ -3,7 +3,7 @@ package item
 import "testing"
 
 func TestResolveNextWingHoleCostOfficialGuide(t *testing.T) {
-	want := []int{1, 5, 25, 115, 625}
+	want := []int{1, 5, 25, 125, 625}
 	for opened, feathers := range want {
 		got, err := ResolveNextWingHoleCost(opened)
 		if err != nil {
