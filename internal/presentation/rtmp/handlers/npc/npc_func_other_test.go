@@ -294,3 +294,42 @@ func TestNpcFuncOther_HealPetOnlyRestoresPetAndChargesCost(t *testing.T) {
 		t.Fatalf("pet save count = %d, want 1", petRepo.saveCount)
 	}
 }
+
+
+func TestParseNPCTransportEntry(t *testing.T) {
+	tests := []struct {
+		name    string
+		entry   string
+		wantMap int
+		wantFee int
+		wantX   int
+		wantY   int
+		wantErr bool
+	}{
+		{name: "valid destination", entry: "12,Destino,250,340,560", wantMap: 12, wantFee: 250, wantX: 340, wantY: 560},
+		{name: "safe point destination", entry: "12,Destino,0,0,0", wantMap: 12},
+		{name: "missing fields", entry: "12,Destino,250", wantErr: true},
+		{name: "invalid map id", entry: "mapa,Destino,250,340,560", wantErr: true},
+		{name: "invalid fare", entry: "12,Destino,abc,340,560", wantErr: true},
+		{name: "invalid coordinate", entry: "12,Destino,250,x,560", wantErr: true},
+		{name: "negative fare", entry: "12,Destino,-1,340,560", wantErr: true},
+		{name: "negative coordinate", entry: "12,Destino,0,340,-1", wantErr: true},
+		{name: "nonpositive map", entry: "0,Destino,0,340,560", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mapID, fee, x, y, err := parseNPCTransportEntry(tt.entry)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseNPCTransportEntry() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if err != nil {
+				return
+			}
+			if mapID != tt.wantMap || fee != tt.wantFee || x != tt.wantX || y != tt.wantY {
+				t.Fatalf("parseNPCTransportEntry() = (%d,%d,%d,%d), want (%d,%d,%d,%d)",
+					mapID, fee, x, y, tt.wantMap, tt.wantFee, tt.wantX, tt.wantY)
+			}
+		})
+	}
+}
