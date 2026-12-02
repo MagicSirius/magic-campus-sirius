@@ -101,6 +101,11 @@ func (h *Handler) ChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 
 	requiredMaterialTID := int(equipTpl.RequireItem2)
+	materialCount := int64(1)
+	if int(equipTpl.Kind) == 13 {
+		requiredMaterialTID = 2843
+		materialCount = 10
+	}
 	if requiredMaterialTID <= 0 {
 		return fail, nil
 	}
@@ -121,7 +126,10 @@ func (h *Handler) ChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	newBind1 := changeBindRollValue(bindMax)
 	newBind2 := changeBindRollValue(bindMax)
 
-	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItem.ID, 1)
+	if materialItem.StackCount < materialCount {
+		return fail, nil
+	}
+	consumedItem, deleted, consumeErr := h.itemService.ConsumeItemStack(ctx.Context, characterID, materialItem.ID, materialCount)
 	if consumeErr != nil {
 		return rtmp.ErrorToResponse(consumeErr), nil
 	}
