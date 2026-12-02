@@ -6,7 +6,6 @@ import (
 	"context"
 	"testing"
 
-	"mcgame-server/internal/gamedata/models"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
