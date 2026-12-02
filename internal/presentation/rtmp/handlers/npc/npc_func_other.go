@@ -295,7 +295,7 @@ func (h *Handler) handleNpcTransport(ctx *rtmp.RPCContext, npcID, funcID int) (i
 			zap.Error(parseErr))
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	if h.gameData.GetMap(mapID) == nil {
+	if h.sceneService == nil || h.gameData.GetMap(mapID) == nil {
 		h.logger.Warn("NpcFuncOther transport: destination map does not exist",
 			zap.Int("npc_id", npcID),
 			zap.Int("map_id", mapID))
