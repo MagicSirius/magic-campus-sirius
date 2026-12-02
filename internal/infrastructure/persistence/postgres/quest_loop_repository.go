@@ -66,7 +66,7 @@ func (r *QuestLoopRepository) Upsert(ctx context.Context, state *quest.LoopState
 	}
 
 	row := r.db.pool.QueryRow(ctx,
-		"select * from player.upsert_character_quest_loop($1, $2, $3, $4, $5, $6)",
+		"select * from player.upsert_character_quest_loop($1, $2, $3, $4, $5, $6, $7)",
 		state.CharacterID, state.LoopID, state.Ft, state.TakeDateMs, state.Active, activeQuestID, state.StageQuestIDs,
 	)
 	return scanLoopState(row)
