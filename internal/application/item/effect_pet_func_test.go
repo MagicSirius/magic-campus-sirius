@@ -171,28 +171,20 @@ func TestPetFuncHandler_Apply_AlreadyMaxLife_NoChange(t *testing.T) {
 	logger := zap.NewNop()
 	repo := newItemServiceTestRepo()
 	svc := NewService(repo, logger)
-
-	petSvc := &petFuncTestPetService{
-		pets: map[int64]*domainpet.Pet{
-			99: {ID: 99, CharacterID: 1, Life: 10000},
-		},
-	}
+	petSvc := &petFuncTestPetService{pets: map[int64]*domainpet.Pet{99: {ID: 99, CharacterID: 1, Life: 10000}}}
 	svc.SetPetService(petSvc)
-
 	h := &petFuncHandler{itemService: svc}
-	ctx := context.Background()
-
 	char := &domainchar.Character{ID: 1}
 	it := &domainitem.Item{ID: 1, TemplateID: 1000}
 	tpl := &models.ItemTemplateTemplate{ID: 1000, Type: 507, N1: 500}
-
 	uctx := &UseContext{PetID: 99}
-	result, err := h.Apply(ctx, uctx, char, it, tpl)
-	if err != nil {
-		t.Fatalf("Apply() error = %v", err)
+
+	_, err := h.Apply(context.Background(), uctx, char, it, tpl)
+	if !pkgerrors.Is(err, pkgerrors.ErrCannotUseItem) {
+		t.Fatalf("expected ErrCannotUseItem at max life, got %v", err)
 	}
-	if result.UpdatedPets[0].Life != 10000 {
-		t.Fatalf("expected Life to remain 10000, got %d", result.UpdatedPets[0].Life)
+	if len(petSvc.saved) != 0 {
+		t.Fatalf("pet must not be saved at max life: %+v", petSvc.saved)
 	}
 }
 
