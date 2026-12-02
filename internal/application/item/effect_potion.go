@@ -128,5 +128,9 @@ func (h *potionEffectHandler) Apply(ctx context.Context, uctx *UseContext, char 
 		}
 	}
 
+	if result.HPHealed == 0 && result.MPRestored == 0 {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
+
 	return result, nil
 }
