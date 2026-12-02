@@ -777,22 +777,22 @@ Quando a fadinha estiver no estado de {Proteção}, poderá aumentar cinco atrib
 	case "quest_spirit_929":
 		h.startSpiritualityLoop(ctx, characterID)
 	case "auto_spirit_929":
-		// Automatic Divine Cultivation is a VIP privilege (TBL_PM_RIGHT id 33).
-		// The original VIP matrix grants it to active VIP levels 3 through 9.
+		// Do not route the automatic option through the manual loop: the
+		// 15-minute batch mode has its own timer, daily quota and reward flow.
+		// Keep the entry point fail-closed until that complete flow is wired.
 		char, err := h.charService.GetByID(ctx.Context, characterID)
 		if err != nil {
-			h.logger.Warn("Failed to verify VIP for automatic Spirituality loop",
+			h.logger.Warn("Failed to verify VIP for automatic Spirituality",
 				zap.Int64("character_id", characterID), zap.Error(err))
 			ctx.Connection.SendCallback("onNpcMsg", 929, "Não foi possível verificar seu nível VIP. Tente novamente.")
 			return nil, nil
 		}
 		if char == nil || char.CurrentPMLevel(time.Now()) < 3 {
-			ctx.Connection.SendCallback("onNpcMsg", 929, "O Cultivo Espiritual automático é um benefício exclusivo para VIP 3 ou superior.")
+			ctx.Connection.SendCallback("onNpcMsg", 929, "O Cultivo Espiritual automático é exclusivo para VIP 3 ou superior.")
 			return nil, nil
 		}
-		// TakeLoop persists the loop state. Existing loop completion logic grants
-		// the next round automatically while the player still completes objectives.
-		h.startSpiritualityLoop(ctx, characterID)
+		ctx.Connection.SendCallback("onNpcMsg", 929, "O Cultivo Espiritual automático está em manutenção. O modo manual continua disponível.")
+
 	case "hlvt_start":
 		if err := h.teleportToMap(ctx, characterID, 79); err != nil {
 			return nil, err
