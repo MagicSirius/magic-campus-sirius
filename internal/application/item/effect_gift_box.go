@@ -19,7 +19,7 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-var descriptionQualityPattern = regexp.MustCompile(`phẩm chất\s+(\d+(?:[.,]\d+)?)`)
+var descriptionQualityPattern = regexp.MustCompile(`(?i)(?:phẩm chất|qualidade)\s+(\d+(?:[.,]\d+)?)`)
 
 func parseDescriptionQuality(description string) float64 {
 	m := descriptionQualityPattern.FindStringSubmatch(description)
@@ -70,13 +70,10 @@ func (h *giftBoxEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool 
 	if _, ok := verifiedPetGiftChoices[int(tpl.ID)]; ok { return true }
 	text := normalizePetSummonText(tpl.Name + " " + tpl.Description)
 	// Random-pool packs are handled by TBL_ITEM_AWARD before this selectable-box handler.
-	if strings.Contains(text, "ngau nhien") {
+	if strings.Contains(text, "ngau nhien") || strings.Contains(text, "aleatoriamente") || strings.Contains(text, "random") {
 		return false
 	}
-	return strings.Contains(text, " chon nhan ") ||
-		strings.Contains(text, " tu chon ") ||
-		strings.Contains(text, " 1 trong ") ||
-		strings.Contains(text, " mo chon nhan ")
+	return isPetChoiceDescription(text)
 }
 
 func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
@@ -103,9 +100,22 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 	return result, nil
 }
 
-var giftBoxOneOfPattern = regexp.MustCompile(`1\s+trong\s+(\d+)`)
+var giftBoxOneOfPattern = regexp.MustCompile(`1\s+(?:trong|entre)\s+(\d+)`)
+var giftBoxMascoteChoicePattern = regexp.MustCompile(`(?:1\s+mascote\s+entre|uma\s+das)\s+(\d+)`)
 var giftBoxPetCountPattern = regexp.MustCompile(`chua\s+(\d+)\s+pet`)
 var giftBoxLeadingNumberPattern = regexp.MustCompile(`^\d+\s+`)
+
+func isPetChoiceDescription(normalized string) bool {
+	petMentioned := strings.Contains(normalized, " pet ") || strings.Contains(normalized, " mascote ") ||
+		strings.Contains(normalized, " mascotes ")
+	if !petMentioned {
+		return false
+	}
+	return strings.Contains(normalized, " chon nhan ") || strings.Contains(normalized, " tu chon ") ||
+		strings.Contains(normalized, " 1 trong ") || strings.Contains(normalized, " mo chon nhan ") ||
+		strings.Contains(normalized, " permite escolher ") || strings.Contains(normalized, " pode escolher ") ||
+		strings.Contains(normalized, " escolher e receber ") || strings.Contains(normalized, " escolha 1 mascote ")
+}
 
 func buildGiftBoxChoices(description string, creatures []*models.CreatureTemplate, descriptionQuality float64) ([]*GiftBoxChoice, error) {
 	segments := giftBoxChoiceSegments(description)
@@ -150,12 +160,12 @@ func giftBoxChoiceSegments(description string) []string {
 	segments := make([]string, 0, len(parts))
 	for _, part := range parts {
 		segment := strings.TrimSpace(normalizePetSummonText(part))
-		for _, stop := range []string{" pham chat ", " co the ", " cap do su dung "} {
+		for _, stop := range []string{" pham chat ", " qualidade ", " de qualidade ", " co the ", " cap do su dung ", " nivel minimo "} {
 			if index := strings.Index(segment, stop); index >= 0 {
 				segment = segment[:index]
 			}
 		}
-		for _, prefix := range []string{"mo chon nhan ", "chon nhan ", "tu chon ", "chon ", "pet "} {
+		for _, prefix := range []string{"ao abrir permite escolher ", "permite escolher e receber ", "permite escolher ", "pode escolher ", "mo chon nhan ", "chon nhan ", "tu chon ", "escolher e receber ", "escolher ", "chon ", "1 mascote ", "mascote ", "pet "} {
 			segment = strings.TrimSpace(strings.TrimPrefix(segment, prefix))
 		}
 		for _, marker := range []string{" gom ", " sau ", " trong ", " pet "} {
@@ -177,6 +187,10 @@ func giftBoxChoiceSegments(description string) []string {
 func expectedGiftBoxChoiceCount(description string) int {
 	normalized := normalizePetSummonText(description)
 	if match := giftBoxOneOfPattern.FindStringSubmatch(normalized); len(match) == 2 {
+		count, _ := strconv.Atoi(match[1])
+		return count
+	}
+	if match := giftBoxMascoteChoicePattern.FindStringSubmatch(normalized); len(match) == 2 {
 		count, _ := strconv.Atoi(match[1])
 		return count
 	}
