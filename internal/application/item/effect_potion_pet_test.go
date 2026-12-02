@@ -156,7 +156,9 @@ func TestPetLoyaltyPotionsPersistSelectedPetAndUpdateDTO(t *testing.T) {
 				t.Fatalf("updated pets missing: %#v", result)
 			}
 			dto := result.UpdatedPets[0].ToDTO()
-			got := dto["close"]
+			data, ok := dto["data"].(map[string]interface{})
+			if !ok { t.Fatalf("pet DTO missing data wrapper: %#v", dto) }
+			got := data["close"]
 			if fmt.Sprint(got) != fmt.Sprint(want) {
 				t.Fatalf("updated pet DTO close = %#v (%T), want %d; property=%#v loyalty=%d", got, got, want, result.UpdatedPets[0].Property, result.UpdatedPets[0].Loyalty())
 			}
