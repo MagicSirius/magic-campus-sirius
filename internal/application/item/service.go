@@ -255,6 +255,26 @@ func (s *Service) ConsumeItemStackByID(ctx context.Context, charID int64, itemID
 	return it, false, nil
 }
 
+const (
+	timedTransportScrollWeek  = 1515
+	timedTransportScrollMonth = 1363
+)
+
+func isTimedTransportScroll(templateID int) bool {
+	return templateID == timedTransportScrollWeek || templateID == timedTransportScrollMonth
+}
+
+func timedTransportScrollDuration(templateID int) time.Duration {
+	switch templateID {
+	case timedTransportScrollWeek:
+		return 7 * 24 * time.Hour
+	case timedTransportScrollMonth:
+		return 30 * 24 * time.Hour
+	default:
+		return 0
+	}
+}
+
 func (s *Service) ConsumeItemByTemplateIDs(ctx context.Context, charID int64, templateIDs []int) (*item.Item, int, error) {
 	if len(templateIDs) == 0 {
 		return nil, 0, nil
@@ -276,6 +296,31 @@ func (s *Service) ConsumeItemByTemplateIDs(ctx context.Context, charID int64, te
 		target, ok := byTemplate[templateID]
 		if !ok {
 			continue
+		}
+
+		// These two transport scrolls are time-limited passes, not consumables.
+		// Their expiry is fixed when they enter the bag; teleporting must not
+		// decrement their stack or delete their inventory instance.
+		if isTimedTransportScroll(templateID) {
+			if target.Properties == nil {
+				target.Properties = make(map[string]interface{})
+			}
+			if _, exists := target.Properties["t"]; !exists {
+				acquiredAt := target.CreatedAt
+				if acquiredAt.IsZero() {
+					acquiredAt = time.Now()
+				}
+				expiresAt := acquiredAt.Add(timedTransportScrollDuration(templateID)).UnixMilli()
+				target.Properties["t"] = strconv.FormatInt(expiresAt, 10)
+				if err := s.itemRepo.Update(ctx, target); err != nil {
+					return nil, 0, err
+				}
+			}
+			s.logger.Info("Timed transport scroll used without consumption",
+				zap.Int64("character_id", charID),
+				zap.Int("template_id", templateID),
+				zap.Int64("item_id", target.ID))
+			return target, templateID, nil
 		}
 
 		target.StackCount--
@@ -1977,6 +2022,10 @@ func (s *Service) AddItemWithBindAndColor(ctx context.Context, charID int64, tem
 	if maxStack <= 0 {
 		maxStack = 1
 	}
+	if isTimedTransportScroll(templateID) {
+		// Timed passes must remain separate instances so each has its own expiry.
+		maxStack = 1
+	}
 
 	var lastModifiedItem *item.Item
 	totalAdded := 0
@@ -2037,6 +2086,13 @@ func (s *Service) AddItemWithBindAndColor(ctx context.Context, charID int64, tem
 			it.StackCount = amountToAdd
 			it.IsBound = isBound
 			it.ColorCode = colorCode
+			if isTimedTransportScroll(templateID) {
+				duration := timedTransportScrollDuration(templateID)
+				expiresAt := time.Now().Add(duration).UnixMilli()
+				it.Properties = map[string]interface{}{
+					"t": strconv.FormatInt(expiresAt, 10),
+				}
+			}
 
 			if itemType == item.ItemTypeEquipment && s.gameDataRec != nil {
 				s.logger.Debug("AddItemWithBindAndColor: loading equipment properties",
