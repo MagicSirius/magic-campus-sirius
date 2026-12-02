@@ -23,6 +23,13 @@ func isChuMaDienEntryOpen(now time.Time) bool {
 	return local.Hour() == 13 && local.Minute() <= 5
 }
 
+func isFishingCompetitionOpen(now time.Time) bool {
+	local := now.In(models.GameTimezone)
+	return local.Weekday() == time.Sunday &&
+		(local.Hour() > 14 || (local.Hour() == 14)) &&
+		(local.Hour() < 15)
+}
+
 func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
@@ -667,13 +674,37 @@ Quando a fadinha estiver no estado de {Proteção}, poderá aumentar cinco atrib
 	case "potential_drug_use", "potential_drug_info", "potential_drug_count":
 		ctx.Connection.SendCallback("onNpcMsg", 1666, "Este recurso ainda está em desenvolvimento.")
 	case "fishing_enter":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "A competição de pesca acontece todos os domingos, das 14h às 15h, no Canal 1. Todos podem participar.")
+		if h.charService == nil {
+			return nil, pkgerrors.ErrSystemError
+		}
+		char, err := h.charService.GetByID(ctx.Context, characterID)
+		if err != nil {
+			return nil, err
+		}
+		if char == nil || char.Level < 50 {
+			ctx.Connection.SendCallback("onNpcMsg", 1572, "É necessário estar no nível 50 ou superior para participar da Competição de Pesca.")
+			break
+		}
+		if ctx.Connection.GetChannelID() != 1 {
+			ctx.Connection.SendCallback("onNpcMsg", 1572, "A Competição de Pesca acontece exclusivamente no Canal 1.")
+			break
+		}
+		if !isFishingCompetitionOpen(time.Now()) {
+			ctx.Connection.SendCallback("onNpcMsg", 1572, "A Competição de Pesca acontece aos domingos, das 14h às 15h, no Canal 1.")
+			break
+		}
+		mapID, _ := ctx.Connection.GetSceneInfo()
+		if mapID != 9 {
+			ctx.Connection.SendCallback("onNpcMsg", 1572, "Durante o horário do evento, vá à área da Competição de Pesca na Cidade de Dongxuan (mapa 9), Canal 1.")
+			break
+		}
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "A Competição de Pesca está aberta. Troque seus pontos de pesca durante o período do evento. Os três maiores pontuadores recebem as recompensas especiais.")
 	case "fishing_rules":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Este recurso ainda está em desenvolvimento.")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "Regras da Competição de Pesca:\\n1. Acontece todos os domingos, das 14h às 15h, no Canal 1, área da Cidade de Dongxuan (mapa 9).\\n2. É necessário estar no nível 50 ou superior.\\n3. Troque os pontos de pesca durante o período do evento.\\n4. Os três jogadores com maior pontuação recebem as recompensas especiais, incluindo título, experiência e Cédulas de Ouro.")
 	case "fishing_ranking":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "O ranking está vazio no momento.")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "A consulta do ranking da Competição de Pesca ainda não está integrada. Nenhuma classificação foi confirmada pelo servidor.")
 	case "fishing_reward":
-		ctx.Connection.SendCallback("onNpcMsg", 1572, "Você não ficou entre os três primeiros na competição de pesca. Continue tentando!")
+		ctx.Connection.SendCallback("onNpcMsg", 1572, "O resgate das recompensas da Competição de Pesca ainda não está integrado. Nenhuma recompensa foi marcada como disponível.")
 	case "battlefield_get_title":
 		ctx.Connection.SendCallback("onNpcMsg", 1860, "Este recurso ainda está em desenvolvimento.")
 	case "battlefield_view_rewards":
