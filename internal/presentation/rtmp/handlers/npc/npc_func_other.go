@@ -122,7 +122,7 @@ func (h *Handler) handleNpcHeal(ctx *rtmp.RPCContext, npcID, funcID int) (interf
 	case 1:
 		totalCost = charCost
 	case 2:
-		totalCost = 0
+		totalCost = petCost
 	case 3:
 		totalCost = charCost + petCost
 	default:
@@ -199,7 +199,7 @@ func (h *Handler) handleNpcHeal(ctx *rtmp.RPCContext, npcID, funcID int) (interf
 }
 
 func (h *Handler) resolveNpcHealPet(ctx *rtmp.RPCContext, characterID int64, funcID int, costMultiplier float64) (bool, *domainpet.Pet, int64) {
-	if funcID != 3 || h.petService == nil {
+	if (funcID != 2 && funcID != 3) || h.petService == nil {
 		return false, nil, 0
 	}
 

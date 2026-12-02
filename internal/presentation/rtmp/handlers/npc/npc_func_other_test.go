@@ -159,7 +159,7 @@ func TestNpcFuncOther_HealAllRestoresActivePetVitals(t *testing.T) {
 	char := &domainchar.Character{
 		ID:        1,
 		Name:      "tester",
-		Level:     10,
+		Level:     160,
 		CurrentHP: 40,
 		CurrentMP: 25,
 		MaxHP:     100,
@@ -206,6 +206,83 @@ func TestNpcFuncOther_HealAllRestoresActivePetVitals(t *testing.T) {
 	updatedPet, err := petRepo.FindByID(context.Background(), 77)
 	if err != nil {
 		t.Fatalf("FindByID(77) error = %v", err)
+	}
+	if updatedPet.CurrentHP != updatedPet.MaxHP {
+		t.Fatalf("pet current HP = %d, want %d", updatedPet.CurrentHP, updatedPet.MaxHP)
+	}
+	if updatedPet.CurrentMP != updatedPet.MaxMP {
+		t.Fatalf("pet current MP = %d, want %d", updatedPet.CurrentMP, updatedPet.MaxMP)
+	}
+	if petRepo.saveCount != 1 {
+		t.Fatalf("pet save count = %d, want 1", petRepo.saveCount)
+	}
+}
+
+
+func TestNpcFuncOther_HealPetOnlyRestoresPetAndChargesCost(t *testing.T) {
+	gameDataManager := gamedata.NewManager(nil, zap.NewNop())
+	npcTemplate := &models.NpcTemplate{
+		ID:       430,
+		Name:     "Bac Si",
+		PosMapID: 2,
+		Type:     float64(creature.NPCTypeHeal),
+	}
+	if err := gameDataManager.GetCache().LoadTable(models.TableNpc, []json.RawMessage{mustNPCJSON(t, npcTemplate)}); err != nil {
+		t.Fatalf("failed to load npc template: %v", err)
+	}
+
+	char := &domainchar.Character{
+		ID:        1,
+		Name:      "tester",
+		Level:     10,
+		CurrentHP: 40,
+		CurrentMP: 25,
+		MaxHP:     100,
+		MaxMP:     80,
+		MoneyBind: 10000,
+		Money:     10000,
+	}
+	charRepo := &npcHealCharacterRepo{char: char}
+	charService := appchar.NewService(charRepo, zaptest.NewLogger(t))
+
+	pet := &domainpet.Pet{
+		ID:          77,
+		CharacterID: char.ID,
+		Name:        "guardian",
+		Level:       1,
+		CurrentHP:   1,
+		CurrentMP:   1,
+		MaxHP:       100,
+		MaxMP:       50,
+		IsFollowing: true,
+	}
+	petRepo := newNPCHealPetRepo(pet)
+	petService := apppet.NewService(petRepo, zaptest.NewLogger(t))
+
+	handler := NewHandler(nil, charService, nil, nil, nil, zap.NewNop())
+	handler.SetGameDataManager(gameDataManager)
+	handler.SetPetService(petService)
+
+	ctx := &infrartmp.RPCContext{
+		Context:     context.Background(),
+		CharacterID: "1",
+		Connection:  infrartmp.NewConnection(1, nil, nil, zap.NewNop()),
+	}
+
+	if _, err := handler.NpcFuncOther(ctx, []interface{}{float64(430), float64(2)}); err != nil {
+		t.Fatalf("NpcFuncOther() error = %v, want nil", err)
+	}
+
+	if char.CurrentHP != 40 || char.CurrentMP != 25 {
+		t.Fatalf("character vitals changed to HP=%d MP=%d; pet-only healing must not heal the character", char.CurrentHP, char.CurrentMP)
+	}
+	if char.MoneyBind >= 10000 {
+		t.Fatalf("moneyBind = %d, want a positive healing charge", char.MoneyBind)
+	}
+
+	updatedPet, err := petRepo.FindByID(context.Background(), 77)
+	if err != nil {
+		t.Fatalf("FindByID(77) error = %v, want nil", err)
 	}
 	if updatedPet.CurrentHP != updatedPet.MaxHP {
 		t.Fatalf("pet current HP = %d, want %d", updatedPet.CurrentHP, updatedPet.MaxHP)
