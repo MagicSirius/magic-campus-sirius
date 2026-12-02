@@ -125,10 +125,53 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 // ten manual stages. Awards remain grouped by source quest so the delivery
 // layer can preserve each award's type, quality, quantity and binding rules.
 type SpiritualityAutoRewardBatch struct {
-	Stages       []SpiritualityAutoStageReward `json:"stages"`
-	TotalExp     int64                         `json:"totalExp"`
-	Currencies   map[int]int64                 `json:"currencies"`
-	AwardCount   int                           `json:"awardCount"`
+	Stages          []SpiritualityAutoStageReward `json:"stages"`
+	TotalExp        int64                         `json:"totalExp"`
+	Currencies      map[int]int64                 `json:"currencies"`
+	AwardCount      int                           `json:"awardCount"`
+	AggregatedAwards []SpiritualityAutoAwardTotal `json:"aggregatedAwards"`
+}
+
+// SpiritualityAutoAwardTotal is a validated, mergeable TBL_QUEST_AWARD row.
+// Type, ItemID and Quality remain separate so different item types/qualities
+// can never be accidentally merged into one inventory grant.
+type SpiritualityAutoAwardTotal struct {
+	Type     int     `json:"type"`
+	ItemID   int     `json:"itemId"`
+	Quantity int64   `json:"quantity"`
+	Quality  int     `json:"quality"`
+}
+
+type spiritualityAutoAwardKey struct {
+	awardType int
+	itemID    int
+	quality   int
+}
+
+func spiritualityAwardInt(value interface{}) (int64, bool) {
+	switch v := value.(type) {
+	case float64:
+		if v != float64(int64(v)) { return 0, false }
+		return int64(v), true
+	case float32:
+		if float32(int64(v)) != v { return 0, false }
+		return int64(v), true
+	case int:
+		return int64(v), true
+	case int32:
+		return int64(v), true
+	case int64:
+		return v, true
+	case uint:
+		return int64(v), uint64(v) <= uint64(^uint64(0)>>1)
+	case uint32:
+		return int64(v), true
+	case uint64:
+		if v > uint64(^uint64(0)>>1) { return 0, false }
+		return int64(v), true
+	default:
+		return 0, false
+	}
 }
 
 // AggregateSpiritualityAutoRewardPlan validates and totals a complete plan
@@ -142,6 +185,7 @@ func AggregateSpiritualityAutoRewardPlan(stages []SpiritualityAutoStageReward) (
 		Stages: append([]SpiritualityAutoStageReward(nil), stages...),
 		Currencies: make(map[int]int64),
 	}
+	awardTotals := make(map[spiritualityAutoAwardKey]int64)
 	for _, stage := range stages {
 		if stage.QuestID <= 0 {
 			return nil, errors.New("automatic Spirituality reward batch contains an invalid quest ID")
@@ -149,9 +193,33 @@ func AggregateSpiritualityAutoRewardPlan(stages []SpiritualityAutoStageReward) (
 		if stage.Experience < 0 || stage.Money < 0 {
 			return nil, errors.New("automatic Spirituality reward batch contains a negative reward")
 		}
+		if stage.Money > 0 && stage.MoneyType <= 0 {
+			return nil, errors.New("automatic Spirituality reward batch contains money without a valid currency type")
+		}
 		batch.TotalExp += stage.Experience
 		batch.Currencies[stage.MoneyType] += stage.Money
 		batch.AwardCount += len(stage.Awards)
+
+		for _, award := range stage.Awards {
+			awardType, typeOK := spiritualityAwardInt(award["type"])
+			itemID, itemOK := spiritualityAwardInt(award["item_id"])
+			quantity, quantityOK := spiritualityAwardInt(award["num"])
+			quality, qualityOK := spiritualityAwardInt(award["q"])
+			if !typeOK || !itemOK || !quantityOK || !qualityOK || awardType < 0 || itemID <= 0 || quantity <= 0 || quality < 0 {
+				return nil, errors.New("automatic Spirituality reward batch contains an invalid item award")
+			}
+			key := spiritualityAutoAwardKey{awardType: int(awardType), itemID: int(itemID), quality: int(quality)}
+			if int64(int(awardTotals[key]+quantity)) != awardTotals[key]+quantity {
+				return nil, errors.New("automatic Spirituality item quantity overflow")
+			}
+			awardTotals[key] += quantity
+		}
+	}
+	batch.AggregatedAwards = make([]SpiritualityAutoAwardTotal, 0, len(awardTotals))
+	for key, quantity := range awardTotals {
+		batch.AggregatedAwards = append(batch.AggregatedAwards, SpiritualityAutoAwardTotal{
+			Type: key.awardType, ItemID: key.itemID, Quantity: quantity, Quality: key.quality,
+		})
 	}
 	return batch, nil
 }
