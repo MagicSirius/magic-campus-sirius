@@ -18,6 +18,7 @@ package com.qeedoo.game.object
     import com.qeedoo.game.config.ItemConfig;
     import mx.core.IUITextField;
     import mx.managers.PopUpManager;
+    import mx.rpc.Responder;
     import mx.core.mx_internal;
     import com.qeedoo.game.logic.PetLogic;
     import com.qeedoo.game.data.GameData;
