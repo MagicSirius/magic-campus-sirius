@@ -15,7 +15,7 @@ func parseAbyssDungeonEntryFuncID(funcID string) (npcID, difficulty int, ok bool
 		return 0, 0, false
 	}
 	npcID, err := strconv.Atoi(parts[0])
-	if err != nil || (npcID != 200 && npcID != 1559) {
+	if err != nil || npcID != 1559 {
 		return 0, 0, false
 	}
 	difficulty, err = strconv.Atoi(parts[1])

@@ -20,6 +20,7 @@ import (
 	appskill "mcgame-server/internal/application/skill"
 	"mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/gamedata"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -38,6 +39,7 @@ type Handler struct {
 	gameData            *gamedata.Manager
 	guildService        *appguild.Service
 	groupService        *appgroup.Service
+	abyssRunRepository  *postgres.AbyssDungeonRunRepository
 	itemService         *appitem.Service
 	petService          *apppet.Service
 	skillService        *appskill.Service
@@ -80,6 +82,10 @@ func (h *Handler) SetCombatService(combatService *appcombat.Service) {
 
 func (h *Handler) SetGroupService(groupService *appgroup.Service) {
 	h.groupService = groupService
+}
+
+func (h *Handler) SetAbyssDungeonRunRepository(repo *postgres.AbyssDungeonRunRepository) {
+	h.abyssRunRepository = repo
 }
 
 func (h *Handler) SetGroupStateRefresher(fn func(ctx context.Context, groupID int64)) {

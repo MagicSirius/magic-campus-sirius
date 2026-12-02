@@ -55,7 +55,7 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 			// These two NPCs are the world entrance and the in-dungeon gate for
 			// Liệt Diễm Thâm Uyên; without an explicit callback the click silently
 			// falls through and the player never receives an entry option.
-			if npcID == 200 || npcID == 1559 {
+			if npcID == 1559 {
 				options := []map[string]interface{}{
 					{"label": "Fácil", "func": fmt.Sprintf("abyss_dungeon_enter_%d_1", npcID)},
 					{"label": "Normal", "func": fmt.Sprintf("abyss_dungeon_enter_%d_2", npcID)},

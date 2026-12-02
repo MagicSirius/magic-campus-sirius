@@ -81,6 +81,22 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário estar no nível 90 ou superior para entrar neste labirinto.")
 			return nil, nil
 		}
+		// The original quest chain awards item 2845 (Truyền Thuyết Thâm Uyên),
+		// whose description directs the player to this teleporter to open the
+		// dungeon. Keep NPC 200 on the quest-opening flow; require the key item
+		// here instead of letting any level-90 party enter directly.
+		if h.itemService == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Não foi possível validar o livro de entrada do labirinto.")
+			return nil, nil
+		}
+		entryBooks, itemErr := h.itemService.CountCarriedItemsByTemplateID(ctx.Context, characterID, 2845)
+		if itemErr != nil {
+			return nil, itemErr
+		}
+		if entryBooks < 1 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário possuir o livro Lenda do Abismo recebido na missão de abertura.")
+			return nil, nil
+		}
 		if h.groupService == nil {
 			ctx.Connection.SendCallback("onNpcMsg", npcID, "O sistema de equipes está indisponível no momento.")
 			return nil, nil
@@ -129,16 +145,85 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			return nil, nil
 		}
 
-		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Dificuldade selecionada: %s.", abyssDungeonDifficultyName(difficulty)))
-		if err := h.teleportToMap(ctx, characterID, 517); err != nil {
-			return nil, err
+		if h.abyssRunRepository == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "O sistema de instâncias do labirinto está indisponível no momento.")
+			return nil, nil
 		}
+		channelID := ctx.Connection.GetChannelID()
+		if channelID <= 0 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Não foi possível identificar o canal. Entre novamente no jogo.")
+			return nil, nil
+		}
+
+		type abyssParticipant struct {
+			id   int64
+			conn *rtmp.Connection
+		}
+		participants := make([]abyssParticipant, 0, len(eligibleMembers))
+		for _, memberID := range eligibleMembers {
+			memberConn := ctx.Connection
+			if memberID != characterID {
+				memberConn = h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(memberID, 10))
+			}
+			if memberConn == nil || memberConn.GetChannelID() != channelID {
+				ctx.Connection.SendCallback("onNpcMsg", npcID, "Todos os participantes precisam estar conectados no mesmo canal.")
+				return nil, nil
+			}
+			participants = append(participants, abyssParticipant{id: memberID, conn: memberConn})
+		}
+
+		run, err := h.abyssRunRepository.CreateOrGetActive(ctx.Context, group.ID, characterID, channelID, difficulty)
+		if err != nil {
+			h.logger.Error("Failed to create or resume Abyss dungeon run", zap.Int64("group_id", group.ID), zap.Error(err))
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Sua equipe já possui uma exploração ativa com outra configuração ou houve uma falha ao iniciar.")
+			return nil, nil
+		}
+		for _, participant := range participants {
+			if err := h.abyssRunRepository.AddMember(ctx.Context, run.ID, participant.id); err != nil {
+				return nil, err
+			}
+		}
+
+		// Move the complete validated party into one private instance. SceneManager
+		// removes them from public map rooms and scopes visibility by run ID.
+		safeX, safeY := h.sceneService.GetSafePoint(517)
+		// Persist all destination positions before moving anyone. A database
+		// failure therefore cannot strand only part of the party in the instance.
+		for _, participant := range participants {
+			if err := h.charService.UpdatePosition(ctx.Context, participant.id, character.Position{MapID: 517, X: safeX, Y: safeY}); err != nil {
+				h.logger.Error("Failed to persist Abyss entry position", zap.Int64("character_id", participant.id), zap.Error(err))
+				return nil, err
+			}
+		}
+		for _, participant := range participants {
+			oldMapID, _ := participant.conn.GetSceneInfo()
+			if oldMapID > 0 {
+				h.sceneManager.BroadcastToConnectionScene(participant.conn, channelID, oldMapID, participant.conn.ID, "onCharLeaveScene", participant.id)
+			}
+			h.sceneManager.EnterInstance(channelID, 517, run.ID, participant.conn)
+			memberChar, getErr := h.charService.GetByID(ctx.Context, participant.id)
+			if getErr == nil && memberChar != nil {
+				memberChar.MapID, memberChar.PosX, memberChar.PosY = 517, safeX, safeY
+				_ = rtmputils.UpsertSocialPresence(ctx.Context, h.presenceStore, participant.id, memberChar.Name, 517, safeX, safeY, channelID)
+			}
+			if err := h.sendSceneResetCallbacks(participant.conn); err != nil {
+				h.logger.Warn("Failed to reset Abyss scene callbacks", zap.Int64("character_id", participant.id), zap.Error(err))
+			}
+			_ = participant.conn.SendCallback("onSceneEnter", 517, safeX, safeY, -1)
+			participant.conn.ResetSceneEntryRateLimits()
+		}
+		// Populate only after the whole party has entered, so every client sees
+		// all teammates and never sees players from the public map or other runs.
+		for _, participant := range participants {
+			h.scenePopulationDeps().PushOnCreateChars(ctx.Context, participant.conn, channelID, 517, participant.id)
+		}
+		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Labirinto iniciado — dificuldade %s.", abyssDungeonDifficultyName(difficulty)))
 		return nil, nil
 	}
 
 	if strings.HasPrefix(funcID, "abyss_dungeon_guide_") {
 		npcID, _ := strconv.Atoi(strings.TrimPrefix(funcID, "abyss_dungeon_guide_"))
-		if npcID != 200 && npcID != 1559 {
+		if npcID != 1559 {
 			return nil, pkgerrors.ErrInvalidArgs
 		}
 		guide := "Labirinto das Chamas do Abismo\n\nReúna uma equipe com pelo menos 3 participantes ativos, todos no nível 90 ou superior. Somente o líder pode iniciar a exploração.\n\nFácil: para aprender as mecânicas.\nNormal: desafio equilibrado.\nPesadelo: desafio extremo.\n\nO labirinto possui quatro andares (517 a 520). A dificuldade escolhida deverá ser aplicada à execução inteira, incluindo monstros, chefes e recompensas."
