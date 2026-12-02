@@ -103,6 +103,13 @@ func (h *Handler) ChangeBind(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	requiredMaterialTID := int(equipTpl.RequireItem2)
 	materialCount := int64(1)
 	if int(equipTpl.Kind) == 13 {
+		wingColor := wingPropertyInt(equipment.Properties, "color")
+		if wingColor == 0 {
+			wingColor = domainitem.EquipmentDisplayColorFromColorCode(equipment.ColorCode)
+		}
+		if wingColor < 2 {
+			return fail, nil
+		}
 		requiredMaterialTID = 2843
 		materialCount = 10
 	}
