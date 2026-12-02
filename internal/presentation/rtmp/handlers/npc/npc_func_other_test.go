@@ -159,7 +159,7 @@ func TestNpcFuncOther_HealAllRestoresActivePetVitals(t *testing.T) {
 	char := &domainchar.Character{
 		ID:        1,
 		Name:      "tester",
-		Level:     10,
+		Level:     160,
 		CurrentHP: 40,
 		CurrentMP: 25,
 		MaxHP:     100,
