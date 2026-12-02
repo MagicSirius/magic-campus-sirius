@@ -182,3 +182,44 @@ func TestBeginnerWingGiftPackUsesRandomAwardFlowNotSelectableGiftBox(t *testing.
 		t.Fatal("beginner wing gift pack must use the random TBL_ITEM_AWARD flow, not the selectable gift-box UI")
 	}
 }
+
+func TestGiftBoxHandlerRecognizesPortuguesePetChoiceDescription(t *testing.T) {
+	handler := &giftBoxEffectHandler{}
+	tpl := &models.ItemTemplateTemplate{
+		ID: 7991, Type: 550, UseType: 1,
+		Name: "Pacote de Escolha de Mascote",
+		Description: "Permite escolher 1 entre 2 mascotes: Princesa Momo, Coelhinho Baby. Qualidade 1,5.",
+	}
+	if !handler.CanHandle(tpl) {
+		t.Fatal("Portuguese pet choice package must be routed to the gift-box handler")
+	}
+	if got := expectedGiftBoxChoiceCount(tpl.Description); got != 2 {
+		t.Fatalf("expected choice count = %d, want 2", got)
+	}
+	creatures := []*models.CreatureTemplate{
+		{ID: 776, Name: "Princesa Momo", GrowBase: 0.8},
+		{ID: 903, Name: "Coelhinho Baby", GrowBase: 0.8},
+	}
+	choices, err := buildGiftBoxChoices(tpl.Description, creatures, parseDescriptionQuality(tpl.Description))
+	if err != nil {
+		t.Fatalf("buildGiftBoxChoices() error = %v", err)
+	}
+	if len(choices) != 2 || choices[0].ID != 776 || choices[1].ID != 903 {
+		t.Fatalf("choices = %#v, want creature templates [776 903]", choices)
+	}
+	if math.Abs(choices[0].Quality-15) > 1e-9 {
+		t.Fatalf("choice quality = %.2f, want Flash q=15", choices[0].Quality)
+	}
+}
+
+func TestGiftBoxHandlerDoesNotCapturePortugueseRandomPetPackage(t *testing.T) {
+	handler := &giftBoxEffectHandler{}
+	tpl := &models.ItemTemplateTemplate{
+		ID: 7992, Type: 550, UseType: 1,
+		Name: "Pacote Aleatório de Mascotes",
+		Description: "Receba aleatoriamente 1 mascote.",
+	}
+	if handler.CanHandle(tpl) {
+		t.Fatal("random pet package must not be routed to the selectable gift-box handler")
+	}
+}
