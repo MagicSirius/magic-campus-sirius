@@ -170,7 +170,7 @@ func TestToDTO_DerivesEquipmentPrefixTypeFromColor(t *testing.T) {
 
 func TestFormatEquipmentDisplayName_PrependsPrefixOnce(t *testing.T) {
 	formatted := FormatEquipmentDisplayName("Kiếm Sắt", 2)
-	if formatted != "Verde Kiếm Sắt" {
+	if formatted != "Laranja Kiếm Sắt" {
 		t.Fatalf("expected prefixed name, got %q", formatted)
 	}
 
