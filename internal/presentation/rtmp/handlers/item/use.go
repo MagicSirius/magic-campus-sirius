@@ -20,6 +20,13 @@ import (
 	"go.uber.org/zap"
 )
 
+
+func isPetTargetedConsumable(templateID int) bool {
+	return appitem.IsPetExperienceItem(templateID) ||
+		appitem.IsPetLoyaltyItem(templateID) ||
+		appitem.IsPetLifeItem(templateID)
+}
+
 func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	h.logger.Info("UseItem handler called",
 		zap.Uint32("conn_id", ctx.ConnID),
@@ -165,9 +172,7 @@ func (h *Handler) UseItem(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		if tpl := h.gameData.GetItem(it.TemplateID); tpl != nil && int(tpl.Type) == 507 {
 			uctx.PetID = targetID
 		}
-		if appitem.IsPetExperienceItem(it.TemplateID) ||
-			appitem.IsPetLoyaltyItem(it.TemplateID) ||
-			appitem.IsPetLifeItem(it.TemplateID) {
+		if isPetTargetedConsumable(it.TemplateID) {
 			uctx.PetID = targetID
 		}
 	}
