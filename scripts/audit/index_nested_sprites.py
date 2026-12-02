@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 from PIL import Image, ImageDraw
-import csv, json, re
+import csv, json, shutil
 
 root = Path("work")
 out = Path("audit-report")
@@ -24,19 +24,21 @@ for model_dir in sorted((root / "models").glob("*/*")):
             x, y = (i%8)*180, (i//8)*150
             contact.paste(frame, (x+(160-frame.width)//2, y+4))
             draw.text((x+4, y+120), gif.stem[:26], fill="black")
+            frame_count = getattr(im, "n_frames", 1)
+        rel = Path("sprites") / cls / variant / gif.name
+        target = out / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(gif, target)
+        rows.append({"class": cls, "variant": variant, "sprite_file": gif.name,
+                     "frames_rendered": frame_count, "path": rel.as_posix()})
     preview = out / "contact-sheets" / f"{cls}_{variant}.jpg"
     preview.parent.mkdir(parents=True, exist_ok=True)
     contact.save(preview, quality=88)
-    for gif in sprites:
-        with Image.open(gif) as im:
-            frames = getattr(im, "n_frames", 1)
-        rows.append({"class": cls, "variant": variant, "sprite_file": gif.name,
-                     "frames_rendered": frames, "path": gif.relative_to(out).as_posix() if gif.is_relative_to(out) else str(gif)})
 with (out / "sprite-index.csv").open("w", newline="", encoding="utf-8-sig") as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
     w.writeheader(); w.writerows(rows)
 summary = {
-    "models": len(list((root / "models").glob("*/*"))),
+    "models": len(list((root / "models").glob("*/*")),
     "exported_sprite_animations": len(rows),
     "subframes_requested_per_sprite": 32,
     "by_variant": {v: sum(1 for r in rows if r["variant"] == v)
