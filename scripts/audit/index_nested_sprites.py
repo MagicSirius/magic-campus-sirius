@@ -38,7 +38,7 @@ with (out / "sprite-index.csv").open("w", newline="", encoding="utf-8-sig") as f
     w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
     w.writeheader(); w.writerows(rows)
 summary = {
-    "models": len(list((root / "models").glob("*/*")),
+    "models": len(list((root / "models").glob("*/*"))),
     "exported_sprite_animations": len(rows),
     "subframes_requested_per_sprite": 32,
     "by_variant": {v: sum(1 for r in rows if r["variant"] == v)
