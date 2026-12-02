@@ -54,7 +54,7 @@ var lottoGoldCost = map[int]map[int]int64{
 	3: {1: 200, 5: 900, 10: 1600},
 }
 
-func lottoToday() string { return time.Now().Format("2006-01-02") }
+func lottoToday() string { return time.Now().In(models.GameTimezone).Format("2006-01-02") }
 
 func (s *Service) GetLottoData(ctx context.Context, charID int64) (map[string]any, error) {
 	if s.gameData == nil {
