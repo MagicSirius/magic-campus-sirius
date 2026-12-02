@@ -532,7 +532,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       JWT_EXP: ${JWT_EXPIRY}
       # mcgame: the players' zone for the OS clock and every session (timestamps stay timestamptz).
-      TZ: ${GAME_TZ:-Asia/Ho_Chi_Minh}
+      TZ: ${GAME_TZ:-America/Maceio}
     command:
       [
         "postgres",
@@ -541,9 +541,9 @@ services:
         "-c",
         "log_min_messages=fatal", # prevents Realtime polling queries from appearing in logs
         "-c",
-        "timezone=${GAME_TZ:-Asia/Ho_Chi_Minh}",
+        "timezone=${GAME_TZ:-America/Maceio}",
         "-c",
-        "log_timezone=${GAME_TZ:-Asia/Ho_Chi_Minh}"
+        "log_timezone=${GAME_TZ:-America/Maceio}"
       ]
 
   # Update the DATABASE_URL if you are using an external Postgres database
@@ -668,7 +668,7 @@ services:
     volumes:
       - ../temp:/app/temp
     environment:
-      - TZ=${GAME_TZ:-Asia/Ho_Chi_Minh}
+      - TZ=${GAME_TZ:-America/Maceio}
       - MCGAME_SERVER_ENVIRONMENT=${GAME_SERVER_ENVIRONMENT:-development}
       - MCGAME_GATEWAY_MODE=monolith
       - MCGAME_AUTH_DATABASE_HOST=db

@@ -6,6 +6,8 @@ package activity
 import (
 	"time"
 
+	"mcgame-server/internal/gamedata/models"
+
 	domainitem "mcgame-server/internal/domain/item"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
@@ -15,7 +17,7 @@ import (
 )
 
 func (h *Handler) getRewardState(charID int64) *PlayerRewardState {
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 
 	value, ok := h.rewardStates.Load(charID)
 	if !ok {

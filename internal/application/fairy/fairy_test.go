@@ -286,7 +286,7 @@ func TestRoster_DailyResetRefills(t *testing.T) {
 	f.ResetDay = "2026-06-10"
 	seedFairy(t, repo, 1, f)
 
-	clock.t = time.Date(2026, 6, 14, 0, 0, 0, 0, time.UTC)
+	clock.t = time.Date(2026, 6, 14, 12, 0, 0, 0, time.UTC)
 	roster, err := svc.Roster(context.Background(), 1)
 	if err != nil {
 		t.Fatalf("Roster: %v", err)

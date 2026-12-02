@@ -132,7 +132,7 @@ Game server settings (passed to the container as `MCGAME_*`):
 | `GAME_RTMP_CHUNK_SIZE` | `4096` | RTMP chunk size |
 | `GAME_RTMP_MAX_CONNECTIONS` | `1000` | Maximum concurrent RTMP connections |
 | `GAME_DEBUG_LOG_PLAYER_DATA` | `false` | Log player payloads (noisy, development only) |
-| `GAME_TZ` | `Asia/Ho_Chi_Minh` | Time zone of the game containers and Postgres sessions |
+| `GAME_TZ` | `America/Maceio` | Time zone of the game containers and Postgres sessions |
 
 Other variables you will likely touch:
 

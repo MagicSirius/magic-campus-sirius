@@ -5,6 +5,7 @@ package pet
 import (
 	"context"
 	"testing"
+
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -115,7 +116,7 @@ func TestPPVEInitPanel_FreshAppliesDailyResetAndPersists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("InitPanel: %v", err)
 	}
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	if state.FreeTime != PPVEFreeChallenges {
 		t.Fatalf("freeTime = %d, want %d", state.FreeTime, PPVEFreeChallenges)
 	}
@@ -134,7 +135,7 @@ func TestPPVEInitPanel_FreshAppliesDailyResetAndPersists(t *testing.T) {
 
 func TestPPVEInitPanel_GoldMarkerResetsIndependentlyOfFloorMarker(t *testing.T) {
 	svc, feat, _ := newPPVEServiceForTest(0)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{
 		FreeTime:     1,
 		AwardTime:    0,
@@ -156,7 +157,7 @@ func TestPPVEInitPanel_GoldMarkerResetsIndependentlyOfFloorMarker(t *testing.T) 
 
 func TestPPVESaveConfig_RoundTripsConfigAndP(t *testing.T) {
 	svc, feat, _ := newPPVEServiceForTest(0)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{
 		MasterLevel:  7,
 		P:            map[string]interface{}{"s0": map[string]interface{}{"0": float64(1120)}},
@@ -183,7 +184,7 @@ func TestPPVESaveConfig_RoundTripsConfigAndP(t *testing.T) {
 
 func TestPPVEExchangeKPByGold_ChargesGoldCreditsKP(t *testing.T) {
 	svc, feat, chars := newPPVEServiceForTest(100)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{KP: 5, LastResetDay: today, LastDailyDay: today})
 	state, err := svc.ExchangeKPByGold(context.Background(), 1)
 	if err != nil {
@@ -202,7 +203,7 @@ func TestPPVEExchangeKPByGold_ChargesGoldCreditsKP(t *testing.T) {
 
 func TestPPVEExchangeKPByGold_InsufficientGoldNoMutation(t *testing.T) {
 	svc, feat, chars := newPPVEServiceForTest(10)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{KP: 5, LastResetDay: today, LastDailyDay: today})
 	if _, err := svc.ExchangeKPByGold(context.Background(), 1); err != ErrPPVEInsufficientGold {
 		t.Fatalf("err = %v, want ErrPPVEInsufficientGold", err)
@@ -218,7 +219,7 @@ func TestPPVEExchangeKPByGold_InsufficientGoldNoMutation(t *testing.T) {
 
 func TestPPVEExchangeKPFree_DecrementsAwardThenExhausts(t *testing.T) {
 	svc, feat, _ := newPPVEServiceForTest(0)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{KP: 0, AwardTime: 1, LastResetDay: today, LastDailyDay: today})
 	state, err := svc.ExchangeKPFree(context.Background(), 1)
 	if err != nil {
@@ -237,7 +238,7 @@ func TestPPVEExchangeKPFree_UsesCarveAwardByFloor(t *testing.T) {
 	svc.SetGameData(&fakePPVEGameData{rows: map[int]*models.CarveAwardTemplate{
 		11: {ID: 11, FreeExchagne: 55},
 	}})
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{PPVEFloor: 10, KP: 0, AwardTime: 1, LastResetDay: today, LastDailyDay: today})
 	state, err := svc.ExchangeKPFree(context.Background(), 1)
 	if err != nil {
@@ -253,7 +254,7 @@ func TestPPVEExchangeKPFree_ClampsFloorToMax(t *testing.T) {
 	svc.SetGameData(&fakePPVEGameData{rows: map[int]*models.CarveAwardTemplate{
 		PPVEMaxFloor: {ID: int64(PPVEMaxFloor), FreeExchagne: 2025},
 	}})
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{PPVEFloor: PPVEMaxFloor, KP: 0, AwardTime: 1, LastResetDay: today, LastDailyDay: today})
 	state, err := svc.ExchangeKPFree(context.Background(), 1)
 	if err != nil {
@@ -266,7 +267,7 @@ func TestPPVEExchangeKPFree_ClampsFloorToMax(t *testing.T) {
 
 func TestPPVEExchangeKPFree_FallsBackWithoutGameData(t *testing.T) {
 	svc, feat, _ := newPPVEServiceForTest(0)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{PPVEFloor: 10, KP: 0, AwardTime: 1, LastResetDay: today, LastDailyDay: today})
 	state, err := svc.ExchangeKPFree(context.Background(), 1)
 	if err != nil {
@@ -279,7 +280,7 @@ func TestPPVEExchangeKPFree_FallsBackWithoutGameData(t *testing.T) {
 
 func TestPPVEIncreaseChallengeTime_TieredCostAndGrant(t *testing.T) {
 	svc, feat, chars := newPPVEServiceForTest(100)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{FreeTime: 3, LastResetDay: today, LastDailyDay: today})
 
 	wantGold := []int64{90, 70, 20}
@@ -302,7 +303,7 @@ func TestPPVEIncreaseChallengeTime_TieredCostAndGrant(t *testing.T) {
 
 func TestPPVEIncreaseChallengeTime_InsufficientGoldBeforeCap(t *testing.T) {
 	svc, feat, chars := newPPVEServiceForTest(25)
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	seedPPVEState(feat, 1, &PPVEState{FreeTime: 3, LastResetDay: today, LastDailyDay: today})
 
 	if _, err := svc.IncreaseChallengeTime(context.Background(), 1); err != nil {

@@ -7,11 +7,25 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata"
 )
 
-// GameTimezone is the timezone used for NPC time range calculations.
-// Vietnamese game servers use ICT (Indochina Time, UTC+7).
-var GameTimezone = time.FixedZone("ICT", 7*60*60)
+// GameTimezone is the shared Sirius game calendar (Brazil).
+var GameTimezone = loadGameTimezone()
+
+func loadGameTimezone() *time.Location {
+	loc, err := time.LoadLocation("America/Maceio")
+	if err != nil {
+		panic(err)
+	}
+	return loc
+}
+
+// GameClientTimezoneOffset returns the Flash Date-style offset in milliseconds.
+func GameClientTimezoneOffset(now time.Time) int {
+	_, offset := now.In(GameTimezone).Zone()
+	return -offset * 1000
+}
 
 // IsActiveAt checks if the NPC should be visible at the given time based on the `at` field.
 // Returns true if the NPC should be displayed at the specified time.
