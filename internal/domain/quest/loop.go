@@ -19,6 +19,7 @@ type LoopState struct {
 	TakeDateMs    int64
 	Active        bool
 	ActiveQuestID int
+	StageQuestIDs []int
 	UpdatedAt     time.Time
 }
 
