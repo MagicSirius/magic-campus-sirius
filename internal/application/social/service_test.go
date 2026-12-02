@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"time"
 
 	domainsocial "mcgame-server/internal/domain/social"
 	pkgerrors "mcgame-server/pkg/errors"
@@ -85,4 +84,3 @@ func TestFindTeacherAllowsValidHigherLevelTeacher(t *testing.T) {
 	if result["t"] != 1 || result["i"] != int64(2) || result["n"] != "teacher" { t.Fatalf("result = %#v, want valid teacher response", result) }
 }
 
-var _ = time.Time{}
