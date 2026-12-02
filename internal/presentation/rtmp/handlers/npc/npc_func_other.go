@@ -242,6 +242,26 @@ func sendNpcHealPetCallbacks(ctx *rtmp.RPCContext, pet *domainpet.Pet) {
 	}
 }
 
+func parseNPCTransportEntry(entry string) (mapID, cost, destX, destY int, err error) {
+	parts := strings.Split(entry, ",")
+	if len(parts) < 5 {
+		return 0, 0, 0, 0, pkgerrors.ErrInvalidArgs
+	}
+
+	values := make([]int, 4)
+	for i, fieldIndex := range []int{0, 2, 3, 4} {
+		value, parseErr := strconv.Atoi(strings.TrimSpace(parts[fieldIndex]))
+		if parseErr != nil {
+			return 0, 0, 0, 0, fmt.Errorf("invalid transport field %d: %w", fieldIndex, parseErr)
+		}
+		values[i] = value
+	}
+	if values[0] <= 0 || values[1] < 0 || values[2] < 0 || values[3] < 0 {
+		return 0, 0, 0, 0, pkgerrors.ErrInvalidArgs
+	}
+	return values[0], values[1], values[2], values[3], nil
+}
+
 func (h *Handler) handleNpcTransport(ctx *rtmp.RPCContext, npcID, funcID int) (interface{}, error) {
 	characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
 	if err != nil {
@@ -267,17 +287,29 @@ func (h *Handler) handleNpcTransport(ctx *rtmp.RPCContext, npcID, funcID int) (i
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	parts := strings.Split(entry, ",")
-	if len(parts) < 5 {
+	mapID, cost, destX, destY, parseErr := parseNPCTransportEntry(entry)
+	if parseErr != nil {
+		h.logger.Warn("NpcFuncOther transport: malformed destination entry",
+			zap.Int("npc_id", npcID),
+			zap.Int("func_id", funcID),
+			zap.Error(parseErr))
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-
-	mapID, _ := strconv.Atoi(parts[0])
-	cost, _ := strconv.Atoi(parts[2])
-	destX, _ := strconv.Atoi(parts[3])
-	destY, _ := strconv.Atoi(parts[4])
-
-	if mapID <= 0 {
+	if h.gameData.GetMap(mapID) == nil {
+		h.logger.Warn("NpcFuncOther transport: destination map does not exist",
+			zap.Int("npc_id", npcID),
+			zap.Int("map_id", mapID))
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	if destX <= 0 || destY <= 0 {
+		destX, destY = h.sceneService.GetSafePoint(mapID)
+	}
+	if !h.sceneService.ValidateTeleport(mapID, destX, destY) {
+		h.logger.Warn("NpcFuncOther transport: destination position is invalid",
+			zap.Int("npc_id", npcID),
+			zap.Int("map_id", mapID),
+			zap.Int("x", destX),
+			zap.Int("y", destY))
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
@@ -307,19 +339,38 @@ func (h *Handler) handleNpcTransport(ctx *rtmp.RPCContext, npcID, funcID int) (i
 		}
 
 		if err := h.charService.Save(ctx.Context, char); err != nil {
-			h.logger.Warn("Failed to save character after transport cost", zap.Error(err))
+			h.logger.Error("Failed to save character after transport cost",
+				zap.Int64("character_id", characterID),
+				zap.Int("npc_id", npcID),
+				zap.Error(err))
+			return nil, err
 		}
-
-		ctx.Connection.SendCallback("onAddMoney", float64(characterID), currencyKey, float64(-int64(cost)), float64(remainingCurrency))
-		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Você perdeu %d %s.", cost, currencyDisplayName(currencyKey)))
 	}
 
 	if err := h.teleportToPosition(ctx, characterID, mapID, destX, destY); err != nil {
-		h.logger.Error("Transport teleport failed",
+		if cost > 0 {
+			if currencyKey == "money" {
+				char.Money += int64(cost)
+			} else {
+				char.MoneyBind += int64(cost)
+			}
+			if refundErr := h.charService.Save(ctx.Context, char); refundErr != nil {
+				h.logger.Error("Failed to refund NPC transport cost after teleport failure",
+					zap.Int64("character_id", characterID),
+					zap.Int("npc_id", npcID),
+					zap.Error(refundErr))
+			}
+		}
+		h.logger.Error("Transport teleport failed; fare refunded when possible",
 			zap.Int64("character_id", characterID),
 			zap.Int("map_id", mapID),
 			zap.Error(err))
 		return nil, err
+	}
+
+	if cost > 0 {
+		ctx.Connection.SendCallback("onAddMoney", float64(characterID), currencyKey, float64(-int64(cost)), float64(remainingCurrency))
+		ctx.Connection.SendCallback("onBlueMsg", fmt.Sprintf("Você perdeu %d %s.", cost, currencyDisplayName(currencyKey)))
 	}
 
 	h.logger.Info("NPC transport completed",
