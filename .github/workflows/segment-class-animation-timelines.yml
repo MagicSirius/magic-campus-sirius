@@ -67,7 +67,7 @@ jobs:
           lutador-artista	male-alternate	fcaa14b3bde8c5632bb0ebae19ee28bb
           lutador-artista	female-alternate	1172643827f112e92b9293781bb585d5
           EOF
-          while IFS=$'\t' read -r class variant hash; do
+          while IFS=$' ' read -r class variant hash; do
             src="frontend/s/res/$hash"
             test -s "$src"
             root="work/models/$class/$variant"
@@ -81,13 +81,12 @@ jobs:
               test "$count" -eq 1304
             fi
           done < work/models.tsv
-          awk -F '\t' 'BEGIN{OFS="\t"} {print $1,$2,""}' work/models.tsv > work/models-for-parser.tsv
-          while IFS=$'\t' read -r class variant hash; do
+          : > work/models-for-parser.tsv
+          while read -r class variant hash; do
             printf "%s\t%s\t%s\n" "$class" "$variant" "$hash" >> work/models-for-parser.tsv
-          done < /dev/null
-          # Parser receives the per-model directories directly; the hash column is informational.
+          done < work/models.tsv
           python3 scripts/audit/render_animation_segments.py \
-            --models <(while IFS=$'\t' read -r c v h; do printf "%s\t%s\t%s\n" "$c" "$v" "$h"; done < work/models.tsv) \
+            --models work/models-for-parser.tsv \
             --work work/models --out audit-report
       - name: Upload segmented animation package
         uses: actions/upload-artifact@v4
