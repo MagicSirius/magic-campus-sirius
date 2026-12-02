@@ -116,6 +116,12 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 		s.aggregateMagicWeaponBaseStats(eq, tpl, bonuses)
 		return
 	}
+	if tpl != nil && int(tpl.Kind) == 13 && hasLegacySpecialWingBaseStats(eq) {
+		// Only replace the known stale values on the three special blue wings.
+		// Other wing instances may contain legitimately rerolled attributes.
+		aggregateWingBaseStats(eq, tpl, bonuses)
+		return
+	}
 	starMult := equipmentStatMultiplier(eq, tpl)
 
 	mainProp1 := equipPropertyInt(eq.Properties, "mainProp1")
@@ -159,6 +165,41 @@ func (s *Service) aggregateEquipBaseStats(eq *domainitem.Item, bonuses *characte
 		propNum2 = int(tpl.PropNum2)
 	}
 	addEquipmentPropBonus(bonuses, prop2, propNum2)
+}
+
+func hasLegacySpecialWingBaseStats(eq *domainitem.Item) bool {
+	if eq == nil || (eq.TemplateID != 1676 && eq.TemplateID != 1677 && eq.TemplateID != 1678) {
+		return false
+	}
+	return equipPropertyInt(eq.Properties, "mainProp1") == 11 &&
+		equipPropertyInt(eq.Properties, "mainPropNum1") == 300 &&
+		equipPropertyInt(eq.Properties, "mainProp2") == 1 &&
+		equipPropertyInt(eq.Properties, "mainPropNum2") == 1100 &&
+		equipPropertyInt(eq.Properties, "prop1") == 6 &&
+		equipPropertyInt(eq.Properties, "propNum1") == 2300 &&
+		equipPropertyInt(eq.Properties, "prop2") == 7 &&
+		equipPropertyInt(eq.Properties, "propNum2") == 2300
+}
+
+// aggregateWingBaseStats always reads the four base attributes from the wing
+// template. This repairs existing equipped wings whose instance properties
+// were copied from outdated templates, while retaining star and bind bonuses.
+func aggregateWingBaseStats(eq *domainitem.Item, tpl *models.EquiptTemplateTemplate, bonuses *character.EquipmentStatBonuses) {
+	if eq == nil || tpl == nil || bonuses == nil {
+		return
+	}
+	starMult := equipStarMultiplier(eq.StarLevel)
+	addEquipmentPropBonus(bonuses, int(tpl.MainProp1), int(float64(tpl.MainPropNum1)*starMult))
+	addEquipmentPropBonus(bonuses, int(tpl.MainProp2), int(float64(tpl.MainPropNum2)*starMult))
+	addEquipmentPropBonus(bonuses, int(tpl.Prop1), int(float64(tpl.PropNum1)*starMult))
+	addEquipmentPropBonus(bonuses, int(tpl.Prop2), int(float64(tpl.PropNum2)*starMult))
+
+	if bindNum := equipPropertyInt(eq.Properties, "bindMainPropNum1"); bindNum > 0 {
+		addEquipmentPropBonus(bonuses, int(tpl.MainProp1), bindNum)
+	}
+	if bindNum := equipPropertyInt(eq.Properties, "bindMainPropNum2"); bindNum > 0 {
+		addEquipmentPropBonus(bonuses, int(tpl.MainProp2), bindNum)
+	}
 }
 
 // aggregateMagicWeaponBaseStats applies the dedicated Divine Artifact stat fields.
