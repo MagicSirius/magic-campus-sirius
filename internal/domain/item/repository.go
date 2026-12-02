@@ -21,6 +21,7 @@ type Repository interface {
 	DeleteByCharacterID(ctx context.Context, charID int64) error
 	MoveItem(ctx context.Context, id int64, slotType SlotType, slotIndex int) error
 	UpdateStack(ctx context.Context, id int64, stackCount int) error
+	CommitWingSynthesis(ctx context.Context, characterID int64, main *Item, secondaryItemIDs []int64) error
 	FindFirstEmptySlot(ctx context.Context, charID int64, slotType SlotType, maxSlots int) (int, error)
 	CountBySlotType(ctx context.Context, charID int64, slotType SlotType) (int, error)
 }
