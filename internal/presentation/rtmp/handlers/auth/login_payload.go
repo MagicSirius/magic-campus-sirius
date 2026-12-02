@@ -6,6 +6,7 @@
 package auth
 
 import (
+	"mcgame-server/internal/gamedata/models"
 	"context"
 	"fmt"
 	"strconv"
@@ -408,7 +409,7 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		"ifShowJXHDCircleByASI": false,
 		"tBag":                  h.buildTBagLogin(char, allItems),
 		"black":                 blacklistEntries,
-		"timeZone":              defaultServerTimeZone,
+		"timeZone":              models.GameClientTimezoneOffset(time.Now()),
 		"sph":                   defaultServerSpeedHackThreshold,
 		"soulBagData":           map[string]interface{}{"data": map[string]interface{}{}, "open": 0},
 		"tempSoulData":          map[string]interface{}{},
