@@ -152,7 +152,14 @@ func TestPetLoyaltyPotionsPersistSelectedPetAndUpdateDTO(t *testing.T) {
 			if want > domainpet.MaxPetLoyalty { want = domainpet.MaxPetLoyalty }
 			if petService.pet.Loyalty() != want { t.Fatalf("loyalty = %d, want %d", petService.pet.Loyalty(), want) }
 			if petService.saved != 1 { t.Fatalf("Save calls = %d, want 1", petService.saved) }
-			if result == nil || len(result.UpdatedPets) != 1 || fmt.Sprint(result.UpdatedPets[0].ToDTO()["close"]) != fmt.Sprint(want) { t.Fatalf("updated pet DTO does not expose loyalty: %#v", result) }
+			if result == nil || len(result.UpdatedPets) != 1 {
+				t.Fatalf("updated pets missing: %#v", result)
+			}
+			dto := result.UpdatedPets[0].ToDTO()
+			got := dto["close"]
+			if fmt.Sprint(got) != fmt.Sprint(want) {
+				t.Fatalf("updated pet DTO close = %#v (%T), want %d; property=%#v loyalty=%d", got, got, want, result.UpdatedPets[0].Property, result.UpdatedPets[0].Loyalty())
+			}
 		})
 	}
 }
