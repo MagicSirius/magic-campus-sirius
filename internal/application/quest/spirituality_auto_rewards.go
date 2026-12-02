@@ -62,6 +62,10 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 	}
 
 	plan := make([]SpiritualityAutoStageReward, 0, 10)
+	// Manual loop rewards are calculated against the character state at each
+	// stage. Simulate the experience/quest counter progression locally so the
+	// later stages use the same level and QuestN inputs as manual completion.
+	simulated := *char
 	for _, questID := range questIDs {
 		if _, ok := eligible[questID]; !ok {
 			return nil, errors.New("stage quest is not part of Divine Cultivation")
@@ -74,17 +78,17 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 
 		exp := int64(tpl.AwardExpRe)
 		money := int64(tpl.MoneyNum)
-		if int(tpl.Type) == predef.QuestTypeClass {
-			exp = predef.CalcClassQuestExp(char.Level, char.QuestN)
-			money = predef.CalcClassQuestMoney(char.Level, char.QuestN)
-		}
-		if int(tpl.Type) == predef.QuestTypeCallboard {
+		switch int(tpl.Type) {
+		case predef.QuestTypeClass:
+			exp = predef.CalcClassQuestExp(simulated.Level, simulated.QuestN)
+			money = predef.CalcClassQuestMoney(simulated.Level, simulated.QuestN)
+		case predef.QuestTypeCallboard:
 			multiplier := predef.CallboardMultiplier(int(tpl.Color))
 			exp = int64(float64(exp) * multiplier)
 			money = int64(float64(tpl.MoneyNum) * multiplier)
 		}
 		if predef.IsSiriusRewardQuest(questID) {
-			exp, money = predef.CalcSiriusQuestRewards(char.Level)
+			exp, money = predef.CalcSiriusQuestRewards(simulated.Level)
 		}
 
 		awards := s.gameDataManager.GetQuestAwards(questID)
@@ -101,6 +105,11 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 			MoneyType: int(tpl.MoneyType),
 			Awards: awardRows,
 		})
+
+		if exp > 0 {
+			simulated.GainExperience(exp)
+		}
+		simulated.QuestN++
 	}
 	return plan, nil
 }
