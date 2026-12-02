@@ -2000,11 +2000,6 @@ func (s *Service) AddItemWithBindAndColor(ctx context.Context, charID int64, tem
 
 	// 1. Determine Max Stack Size
 	maxStack := 1
-	if isTimedTransportScroll(templateID) {
-		// A timed pass is one unique instance with its own fixed expiry.
-		// Never merge a newly acquired pass into an older one.
-		maxStack = 1
-	}
 	if s.gameDataRec != nil {
 		// Priority: Check Equipment first if type matches, or Generic Item
 		// Note: We check both because sometimes types overlap or we need specific table data
