@@ -10,12 +10,18 @@ import (
 	"time"
 
 	"mcgame-server/internal/domain/character"
+	"mcgame-server/internal/gamedata/models"
 	"mcgame-server/internal/infrastructure/rtmp"
 	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
 )
+
+func isChuMaDienEntryOpen(now time.Time) bool {
+	local := now.In(models.GameTimezone)
+	return local.Hour() == 13 && local.Minute() <= 5
+}
 
 func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
@@ -319,11 +325,7 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 		idStr := funcID[len("chu_ma_dien_enter_"):]
 		npcID, _ := strconv.Atoi(idStr)
 
-		now := time.Now()
-		hour := now.Hour()
-		minute := now.Minute()
-
-		if hour == 13 && minute >= 0 && minute <= 5 {
+		if isChuMaDienEntryOpen(time.Now()) {
 			if err := h.teleportToMap(ctx, characterID, 2005); err != nil {
 				return nil, err
 			}
