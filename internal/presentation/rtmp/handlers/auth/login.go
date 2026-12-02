@@ -32,7 +32,6 @@ const (
 	bossDailyActivitySortType   = 49
 	defaultStartedActivityCount = 84
 
-	defaultServerTimeZone           = -25200000
 	defaultServerSpeedHackThreshold = 400
 )
 
