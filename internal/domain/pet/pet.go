@@ -381,6 +381,45 @@ func (p *Pet) Effective() stats.EffectiveStats {
 	return es
 }
 
+const (
+	DefaultPetLoyalty = 100
+	MaxPetLoyalty = 100
+)
+
+func (p *Pet) Loyalty() int {
+	if p.Property == nil {
+		return DefaultPetLoyalty
+	}
+	value := petPropertyInt(p.Property, "close")
+	if value < 0 {
+		return 0
+	}
+	if value > MaxPetLoyalty {
+		return MaxPetLoyalty
+	}
+	return value
+}
+
+func (p *Pet) AddLoyalty(amount int) bool {
+	if amount <= 0 {
+		return false
+	}
+	current := p.Loyalty()
+	if current >= MaxPetLoyalty {
+		return false
+	}
+	if p.Property == nil {
+		p.Property = make(map[string]interface{})
+	}
+	current += amount
+	if current > MaxPetLoyalty {
+		current = MaxPetLoyalty
+	}
+	p.Property["close"] = current
+	p.UpdatedAt = time.Now()
+	return current > p.Loyalty()
+}
+
 func (p *Pet) GainExperience(amount int64) (leveledUp bool) {
 	p.Experience += amount
 
@@ -486,7 +525,7 @@ func (p *Pet) ToDTO() map[string]interface{} {
 		"life":         fmt.Sprintf("%d", p.Life),
 		"cid":          p.CharacterID,
 		"binded":       fmt.Sprintf("%d", p.BindState()),
-		"close":        100,
+		"close":        p.Loyalty(),
 		"state":        state,
 		"creatureData": creatureData,
 	}
