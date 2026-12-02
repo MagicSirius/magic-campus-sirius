@@ -101,6 +101,7 @@ func (h *giftBoxEffectHandler) Apply(ctx context.Context, uctx *UseContext, char
 }
 
 var giftBoxOneOfPattern = regexp.MustCompile(`1\s+(?:trong|entre)\s+(\d+)`)
+var giftBoxMascoteChoicePattern = regexp.MustCompile(`(?:1\s+mascote\s+entre|uma\s+das)\s+(\d+)`)
 var giftBoxPetCountPattern = regexp.MustCompile(`chua\s+(\d+)\s+pet`)
 var giftBoxLeadingNumberPattern = regexp.MustCompile(`^\d+\s+`)
 
