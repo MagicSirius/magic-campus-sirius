@@ -3,6 +3,7 @@ package quest
 import (
 	"context"
 	"errors"
+	"math"
 
 	domainquest "mcgame-server/internal/domain/quest"
 	"mcgame-server/internal/gamedata/predef"
@@ -209,7 +210,7 @@ func AggregateSpiritualityAutoRewardPlan(stages []SpiritualityAutoStageReward) (
 				return nil, errors.New("automatic Spirituality reward batch contains an invalid item award")
 			}
 			key := spiritualityAutoAwardKey{awardType: int(awardType), itemID: int(itemID), quality: int(quality)}
-			if int64(int(awardTotals[key]+quantity)) != awardTotals[key]+quantity {
+			if quantity > math.MaxInt64-awardTotals[key] {
 				return nil, errors.New("automatic Spirituality item quantity overflow")
 			}
 			awardTotals[key] += quantity
