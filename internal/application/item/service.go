@@ -2370,7 +2370,8 @@ func (s *Service) UpdateCraftedEquipmentQuality(ctx context.Context, itemID int6
 }
 
 func (s *Service) UpdateQuestRewardEquipmentQuality(ctx context.Context, itemID int64, quality int) (*item.Item, error) {
-	return s.updateEquipmentQuality(ctx, itemID, quality, item.QuestRewardEquipmentColorCodeFromQuality(quality), true, 0)
+	colorCode := item.QuestRewardEquipmentColorCodeFromQuality(quality)
+	return s.updateEquipmentQuality(ctx, itemID, quality, colorCode, true, item.EquipmentPrefixTypeFromColorCode(colorCode))
 }
 
 func (s *Service) ApplyEquipmentAwardAttributes(ctx context.Context, itemID int64, quality int, preNameType int) (*item.Item, error) {
@@ -2398,7 +2399,7 @@ func (s *Service) updateEquipmentQuality(ctx context.Context, itemID int64, qual
 
 	prefixType := item.NormalizeEquipmentPrefixType(overridePrefixType)
 	if prefixType <= 0 {
-		prefixType = item.EquipmentPrefixTypeFromQuality(quality)
+		prefixType = item.EquipmentPrefixTypeFromColorCode(colorCode)
 	}
 	if prefixType <= 0 {
 		prefixType = item.ResolveEquipmentPrefixType(it.Properties["preNameType"], colorCode)

@@ -170,19 +170,19 @@ func TestToDTO_DerivesEquipmentPrefixTypeFromColor(t *testing.T) {
 
 func TestFormatEquipmentDisplayName_PrependsPrefixOnce(t *testing.T) {
 	formatted := FormatEquipmentDisplayName("Kiếm Sắt", 2)
-	if formatted != "Cường Hóa Kiếm Sắt" {
+	if formatted != "Verde Kiếm Sắt" {
 		t.Fatalf("expected prefixed name, got %q", formatted)
 	}
 
-	alreadyFormatted := FormatEquipmentDisplayName("Cường Hóa Kiếm Sắt", 2)
-	if alreadyFormatted != "Cường Hóa Kiếm Sắt" {
+	alreadyFormatted := FormatEquipmentDisplayName("Verde Kiếm Sắt", 2)
+	if alreadyFormatted != "Verde Kiếm Sắt" {
 		t.Fatalf("expected name to stay unchanged, got %q", alreadyFormatted)
 	}
 }
 
 func TestFormatEquipmentDisplayNameWithCurrent_UsesExistingPreNameType(t *testing.T) {
 	formatted := FormatEquipmentDisplayNameWithCurrent("Kiếm Sắt", 5, 4)
-	if formatted != "Trác Việt Kiếm Sắt" {
+	if formatted != "Laranja Kiếm Sắt" {
 		t.Fatalf("expected preNameType prefix, got %q", formatted)
 	}
 }
@@ -198,13 +198,13 @@ func TestEquipmentQualityHelpers_MapRawQualityToPrefixAndColor(t *testing.T) {
 		t.Fatalf("expected colorCode 4 for display color 3, got %d", colorCode)
 	}
 
-	if prefixType := EquipmentPrefixTypeFromQuality(10); prefixType != 5 {
-		t.Fatalf("expected prefixType 5 for quality 10, got %d", prefixType)
+	if prefixType := EquipmentPrefixTypeFromQuality(10); prefixType != 2 {
+		t.Fatalf("expected prefixType 2 for quality 10, got %d", prefixType)
 	}
 
 	formatted := FormatEquipmentDisplayNameFromQuality("Kiếm Sắt", 10)
-	if formatted != "Trác Việt Kiếm Sắt" {
-		t.Fatalf("expected Trác Việt prefix, got %q", formatted)
+	if formatted != "Verde Kiếm Sắt" {
+		t.Fatalf("expected Verde prefix, got %q", formatted)
 	}
 }
 
@@ -239,6 +239,25 @@ func TestRepresentativeEquipmentQualityFromColorCode_PreservesTierPrefixShape(t 
 		}
 		if gotPrefix := EquipmentPrefixTypeFromQuality(gotQ); gotPrefix != tc.colorCode {
 			t.Fatalf("colorCode=%d representative q=%d maps to prefix=%d", tc.colorCode, gotQ, gotPrefix)
+		}
+	}
+}
+
+
+func TestEquipmentPrefixTypeFromQuality_MatchesColorTier(t *testing.T) {
+	cases := []struct {
+		quality int
+		want    int
+	}{
+		{quality: 1, want: 1}, {quality: 5, want: 1},
+		{quality: 6, want: 2}, {quality: 10, want: 2},
+		{quality: 11, want: 3}, {quality: 15, want: 3},
+		{quality: 16, want: 4}, {quality: 20, want: 4},
+		{quality: 21, want: 5}, {quality: 25, want: 5},
+	}
+	for _, tc := range cases {
+		if got := EquipmentPrefixTypeFromQuality(tc.quality); got != tc.want {
+			t.Errorf("quality %d: prefix type=%d, want %d", tc.quality, got, tc.want)
 		}
 	}
 }

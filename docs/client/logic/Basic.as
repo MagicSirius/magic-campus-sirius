@@ -19,12 +19,7 @@ package com.qeedoo.game.logic
             {
                 return (0);
             };
-            _local_2 = (_arg_1 % 5);
-            if (_local_2 == 0)
-            {
-                return (5);
-            };
-            return (_local_2);
+            return (Math.ceil((_arg_1 / 5)));
         }
 
         public function levelToExp(_arg_1:Number):Number

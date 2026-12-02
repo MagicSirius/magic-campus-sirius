@@ -265,6 +265,12 @@ func equipmentContractColorCode(recordData map[string]interface{}, templateData 
 }
 
 func equipmentContractPrefixType(recordData map[string]interface{}, colorCode int) int {
+	// The effective color code is authoritative (quest rewards may receive a
+	// color tier different from the raw quality-derived tier).
+	if colorCode > 0 {
+		return domainitem.EquipmentPrefixTypeFromColorCode(colorCode)
+	}
+
 	quality := displayContractInt(recordData["q"])
 	if quality <= 0 {
 		quality = displayContractInt(recordData["quality"])

@@ -9827,11 +9827,11 @@ package com.qeedoo.game.predef
             FEATHER_PROP_NAME[FEATHER_PROP_RESILIGHT] = Language.GAMEPREDEF_S[489];
             PRE_EQU_NAME[-1] = "";
             PRE_EQU_NAME[0] = "";
-            PRE_EQU_NAME[1] = Language.GAMEPREDEF_S[290];
-            PRE_EQU_NAME[2] = Language.GAMEPREDEF_S[291];
-            PRE_EQU_NAME[3] = Language.GAMEPREDEF_S[292];
-            PRE_EQU_NAME[4] = Language.GAMEPREDEF_S[293];
-            PRE_EQU_NAME[5] = Language.GAMEPREDEF_S[294];
+            PRE_EQU_NAME[1] = "Branca ";
+            PRE_EQU_NAME[2] = "Verde ";
+            PRE_EQU_NAME[3] = "Azul ";
+            PRE_EQU_NAME[4] = "Roxa ";
+            PRE_EQU_NAME[5] = "Laranja ";
             PRE_EQU_NAME[11] = "";
             EQUIP_FUNCTYPE[1] = EQUIP_TYPE_DEFENCE;
             EQUIP_FUNCTYPE[2] = EQUIP_TYPE_DEFENCE;
