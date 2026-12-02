@@ -32,11 +32,17 @@ type petExperienceItemConfig struct {
 // the original item catalog. Keep this registry ID-based so translated names
 // never change gameplay.
 var petExperienceItems = map[int]petExperienceItemConfig{
-	2144: {Amount: 300000}, // Sirius catalog ID for the A-grade growth potion
+	961:  {Amount: 30000},
+	962:  {Amount: 150000},
+	964:  {Amount: 300000},
+	1139: {Amount: 300000},
+	1173: {Amount: 3000000},
+	1451: {Amount: 100000000},
 	1585: {Amount: 300000},
 	1586: {Amount: 2000000, MinLevel: 30},
 	1587: {Amount: 6400000, MinLevel: 40},
 	1836: {Amount: 12500000, MinLevel: 50},
+	3339: {Amount: 100000000, MinLevel: 80},
 }
 
 func IsPetExperienceItem(templateID int) bool {
