@@ -323,14 +323,72 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 
 	if strings.HasPrefix(funcID, "chu_ma_dien_enter_") {
 		idStr := funcID[len("chu_ma_dien_enter_"):]
-		npcID, _ := strconv.Atoi(idStr)
+		npcID, parseErr := strconv.Atoi(idStr)
+		if parseErr != nil || npcID <= 0 {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
 
-		if isChuMaDienEntryOpen(time.Now()) {
-			if err := h.teleportToMap(ctx, characterID, 2005); err != nil {
-				return nil, err
-			}
-		} else {
+		if !isChuMaDienEntryOpen(time.Now()) {
 			ctx.Connection.SendCallback("onNpcMsg", npcID, "Todos os dias, das 13h às 13h05, entre no Canal 7 para acessar o Templo dos Demônios!")
+			return nil, nil
+		}
+
+		char, err := h.charService.GetByID(ctx.Context, characterID)
+		if err != nil {
+			return nil, err
+		}
+		if char == nil || char.Level < 120 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "É necessário estar no nível 120 ou superior para entrar no Templo dos Demônios.")
+			return nil, nil
+		}
+		if h.groupService == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "O sistema de equipes está indisponível no momento.")
+			return nil, nil
+		}
+		group, err := h.groupService.GetGroupByMember(ctx.Context, characterID)
+		if err != nil {
+			return nil, err
+		}
+		if group == nil {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Forme uma equipe com pelo menos 3 participantes antes de entrar no Templo dos Demônios.")
+			return nil, nil
+		}
+		if group.LeaderID != characterID {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "Somente o líder da equipe pode inscrever o grupo no Templo dos Demônios.")
+			return nil, nil
+		}
+
+		activeMembers := 0
+		for _, member := range group.Members {
+			if member.AFK {
+				continue
+			}
+			if member.CharID != characterID {
+				if h.rtmpServer == nil || h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(member.CharID, 10)) == nil {
+					continue
+				}
+			}
+			memberChar, getErr := h.charService.GetByID(ctx.Context, member.CharID)
+			if getErr != nil {
+				return nil, getErr
+			}
+			if memberChar == nil || memberChar.Level < 120 {
+				ctx.Connection.SendCallback("onNpcMsg", npcID, "Todos os participantes ativos precisam estar no nível 120 ou superior.")
+				return nil, nil
+			}
+			activeMembers++
+		}
+		if activeMembers < 3 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "O Templo dos Demônios exige pelo menos 3 participantes ativos na equipe.")
+			return nil, nil
+		}
+		if activeMembers > 5 {
+			ctx.Connection.SendCallback("onNpcMsg", npcID, "O Templo dos Demônios aceita equipes de no máximo 5 participantes ativos.")
+			return nil, nil
+		}
+
+		if err := h.teleportToMap(ctx, characterID, 2005); err != nil {
+			return nil, err
 		}
 		return nil, nil
 	}
