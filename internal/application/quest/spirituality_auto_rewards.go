@@ -105,3 +105,38 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 	return plan, nil
 }
 
+
+// SpiritualityAutoRewardBatch is the immutable combined reward payload for the
+// ten manual stages. Awards remain grouped by source quest so the delivery
+// layer can preserve each award's type, quality, quantity and binding rules.
+type SpiritualityAutoRewardBatch struct {
+	Stages       []SpiritualityAutoStageReward `json:"stages"`
+	TotalExp     int64                         `json:"totalExp"`
+	Currencies   map[int]int64                 `json:"currencies"`
+	AwardCount   int                           `json:"awardCount"`
+}
+
+// AggregateSpiritualityAutoRewardPlan validates and totals a complete plan
+// without granting any reward or mutating character/inventory state.
+func AggregateSpiritualityAutoRewardPlan(stages []SpiritualityAutoStageReward) (*SpiritualityAutoRewardBatch, error) {
+	if len(stages) != 10 {
+		return nil, errors.New("automatic Spirituality reward batch must contain exactly ten stages")
+	}
+
+	batch := &SpiritualityAutoRewardBatch{
+		Stages: append([]SpiritualityAutoStageReward(nil), stages...),
+		Currencies: make(map[int]int64),
+	}
+	for _, stage := range stages {
+		if stage.QuestID <= 0 {
+			return nil, errors.New("automatic Spirituality reward batch contains an invalid quest ID")
+		}
+		if stage.Experience < 0 || stage.Money < 0 {
+			return nil, errors.New("automatic Spirituality reward batch contains a negative reward")
+		}
+		batch.TotalExp += stage.Experience
+		batch.Currencies[stage.MoneyType] += stage.Money
+		batch.AwardCount += len(stage.Awards)
+	}
+	return batch, nil
+}
