@@ -61,16 +61,11 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 		}
 	}
 
-	seen := make(map[int]struct{}, len(questIDs))
 	plan := make([]SpiritualityAutoStageReward, 0, 10)
 	for _, questID := range questIDs {
 		if _, ok := eligible[questID]; !ok {
 			return nil, errors.New("stage quest is not part of Divine Cultivation")
 		}
-		if _, duplicate := seen[questID]; duplicate {
-			return nil, errors.New("duplicate Divine Cultivation stage quest")
-		}
-		seen[questID] = struct{}{}
 
 		tpl := s.gameDataManager.GetQuest(questID)
 		if tpl == nil {
