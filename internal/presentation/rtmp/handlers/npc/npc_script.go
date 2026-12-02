@@ -547,6 +547,15 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 	}
 
 	switch funcID {
+	case "open_wing_shop_1571":
+		// NPC template shop 87 is a standard TBL_SHOP/TBL_SHOP_SLOT shop.
+		// openShopById targets the separate point-exchange catalog and opens
+		// an unrelated crystal shop in the Flash client.
+		if err := ctx.Connection.SendCallbackSync("onOpenShop", 87); err != nil {
+			h.logger.Error("Failed to open wing materials shop", zap.Int("npc_id", 1571), zap.Error(err))
+		}
+	case "wing_services_info_1571":
+		ctx.Connection.SendCallback("a", "O Emissário das Asas oferece materiais para aprimoramento. A loja disponibiliza os materiais; as operações de aprimoramento, síntese, penas e demais recursos dependem da integração dos respectivos painéis e serviços.")
 	case "trade_func":
 		h.logger.Info("Opening shop for player", zap.Int64("character_id", characterID))
 		if err := ctx.Connection.SendCallbackSync("openShopById", 1); err != nil {

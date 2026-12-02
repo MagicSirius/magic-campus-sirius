@@ -522,7 +522,7 @@ func TestBuildClientItemDTO_EquipmentAppliesDisplayContract(t *testing.T) {
 		t.Fatalf("expected display color 3, got %#v", got)
 	}
 	if got := dto["preNameType"]; got != 4 {
-		t.Fatalf("expected preNameType 4, got %#v", got)
+		t.Fatalf("expected preNameType 3, got %#v", got)
 	}
 	if got := dto["mainProp1"]; got != 11 {
 		t.Fatalf("expected mainProp1 11, got %#v", got)
@@ -577,7 +577,7 @@ func TestApplyEquipmentDisplayContract_UsesQualityFallbacks(t *testing.T) {
 	if got := recordData["color"]; got != 2 {
 		t.Fatalf("expected display color 2, got %#v", got)
 	}
-	if got := recordData["preNameType"]; got != 4 {
+	if got := recordData["preNameType"]; got != 3 {
 		t.Fatalf("expected preNameType 4, got %#v", got)
 	}
 	if got := recordData["binded"]; got != "1" {
@@ -691,8 +691,8 @@ func TestUpdateEquipmentQuality_UsesRawQualityForPrefixAndColor(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected preNameType to be int, got %T", updated.Properties["preNameType"])
 	}
-	if preNameType != 5 {
-		t.Fatalf("expected preNameType 5, got %d", preNameType)
+	if preNameType != 2 {
+		t.Fatalf("expected preNameType 2, got %d", preNameType)
 	}
 	color, ok := updated.Properties["color"].(string)
 	if !ok {

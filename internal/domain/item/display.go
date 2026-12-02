@@ -10,11 +10,11 @@ import (
 
 var equipmentQualityPrefixes = [...]string{
 	"",
-	"Bình Thường ",
-	"Cường Hóa ",
-	"Tinh Xảo ",
-	"Hoàn Mỹ ",
-	"Trác Việt ",
+	"Branca ",
+	"Verde ",
+	"Azul ",
+	"Roxa ",
+	"Laranja ",
 }
 
 var equipmentQualityMultipliers = [...]float64{
@@ -70,12 +70,7 @@ func EquipmentPrefixTypeFromQuality(quality int) int {
 		return 0
 	}
 
-	prefixType := quality % 5
-	if prefixType == 0 {
-		prefixType = 5
-	}
-
-	return prefixType
+	return EquipmentColorCodeFromQuality(quality)
 }
 
 func EquipmentColorCodeFromQuality(quality int) int {

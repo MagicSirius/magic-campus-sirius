@@ -115,7 +115,7 @@ func TestExpandTokensWithResolver_UsesEquipmentInstanceQualityAndPrefix(t *testi
 	}
 
 	got := ExpandTokensWithResolver(`Khoe [@EQ|9001|Old Name|8|0|0]`, NewGameDataLinkResolver(manager, repo))
-	want := `Khoe <font color="#FF00FF"><a href="event:L_EQ|9001|Trác Việt Kiem Sat">[Trác Việt Kiem Sat]</a></font>`
+	want := `Khoe <font color="#FF00FF"><a href="event:L_EQ|9001|Laranja Kiem Sat">[Laranja Kiem Sat]</a></font>`
 	if got != want {
 		t.Fatalf("ExpandTokensWithResolver() = %q, want %q", got, want)
 	}

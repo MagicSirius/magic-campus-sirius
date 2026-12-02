@@ -57,6 +57,18 @@ type BuffAwardService interface {
 	AddOrRefresh(ctx context.Context, characterID int64, req appbuff.AddRequest) (*domainbuff.Buff, error)
 }
 
+type WingStarUpgradeResult struct {
+	Equipment *item.Item
+	Material *item.Item
+	MaterialDeleted bool
+}
+
+// wingStarAtomicRepository is implemented by persistence adapters that can
+// commit the equipment upgrade and material consumption in one transaction.
+type wingStarAtomicRepository interface {
+	UpgradeWingStarAtomic(ctx context.Context, characterID, equipmentID, materialID int64, materialTemplateID, materialCount, newStarLevel int) (*item.Item, *item.Item, bool, error)
+}
+
 type Service struct {
 	itemRepo            item.Repository
 	charRepo            character.Repository
@@ -641,6 +653,21 @@ func equipPropertyInt(props map[string]interface{}, key string) int {
 	default:
 		return 0
 	}
+}
+
+// UpgradeWingStar consumes wing ascension feathers and updates the wing in
+// one database transaction. A failed chance still consumes the attempt material,
+// but does not change the current star level.
+func (s *Service) UpgradeWingStar(ctx context.Context, characterID, equipmentID, materialID int64, materialCount, newStarLevel int) (*WingStarUpgradeResult, error) {
+	repo, ok := s.itemRepo.(wingStarAtomicRepository)
+	if !ok {
+		return nil, fmt.Errorf("atomic wing-star persistence is not supported by this repository")
+	}
+	equipment, material, deleted, err := repo.UpgradeWingStarAtomic(ctx, characterID, equipmentID, materialID, 2906, materialCount, newStarLevel)
+	if err != nil {
+		return nil, err
+	}
+	return &WingStarUpgradeResult{Equipment: equipment, Material: material, MaterialDeleted: deleted}, nil
 }
 
 func (s *Service) GetAllItems(ctx context.Context, charID int64) ([]*item.Item, error) {
@@ -2370,7 +2397,8 @@ func (s *Service) UpdateCraftedEquipmentQuality(ctx context.Context, itemID int6
 }
 
 func (s *Service) UpdateQuestRewardEquipmentQuality(ctx context.Context, itemID int64, quality int) (*item.Item, error) {
-	return s.updateEquipmentQuality(ctx, itemID, quality, item.QuestRewardEquipmentColorCodeFromQuality(quality), true, 0)
+	colorCode := item.QuestRewardEquipmentColorCodeFromQuality(quality)
+	return s.updateEquipmentQuality(ctx, itemID, quality, colorCode, true, item.EquipmentPrefixTypeFromColorCode(colorCode))
 }
 
 func (s *Service) ApplyEquipmentAwardAttributes(ctx context.Context, itemID int64, quality int, preNameType int) (*item.Item, error) {
@@ -2398,7 +2426,7 @@ func (s *Service) updateEquipmentQuality(ctx context.Context, itemID int64, qual
 
 	prefixType := item.NormalizeEquipmentPrefixType(overridePrefixType)
 	if prefixType <= 0 {
-		prefixType = item.EquipmentPrefixTypeFromQuality(quality)
+		prefixType = item.EquipmentPrefixTypeFromColorCode(colorCode)
 	}
 	if prefixType <= 0 {
 		prefixType = item.ResolveEquipmentPrefixType(it.Properties["preNameType"], colorCode)

@@ -18,6 +18,16 @@ type potionEffectHandler struct {
 	itemService *Service
 }
 
+type petLifeGrantService interface {
+	GetPetDetail(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error)
+	Save(ctx context.Context, pet *domainpet.Pet) error
+}
+
+type petLoyaltyGrantService interface {
+	GetPetDetail(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error)
+	Save(ctx context.Context, pet *domainpet.Pet) error
+}
+
 type petExperienceGrantService interface {
 	GetPetDetail(ctx context.Context, charID int64, petID int64) (*domainpet.Pet, error)
 	GainExperience(ctx context.Context, charID int64, petID int64, amount int64) (*domainpet.Pet, bool, error)
@@ -45,12 +55,32 @@ var petExperienceItems = map[int]petExperienceItemConfig{
 	3339: {Amount: 100000000, MinLevel: 80},
 }
 
+var petLoyaltyItems = map[int]int{425: 5, 426: 30, 427: 100}
+
+// Item 1534 explicitly states +10,000 pet lifespan in the original catalog.
+// The domain currently models pet lifespan as Pet.Life, capped at MaxLife.
+// Original catalog confirms item 1534 grants +10,000; Sirius owner-approved item 1533 at +1,000. Both respect MaxLife.
+var petLifeItems = map[int]int{1533: 1000, 1534: 10000}
+
+func IsPetLoyaltyItem(templateID int) bool {
+	_, ok := petLoyaltyItems[templateID]
+	return ok
+}
+
+func IsPetLifeItem(templateID int) bool {
+	_, ok := petLifeItems[templateID]
+	return ok
+}
+
 func IsPetExperienceItem(templateID int) bool {
 	_, ok := petExperienceItems[templateID]
 	return ok
 }
 
 func (h *potionEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
+	if IsPetLoyaltyItem(int(tpl.ID)) || IsPetLifeItem(int(tpl.ID)) {
+		return true
+	}
 	if int(tpl.UseType) == 3 {
 		return true
 	}
@@ -59,6 +89,46 @@ func (h *potionEffectHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
 }
 
 func (h *potionEffectHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
+	if amount, ok := petLifeItems[int(tpl.ID)]; ok {
+		if uctx == nil || uctx.PetID <= 0 || h.itemService == nil || h.itemService.petService == nil {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		petService, ok := h.itemService.petService.(petLifeGrantService)
+		if !ok { return nil, pkgerrors.ErrCannotUseItem }
+		pet, err := petService.GetPetDetail(ctx, char.ID, uctx.PetID)
+		if err != nil { return nil, err }
+		if pet == nil || pet.Life >= domainpet.MaxLife { return nil, pkgerrors.ErrCannotUseItem }
+		pet.Life += amount
+		if pet.Life > domainpet.MaxLife { pet.Life = domainpet.MaxLife }
+		if err := petService.Save(ctx, pet); err != nil { return nil, err }
+		result := NewEffectResult()
+		result.UpdatedPets = []*domainpet.Pet{pet}
+		return result, nil
+	}
+
+	if amount, ok := petLoyaltyItems[int(tpl.ID)]; ok {
+		if uctx == nil || uctx.PetID <= 0 || h.itemService == nil || h.itemService.petService == nil {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		petService, ok := h.itemService.petService.(petLoyaltyGrantService)
+		if !ok {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		pet, err := petService.GetPetDetail(ctx, char.ID, uctx.PetID)
+		if err != nil {
+			return nil, err
+		}
+		if pet == nil || !pet.AddLoyalty(amount) {
+			return nil, pkgerrors.ErrCannotUseItem
+		}
+		if err := petService.Save(ctx, pet); err != nil {
+			return nil, err
+		}
+		result := NewEffectResult()
+		result.UpdatedPets = []*domainpet.Pet{pet}
+		return result, nil
+	}
+
 	if config, ok := petExperienceItems[int(tpl.ID)]; ok {
 		if uctx == nil || uctx.PetID <= 0 || h.itemService == nil || h.itemService.petService == nil {
 			return nil, pkgerrors.ErrCannotUseItem

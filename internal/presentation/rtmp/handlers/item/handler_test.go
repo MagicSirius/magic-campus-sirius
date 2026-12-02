@@ -2641,7 +2641,7 @@ func TestItemHandler_ChangePrefix_BindsPreviewAndConfirmedOrangeResult(t *testin
 	if !ok {
 		t.Fatalf("expected string broadcast payload, got %T", broadcastPayload)
 	}
-	if msg != "Chúc mừng tester đã nhận được Cường Hóa Kiem Cam!" {
+	if msg != "Chúc mừng tester đã nhận được Laranja Kiem Cam!" {
 		t.Fatalf("unexpected orange notice message: %q", msg)
 	}
 }

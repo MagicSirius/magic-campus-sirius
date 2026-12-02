@@ -880,6 +880,29 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		return nil, nil
 	}
 
+	// NPC 1571 is a wing-service NPC, not a direct-shop NPC. Keep the
+	// materials shop as an explicit menu choice instead of bypassing the menu.
+	if npcID == 1571 {
+		npcName := "Emissário das Asas"
+		if h.gameData != nil {
+			if npc := h.gameData.GetNPC(npcID); npc != nil && npc.Name != "" {
+				npcName = npc.Name
+			}
+		}
+		options := []map[string]interface{}{
+			{"label": "Remodelação das asas (penas)", "func": "wing_services_info_1571"},
+			{"label": "Comprar adereços relacionados com asas", "func": "open_wing_shop_1571"},
+			{"label": "Trocar pacote de Asas da Luz", "func": "wing_services_info_1571"},
+			{"label": "Saiba mais sobre as asas", "func": "wing_services_info_1571"},
+			{"label": "Saiba mais sobre as penas", "func": "wing_services_info_1571"},
+		}
+		if err := ctx.Connection.SendCallbackSync("onList", npcID, npcName,
+			"Escolha o serviço que deseja consultar:", options); err != nil {
+			h.logger.Error("Failed to open wing NPC menu", zap.Int("npc_id", npcID), zap.Error(err))
+		}
+		return nil, nil
+	}
+
 	interaction := h.buildNPCInteractionData(ctx.Context, characterID, npcID)
 
 	if interaction.directShopID > 0 && !interaction.hasQuest {
