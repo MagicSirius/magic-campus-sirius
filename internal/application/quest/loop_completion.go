@@ -211,6 +211,9 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 	}
 
 	newFt := state.Ft + 1
+	if state.LoopID == loopDivineCultivationLid {
+		state.StageQuestIDs = append(state.StageQuestIDs, questID)
+	}
 	var nextQP *quest.QuestProgress
 	if newFt < int(loopTpl.Num) {
 		child := s.pickNextChild(ctx, charID, state.LoopID, questID)
