@@ -38,13 +38,20 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 		"getGuildList",
 		"getDailyOnlineAct",
 		"getActivityInfo",
-		"inInstanceMap",
 		"onlineReport",
 	}
 
 	for _, method := range methods {
 		dispatcher.Register(method, h.stubHandler(method))
 	}
+	dispatcher.Register("inInstanceMap", h.inInstanceMap)
+}
+
+// inInstanceMap reports whether the caller is currently inside a private
+// dungeon/labyrinth instance. The client uses this to decide whether solo
+// world-map teleportation needs an explicit confirmation.
+func (h *Handler) inInstanceMap(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	return ctx.Connection != nil && ctx.Connection.GetSceneInstanceID() > 0, nil
 }
 
 func (h *Handler) stubHandler(_ string) rtmp.HandlerFunc {
