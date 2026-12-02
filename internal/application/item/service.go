@@ -306,7 +306,11 @@ func (s *Service) ConsumeItemByTemplateIDs(ctx context.Context, charID int64, te
 				target.Properties = make(map[string]interface{})
 			}
 			if _, exists := target.Properties["t"]; !exists {
-				expiresAt := time.Now().Add(timedTransportScrollDuration(templateID)).UnixMilli()
+				acquiredAt := target.CreatedAt
+				if acquiredAt.IsZero() {
+					acquiredAt = time.Now()
+				}
+				expiresAt := acquiredAt.Add(timedTransportScrollDuration(templateID)).UnixMilli()
 				target.Properties["t"] = strconv.FormatInt(expiresAt, 10)
 				if err := s.itemRepo.Update(ctx, target); err != nil {
 					return nil, 0, err
