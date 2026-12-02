@@ -223,7 +223,7 @@ func TestGetCurrentCharacterItemInstanceJSON_UsesLiveCachedItem(t *testing.T) {
 			Properties: map[string]interface{}{
 				"q":           10,
 				"quality":     10,
-				"preNameType": 5,
+				"preNameType": 2,
 				"element":     3,
 			},
 		},
