@@ -31,7 +31,7 @@ func sendUpdatedPetCallbacks(sender itemCallbackSender, pets []*domainpet.Pet) {
 			continue
 		}
 		for _, key := range []string{
-			"level", "exp", "attLastPoint", "currentHp", "currentMp", "hpMax", "mpMax",
+			"level", "exp", "attLastPoint", "currentHp", "currentMp", "hpMax", "mpMax", "close",
 			"aptStrength", "aptAgility", "aptStamina", "aptIntelligence", "aptEnergy",
 			"aptStrengthEx", "aptAgilityEx", "aptStaminaEx", "aptIntelligenceEx", "aptEnergyEx",
 		} {
