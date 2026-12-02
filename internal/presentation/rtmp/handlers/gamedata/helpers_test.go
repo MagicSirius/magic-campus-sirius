@@ -117,8 +117,8 @@ func TestApplyEquipmentDisplayFields_UsesQualityPrefix(t *testing.T) {
 
 	applyEquipmentDisplayFields(recordData, nil)
 
-	if got := safeInterfaceToInt(recordData["preNameType"]); got != 5 {
-		t.Fatalf("expected preNameType 5 from q=10, got %d", got)
+	if got := safeInterfaceToInt(recordData["preNameType"]); got != 2 {
+		t.Fatalf("expected preNameType 2 from q=10, got %d", got)
 	}
 
 	if got := safeInterfaceToInt(recordData["colorCode"]); got != 2 {
@@ -149,8 +149,8 @@ func TestEnrichInstanceRecordData_ParsesStringProperties(t *testing.T) {
 	if got := safeInterfaceToInt(recordData["q"]); got != 10 {
 		t.Fatalf("expected q 10, got %d", got)
 	}
-	if got := safeInterfaceToInt(recordData["preNameType"]); got != 5 {
-		t.Fatalf("expected preNameType 5, got %d", got)
+	if got := safeInterfaceToInt(recordData["preNameType"]); got != 2 {
+		t.Fatalf("expected preNameType 2, got %d", got)
 	}
 	if got := safeInterfaceToInt(recordData["element"]); got != 6 {
 		t.Fatalf("expected element 6, got %d", got)
@@ -198,8 +198,8 @@ func TestEnrichInstanceRecordData_LoadsTemplateFromRepositoryAliases(t *testing.
 	if got := safeInterfaceToInt(recordData["mainPropNum1"]); got != 123 {
 		t.Fatalf("expected mainPropNum1 123, got %d", got)
 	}
-	if got := safeInterfaceToInt(recordData["preNameType"]); got != 5 {
-		t.Fatalf("expected preNameType 5, got %d", got)
+	if got := safeInterfaceToInt(recordData["preNameType"]); got != 2 {
+		t.Fatalf("expected preNameType 2, got %d", got)
 	}
 	if got := safeInterfaceToInt(recordData["colorCode"]); got != 2 {
 		t.Fatalf("expected colorCode 2, got %d", got)
@@ -247,8 +247,8 @@ func TestGetCurrentCharacterItemInstanceJSON_UsesLiveCachedItem(t *testing.T) {
 	if got := safeInterfaceToInt(recordData["q"]); got != 10 {
 		t.Fatalf("expected q 10, got %d", got)
 	}
-	if got := safeInterfaceToInt(recordData["preNameType"]); got != 5 {
-		t.Fatalf("expected preNameType 5, got %d", got)
+	if got := safeInterfaceToInt(recordData["preNameType"]); got != 2 {
+		t.Fatalf("expected preNameType 2, got %d", got)
 	}
 	if got := safeInterfaceToInt(recordData["element"]); got != 3 {
 		t.Fatalf("expected element 3, got %d", got)
