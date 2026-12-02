@@ -1355,21 +1355,36 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 	if s.gameDataRec != nil {
 		tpl = s.gameDataRec.GetItem(it.TemplateID)
 	}
-	if IsPetExperienceItem(it.TemplateID) && (tpl == nil || petID <= 0) {
+	if tpl == nil {
+		return nil, pkgerrors.ErrCannotUseItem
+	}
+	if char.Level < int(tpl.ReqLevel) {
+		return nil, pkgerrors.ErrInsufficientLevel
+	}
+	if IsPetExperienceItem(it.TemplateID) && petID <= 0 {
 		return nil, pkgerrors.ErrCannotUseItem
 	}
 
+	maxHP, maxMP := s.computeEffectiveMax(ctx, char)
+	consumed := 0
 	totalHPHealed := 0
 	totalMPRestored := 0
 	updatedPets := make(map[int64]*domainpet.Pet)
 
 	for i := 0; i < count; i++ {
 		if tpl != nil {
-			uctx := &UseContext{TargetType: targetType, TargetID: petID, PetID: petID}
+			uctx := &UseContext{TargetType: targetType, TargetID: petID, PetID: petID, EffectiveMaxHP: maxHP, EffectiveMaxMP: maxMP}
 			effectResult, err := s.applyItemEffect(ctx, uctx, char, it, tpl)
 			if err != nil {
 				return nil, err
 			}
+			if effectResult.GiftBox != nil || !effectResult.ConsumeItem {
+				if consumed == 0 {
+					return nil, pkgerrors.ErrCannotUseItem
+				}
+				break
+			}
+			consumed++
 			totalHPHealed += effectResult.HPHealed
 			totalMPRestored += effectResult.MPRestored
 			for _, pet := range effectResult.UpdatedPets {
@@ -1381,7 +1396,7 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 	}
 
 	// Update stack count
-	it.StackCount -= count
+	it.StackCount -= consumed
 	if it.StackCount <= 0 {
 		if err := s.itemRepo.Delete(ctx, it.ID); err != nil {
 			return nil, err
@@ -1396,12 +1411,12 @@ func (s *Service) UseMultiItem(ctx context.Context, char *character.Character, s
 		zap.Int64("character_id", char.ID),
 		zap.Int64("item_id", it.ID),
 		zap.Int("template_id", it.TemplateID),
-		zap.Int("count", count),
+		zap.Int("count", consumed),
 		zap.Int("hp_healed", totalHPHealed),
 		zap.Int("mp_restored", totalMPRestored))
 
 	result := map[string]interface{}{
-		"consumed":  count,
+		"consumed":  consumed,
 		"remaining": it.StackCount,
 		"item_id":   it.ID,
 		"item":      it,

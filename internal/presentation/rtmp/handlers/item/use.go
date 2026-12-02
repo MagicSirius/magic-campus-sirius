@@ -325,6 +325,7 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 		sendUpdatedPetCallbacks(ctx.Connection, updatedPets)
 	}
 
+	consumed, _ := result["consumed"].(int)
 	remaining, _ := result["remaining"].(int)
 	itemID, _ := result["item_id"].(int64)
 	if remaining <= 0 {
@@ -336,12 +337,12 @@ func (h *Handler) UseMultiItem(ctx *rtmp.RPCContext, args []interface{}) (interf
 	h.logger.Info("Multi item used",
 		zap.Int64("character_id", charID),
 		zap.Int64("slot_id", slotID),
-		zap.Int("count", num),
+		zap.Int("count", consumed),
 		zap.Int("target_type", targetType))
 
 	return map[string]interface{}{
 		"success": true,
-		"count":   num,
+		"count":   consumed,
 		"result":  result,
 	}, nil
 }
