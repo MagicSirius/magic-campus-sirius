@@ -70,12 +70,7 @@ func EquipmentPrefixTypeFromQuality(quality int) int {
 		return 0
 	}
 
-	prefixType := quality % 5
-	if prefixType == 0 {
-		prefixType = 5
-	}
-
-	return prefixType
+	return EquipmentColorCodeFromQuality(quality)
 }
 
 func EquipmentColorCodeFromQuality(quality int) int {
