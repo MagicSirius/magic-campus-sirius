@@ -75,7 +75,6 @@ import (
 	"mcgame-server/internal/infrastructure/config/store"
 	"mcgame-server/internal/infrastructure/logger"
 	"mcgame-server/internal/infrastructure/metrics"
-	"mcgame-server/internal/infrastructure/persistence/memory"
 	"mcgame-server/internal/infrastructure/persistence/postgres"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	infraredis "mcgame-server/internal/infrastructure/redis"
@@ -523,7 +522,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	authHandler.SetDecoHoleService(decoHoleService)
 	dressHandler.RegisterHandlers(dispatcher)
 
-	groupRepo := memory.NewGroupRepository()
+	groupRepo := postgres.NewGroupRepository(gameDb)
 	groupService := appgroup.NewService(groupRepo)
 	groupHandler = grouphandler.NewHandler(log, groupService)
 	groupHandler.SetCharService(charService)
