@@ -203,8 +203,8 @@ func TestEquipmentQualityHelpers_MapRawQualityToPrefixAndColor(t *testing.T) {
 	}
 
 	formatted := FormatEquipmentDisplayNameFromQuality("Kiếm Sắt", 10)
-	if formatted != "Trác Việt Kiếm Sắt" {
-		t.Fatalf("expected Trác Việt prefix, got %q", formatted)
+	if formatted != "Laranja Kiếm Sắt" {
+		t.Fatalf("expected Laranja prefix, got %q", formatted)
 	}
 }
 
