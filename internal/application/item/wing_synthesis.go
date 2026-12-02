@@ -44,3 +44,26 @@ func CalculateWingSynthesisChance(mainTemplateID, mainQuality int, secondaryTemp
 	}
 	return chance, nil
 }
+
+// CalculateWingStarSuccessChance mirrors the chance displayed by the original
+// Flash wing panel. The client indexes the next star level (currentStar+1),
+// multiplies by the selected 1..5 star stones, then truncates integer division
+// by five. The caller remains responsible for validating ownership/materials,
+// consuming items, rolling the result, and persisting the new star level.
+func CalculateWingStarSuccessChance(currentStar, stoneCount int) (int, error) {
+	const maxWingStar = 10
+	if currentStar < 0 || currentStar >= maxWingStar {
+		return 0, fmt.Errorf("unsupported current wing star level %d", currentStar)
+	}
+	if stoneCount < 1 || stoneCount > 5 {
+		return 0, fmt.Errorf("wing star stone count must be between 1 and 5")
+	}
+
+	// EQUIPT_STAR_SUCCESS from the original Flash GamePredef.as.
+	successByNextLevel := [...]int{100, 100, 100, 90, 80, 70, 60, 50, 30, 30, 30}
+	chance := successByNextLevel[currentStar+1] * stoneCount / 5
+	if chance > 100 {
+		chance = 100
+	}
+	return chance, nil
+}
