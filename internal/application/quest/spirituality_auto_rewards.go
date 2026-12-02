@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"mcgame-server/internal/gamedata/predef"
+	"mcgame-server/internal/domain/quest"
 )
 
 // SpiritualityAutoStageReward is a side-effect-free snapshot of one original
@@ -16,6 +17,16 @@ type SpiritualityAutoStageReward struct {
 	Money         int64                          `json:"money"`
 	MoneyType     int                            `json:"moneyType"`
 	Awards        []map[string]interface{}       `json:"awards"`
+}
+
+// BuildSpiritualityAutoRewardPlanFromLoopState only accepts a fully completed,
+// inactive manual cycle and uses the exact quest IDs recorded as each stage
+// was completed. It never guesses or re-rolls the ten random stages.
+func (s *Service) BuildSpiritualityAutoRewardPlanFromLoopState(ctx context.Context, state *quest.LoopState) ([]SpiritualityAutoStageReward, error) {
+	if state == nil || state.LoopID != loopDivineCultivationLid || state.Active || state.Ft != 10 || len(state.StageQuestIDs) != 10 {
+		return nil, errors.New("a completed manual 10-stage Divine Cultivation cycle is required")
+	}
+	return s.BuildSpiritualityAutoRewardPlan(ctx, state.CharacterID, state.StageQuestIDs)
 }
 
 // BuildSpiritualityAutoRewardPlan reads the original ten quest templates and
