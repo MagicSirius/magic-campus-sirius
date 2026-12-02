@@ -553,8 +553,8 @@ func TestApplyRewards_UsesQuestAwardQualityForEquipment(t *testing.T) {
 	if color, ok := notifiedItem["c"].(int); !ok || color != 2 {
 		t.Fatalf("expected notified display color 2, got %#v", notifiedItem["c"])
 	}
-	if name, ok := notifiedItem["n"].(string); !ok || name != "Trác Việt Kiếm Thử Nghiệm" {
-		t.Fatalf("expected notified name to include Trác Việt prefix, got %#v", notifiedItem["n"])
+	if name, ok := notifiedItem["n"].(string); !ok || name != "Verde Kiếm Thử Nghiệm" {
+		t.Fatalf("expected notified name to include Verde prefix, got %#v", notifiedItem["n"])
 	}
 
 	persistedItem, err := itemRepo.FindByID(context.Background(), 1)
