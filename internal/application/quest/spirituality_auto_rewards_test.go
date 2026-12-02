@@ -10,7 +10,7 @@ func TestAggregateSpiritualityAutoRewardPlan(t *testing.T) {
 			Experience: 100,
 			Money: int64(i + 1),
 			MoneyType: 1 + (i % 2),
-			Awards: []map[string]interface{}{{"itemId": 500 + i, "num": 1}},
+			Awards: []map[string]interface{}{{"type": 29, "item_id": 500 + i, "num": 1, "q": 0}},
 		}
 	}
 
@@ -26,6 +26,9 @@ func TestAggregateSpiritualityAutoRewardPlan(t *testing.T) {
 	}
 	if batch.AwardCount != 10 {
 		t.Fatalf("AwardCount = %d, want 10", batch.AwardCount)
+	}
+	if len(batch.AggregatedAwards) != 10 {
+		t.Fatalf("AggregatedAwards = %d, want 10 distinct awards", len(batch.AggregatedAwards))
 	}
 	if len(batch.Stages) != 10 {
 		t.Fatalf("Stages = %d, want 10", len(batch.Stages))
