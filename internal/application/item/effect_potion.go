@@ -59,7 +59,8 @@ var petLoyaltyItems = map[int]int{425: 5, 426: 30, 427: 100}
 
 // Item 1534 explicitly states +10,000 pet lifespan in the original catalog.
 // The domain currently models pet lifespan as Pet.Life, capped at MaxLife.
-var petLifeItems = map[int]int{1534: domainpet.MaxLife}
+// Original catalog confirms item 1534 grants +10,000; Sirius owner-approved item 1533 at +1,000. Both respect MaxLife.
+var petLifeItems = map[int]int{1533: 1000, 1534: 10000}
 
 func IsPetLoyaltyItem(templateID int) bool {
 	_, ok := petLoyaltyItems[templateID]
