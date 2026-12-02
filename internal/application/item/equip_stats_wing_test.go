@@ -45,7 +45,7 @@ func TestWingBaseStatsUseCanonicalTemplateValues(t *testing.T) {
 	if got := bonuses.Flat[character.PropDefense]; got != 3450 {
 		t.Errorf("wing physical defence = %d, want 3450", got)
 	}
-	if got := bonuses.Flat[character.PropMagicDefense]; got != 3450 {
+	if got := bonuses.Flat[character.PropMagicDef]; got != 3450 {
 		t.Errorf("wing magic defence = %d, want 3450", got)
 	}
 }
