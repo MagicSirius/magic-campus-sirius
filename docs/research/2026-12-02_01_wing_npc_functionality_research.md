@@ -41,6 +41,32 @@ Additional confirmed client details:
 - The advanced synthesis UI enforces at least four secondary wings client-side and uses quality-specific limits/probabilities from Flash `GamePredef`; the server must independently validate these.
 - The client has a change-color panel which calls `onSureChangeWingColor(color)`; this callback/request must be traced before enabling that menu action.
 
+## Constants recovered from the original Flash predefinition
+
+Source: `docs/client/predef/GamePredef.as` (read-only; exact lines noted below).
+
+| Rule | Original value |
+|---|---|
+| Normal synthesis success by consumed wing slot (four slots) | `[100, 80, 50, 30]` |
+| Synthesis quality reduction on failure | `5` |
+| Prefix material | item template `2937`; required amount by quality: quality 3 → 5, quality 4 → 15 |
+| Binding material | item template `2843`; quantity 10 |
+| Socket material | item template `2907`; amount by current socket count: 0 → 1, 1 → 5, 2 → 25, 3 → 125, 4 → 625 |
+| Socket cap by wing quality | qualities 0/1/2 → 22; quality 3 → 33; quality 4 → 55 |
+| Wing star material | item template `2906` |
+| Advanced synthesis | minimum 4 secondary wings; max 10 at quality 2 and 16 at quality 3 |
+| Feather upgrade base chance by level key | 0 → 100%, 1 → 90%, 2 → 75%, 3 → 55% |
+| Feather upgrade chance bonus | +5 and +10 percentage points, based on the two lucky materials |
+| Feather lucky materials | `3021` and `3017` |
+| Feather synthesis chance | quality key 2 → 60%, 3 → 30% |
+| Feather removal cost | `[25,000, 125,000, 700,000, 4,500,000, 40,000,000]` |
+
+The advanced-synthesis quality-2 chance table is: 4→50, 5→53, 6→58, 7→65, 8→74, 9→85, 10→100. Quality-3 is: 4→30, 5→33, 6→36, 7→40, 8→44, 9→49, 10→54, 11→60, 12→66, 13→73, 14→81, 15→90, 16→100. These are client constants and must be independently validated against the server's item/quality semantics before porting.
+
+Feather property IDs 1–22 are declared in `GamePredef.as:1384–1405`: attack, magic attack, hit, critical, defence, anti-critical, HP, MP, speed, reborn, confusion, dizzy, poison, rage, sleep, light, and their six resistance properties.
+
+Important limitation: these constants are not a complete algorithm. The exact wing/feather property serialization, random roll, material-consumption rules, result callbacks, and persistent instance field mapping still need to be traced before coding.
+
 ## Confirmed server gaps
 
 - `docs/details.md` lists the wing RPC family as **not registered**.
