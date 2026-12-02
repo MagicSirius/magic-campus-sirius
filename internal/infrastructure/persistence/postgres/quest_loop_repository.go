@@ -30,7 +30,7 @@ func scanLoopState(row loopStateScanner) (*quest.LoopState, error) {
 
 	if err := row.Scan(
 		&state.ID, &state.CharacterID, &state.LoopID, &state.Ft,
-		&state.TakeDateMs, &state.Active, &activeQuestID, &state.UpdatedAt,
+		&state.TakeDateMs, &state.Active, &activeQuestID, &state.StageQuestIDs, &state.UpdatedAt,
 	); err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to scan quest loop state")
 	}
@@ -67,7 +67,7 @@ func (r *QuestLoopRepository) Upsert(ctx context.Context, state *quest.LoopState
 
 	row := r.db.pool.QueryRow(ctx,
 		"select * from player.upsert_character_quest_loop($1, $2, $3, $4, $5, $6)",
-		state.CharacterID, state.LoopID, state.Ft, state.TakeDateMs, state.Active, activeQuestID,
+		state.CharacterID, state.LoopID, state.Ft, state.TakeDateMs, state.Active, activeQuestID, state.StageQuestIDs,
 	)
 	return scanLoopState(row)
 }
