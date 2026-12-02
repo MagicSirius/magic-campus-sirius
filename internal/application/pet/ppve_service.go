@@ -13,6 +13,7 @@ import (
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
+	"mcgame-server/internal/gamedata/models"
 
 	"go.uber.org/zap"
 )
@@ -128,7 +129,7 @@ func (s *PPVEService) ChallengeNextFloor(ctx context.Context, charID int64) (*PP
 		return nil, fmt.Errorf("ppve: repository not configured")
 	}
 
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 
 	dbResult, err := s.repo.PPVEChallengeNextFloor(ctx, charID, PPVEMaxFloor, PPVEFreeChallenges, today)
 	if err != nil {
