@@ -31,3 +31,35 @@ func TestCalculateWingSynthesisChance(t *testing.T) {
 		})
 	}
 }
+
+func TestCalculateWingStarSuccessChance(t *testing.T) {
+	tests := []struct {
+		name string
+		currentStar int
+		stoneCount int
+		want int
+		wantErr bool
+	}{
+		{"first star with one stone", 0, 1, 20, false},
+		{"first star with five stones", 0, 5, 100, false},
+		{"third star with five stones", 2, 5, 90, false},
+		{"eighth star with five stones", 7, 5, 30, false},
+		{"ninth star with three stones", 8, 3, 18, false},
+		{"last valid star level", 9, 5, 30, false},
+		{"already at cap", 10, 5, 0, true},
+		{"negative star level", -1, 5, 0, true},
+		{"zero stones", 0, 0, 0, true},
+		{"more than five stones", 0, 6, 0, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := CalculateWingStarSuccessChance(tt.currentStar, tt.stoneCount)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if err == nil && got != tt.want {
+				t.Fatalf("chance = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
