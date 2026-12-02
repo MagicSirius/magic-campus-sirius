@@ -15,6 +15,7 @@ func (s *Service) BuildTBagPayload(char *domainchar.Character, items []*domainit
 	tempList := make(map[string]interface{})
 	tempBag := make(map[string]interface{})
 	mxTempBag := make(map[string]interface{})
+	mxTempList := make(map[string]interface{})
 	normalItemCount := 0
 	mxItemCount := 0
 	normalCapacity := 0
@@ -50,7 +51,7 @@ func (s *Service) BuildTBagPayload(char *domainchar.Character, items []*domainit
 			// MX slots are stored with a 100 offset in the database, while
 			// the Flash client indexes mx.tempList from 1.
 			mxItemCount++
-			mxTempBag[strconv.Itoa(it.SlotIndex-100)] = s.BuildClientItemDTO(it)
+			mxTempList[strconv.Itoa(it.SlotIndex-100)] = s.BuildClientItemDTO(it)
 			continue
 		}
 
@@ -90,7 +91,7 @@ func (s *Service) BuildTBagPayload(char *domainchar.Character, items []*domainit
 			"tempbagNum":  mxCount,
 			"curNum":      mxItemCount,
 			"tempBag":     mxTempBag,
-			"tempList":    mxTempBag,
+			"tempList":    mxTempList,
 		},
 	}
 }
