@@ -205,7 +205,7 @@ func (s *Service) Roster(ctx context.Context, charID int64) (map[string]interfac
 }
 
 func (s *Service) today() string {
-	return s.clock.Now().UTC().Format("2006-01-02")
+	return s.clock.Now().In(models.GameTimezone).Format("2006-01-02")
 }
 
 func (s *Service) refreshDaily(f *Fairy) bool {
