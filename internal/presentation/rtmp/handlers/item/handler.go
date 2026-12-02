@@ -225,6 +225,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("changeBind", h.ChangeBind)
 	dispatcher.Register("changeWingBind", h.ChangeWingBind)
 	dispatcher.Register("sureChangeBind", h.SureChangeBind)
+	dispatcher.Register("sureChangeWingBind", h.SureChangeBind)
 	dispatcher.Register("changeLevel", h.ChangeLevel)
 	dispatcher.Register("fullHpRecoverByItem", h.FullHpRecoverByItem)
 	dispatcher.Register("fullMpRecoverByItem", h.FullMpRecoverByItem)
