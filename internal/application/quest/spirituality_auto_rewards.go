@@ -4,8 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/MagicSirius/magic-campus-sirius/internal/domain/character"
-	"github.com/MagicSirius/magic-campus-sirius/internal/gamedata/predef"
+	"mcgame-server/internal/gamedata/predef"
 )
 
 // SpiritualityAutoStageReward is a side-effect-free snapshot of one original
@@ -100,6 +99,3 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 	return plan, nil
 }
 
-// Keep the compiler honest if the character domain changes its reward wallet
-// contract: automatic cultivation uses the same character model as applyRewards.
-var _ *character.Character
