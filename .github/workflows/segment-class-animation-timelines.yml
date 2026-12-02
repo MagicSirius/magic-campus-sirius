@@ -67,7 +67,38 @@ jobs:
           lutador-artista	male-alternate	fcaa14b3bde8c5632bb0ebae19ee28bb
           lutador-artista	female-alternate	1172643827f112e92b9293781bb585d5
           EOF
-          while IFS=$' ' read -r class variant hash; do
+          while IFS=
+            src="frontend/s/res/$hash"
+            test -s "$src"
+            root="work/models/$class/$variant"
+            mkdir -p "$root/scripts" "$root/frames"
+            java -Xmx3g -jar "$FFDEC_JAR" -export script "$root/scripts" "$src"
+            java -Xmx3g -jar "$FFDEC_JAR" -export frame "$root/frames" "$src"
+            count="$(find "$root/frames" -maxdepth 1 -type f -iname '*.png' | wc -l)"
+            if [ "$count" -le 0 ]; then
+              echo "No frames exported for $class/$variant" >&2
+              exit 1
+            fi
+            printf "%s\t%s\t%s\n" "$class" "$variant" "$count" >> audit-report/frame-counts.tsv
+          done < work/models.tsv
+          : > work/models-for-parser.tsv
+          while read -r class variant hash; do
+            printf "%s\t%s\t%s\n" "$class" "$variant" "$hash" >> work/models-for-parser.tsv
+          done < work/models.tsv
+          python3 scripts/audit/render_animation_segments.py \
+            --models work/models-for-parser.tsv \
+            --work work/models --out audit-report
+      - name: Upload segmented animation package
+        uses: actions/upload-artifact@v4
+        with:
+          name: class-animation-sequences-888
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Clean workspace
+        if: always()
+        run: rm -rf work
+\t' read -r class variant hash; do
             src="frontend/s/res/$hash"
             test -s "$src"
             root="work/models/$class/$variant"
