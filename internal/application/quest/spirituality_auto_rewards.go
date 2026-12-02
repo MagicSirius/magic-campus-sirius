@@ -91,6 +91,12 @@ func (s *Service) BuildSpiritualityAutoRewardPlan(ctx context.Context, charID in
 			exp, money = predef.CalcSiriusQuestRewards(simulated.Level)
 		}
 
+		// Mirror applyRewards: if a specialized money calculation returns
+		// zero, the manual path falls back to the template MoneyNum.
+		if money == 0 && tpl.MoneyNum > 0 {
+			money = int64(tpl.MoneyNum)
+		}
+
 		awards := s.gameDataManager.GetQuestAwards(questID)
 		awardRows := make([]map[string]interface{}, 0, len(awards))
 		for _, award := range awards {
