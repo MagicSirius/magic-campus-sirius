@@ -1,0 +1,147 @@
+name: Render class animation previews
+
+on:
+  push:
+    branches:
+      - audit/render-class-animation-frames
+    paths:
+      - ".github/workflows/render-class-animation-previews.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-class-animations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install image tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user pillow
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/frames audit-report
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export timeline frames for all 24 models
+        run: |
+          set -euo pipefail
+          cat > work/models.tsv <<'EOF'
+          soldado-engenheiro male-main b68e68f7e6ed33ca378b507e60664d2b
+          soldado-engenheiro female-main d0f31343c4877922fc9201747607b3b3
+          soldado-engenheiro male-alternate 05a8cd74b99040be44e03b52f6ff1adb
+          soldado-engenheiro female-alternate 81b9d7917029ee7808907bead69d1e7a
+          musico-espiritual male-main ff25826914665dc4620c39fb661f8224
+          musico-espiritual female-main ed3ae46d3adbc23ae204a920879fd8e4
+          musico-espiritual male-alternate 8aa882033919e917a52df47986a83a67
+          musico-espiritual female-alternate cebf82b63135ea47dd2ab37d262c327d
+          medico-da-felicidade male-main a0008db4b557457d3063cafd295ac9df
+          medico-da-felicidade female-main 25eae425871bb3907239c8de1ca1d7f4
+          medico-da-felicidade male-alternate f89e5f217bdea0169cc64bea0c875430
+          medico-da-felicidade female-alternate ea2e26e33410a2b5ff47129d3b52001d
+          atirador-magico male-main 5fd7d0051422b1a623fbf1af9c9c7683
+          atirador-magico female-main 49594e35d37179abd076b8834bd1a51d
+          atirador-magico male-alternate 7ae83c8ad4f051d5abd3e2b95980866a
+          atirador-magico female-alternate 3535b390f6fa7f5ed770a107705f176f
+          cacador-do-sol male-main 6fd901d68aecf577799ec3396c805f5c
+          cacador-do-sol female-main 530310cee6d8d9ddc9cbb523bb6f58e9
+          cacador-do-sol male-alternate 95352bd8006672b8fb4e291a4ea069a2
+          cacador-do-sol female-alternate 254a0a8cfc5350909fc23091f66d83e5
+          lutador-artista male-main 13641a306a668b7847d0629381ab52bc
+          lutador-artista female-main 4937e43ed8e4df22616d077511cc5b42
+          lutador-artista male-alternate fcaa14b3bde8c5632bb0ebae19ee28bb
+          lutador-artista female-alternate 1172643827f112e92b9293781bb585d5
+          EOF
+
+          while read -r class variant hash; do
+            src="frontend/s/res/$hash"
+            test -s "$src"
+            out="work/frames/$class/$variant"
+            mkdir -p "$out"
+            echo "Exporting $class $variant"
+            java -Xmx3g -jar "$FFDEC_JAR" -export frame "$out" "$src"
+            count="$(find "$out" -maxdepth 1 -type f -iname '*.png' | wc -l)"
+            test "$count" -gt 0
+            printf "%s\t%s\t%s\n" "$class" "$variant" "$count" >> audit-report/frame-counts.tsv
+          done < work/models.tsv
+
+      - name: Build animation previews and contact sheets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps, ImageDraw
+          import re, json
+          root = Path("work/frames")
+          out = Path("audit-report/previews")
+          out.mkdir(parents=True, exist_ok=True)
+          rows = []
+          def natural(p):
+              nums = re.findall(r"\d+", p.stem)
+              return int(nums[-1]) if nums else p.stem
+          for folder in sorted(p for p in root.rglob("*") if p.is_dir()):
+              frames = sorted(folder.glob("*.png"), key=natural)
+              if not frames:
+                  continue
+              images = []
+              for path in frames:
+                  im = Image.open(path).convert("RGBA")
+                  bg = Image.new("RGBA", im.size, (255,255,255,255))
+                  bg.alpha_composite(im)
+                  im = bg.convert("RGB")
+                  im.thumbnail((240,240))
+                  canvas = Image.new("RGB", (256,280), "white")
+                  canvas.paste(im, ((256-im.width)//2, 8))
+                  ImageDraw.Draw(canvas).text((8,252), path.stem, fill="black")
+                  images.append(canvas)
+              # Sample every second frame for a manageable visual motion preview.
+              sampled = images[::2]
+              gif_path = out / (folder.parent.name + "_" + folder.name + ".gif")
+              sampled[0].save(gif_path, save_all=True, append_images=sampled[1:],
+                              duration=84, loop=0, optimize=True)
+              # Contact sheet of sampled frames, capped at 80 thumbnails.
+              thumbs = images[::max(1, len(images)//80)][:80]
+              cols = 8
+              sheet = Image.new("RGB", (cols*256, ((len(thumbs)+cols-1)//cols)*280), "white")
+              for i, im in enumerate(thumbs):
+                  sheet.paste(im, ((i%cols)*256, (i//cols)*280))
+              sheet.save(out / (folder.parent.name + "_" + folder.name + "_contact.jpg"), quality=85)
+              rows.append({"class":folder.parent.name, "variant":folder.name,
+                           "exported_frames":len(frames), "gif_frames":len(sampled),
+                           "gif":gif_path.name})
+          Path("audit-report/preview-index.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+          if len(rows) != 24:
+              raise SystemExit(f"Expected 24 previews, generated {len(rows)}")
+          PY
+
+      - name: Upload animation preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: class-animation-previews-24
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Clean workspace
+        if: always()
+        run: rm -rf work

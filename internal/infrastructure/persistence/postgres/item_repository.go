@@ -407,7 +407,7 @@ func (r *ItemRepository) UpgradeWingStarAtomic(ctx context.Context, characterID,
 	material, err := readItem(materialID)
 	if err != nil { return nil, nil, false, err }
 	if equipment.ItemType != item.ItemTypeEquipment || equipment.StarLevel < 0 || equipment.StarLevel >= 10 ||
-		(newStarLevel != equipment.StarLevel && newStarLevel != equipment.StarLevel+1) {
+		newStarLevel < 0 || newStarLevel > 10 {
 		return nil, nil, false, pkgerrors.ErrInvalidInput
 	}
 	if material.TemplateID != materialTemplateID || material.StackCount < materialCount {

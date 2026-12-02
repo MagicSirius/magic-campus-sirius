@@ -1,7 +1,8 @@
 package item
 
 import (
-	"math/rand"
+	cryptorand "crypto/rand"
+	"math/big"
 	"strconv"
 
 	appitem "mcgame-server/internal/application/item"
@@ -13,19 +14,29 @@ import (
 )
 
 const (
-	wingStarMaterialTemplateID = 2906
-	wingStarMaxLevel = 10
+	wingStarMaterialTemplateID = appitem.WingStarMaterialTemplateID
+	wingStarMaxLevel = appitem.WingStarMaximumLevel
+	wingStarMaterialsPerAttempt = appitem.WingStarMaterialsPerAttempt
 )
 
+func secureWingStarRoll() (int, error) {
+	n, err := cryptorand.Int(cryptorand.Reader, big.NewInt(100))
+	if err != nil {
+		return 0, err
+	}
+	return int(n.Int64()), nil
+}
+
 // AddWingStar implements the Flash client's addWingStar RPC.
-// Args: material count per attempt, wing instance ID, feather stack instance ID,
-// and optional target star level (0 means one attempt).
+// The official guide requires five Lông Vũ Thăng Tinh per attempt.
+// Args: client material-count field (must be 5), wing instance ID,
+// feather stack instance ID, and optional target star level (0 = one attempt).
 func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 3 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
-	materialCount64, ok := parseFlexibleInt64(args[0])
-	if !ok || materialCount64 < 1 || materialCount64 > 5 {
+	materialCount, ok := parseFlexibleInt64(args[0])
+	if !ok || materialCount != wingStarMaterialsPerAttempt {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 	wingID, ok := parseFlexibleInt64(args[1])
@@ -64,7 +75,7 @@ func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 
-	attempts := 1
+	attemptLimit := 1
 	if targetLevel > 0 {
 		if targetLevel <= int64(wing.StarLevel) {
 			return map[string]interface{}{
@@ -72,7 +83,12 @@ func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interfa
 				"num": float64(material.StackCount), "upgradeNum": wing.StarLevel, "flag": false,
 			}, nil
 		}
-		attempts = int(targetLevel) - wing.StarLevel
+		// Auto-upgrade continues until the requested level is reached or
+		// the selected material stack can no longer fund an attempt.
+		attemptLimit = material.StackCount / wingStarMaterialsPerAttempt
+		if attemptLimit > 100 {
+			attemptLimit = 100
+		}
 	}
 
 	currentLevel := wing.StarLevel
@@ -82,20 +98,28 @@ func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	var lastMaterial *domainitem.Item
 	var updatedWing *domainitem.Item
 
-	for attempt := 0; attempt < attempts && currentLevel < wingStarMaxLevel; attempt++ {
-		if remaining < int(materialCount64) {
+	for attempt := 0; attempt < attemptLimit && currentLevel < wingStarMaxLevel; attempt++ {
+		if targetLevel > 0 && int64(currentLevel) >= targetLevel {
 			break
 		}
-		chance, chanceErr := appitem.CalculateWingStarSuccessChance(currentLevel, int(materialCount64))
-		if chanceErr != nil {
+		if remaining < wingStarMaterialsPerAttempt {
+			break
+		}
+		roll, rollErr := secureWingStarRoll()
+		if rollErr != nil {
+			h.logger.Error("AddWingStar: secure random roll failed", zap.Error(rollErr))
+			return nil, pkgerrors.ErrSystemError
+		}
+		outcome, resolveErr := appitem.ResolveWingStarAttempt(currentLevel, roll)
+		if resolveErr != nil {
 			return nil, pkgerrors.ErrInvalidInput
 		}
-		lastSuccess = rand.Intn(100) < chance
-		newLevel := currentLevel
-		if lastSuccess {
-			newLevel++
-		}
-		result, upgradeErr := h.itemService.UpgradeWingStar(ctx.Context, characterID, wingID, materialID, int(materialCount64), newLevel)
+		lastSuccess = outcome.Success
+
+		result, upgradeErr := h.itemService.UpgradeWingStar(
+			ctx.Context, characterID, wingID, materialID,
+			wingStarMaterialsPerAttempt, outcome.NextLevel,
+		)
 		if upgradeErr != nil {
 			h.logger.Error("AddWingStar: atomic upgrade failed",
 				zap.Int64("character_id", characterID), zap.Int64("wing_id", wingID),
@@ -113,8 +137,8 @@ func (h *Handler) AddWingStar(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		} else {
 			remaining = result.Material.StackCount
 		}
-		currentLevel = newLevel
-		if materialDeleted || remaining < int(materialCount64) || (targetLevel == 0) {
+		currentLevel = outcome.NextLevel
+		if targetLevel == 0 || materialDeleted || remaining < wingStarMaterialsPerAttempt {
 			break
 		}
 	}
