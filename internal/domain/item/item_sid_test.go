@@ -174,15 +174,15 @@ func TestFormatEquipmentDisplayName_PrependsPrefixOnce(t *testing.T) {
 		t.Fatalf("expected prefixed name, got %q", formatted)
 	}
 
-	alreadyFormatted := FormatEquipmentDisplayName("Cường Hóa Kiếm Sắt", 2)
-	if alreadyFormatted != "Cường Hóa Kiếm Sắt" {
+	alreadyFormatted := FormatEquipmentDisplayName("Verde Kiếm Sắt", 2)
+	if alreadyFormatted != "Verde Kiếm Sắt" {
 		t.Fatalf("expected name to stay unchanged, got %q", alreadyFormatted)
 	}
 }
 
 func TestFormatEquipmentDisplayNameWithCurrent_UsesExistingPreNameType(t *testing.T) {
 	formatted := FormatEquipmentDisplayNameWithCurrent("Kiếm Sắt", 5, 4)
-	if formatted != "Laranja Kiếm Sắt" {
+	if formatted != "Verde Kiếm Sắt" {
 		t.Fatalf("expected preNameType prefix, got %q", formatted)
 	}
 }
@@ -204,7 +204,7 @@ func TestEquipmentQualityHelpers_MapRawQualityToPrefixAndColor(t *testing.T) {
 
 	formatted := FormatEquipmentDisplayNameFromQuality("Kiếm Sắt", 10)
 	if formatted != "Laranja Kiếm Sắt" {
-		t.Fatalf("expected Laranja prefix, got %q", formatted)
+		t.Fatalf("expected Verde prefix, got %q", formatted)
 	}
 }
 
