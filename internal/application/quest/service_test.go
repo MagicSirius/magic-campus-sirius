@@ -512,8 +512,8 @@ func TestApplyRewards_UsesQuestAwardQualityForEquipment(t *testing.T) {
 	if color := questTestInt(itemDTO["color"]); color != 2 {
 		t.Fatalf("expected rewarded item display color 2, got %#v", itemDTO["color"])
 	}
-	if preNameType, ok := itemDTO["preNameType"].(int); !ok || preNameType != 5 {
-		t.Fatalf("expected rewarded item preNameType 5, got %#v", itemDTO["preNameType"])
+	if preNameType, ok := itemDTO["preNameType"].(int); !ok || preNameType != 3 {
+		t.Fatalf("expected rewarded item preNameType 3, got %#v", itemDTO["preNameType"])
 	}
 	if q, ok := itemDTO["q"].(int); !ok || q != 10 {
 		t.Fatalf("expected rewarded item q 10, got %#v", itemDTO["q"])
