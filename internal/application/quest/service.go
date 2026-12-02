@@ -1804,7 +1804,7 @@ func (s *Service) LoadCallBoard(ctx context.Context, charID int64) ([]*models.Qu
 }
 
 func (s *Service) checkDailyRefreshLimit(charID int64) bool {
-	now := time.Now().Format("2006-01-02")
+	now := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	val, ok := s.refreshCounts.Load(charID)
 	if !ok {
 		return true
