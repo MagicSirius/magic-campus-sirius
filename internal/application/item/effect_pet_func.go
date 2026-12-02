@@ -22,7 +22,7 @@ type petFuncHandler struct {
 }
 
 func (h *petFuncHandler) CanHandle(tpl *models.ItemTemplateTemplate) bool {
-	return int(tpl.Type) == 507
+	return int(tpl.Type) == 507 && tpl.N1 > 0
 }
 
 func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *character.Character, it *domainitem.Item, tpl *models.ItemTemplateTemplate) (*ItemEffectResult, error) {
@@ -47,8 +47,8 @@ func (h *petFuncHandler) Apply(ctx context.Context, uctx *UseContext, char *char
 
 	result := NewEffectResult()
 	restoreAmount := int(tpl.N1)
-	if restoreAmount <= 0 {
-		restoreAmount = domainpet.MaxLife
+	if restoreAmount <= 0 || pet.Life >= domainpet.MaxLife {
+		return nil, pkgerrors.ErrCannotUseItem
 	}
 	pet.Life += restoreAmount
 	if pet.Life > domainpet.MaxLife {
