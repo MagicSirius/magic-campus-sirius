@@ -106,7 +106,7 @@ func TestInitPPVEPanel_PreservesMasterLevelAndAppliesReset(t *testing.T) {
 	if got := persisted["mlv"]; got != 44 {
 		t.Fatalf("mlv = %v, want 44 (master carve level preserved, not char.Level)", got)
 	}
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(models.GameTimezone).Format("2006-01-02")
 	if got := persisted["lastResetDay"]; got != today {
 		t.Fatalf("lastResetDay = %v, want %v (daily reset applied)", got, today)
 	}
