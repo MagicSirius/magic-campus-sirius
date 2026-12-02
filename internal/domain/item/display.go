@@ -10,11 +10,11 @@ import (
 
 var equipmentQualityPrefixes = [...]string{
 	"",
-	"Bình Thường ",
-	"Cường Hóa ",
-	"Tinh Xảo ",
-	"Hoàn Mỹ ",
-	"Trác Việt ",
+	"Branca ",
+	"Verde ",
+	"Azul ",
+	"Roxa ",
+	"Laranja ",
 }
 
 var equipmentQualityMultipliers = [...]float64{
