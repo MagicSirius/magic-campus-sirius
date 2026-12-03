@@ -114,16 +114,13 @@ func (s *Service) ApplyMonsterTuning(template NPCTemplateData, isBoss bool) NPCT
 		return template
 	}
 	hp, attack, defense, magicDefense, boss := s.monsterTuningProvider.MonsterStatMultipliers()
-	for _, multiplier := range []float64{hp, attack, defense, magicDefense, boss} {
-		if math.IsNaN(multiplier) || math.IsInf(multiplier, 0) || multiplier <= 0 {
-			return template
-		}
+	normalize := func(value float64) float64 {
+		if math.IsNaN(value) || math.IsInf(value, 0) || value <= 0 { return 1 }
+		if value < 0.1 { return 0.1 }
+		if value > 10 { return 10 }
+		return value
 	}
-	if hp == 0 { hp = 1 }
-	if attack == 0 { attack = 1 }
-	if defense == 0 { defense = 1 }
-	if magicDefense == 0 { magicDefense = 1 }
-	if boss == 0 { boss = 1 }
+	hp, attack, defense, magicDefense, boss = normalize(hp), normalize(attack), normalize(defense), normalize(magicDefense), normalize(boss)
 	factor := 1.0
 	if isBoss { factor = boss }
 	template.Life = scaleMonsterStat(template.Life, hp*factor)
@@ -136,8 +133,8 @@ func (s *Service) ApplyMonsterTuning(template NPCTemplateData, isBoss bool) NPCT
 
 func scaleMonsterStat(value int, multiplier float64) int {
 	if value <= 0 { return value }
-	if multiplier < 0.1 { multiplier = 0.1 }
-	if multiplier > 10 { multiplier = 10 }
+	if multiplier < 0.01 { multiplier = 0.01 }
+	if multiplier > 100 { multiplier = 100 }
 	scaled := int(math.Round(float64(value) * multiplier))
 	if scaled < 1 { return 1 }
 	return scaled
