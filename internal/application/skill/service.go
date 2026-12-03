@@ -186,20 +186,70 @@ func (s *Service) UpgradeSkill(ctx context.Context, charID int64, requestedSkill
 	if current == nil {
 		return s.LearnSkill(ctx, charID, requestedSkillID)
 	}
-	if skillTemplateLevel(currentTemplate) >= skillTemplateLevel(requestedTemplate) {
-		return current, nil
+
+	// Older versions could leave more than one learned row for the same
+	// code_name family. The Flash client may display the stale lower-level row
+	// and repeatedly request an already-surpassed level. Consolidate the family
+	// around its highest-level entry before returning or applying an upgrade.
+	familyChanged := false
+	for _, learned := range learnedSkills {
+		if learned == nil || learned.ID == current.ID {
+			continue
+		}
+		template := s.skillTemplate(learned.SkillID)
+		if template == nil || template.CodeName == "" || template.CodeName != requestedTemplate.CodeName {
+			continue
+		}
+		if current.SlotPosition == nil && learned.SlotPosition != nil {
+			slot := *learned.SlotPosition
+			current.SlotPosition = &slot
+			familyChanged = true
+		}
+		if learned.Exp > current.Exp {
+			current.Exp = learned.Exp
+			familyChanged = true
+		}
+		if learned.IsAuto && !current.IsAuto {
+			current.IsAuto = true
+			familyChanged = true
+		}
+		if current.CooldownEnd == nil && learned.CooldownEnd != nil {
+			cooldown := *learned.CooldownEnd
+			current.CooldownEnd = &cooldown
+			familyChanged = true
+		}
 	}
 
-	current.SkillID = requestedSkillID
-	current.Level = skillTemplateLevel(requestedTemplate)
-	if err := s.skillRepo.Update(ctx, current); err != nil {
-		return nil, err
+	if skillTemplateLevel(currentTemplate) < skillTemplateLevel(requestedTemplate) {
+		current.SkillID = requestedSkillID
+		current.Level = skillTemplateLevel(requestedTemplate)
+		familyChanged = true
+	}
+	if familyChanged {
+		if err := s.skillRepo.Update(ctx, current); err != nil {
+			return nil, err
+		}
 	}
 
-	s.logger.Info("Character upgraded skill",
-		zap.Int64("character_id", charID),
-		zap.Int("skill_id", requestedSkillID),
-		zap.Int("skill_level", current.Level))
+	for _, learned := range learnedSkills {
+		if learned == nil || learned.ID == current.ID {
+			continue
+		}
+		template := s.skillTemplate(learned.SkillID)
+		if template == nil || template.CodeName == "" || template.CodeName != requestedTemplate.CodeName {
+			continue
+		}
+		if err := s.skillRepo.Delete(ctx, learned.ID); err != nil {
+			return nil, err
+		}
+	}
+
+	if skillTemplateLevel(currentTemplate) < skillTemplateLevel(requestedTemplate) {
+		s.logger.Info("Character upgraded skill",
+			zap.Int64("character_id", charID),
+			zap.Int("skill_id", requestedSkillID),
+			zap.Int("skill_level", current.Level))
+	}
 
 	return current, nil
 }
