@@ -135,7 +135,12 @@ func applyEquipmentDTODefaults(dto map[string]interface{}, it *domainitem.Item, 
 		ensureMapValue(dto, "bindMainPropNum2", int(equipTpl.BindPropNum))
 	}
 
-	dto["holeNum"] = GetDrilledHoleCount(it.Properties)
+	if equipTpl != nil && int(equipTpl.Kind) == 13 {
+		// Wings encode character and pet socket counts in separate decimal digits.
+		dto["holeNum"] = displayContractInt(it.Properties["holeNum"])
+	} else {
+		dto["holeNum"] = GetDrilledHoleCount(it.Properties)
+	}
 
 	ensureMapValue(dto, "element", 0)
 	ensureMapValue(dto, "maker", "")
