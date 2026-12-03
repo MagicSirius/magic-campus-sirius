@@ -546,6 +546,9 @@ func (c *Character) CanEquipItem(requiredLevel, requiredClass int) bool {
 }
 
 func (c *Character) GainExperience(amount int64) (leveledUp bool) {
+	if c == nil || c.Level >= MaxLevel || amount <= 0 {
+		return false
+	}
 	c.Experience += amount
 
 	for c.Level < AutoLevelCap {
@@ -580,6 +583,12 @@ func (c *Character) ManualLevelUp() (leveledUp bool) {
 	}
 	c.Experience -= expNeeded
 	c.Level++
+	// Level 160 is the hard cap. Discard any residual EXP so the Flash
+	// client's expToLevel() cannot interpret it as level 161.
+	if c.Level >= MaxLevel {
+		c.Level = MaxLevel
+		c.Experience = 0
+	}
 	c.AttrPoints += AttributePointsPerLevel
 	c.MaxAttrPoints += AttributePointsPerLevel
 	c.Strength++
@@ -615,12 +624,23 @@ func (c *Character) CumulativeExp() int64 {
 }
 
 func (c *Character) CumulativeExpCapped() int64 {
+	if c == nil {
+		return 0
+	}
 	cumExp := c.CumulativeExp()
-	if c.Level < MaxLevel {
-		nextLevelCumExp := playerLevelCumulativeExp(c.Level + 1)
-		if cumExp >= nextLevelCumExp {
-			return nextLevelCumExp - 1
+	// At the hard cap, never send residual or newly accumulated EXP beyond
+	// the level-160 threshold. The Flash client derives the displayed level
+	// from cumulative EXP and otherwise can display level 161.
+	if c.Level >= MaxLevel {
+		maxLevelExp := playerLevelCumulativeExp(MaxLevel)
+		if cumExp > maxLevelExp {
+			return maxLevelExp
 		}
+		return cumExp
+	}
+	nextLevelCumExp := playerLevelCumulativeExp(c.Level + 1)
+	if cumExp >= nextLevelCumExp {
+		return nextLevelCumExp - 1
 	}
 	return cumExp
 }
