@@ -84,3 +84,8 @@ func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	}
 	return rank
 }
+
+func canAccessClassPromotionQuest(classID, questID int, completedIDs []int) bool {
+	requiredRank := requiredClassPromotionRank(classID, questID)
+	return requiredRank == 0 || classRankFromCompletedQuestIDs(classID, completedIDs) >= requiredRank-1
+}
