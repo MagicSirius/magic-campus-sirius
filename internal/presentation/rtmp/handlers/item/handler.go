@@ -240,6 +240,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getStarNum", h.GetStarNum)
 	dispatcher.Register("getFeatherData", h.GetFeatherData)
 	dispatcher.Register("addWingStar", h.AddWingStar)
+	dispatcher.Register("addWingHole", h.AddWingHole)
 	dispatcher.Register("selMultiItemByIdx", h.SelMultiItemByIdx)
 	dispatcher.Register("changeNameByCard", h.ChangeNameByCard)
 	dispatcher.Register("changeCharSex", h.ChangeCharSex)
