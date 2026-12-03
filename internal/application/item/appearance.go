@@ -186,6 +186,18 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 	}
 
 	baseResCode := s.ResolveClassResCode(char.ClassID, char.Gender)
+	// Reincarnated characters use the class-specific alternate body resource.
+	// Equipment, wings, weapons and temporary transformations remain resolved
+	// by the existing appearance pipeline below.
+	if char.RebirthLvl > 0 && s.gameDataRec != nil {
+		if classData := s.gameDataRec.GetClass(char.ClassID); classData != nil {
+			if char.Gender == 1 && classData.ResCodeFemale2 > 0 {
+				baseResCode = int64(classData.ResCodeFemale2)
+			} else if char.Gender != 1 && classData.ResCodeMale2 > 0 {
+				baseResCode = int64(classData.ResCodeMale2)
+			}
+		}
+	}
 	appearance := s.BuildCharacterAppearance(ctx, char.ID, char.Gender)
 	if DressHiddenFromCharacter(char) || !appearance.DressEquipped {
 		return baseResCode
