@@ -123,7 +123,7 @@ func newClassRankSkillTestService(t *testing.T, char *domainchar.Character) *Ser
 
 func TestUpgradeSkill_UpdatesOwnedEntryAndPreservesFamily(t *testing.T) {
 	slot := 2
-	char := &domainchar.Character{ID: 1, ClassID: 1, Level: 20}
+	char := &domainchar.Character{ID: 1, ClassID: 1, Level: 20, ClassRank: 1}
 	existing := &domainskill.CharacterSkill{
 		ID:           10,
 		CharacterID:  char.ID,
@@ -239,12 +239,12 @@ func TestClassRankSkillLevelCaps(t *testing.T) {
 		classRank int
 		maxLevel  int
 	}{
-		{name: "beginner", classRank: 0, maxLevel: 3},
-		{name: "intermediate", classRank: 1, maxLevel: 5},
-		{name: "advanced", classRank: 2, maxLevel: 7},
-		{name: "professional", classRank: 3, maxLevel: 9},
-		{name: "master", classRank: 4, maxLevel: 10},
-		{name: "top master", classRank: 5, maxLevel: 10},
+		{name: "unpromoted trainee", classRank: 0, maxLevel: 1},
+		{name: "beginner", classRank: 1, maxLevel: 3},
+		{name: "intermediate", classRank: 2, maxLevel: 5},
+		{name: "advanced", classRank: 3, maxLevel: 7},
+		{name: "professional", classRank: 4, maxLevel: 9},
+		{name: "master", classRank: 5, maxLevel: 10},
 	}
 
 	for _, tt := range tests {
