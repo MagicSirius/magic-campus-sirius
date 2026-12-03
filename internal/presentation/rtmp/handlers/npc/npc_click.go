@@ -37,6 +37,11 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 			case int:
 				npcID = v
 				foundID = true
+			case string:
+				if id, err := strconv.Atoi(v); err == nil && id > 0 {
+					npcID = id
+					foundID = true
+				}
 			}
 		} else if s, ok := arg.(string); ok {
 			passHash = s
@@ -46,6 +51,16 @@ func (h *Handler) NpcFuncClick(ctx *rtmp.RPCContext, args []interface{}) (interf
 
 	if npcID == 0 {
 		return nil, pkgerrors.ErrInvalidArgs
+	}
+
+	if legendQuestBattleID(npcID) != 0 {
+		characterID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+		if err != nil {
+			return nil, pkgerrors.ErrUnauthorized
+		}
+		if handled, response, err := h.tryHandleQuestBattleNPCClick(ctx, characterID, npcID); handled || err != nil {
+			return response, err
+		}
 	}
 
 	if h.gameData != nil {
@@ -133,6 +148,12 @@ func (h *Handler) ClickNpc(ctx *rtmp.RPCContext, args []interface{}) (interface{
 		npcID = int(v)
 	case int:
 		npcID = v
+	case string:
+		id, err := strconv.Atoi(v)
+		if err != nil || id <= 0 {
+			return nil, pkgerrors.ErrInvalidArgs
+		}
+		npcID = id
 	default:
 		return nil, pkgerrors.ErrInvalidArgs
 	}
