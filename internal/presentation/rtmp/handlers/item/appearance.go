@@ -51,15 +51,15 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 			"dressFlag": false,
 		})
 	case handlerEquipmentPositionFlyer:
-		if itemResCode <= 0 {
+		if appearance.FlyerResCode <= 0 {
 			return
 		}
 		payload := map[string]interface{}{
 			"cid":     char.ID,
-			"resCode": itemResCode,
+			"resCode": appearance.FlyerResCode,
 		}
-		if tpl.WavCode > 0 {
-			payload["wavCode"] = int64(tpl.WavCode)
+		if appearance.FlyerFrontResCode > 0 {
+			payload["wavCode"] = appearance.FlyerFrontResCode
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOn", payload)
 	case handlerEquipmentPositionDress:
