@@ -38,3 +38,21 @@ func TestGrantGoldSpendPMExpOnlyCountsUnboundGold(t *testing.T) {
 		t.Fatalf("VIP exp deltas = %v, want [1688]", recorder.deltas)
 	}
 }
+
+
+func TestShopPurchaseBindingByCurrency(t *testing.T) {
+	cases := []struct {
+		currencyType int
+		wantBound    bool
+	}{
+		{currencyType: 1, wantBound: true},  // bound silver
+		{currencyType: 2, wantBound: false}, // ordinary silver
+		{currencyType: 3, wantBound: true},  // paper/bound gold
+		{currencyType: 4, wantBound: false}, // ordinary gold
+	}
+	for _, tt := range cases {
+		if got := isShopPurchaseBound(tt.currencyType); got != tt.wantBound {
+			t.Errorf("isShopPurchaseBound(%d) = %v, want %v", tt.currencyType, got, tt.wantBound)
+		}
+	}
+}
