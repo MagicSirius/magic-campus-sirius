@@ -16,6 +16,7 @@ package prabuff
 
 import (
 	"context"
+	"mcgame-server/internal/application/activity"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -41,10 +42,13 @@ var (
 	ErrCharacterMissing    = errors.New("ma pháp bí trận: không tìm thấy nhân vật")
 )
 
+type PMExperienceGrantor interface { ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error) }
+
 type Service struct {
 	featureRepo domainfeature.Repository
 	charRepo    domainchar.Repository
 	logger      *zap.Logger
+	pmExpService PMExperienceGrantor
 	rng         *rand.Rand
 }
 
@@ -59,6 +63,8 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 }
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) { s.pmExpService = service }
 
 func (s *Service) SetRandSource(src rand.Source) {
 	if src == nil {
@@ -147,6 +153,11 @@ func (s *Service) AddPracticeExp(ctx context.Context, charID int64, praType int,
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
+	}
+	if isGold && s.pmExpService != nil {
+		if _, err := s.pmExpService.ChangePMExp(ctx, charID, int64(goldCost)); err != nil {
+			s.logger.Error("prabuff: PM experience grant failed", zap.Int64("character_id", charID), zap.Int64("gold_spent", int64(goldCost)), zap.Error(err))
+		}
 	}
 
 	wire := baseWire(char, praType, track)

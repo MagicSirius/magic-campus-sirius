@@ -4,6 +4,7 @@ package magicweapon
 
 import (
 	"context"
+	"mcgame-server/internal/application/activity"
 	"strconv"
 	"sync"
 
@@ -21,12 +22,15 @@ type CharacterRepository interface {
 	Update(ctx context.Context, char *domainchar.Character) error
 }
 
+type PMExperienceGrantor interface { ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error) }
+
 type Service struct {
 	itemService *appitem.Service
 	itemRepo    domainitem.Repository
 	charRepo    CharacterRepository
 	gameData    *gamedata.Manager
 	logger      *zap.Logger
+	pmExpService PMExperienceGrantor
 
 	skillGranter *SkillGranter
 
@@ -46,6 +50,16 @@ func NewService(itemService *appitem.Service, itemRepo domainitem.Repository, ch
 		logger:          logger,
 		pendingReset:    make(map[int64]*PendingPropReset),
 		pendingSuccinct: make(map[int64]*PendingSuccinct),
+	}
+}
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) { s.pmExpService = service }
+
+func (s *Service) grantGoldSpendPMExp(ctx context.Context, charID, amount int64) {
+	if amount > 0 && s.pmExpService != nil {
+		if _, err := s.pmExpService.ChangePMExp(ctx, charID, amount); err != nil && s.logger != nil {
+			s.logger.Error("magicweapon: PM experience grant failed", zap.Int64("character_id", charID), zap.Int64("gold_spent", amount), zap.Error(err))
+		}
 	}
 }
 

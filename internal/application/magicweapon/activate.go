@@ -49,8 +49,10 @@ func (s *Service) ActivateMWPro(ctx context.Context, charID, equipItemID int64, 
 	if !useUnbound && char.GoldBind < cost {
 		return &ActivateResult{Failed: true}, nil, nil
 	}
+	goldSpent := int64(0)
 	if useUnbound {
 		char.Gold -= cost
+		goldSpent = cost
 	} else {
 		char.GoldBind -= cost
 	}
@@ -69,6 +71,9 @@ func (s *Service) ActivateMWPro(ctx context.Context, charID, equipItemID int64, 
 	}
 	if err := s.persistItem(ctx, equip); err != nil {
 		return nil, nil, err
+	}
+	if goldSpent > 0 {
+		s.grantGoldSpendPMExp(ctx, charID, goldSpent)
 	}
 
 	s.logger.Info("MW activate slot",
