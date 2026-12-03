@@ -251,12 +251,12 @@ func TestClassRankSkillLevelCaps(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			char := &domainchar.Character{ID: 1, ClassRank: tt.classRank}
-			allowed := &models.SkillTemplate{Level: int32(tt.maxLevel)}
+			allowed := &models.SkillTemplate{Level: float64(tt.maxLevel)}
 			if err := validateSkillLevelForClass(allowed, char); err != nil {
 				t.Fatalf("level %d should be allowed for class rank %d: %v", tt.maxLevel, tt.classRank, err)
 			}
 
-			blocked := &models.SkillTemplate{Level: int32(tt.maxLevel + 1)}
+			blocked := &models.SkillTemplate{Level: float64(tt.maxLevel + 1)}
 			if err := validateSkillLevelForClass(blocked, char); !pkgerrors.Is(err, pkgerrors.ErrInsufficientClassRank) {
 				t.Fatalf("level %d should be blocked for class rank %d, got %v", tt.maxLevel+1, tt.classRank, err)
 			}
