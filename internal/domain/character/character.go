@@ -561,11 +561,6 @@ func (c *Character) GainExperience(amount int64) (leveledUp bool) {
 		c.Level++
 		c.AttrPoints += AttributePointsPerLevel
 		c.MaxAttrPoints += AttributePointsPerLevel
-		c.Strength++
-		c.Agility++
-		c.Stamina++
-		c.Intelligence++
-		c.Spirit++
 		c.RecalculateStats()
 		leveledUp = true
 	}
@@ -591,11 +586,6 @@ func (c *Character) ManualLevelUp() (leveledUp bool) {
 	}
 	c.AttrPoints += AttributePointsPerLevel
 	c.MaxAttrPoints += AttributePointsPerLevel
-	c.Strength++
-	c.Agility++
-	c.Stamina++
-	c.Intelligence++
-	c.Spirit++
 	c.RecalculateStats()
 	return true
 }
@@ -610,11 +600,6 @@ func (c *Character) RaiseLevelTo(target int) bool {
 	c.Experience = 0
 	c.AttrPoints += delta * AttributePointsPerLevel
 	c.MaxAttrPoints += delta * AttributePointsPerLevel
-	c.Strength += delta
-	c.Agility += delta
-	c.Stamina += delta
-	c.Intelligence += delta
-	c.Spirit += delta
 	c.RecalculateStats()
 	return true
 }
@@ -715,16 +700,26 @@ func (c *Character) RefreshRuntimeStats() {
 }
 
 func (c *Character) NormalizeAttributePoints() {
-	if c == nil || c.Level <= 1 {
+	if c == nil {
 		return
 	}
+
+	// One point is earned for each level after level 1. The five class base
+	// attributes never grow automatically; only AllocateAttribute changes
+	// the player's allocated aptitude values.
 	expectedMax := (c.Level - 1) * AttributePointsPerLevel
-	if c.MaxAttrPoints >= expectedMax {
-		return
+	if expectedMax < 0 {
+		expectedMax = 0
 	}
-	deficit := expectedMax - c.MaxAttrPoints
 	c.MaxAttrPoints = expectedMax
-	c.AttrPoints += deficit
+
+	if c.DistributedAttrPoints < 0 {
+		c.DistributedAttrPoints = 0
+	}
+	if c.DistributedAttrPoints > expectedMax {
+		c.DistributedAttrPoints = expectedMax
+	}
+	c.AttrPoints = expectedMax - c.DistributedAttrPoints
 }
 
 func CriticalDamageBonus(totalOrBonus int) int {
@@ -1551,7 +1546,7 @@ func (c *Character) AddCurrency(currencyType int, amount int) error {
 const (
 	AutoLevelCap            = 20
 	MaxLevel                = 160
-	AttributePointsPerLevel = 5
+	AttributePointsPerLevel = 1
 )
 
 func (c *Character) MaxBagSlots() int {
