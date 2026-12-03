@@ -65,7 +65,9 @@ func (s *PremiumService) GrantDailyLoginPMExp(ctx context.Context, characterID i
 		return nil, nil
 	}
 
-	currentDay := pmToString(pmCurrentCycleDay(now, pmOperationCountConfig{CycleType: 1, Window: 1, MaxCount: 1}))
+	// Use the server-local calendar date (including year) so the daily reward
+\t// resets exactly at local midnight and cannot collide across years.
+\tcurrentDay := now.Format("2006-01-02")
 	if pmDailyLoginGrantedToday(char.PMProcessData, currentDay) {
 		return nil, nil
 	}
