@@ -343,6 +343,8 @@ func defaultInterfaceData() map[string]interface{} {
 		"c3":      0,
 		"maxView": 100,
 		"apvp":    false,
+		// Gold starts locked unless the player has explicitly persisted an unlocked state.
+		"goldLock": true,
 	}
 
 	for slot := 1; slot <= 30; slot++ {
