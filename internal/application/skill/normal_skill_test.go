@@ -233,7 +233,6 @@ func newNormalSkillTestService(t *testing.T, char *domainchar.Character, repo do
 	return service
 }
 
-
 func TestClassRankSkillLevelCaps(t *testing.T) {
 	tests := []struct {
 		name      string
