@@ -347,7 +347,12 @@ jobs:
           if git diff --cached --quiet; then
             echo 'The encrypted game payload is already up to date.'
           else
-            git commit -m 'build: embed PT-BR language in Flash game payload [skip ci]'
+            git commit -m 'build: embed verified PT-BR Flash payload [skip ci]'
+            # Another workflow may update main while FFDec is compiling.
+            # Rebase this payload-only commit onto the latest branch rather
+            # than failing with a non-fast-forward push.
+            git fetch origin "${PR_BRANCH}"
+            git rebase "origin/${PR_BRANCH}"
             git push origin "HEAD:${PR_BRANCH}"
           fi
       - name: Upload verified build artifact
