@@ -1,6 +1,6 @@
 -- Five free points plus one automatic point in each of the five base attributes per level.
 -- Restore each class baseline plus level growth, refund all previous free-point allocations,
--- and preserve aptitude evolution and all unrelated character progression.
+-- and preserve aptitude evolution and all unrelated character progression. Aptitude fields are audit-only.
 CREATE TABLE IF NOT EXISTS player.character_attribute_reset_audit (
     character_id bigint PRIMARY KEY,
     character_name text NOT NULL,
@@ -77,11 +77,6 @@ SET
     stamina = s.class_stamina + s.level_growth,
     intelligence = s.class_intelligence + s.level_growth,
     spirit = s.class_energy + s.level_growth,
-    apt_strength = 0,
-    apt_agility = 0,
-    apt_stamina = 0,
-    apt_intelligence = 0,
-    apt_energy = 0,
     attr_points = s.earned_points,
     max_attr_points = s.earned_points,
     distributed_attr_points = 0
