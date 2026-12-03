@@ -816,6 +816,9 @@ func (h *Handler) finishFarmHarvest(ctx *rtmp.RPCContext, characterID int64, plo
 		h.sendFarmPlotReset(ctx, plotNPCID)
 	}
 	if result != nil {
+		if h.questNotify != nil && result.AddedInventoryItem != nil {
+			h.questNotify.PushQuestProgress(ctx, characterID)
+		}
 		h.sendFarmDataUpdate(ctx, result.OwnerCharacterID)
 		return
 	}
