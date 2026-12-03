@@ -1518,3 +1518,28 @@ func TestBuildOnChooseCharactorPayload_ExposesFollowingPetUnderFlashFieldName(t 
 	}
 }
 
+
+
+func TestBuildInterfaceData_DefaultsGoldLockToLocked(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "gold-lock-default", 1, 0)
+	got := defaultInterfaceData()["goldLock"]
+	if got != true {
+		t.Fatalf("default goldLock = %v, want true", got)
+	}
+	payload := mergeInterfaceSettings(defaultInterfaceData(), characterInterfaceSettings(char))
+	if payload["goldLock"] != true {
+		t.Fatalf("new character goldLock = %v, want true", payload["goldLock"])
+	}
+}
+
+func TestBuildInterfaceData_PreservesPersistedGoldLock(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "gold-lock-unlocked", 1, 0)
+	char.PMProcessData = map[string]interface{}{
+		interfaceSettingsPMKey: map[string]interface{}{"goldLock": false},
+	}
+	payload := defaultInterfaceData()
+	mergeSettings(payload, characterInterfaceSettings(char))
+	if payload["goldLock"] != false {
+		t.Fatalf("persisted goldLock = %v, want false", payload["goldLock"])
+	}
+}

@@ -17,6 +17,20 @@ type secondaryPasswordSender interface {
 
 const SecondaryPasswordFailureMessage = "Mật khẩu không chính xác, vui lòng thử lại!"
 
+
+type secondaryPasswordVerification interface {
+	IsSecondaryPasswordVerified() bool
+}
+
+// RequireSecondaryPasswordVerified rejects protected operations unless the
+// current live RTMP connection has completed secondary-password verification.
+func RequireSecondaryPasswordVerified(connection secondaryPasswordVerification) error {
+	if connection == nil || !connection.IsSecondaryPasswordVerified() {
+		return pkgerrors.ErrUnauthorized
+	}
+	return nil
+}
+
 func VerifySecondaryPassword(ctx context.Context, accountRepo domainauth.AccountRepository, accountID, passwordHash string) error {
 	if accountRepo == nil || accountID == "" || passwordHash == "" {
 		return pkgerrors.ErrUnauthorized

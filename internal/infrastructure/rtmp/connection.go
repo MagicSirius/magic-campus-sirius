@@ -67,6 +67,7 @@ type SessionContext struct {
 	CharacterID         string
 	Username            string
 	State               int
+	SecondaryPasswordVerified bool
 	LastActive          time.Time
 	RateLimits          map[string]time.Time
 	AppName             string
@@ -152,6 +153,24 @@ func (c *Connection) SetCharacter(characterID string) {
 	defer c.mutex.Unlock()
 	c.session.CharacterID = characterID
 	c.session.State = 2
+}
+
+// SetSecondaryPasswordVerified records successful secondary-password verification
+// for this live connection only. A reconnect starts locked by default.
+func (c *Connection) SetSecondaryPasswordVerified(verified bool) {
+	if c == nil { return }
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.session != nil { c.session.SecondaryPasswordVerified = verified }
+}
+
+// IsSecondaryPasswordVerified reports whether this connection has passed
+// secondary-password verification during the current session.
+func (c *Connection) IsSecondaryPasswordVerified() bool {
+	if c == nil { return false }
+	c.mutex.RLock()
+	defer c.mutex.RUnlock()
+	return c.session != nil && c.session.SecondaryPasswordVerified
 }
 
 func (c *Connection) GetSession() *SessionContext {
