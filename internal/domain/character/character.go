@@ -546,7 +546,7 @@ func (c *Character) CanEquipItem(requiredLevel, requiredClass int) bool {
 }
 
 func (c *Character) GainExperience(amount int64) (leveledUp bool) {
-	if c == nil || c.Level >= MaxLevel || amount <= 0 {
+	if c == nil || c.Level >= MaxLevel {
 		return false
 	}
 	c.Experience += amount
