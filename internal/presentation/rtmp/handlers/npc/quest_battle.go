@@ -23,7 +23,10 @@ func (h *Handler) tryHandleQuestBattleNPCClick(ctx *rtmp.RPCContext, characterID
 
 	npcTemplate := h.gameData.GetNPC(npcID)
 	legendQuestID := legendQuestBattleID(npcID)
-	if npcTemplate == nil || (!isQuestBattleNPCType(creature.NPCType(npcTemplate.Type)) && legendQuestID == 0) {
+	_, isLoopBoss := h.questService.LoopBossNpcQuest(npcID)
+	// Cultivation loop bosses are ordinary map NPC templates, not legacy
+	// quest-battle NPC types. Their explicit quest/NPC pairing is authoritative.
+	if npcTemplate == nil || (!isQuestBattleNPCType(creature.NPCType(npcTemplate.Type)) && legendQuestID == 0 && !isLoopBoss) {
 		return false, nil, nil
 	}
 
