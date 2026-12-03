@@ -117,6 +117,17 @@ jobs:
           python3 tools/flash-language/patch_wing_callback.py "$CALLBACK_AS"
           mkdir -p work/import/scripts/com/qeedoo/game/system
           cp "$CALLBACK_AS" work/import/scripts/com/qeedoo/game/system/CallBack.as
+      - name: Export and register original wing function panel 822
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" \
+            -selectclass com.qeedoo.ui.view.PanelLayer \
+            -export script work/export-panel-layer work/game-original.swf
+          PANEL_LAYER_AS=work/export-panel-layer/scripts/com/qeedoo/ui/view/PanelLayer.as
+          test -s "$PANEL_LAYER_AS"
+          python3 tools/flash-language/patch_wing_panel_registration.py "$PANEL_LAYER_AS"
+          mkdir -p work/import/scripts/com/qeedoo/ui/view
+          cp "$PANEL_LAYER_AS" work/import/scripts/com/qeedoo/ui/view/PanelLayer.as
       - name: Export system shop panel ActionScript
         run: |
           set -euo pipefail
@@ -277,6 +288,26 @@ jobs:
           if missing:
               raise SystemExit(f'Compiled gameplay callback verification failed: {missing}')
           print('Verified: gameplay remote callback opens original Flash wing function panel 822.')
+          PY
+      - name: Verify compiled PanelLayer registers wing function panel 822
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" \
+            -selectclass com.qeedoo.ui.view.PanelLayer \
+            -export script work/verify-panel-layer work/game-ptbr.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('work/verify-panel-layer/scripts/com/qeedoo/ui/view/PanelLayer.as')
+          if not p.is_file():
+              raise SystemExit('Compiled PanelLayer class missing after SWF import')
+          s = p.read_text(encoding='utf-8', errors='replace')
+          required = ['SiriusWingFuncPanel_UIPropVO_i', 'WingFuncPanel', 'ViewManager.PANEL_WING_FUNC', 'vo.vid']
+          missing = [value for value in required if value not in s]
+          if missing:
+              raise SystemExit(f'Compiled PanelLayer wing registration verification failed: {missing}')
+          if 'vo.vid = ViewManager.PANEL_WING_FUNC' not in s:
+              raise SystemExit('Compiled PanelLayer does not assign wing panel ID 822')
+          print('Verified: PanelLayer creates and registers WingFuncPanel at view ID 822.')
           PY
       - name: Re-export and verify compiled Portuguese class
         run: |
