@@ -349,6 +349,10 @@ func (h *Handler) ChangeLevel(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			h.sendCharacterElementUpdate(ctx, updatedChar)
 			h.sendStatUpdate(ctx, updatedChar)
 			ctx.Connection.SendCallback("onEquipActiveList", h.itemService.BuildEquipActiveList(ctx.Context, characterID))
+			// The upgraded item replaces the old instance in the same equipped slot.
+			// Explicitly clear the previous visual before applying the next-tier
+			// resource code; otherwise the Flash client can retain the cached model.
+			h.sendUnequipAppearanceCallbacks(ctx, updatedChar, equipment)
 			h.sendEquipAppearanceCallbacks(ctx, updatedChar, newEquipment)
 		}
 	}
