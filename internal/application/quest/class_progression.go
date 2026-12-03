@@ -10,6 +10,10 @@ var classPromotionQuestIDs = map[int]map[int]int{
 	4: {1: 690, 2: 640, 3: 2467},
 	5: {1: 689, 2: 643, 3: 2468},
 	6: {1: 691, 2: 644, 3: 2469},
+	// Fourth promotion: Expert / Profissional.
+	7: {1: 4038, 2: 4039, 3: 4040, 4: 4041, 5: 4042, 6: 4043},
+	// Fifth promotion: Master.
+	8: {1: 5407, 2: 5408, 3: 5409, 4: 5410, 5: 5411, 6: 5412},
 }
 
 func isClassProgressionQuestID(questID int) bool {
@@ -26,7 +30,7 @@ func isClassProgressionQuestID(questID int) bool {
 
 func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	stages, ok := classPromotionQuestIDs[classID]
-	if !ok {
+	if !ok || classID < 1 || classID > 6 {
 		return 0
 	}
 	completed := make(map[int]bool, len(completedIDs))
