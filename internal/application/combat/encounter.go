@@ -6,6 +6,7 @@ package combat
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"slices"
 
 	"mcgame-server/internal/domain/character"
@@ -135,6 +136,7 @@ func (s *Service) buildPetParticipantFromPet(battlePet *domainpet.Pet, charID in
 	petParticipant.Element = domainelement.NormalizeClientElementID(battlePet.Element)
 	petParticipant.Position = position
 	petParticipant.OwnerID = charID
+	petParticipant.PetSkillIDs = battlePetSkillIDs(battlePet)
 
 	if battlePet.CreatureData != nil {
 		petParticipant.ResCode = creatureDataInt(battlePet.CreatureData["resCode"])
@@ -539,4 +541,25 @@ func (s *Service) StartPVEBattleWithTemplate(ctx context.Context, charID int64, 
 
 func (s *Service) StartPVEBattleWithMultipleEnemies(ctx context.Context, charID int64, mapID, channelID int, npcTemplates []NPCTemplateData, playerInFront bool) (*combat.Battle, error) {
 	return s.StartPVEBattleWithRoster(ctx, []int64{charID}, mapID, channelID, npcTemplates, playerInFront)
+}
+
+
+// battlePetSkillIDs copies positive learned IDs from the persisted pet skill slots.
+func battlePetSkillIDs(p *domainpet.Pet) []int {
+	if p == nil || p.Property == nil { return nil }
+	ids := make([]int, 0, 15)
+	for slot := 1; slot <= 15; slot++ {
+		value := p.Property[fmt.Sprintf("skill%d", slot)]
+		var id int
+		switch v := value.(type) {
+		case int: id = v
+		case int32: id = int(v)
+		case int64: id = int(v)
+		case float64: id = int(v)
+		case float32: id = int(v)
+		case string: id, _ = strconv.Atoi(v)
+		}
+		if id > 0 { ids = append(ids, id) }
+	}
+	return ids
 }
