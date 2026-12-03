@@ -242,6 +242,16 @@ jobs:
             -importScript work/game-original.swf work/game-shop-ptbr.swf work/import-shop
           test -s work/game-shop-ptbr.swf
           test "$(stat -c%s work/game-shop-ptbr.swf)" -gt 1000000
+      - name: Diagnose gameplay callback source before import
+        run: |
+          set -euo pipefail
+          CALLBACK_AS=work/import/scripts/com/qeedoo/game/system/CallBack.as
+          echo '--- CallBack.as lines 12210-12235 ---'
+          nl -ba "$CALLBACK_AS" | sed -n '12210,12235p'
+          echo '--- init references around the reported failure ---'
+          grep -n -C 4 -E 'Object\\.init|(^|[[:space:]])init[[:space:]]*\\(' "$CALLBACK_AS" | tail -100 || true
+          echo '--- package and class declarations ---'
+          grep -n -E '^package|^    (public|internal|dynamic|final).*class|^    (public|internal|protected).*function init' "$CALLBACK_AS" | head -80 || true
       - name: Import ActionScript into a separate SWF build
         run: |
           set -euo pipefail
