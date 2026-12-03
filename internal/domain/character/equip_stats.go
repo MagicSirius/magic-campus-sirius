@@ -369,10 +369,10 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 		return
 	}
 
-	// Equipment bonuses are a projection over the character's source attributes.
-	// Always rebuild the base layer first: callers may pass a live cached character
-	// that has already received an equipment projection in an earlier request.
-	c.RecalculateStats()
+	// Do not recalculate the base layer here: callers may have already applied
+	// other independent runtime bonuses (buffs, daily effects, etc.) to the
+	// derived fields. Attribute equipment bonuses are recalculated on a copy
+	// below, keeping the persisted source attributes untouched.
 
 	hasAttrBonus := bonuses.Flat[PropStrength] != 0 ||
 		bonuses.Flat[PropAgility] != 0 ||
