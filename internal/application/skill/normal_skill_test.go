@@ -123,7 +123,7 @@ func newClassRankSkillTestService(t *testing.T, char *domainchar.Character) *Ser
 
 func TestUpgradeSkill_UpdatesOwnedEntryAndPreservesFamily(t *testing.T) {
 	slot := 2
-	char := &domainchar.Character{ID: 1, ClassID: 1, Level: 20}
+	char := &domainchar.Character{ID: 1, ClassID: 1, Level: 20, ClassRank: 1}
 	existing := &domainskill.CharacterSkill{
 		ID:           10,
 		CharacterID:  char.ID,
