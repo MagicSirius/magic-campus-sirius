@@ -119,7 +119,7 @@ func (s *Service) CanTakeLoop(ctx context.Context, charID int64, lid int) (bool,
 			return false, "loop already active"
 		}
 		if lid == loopDivineCultivationDailyLid {
-			if st.TakeDateMs >= time.Now().In(time.Local).Truncate(24*time.Hour).UnixMilli() {
+			today := time.Now().In(time.Local)\n\t\t\ttodayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location()).UnixMilli()\n\t\t\tif st.TakeDateMs >= todayStart {
 				return false, "daily attempt already used"
 			}
 			continue
@@ -140,7 +140,7 @@ func (s *Service) expireDivineCultivationStage(ctx context.Context, charID int64
 		return nil
 	}
 	startedAt := state.UpdatedAt
-	if startedAt.IsZero() || time.Since(startedAt) < loopDivineCultivationStageTTL {
+	today := time.Now().In(time.Local)\n\ttodayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location()).UnixMilli()\n\tif state.TakeDateMs >= todayStart && !startedAt.IsZero() && time.Since(startedAt) < loopDivineCultivationStageTTL {
 		return nil
 	}
 	if state.ActiveQuestID > 0 {
