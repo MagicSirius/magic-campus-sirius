@@ -232,3 +232,34 @@ func newNormalSkillTestService(t *testing.T, char *domainchar.Character, repo do
 
 	return service
 }
+
+
+func TestClassRankSkillLevelCaps(t *testing.T) {
+	tests := []struct {
+		name      string
+		classRank int
+		maxLevel  int
+	}{
+		{name: "beginner", classRank: 0, maxLevel: 3},
+		{name: "intermediate", classRank: 1, maxLevel: 5},
+		{name: "advanced", classRank: 2, maxLevel: 7},
+		{name: "professional", classRank: 3, maxLevel: 9},
+		{name: "master", classRank: 4, maxLevel: 10},
+		{name: "top master", classRank: 5, maxLevel: 10},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			char := &domainchar.Character{ID: 1, ClassRank: tt.classRank}
+			allowed := &models.SkillTemplate{Level: int32(tt.maxLevel)}
+			if err := validateSkillLevelForClass(allowed, char); err != nil {
+				t.Fatalf("level %d should be allowed for class rank %d: %v", tt.maxLevel, tt.classRank, err)
+			}
+
+			blocked := &models.SkillTemplate{Level: int32(tt.maxLevel + 1)}
+			if err := validateSkillLevelForClass(blocked, char); !pkgerrors.Is(err, pkgerrors.ErrInsufficientClassRank) {
+				t.Fatalf("level %d should be blocked for class rank %d, got %v", tt.maxLevel+1, tt.classRank, err)
+			}
+		})
+	}
+}
