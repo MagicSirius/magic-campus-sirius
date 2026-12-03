@@ -613,6 +613,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	runeRPCHandler.RegisterHandlers(dispatcher)
 
 	stoneSealService := appstoneseal.NewService(statFeatureRepo, characterRepo, itemService, log)
+	stoneSealService.SetPMExperienceService(premiumService)
 	stoneSealHandler := stonesealhandler.NewHandler(stoneSealService, log)
 	stoneSealHandler.RegisterHandlers(dispatcher)
 
@@ -676,6 +677,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	magicCrystalHandler.RegisterHandlers(dispatcher)
 
 	heiyaoshiService := appheiyaoshi.NewService(statFeatureRepo, charService, log)
+	heiyaoshiService.SetPMExperienceService(premiumService)
 	heiyaoshiHandler := heiyaoshihandler.NewHandler(heiyaoshiService, log)
 	heiyaoshiHandler.SetItemService(itemService)
 	heiyaoshiHandler.SetCharacterService(charService)
@@ -690,6 +692,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	soulTrainHandler.RegisterHandlers(dispatcher)
 
 	warSpriteService := appwarsprite.NewService(statFeatureRepo, charService, gameDataManager, log)
+	warSpriteService.SetPMExperienceService(premiumService)
 	warSpriteHandler := warspritehandler.NewHandler(warSpriteService, log)
 	warSpriteHandler.SetItemService(itemService)
 	warSpriteHandler.RegisterHandlers(dispatcher)

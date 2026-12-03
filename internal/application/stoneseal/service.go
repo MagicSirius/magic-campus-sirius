@@ -15,6 +15,7 @@ package stoneseal
 
 import (
 	"context"
+	"mcgame-server/internal/application/activity"
 	"errors"
 	"fmt"
 
@@ -50,11 +51,29 @@ type ItemPort interface {
 	IsDiamondItem(templateID int) bool
 }
 
+type PMExperienceGrantor interface {
+	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
+}
+
 type Service struct {
-	featureRepo domainfeature.Repository
-	charRepo    domainchar.Repository
-	items       ItemPort
-	logger      *zap.Logger
+	featureRepo   domainfeature.Repository
+	charRepo      domainchar.Repository
+	items         ItemPort
+	logger        *zap.Logger
+	pmExpService  PMExperienceGrantor
+}
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
+	s.pmExpService = service
+}
+
+func (s *Service) grantGoldSpendPMExp(ctx context.Context, charID int64, amount int64) {
+	if amount <= 0 || s.pmExpService == nil {
+		return
+	}
+	if _, err := s.pmExpService.ChangePMExp(ctx, charID, amount); err != nil {
+		s.logger.Error("stoneseal: failed to grant diamond experience for gold spend", zap.Int64("character_id", charID), zap.Int64("gold_spent", amount), zap.Error(err))
+	}
 }
 
 func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Repository, items ItemPort, logger *zap.Logger) *Service {

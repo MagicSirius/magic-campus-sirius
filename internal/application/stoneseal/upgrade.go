@@ -45,9 +45,11 @@ func (s *Service) Bore(ctx context.Context, charID int64, equipSid, sealIndex, p
 		return nil, err
 	}
 
+	goldSpent := int64(0)
 	switch payMode {
 	case PayModeGold:
-		if err := deductGold(char, costAt(boreGoldCost, holeNum)); err != nil {
+		goldSpent = int64(costAt(boreGoldCost, holeNum))
+		if err := deductGold(char, int(goldSpent)); err != nil {
 			return nil, err
 		}
 	case PayModeBoreDust:
@@ -68,6 +70,7 @@ func (s *Service) Bore(ctx context.Context, charID int64, equipSid, sealIndex, p
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
+	s.grantGoldSpendPMExp(ctx, charID, goldSpent)
 	return state.toStone(), nil
 }
 
@@ -89,9 +92,11 @@ func (s *Service) Succinct(ctx context.Context, charID int64, equipSid, payMode 
 		return nil, err
 	}
 
+	goldSpent := int64(0)
 	switch payMode {
 	case PayModeGold:
-		if err := deductGold(char, costAt(succinctGoldCost, entry.Lvl)); err != nil {
+		goldSpent = int64(costAt(succinctGoldCost, entry.Lvl))
+		if err := deductGold(char, int(goldSpent)); err != nil {
 			return nil, err
 		}
 	case PayModeSuccDust:
@@ -109,6 +114,7 @@ func (s *Service) Succinct(ctx context.Context, charID int64, equipSid, payMode 
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
+	s.grantGoldSpendPMExp(ctx, charID, goldSpent)
 	return state.toStone(), nil
 }
 
