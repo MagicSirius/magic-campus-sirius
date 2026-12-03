@@ -97,8 +97,18 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 	}
 
 	questID := int(questTpl.ID)
-	if requiredRank := requiredClassPromotionRank(char.ClassID, questID); requiredRank > 0 && char.ClassRank < requiredRank-1 {
-		return false, "Previous class promotion not completed"
+	if requiredRank := requiredClassPromotionRank(char.ClassID, questID); requiredRank > 0 {
+		// Use persisted quest history, not ClassRank alone: legacy characters may
+		// have a stale or prematurely advanced rank value.
+		completedIDs := make([]int, 0, len(completedQuestIDs))
+		for id, completed := range completedQuestIDs {
+			if completed {
+				completedIDs = append(completedIDs, id)
+			}
+		}
+		if classRankFromCompletedQuestIDs(char.ClassID, completedIDs) < requiredRank-1 {
+			return false, "Previous class promotion not completed"
+		}
 	}
 	if activeQuestIDs != nil && activeQuestIDs[questID] {
 		return false, "Quest already in progress"
