@@ -293,11 +293,11 @@ func TestNormalizeAttributePoints_PartialDeficitPreservesDistributed(t *testing.
 	if char.MaxAttrPoints != expectedMax {
 		t.Fatalf("MaxAttrPoints = %d, want %d", char.MaxAttrPoints, expectedMax)
 	}
-	if char.AttrPoints != 12 {
-		t.Fatalf("AttrPoints = %d, want 12", char.AttrPoints)
+	if char.AttrPoints != 0 {
+		t.Fatalf("AttrPoints = %d, want 0 after clamping distributed points to the level budget", char.AttrPoints)
 	}
-	if char.DistributedAttrPoints != 8 {
-		t.Fatalf("DistributedAttrPoints = %d, want 8", char.DistributedAttrPoints)
+	if char.DistributedAttrPoints != 4 {
+		t.Fatalf("DistributedAttrPoints = %d, want 4", char.DistributedAttrPoints)
 	}
 }
 
@@ -310,11 +310,14 @@ func TestNormalizeAttributePoints_AlreadyConsistent(t *testing.T) {
 
 	char.NormalizeAttributePoints()
 
-	if char.MaxAttrPoints != 20 {
-		t.Fatalf("MaxAttrPoints = %d, want 20", char.MaxAttrPoints)
+	if char.MaxAttrPoints != 4 {
+		t.Fatalf("MaxAttrPoints = %d, want 4", char.MaxAttrPoints)
 	}
-	if char.AttrPoints != 5 {
-		t.Fatalf("AttrPoints = %d, want 5", char.AttrPoints)
+	if char.AttrPoints != 0 {
+		t.Fatalf("AttrPoints = %d, want 0", char.AttrPoints)
+	}
+	if char.DistributedAttrPoints != 4 {
+		t.Fatalf("DistributedAttrPoints = %d, want 4", char.DistributedAttrPoints)
 	}
 }
 
@@ -342,11 +345,11 @@ func TestNormalizeAttributePoints_DoesNotClawBackOverCredit(t *testing.T) {
 
 	char.NormalizeAttributePoints()
 
-	if char.MaxAttrPoints != 50 {
-		t.Fatalf("MaxAttrPoints = %d, want 50 (no claw-back)", char.MaxAttrPoints)
+	if char.MaxAttrPoints != 2 {
+		t.Fatalf("MaxAttrPoints = %d, want 2", char.MaxAttrPoints)
 	}
-	if char.AttrPoints != 50 {
-		t.Fatalf("AttrPoints = %d, want 50 (no claw-back)", char.AttrPoints)
+	if char.AttrPoints != 2 {
+		t.Fatalf("AttrPoints = %d, want 2", char.AttrPoints)
 	}
 }
 
@@ -371,6 +374,24 @@ func TestNormalizeAttributePoints_Idempotent(t *testing.T) {
 	}
 }
 
+
+func TestLevelUpAwardsOnePointAndPreservesClassBaseAttributes(t *testing.T) {
+	char := NewCharacter(uuid.New(), "tester", 1, 0)
+	char.Strength, char.Agility, char.Stamina, char.Intelligence, char.Spirit = 8, 10, 8, 12, 12
+
+	if !char.GainExperience(char.ExperienceForLevel(2) * 4) {
+		t.Fatal("expected multiple level-ups")
+	}
+	if char.Level != 5 {
+		t.Fatalf("level = %d, want 5", char.Level)
+	}
+	if char.AttrPoints != 4 || char.MaxAttrPoints != 4 {
+		t.Fatalf("free/max points = %d/%d, want 4/4", char.AttrPoints, char.MaxAttrPoints)
+	}
+	if char.Strength != 8 || char.Agility != 10 || char.Stamina != 8 || char.Intelligence != 12 || char.Spirit != 12 {
+		t.Fatalf("class base attributes changed: %d/%d/%d/%d/%d", char.Strength, char.Agility, char.Stamina, char.Intelligence, char.Spirit)
+	}
+}
 
 func TestManualLevelUp_159To160HardCap(t *testing.T) {
 	char := NewCharacter(uuid.New(), "tester", 1, 0)
