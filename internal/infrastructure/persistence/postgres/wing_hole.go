@@ -31,7 +31,7 @@ func (r *ItemRepository) OpenWingHoleAtomic(ctx context.Context, charID, wingID,
     if balance < plan.Silver { return 0,0,0,fmt.Errorf("insufficient silver") }
     tag, err := tx.Exec(ctx,`update player.character_items set properties=jsonb_set(coalesce(properties,'{}'::jsonb),'{holeNum}',to_jsonb($1::integer),true),updated_at=now()
         where id=$2 and character_id=$3 and template_id=$4 and item_type=2 and is_bound=true
-        and coalesce(properties->>'holeNum','0')=$5::text`,plan.Encoded,wingID,charID,wingTemplate,expected)
+        and coalesce(properties->>'holeNum','0')=$5::integer::text`,plan.Encoded,wingID,charID,wingTemplate,expected)
     if err != nil { return 0,0,0,err }
     if tag.RowsAffected()!=1 { return 0,0,0,fmt.Errorf("wing changed or not eligible") }
     var stack int
@@ -46,7 +46,7 @@ func (r *ItemRepository) OpenWingHoleAtomic(ctx context.Context, charID, wingID,
     }
     if err != nil { return 0,0,0,err }
     if tag.RowsAffected()!=1 { return 0,0,0,fmt.Errorf("material changed") }
-    tag,err=tx.Exec(ctx,`update player.character_wallet set money=money-case when $2=2 then $3 else 0 end,money_bind=money_bind-case when $2=1 then $3 else 0 end where character_id=$1`,charID,selected,plan.Silver)
+    tag,err=tx.Exec(ctx,`update player.character_wallet set money=money-case when $2=2 then $3::bigint else 0 end,money_bind=money_bind-case when $2=1 then $3::bigint else 0 end where character_id=$1`,charID,selected,plan.Silver)
     if err != nil { return 0,0,0,err }
     if tag.RowsAffected()!=1 { return 0,0,0,fmt.Errorf("wallet changed") }
     if err=tx.Commit(ctx);err!=nil { return 0,0,0,err }
