@@ -35,11 +35,16 @@ func (h *Handler) SetGoldLock(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if err != nil {
 		return nil, err
 	}
+	if !locked {
+		if ctx == nil || ctx.Connection == nil || !ctx.Connection.IsSecondaryPasswordVerified() {
+			return nil, pkgerrors.ErrUnauthorized
+		}
+	}
 	if err := h.updateCharacterSettings(ctx.Context, charID, map[string]interface{}{"goldLock": locked}); err != nil {
 		return nil, err
 	}
-	if ctx != nil && ctx.Connection != nil {
-		ctx.Connection.SetSecondaryPasswordVerified(!locked)
+	if locked && ctx != nil && ctx.Connection != nil {
+		ctx.Connection.SetSecondaryPasswordVerified(false)
 	}
 	return map[string]interface{}{"success": true, "goldLock": locked}, nil
 }
