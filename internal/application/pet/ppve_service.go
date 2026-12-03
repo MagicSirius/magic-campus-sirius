@@ -14,6 +14,7 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
+	"mcgame-server/internal/application/activity"
 
 	"go.uber.org/zap"
 )
@@ -63,6 +64,8 @@ type PPVEChallengeResult struct {
 type PPVERankProvider interface {
 	PPVEGetRank(ctx context.Context, charID int64, limit int) (*domainfeature.PPVERankResult, error)
 }
+
+type PMExperienceGrantor interface { ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error) }
 
 type PPVEService struct {
 	repo     domainfeature.Repository
