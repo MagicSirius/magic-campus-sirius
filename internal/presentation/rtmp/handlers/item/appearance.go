@@ -32,29 +32,34 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 	appearance := h.itemService.BuildCharacterAppearance(ctx.Context, char.ID, char.Gender)
 	appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
 
+	// Resolve the resource from the exact item being equipped. During tier
+	// evolution, the inventory row has just been replaced and an aggregate
+	// equipment read can still reflect the previous cached state.
+	itemResCode := resolveEquipmentResCode(tpl, char.Gender)
+
 	switch int(tpl.Position) {
 	case handlerEquipmentPositionWeapon:
-		if appearance.WeaponResCode <= 0 {
+		if itemResCode <= 0 {
 			return
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onEquipOn", map[string]interface{}{
 			"cid":       char.ID,
-			"resCode":   appearance.WeaponResCode,
+			"resCode":   itemResCode,
 			"ee":        char.Ee,
 			"ef":        char.Ef,
 			"star":      equippedItem.StarLevel,
 			"dressFlag": false,
 		})
 	case handlerEquipmentPositionFlyer:
-		if appearance.FlyerResCode <= 0 {
+		if itemResCode <= 0 {
 			return
 		}
 		payload := map[string]interface{}{
 			"cid":     char.ID,
-			"resCode": appearance.FlyerResCode,
+			"resCode": itemResCode,
 		}
-		if appearance.FlyerFrontResCode > 0 {
-			payload["wavCode"] = appearance.FlyerFrontResCode
+		if tpl.WavCode > 0 {
+			payload["wavCode"] = int64(tpl.WavCode)
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onFlyerOn", payload)
 	case handlerEquipmentPositionDress:
@@ -64,19 +69,19 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onEquipOn", map[string]interface{}{
 			"cid":       char.ID,
-			"resCode":   appearance.DressResCode,
+			"resCode":   itemResCode,
 			"ee":        char.Ee,
 			"ef":        char.Ef,
 			"star":      equippedItem.StarLevel,
 			"dressFlag": true,
 		})
 	case handlerEquipmentPositionWing:
-		if appearance.WingResCode <= 0 {
+		if itemResCode <= 0 {
 			return
 		}
 		h.sendAppearanceCallbackToSelfAndScene(ctx, "onWingOn", map[string]interface{}{
 			"cid":     char.ID,
-			"resCode": appearance.WingResCode,
+			"resCode": itemResCode,
 		})
 	}
 }
