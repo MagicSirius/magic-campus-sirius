@@ -37,7 +37,9 @@ func (h *Handler) UnlockMoney(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	if err := rtmputils.CacheSecondaryPassword(ctx.Connection, passHash); err != nil {
 		h.logger.Error("UnlockMoney: failed to sync client password", zap.Error(err))
+		return false, nil
 	}
+	ctx.Connection.SetSecondaryPasswordVerified(true)
 
 	return true, nil
 }
