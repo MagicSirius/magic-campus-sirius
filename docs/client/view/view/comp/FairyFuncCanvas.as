@@ -623,6 +623,10 @@ package com.qeedoo.ui.view.comp
                     {
                         Alert.show(Language.FAIRY_MANAGER_PANEL_U[78], "", (Alert.YES | Alert.NO), null, func);
                     }
+                    else if (type == 1)
+                    {
+                        Alert.show("Deseja gastar 5 Ouros para cultivar esta fada?", "", (Alert.YES | Alert.NO), null, func);
+                    }
                     else
                     {
                         (func(null));
