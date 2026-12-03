@@ -10,8 +10,16 @@ if "SiriusWingFuncPanel_UIPropVO_i" in source:
         raise SystemExit(0)
     raise SystemExit("Conflicting partial wing panel registration already exists.")
 
-if "import com.qeedoo.ui.view.compDragable.WingFuncPanel;" not in source:
-    raise SystemExit("PanelLayer does not import the original WingFuncPanel class.")
+wing_import = "import com.qeedoo.ui.view.compDragable.WingFuncPanel;"
+if wing_import not in source:
+    # The SWF's embedded PanelLayer export can omit an import that exists in
+    # the checked-in source. Restore the fully-qualified class import before
+    # adding the descriptor; do not assume source and payload are identical.
+    class_decl = source.find("public class PanelLayer")
+    if class_decl < 0:
+        raise SystemExit("Could not locate PanelLayer class declaration for import insertion.")
+    source = source[:class_decl] + "    " + wing_import + "\\n" + source[class_decl:]
+    print("Restored missing WingFuncPanel import in the embedded PanelLayer export.")
 
 array_method = "private function _PanelLayer_Array1_i():Array"
 method_pos = source.find(array_method)
