@@ -35,11 +35,13 @@ func (s *Service) UpTalentSlotLv(ctx context.Context, charID int64, sid int, use
 	if err != nil {
 		return nil, err
 	}
+	goldSpent := int64(0)
 	if useGold {
 		gold := int(math.Ceil(next.UpExp * goldRate))
 		if err := deductGold(char, gold); err != nil {
 			return nil, err
 		}
+		goldSpent = int64(gold)
 	} else {
 		if err := deductPve(char, int(next.UpExp)); err != nil {
 			return nil, err
@@ -48,14 +50,13 @@ func (s *Service) UpTalentSlotLv(ctx context.Context, charID int64, sid int, use
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
-	if useGold {
-		s.grantGoldSpendPMExp(ctx, charID, int64(math.Ceil(next.UpExp*goldRate)))
-	}
-
 	newTid := int(next.ID)
 	state.Tal[sid] = newTid
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
 	}
+	// Credit PM experience only after both the gold debit and talent upgrade
+	// have been persisted successfully.
+	s.grantGoldSpendPMExp(ctx, charID, goldSpent)
 	return map[string]interface{}{itoa(sid): newTid}, nil
 }
