@@ -1,7 +1,7 @@
 name: Build PT-BR Flash client language
 on:
   push:
-    branches: [main, 'fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup', 'fix/system-shop-direct-id-lookup', 'fix/wing-npc-open-panel-822', 'fix/wing-panel-822-main-deploy']
+    branches: [main, 'fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup', 'fix/system-shop-direct-id-lookup', 'fix/wing-npc-open-panel-822', 'fix/wing-panel-822-main-deploy', 'fix/wing-callback-remote-822']
     paths:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
@@ -106,17 +106,17 @@ jobs:
             -selectclass com.qeedoo.game.config.Language \
             -export script work/export work/game-original.swf
           test -s work/export/scripts/com/qeedoo/game/config/Language.as
-      - name: Export and patch CallBackGlobal wing panel callback
+      - name: Export and patch gameplay CallBack wing panel callback
         run: |
           set -euo pipefail
           java -Xmx5g -jar "$FFDEC_JAR" \
-            -selectclass com.qeedoo.game.system.CallBackGlobal \
+            -selectclass com.qeedoo.game.system.CallBack \
             -export script work/export-callback work/game-original.swf
-          CALLBACK_AS=work/export-callback/scripts/com/qeedoo/game/system/CallBackGlobal.as
+          CALLBACK_AS=work/export-callback/scripts/com/qeedoo/game/system/CallBack.as
           test -s "$CALLBACK_AS"
           python3 tools/flash-language/patch_wing_callback.py "$CALLBACK_AS"
           mkdir -p work/import/scripts/com/qeedoo/game/system
-          cp "$CALLBACK_AS" work/import/scripts/com/qeedoo/game/system/CallBackGlobal.as
+          cp "$CALLBACK_AS" work/import/scripts/com/qeedoo/game/system/CallBack.as
       - name: Export system shop panel ActionScript
         run: |
           set -euo pipefail
@@ -242,6 +242,16 @@ jobs:
             -importScript work/game-original.swf work/game-shop-ptbr.swf work/import-shop
           test -s work/game-shop-ptbr.swf
           test "$(stat -c%s work/game-shop-ptbr.swf)" -gt 1000000
+      - name: Diagnose gameplay callback source before import
+        run: |
+          set -euo pipefail
+          CALLBACK_AS=work/import/scripts/com/qeedoo/game/system/CallBack.as
+          echo '--- CallBack.as lines 12210-12235 ---'
+          nl -ba "$CALLBACK_AS" | sed -n '12210,12235p'
+          echo '--- init references around the reported failure ---'
+          grep -n -C 4 -E 'Object\\.init|(^|[[:space:]])init[[:space:]]*\\(' "$CALLBACK_AS" | tail -100 || true
+          echo '--- package and class declarations ---'
+          grep -n -E '^package|^    (public|internal|dynamic|final).*class|^    (public|internal|protected).*function init' "$CALLBACK_AS" | head -80 || true
       - name: Import ActionScript into a separate SWF build
         run: |
           set -euo pipefail
@@ -250,23 +260,23 @@ jobs:
             -importScript work/game-shop-ptbr.swf work/game-ptbr.swf work/import
           test -s work/game-ptbr.swf
           test "$(stat -c%s work/game-ptbr.swf)" -gt 1000000
-      - name: Verify compiled wing panel callback
+      - name: Verify compiled gameplay CallBack opens wing panel 822
         run: |
           set -euo pipefail
           java -Xmx5g -jar "$FFDEC_JAR" \
-            -selectclass com.qeedoo.game.system.CallBackGlobal \
+            -selectclass com.qeedoo.game.system.CallBack \
             -export script work/verify-callback work/game-ptbr.swf
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('work/verify-callback/scripts/com/qeedoo/game/system/CallBackGlobal.as')
+          p = Path('work/verify-callback/scripts/com/qeedoo/game/system/CallBack.as')
           if not p.is_file():
-              raise SystemExit('Compiled CallBackGlobal class missing after SWF import')
+              raise SystemExit('Compiled gameplay CallBack class missing after SWF import')
           s = p.read_text(encoding='utf-8', errors='replace')
-          required = ['onOpenWingFuncPanel', 'ViewManager.PANEL_WING_FUNC', '.show()']
+          required = ['onOpenWingFuncPanel', 'ViewManager.PANEL_WING_FUNC', 'panel.show()']
           missing = [value for value in required if value not in s]
           if missing:
-              raise SystemExit(f'Compiled wing panel callback verification failed: {missing}')
-          print('Compiled callback opens original Flash wing function panel 822.')
+              raise SystemExit(f'Compiled gameplay callback verification failed: {missing}')
+          print('Verified: gameplay remote callback opens original Flash wing function panel 822.')
           PY
       - name: Re-export and verify compiled Portuguese class
         run: |
