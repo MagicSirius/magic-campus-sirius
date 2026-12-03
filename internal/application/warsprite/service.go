@@ -124,6 +124,10 @@ func (s *Service) Upgrade(ctx context.Context, charID int64, kind, index int, us
 		return nil, err
 	}
 
+	goldSpent := int64(0)
+	if useGold {
+		goldSpent = int64(domainwsp.GoldCost(current))
+	}
 	delta, err := s.deductCost(char, current, kind, useGold)
 	if err != nil {
 		return nil, err
@@ -136,12 +140,9 @@ func (s *Service) Upgrade(ctx context.Context, charID int64, kind, index int, us
 	if err := s.persist(ctx, char, state); err != nil {
 		return nil, err
 	}
-	if useGold && delta.NewTotal < int(char.Gold) && s.pmExpService != nil {
-		goldSpent := int64(domainwsp.GoldCost(current))
-		if goldSpent > 0 {
-			if _, err := s.pmExpService.ChangePMExp(ctx, charID, goldSpent); err != nil {
-				s.logger.Error("warsprite: failed to grant diamond experience for gold upgrade", zap.Int64("character_id", charID), zap.Int64("gold_spent", goldSpent), zap.Error(err))
-			}
+	if goldSpent > 0 && s.pmExpService != nil {
+		if _, err := s.pmExpService.ChangePMExp(ctx, charID, goldSpent); err != nil {
+			s.logger.Error("warsprite: failed to grant diamond experience for gold upgrade", zap.Int64("character_id", charID), zap.Int64("gold_spent", goldSpent), zap.Error(err))
 		}
 	}
 
