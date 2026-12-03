@@ -48,6 +48,9 @@ func (s *Service) UpTalentSlotLv(ctx context.Context, charID int64, sid int, use
 	if err := s.charRepo.Update(ctx, char); err != nil {
 		return nil, err
 	}
+	if useGold {
+		s.grantGoldSpendPMExp(ctx, charID, int64(math.Ceil(next.UpExp*goldRate)))
+	}
 
 	newTid := int(next.ID)
 	state.Tal[sid] = newTid
