@@ -4,6 +4,19 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8-sig")
 
+# FFDec exports this existing product callback as a statically typed Object
+# call. Its importer rejects Object.init because that member is package-internal.
+# Bracket access preserves the same runtime dispatch while avoiding static trait
+# resolution during import; this is unrelated to panel 822 and keeps product UI
+# initialization behavior intact.
+product_init = "_core.view.getUI(ViewManager.PANEL_PRODUCT).init(param1);"
+product_init_compat = '_core.view.getUI(ViewManager.PANEL_PRODUCT)["init"](param1);'
+if product_init in source:
+    source = source.replace(product_init, product_init_compat, 1)
+    print("Applied dynamic dispatch compatibility for existing productInit callback.")
+elif product_init_compat not in source:
+    raise SystemExit("Could not locate the expected productInit call for safe FFDec compatibility patch.")
+
 method = """
         public function onOpenWingFuncPanel(..._args):void
         {
