@@ -198,10 +198,6 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 		rewards["consumedPets"] = deletedPetIDs
 	}
 
-	if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
-		s.logger.Warn("Failed to delete finished loop child progress", zap.Error(err))
-	}
-
 	npcIDs := make([]int, 0, 3)
 	if int(loopTpl.Nid) > 0 {
 		npcIDs = append(npcIDs, int(loopTpl.Nid))
@@ -211,6 +207,9 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 	}
 
 	newFt := state.Ft + 1
+	if state.LoopID == loopDivineCultivationLid {
+		state.StageQuestIDs = append(state.StageQuestIDs, questID)
+	}
 	var nextQP *quest.QuestProgress
 	if newFt < int(loopTpl.Num) {
 		child := s.pickNextChild(ctx, charID, state.LoopID, questID)
@@ -251,8 +250,23 @@ func (s *Service) completeLoopChildQuest(ctx context.Context, charID int64, ques
 				rewards["loopBonusItem"] = bonusItem.ToDTO()
 			}
 		}
+		// Persist the tenth completed round before deactivation. The database
+		// trigger records the permanent automatic-cultivation unlock only for
+		// a genuinely completed 10/10 manual cycle; cancellation stays locked.
+		state.Ft = newFt
+		if _, err := s.loopRepo.Upsert(ctx, state); err != nil {
+			return nil, nil, err
+		}
 		if _, err := s.loopRepo.Deactivate(ctx, charID, state.LoopID); err != nil {
 			return nil, nil, err
+		}
+	}
+
+	// Keep the old progress until the next stage or final state is persisted.
+	// If the same quest was re-granted, grantLoopChild already replaced it.
+	if nextQP == nil || state.ActiveQuestID != questID {
+		if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
+			s.logger.Warn("Failed to delete finished loop child progress", zap.Error(err))
 		}
 	}
 

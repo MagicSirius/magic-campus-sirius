@@ -929,14 +929,7 @@ package com.qeedoo.ui.view.compDragable
                         finishButton.enabled = true;
                     };
                 };
-                if (ToolKit.isEqual(questData.data.type, 1))
-                {
-                    cancelButton.enabled = false;
-                }
-                else
-                {
-                    cancelButton.enabled = true;
-                };
+                cancelButton.enabled = true;
             };
             if (npc)
             {

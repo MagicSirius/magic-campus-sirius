@@ -200,6 +200,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("checkEquipEdit", h.CheckEquipEdit)
 	dispatcher.Register("checkLimitWingEffect", h.CheckLimitWingEffect)
 	dispatcher.Register("getTBag", h.GetTBag)
+	dispatcher.Register("tempToBag", h.TempToBag)
 	dispatcher.Register("setTempBag", h.SetTempBag)
 	dispatcher.Register("openTempSlot", h.OpenTempSlot)
 	dispatcher.Register("openmxTempSlot", h.MxOpenSlot)
@@ -578,4 +579,59 @@ func (h *Handler) getMockBagItems(characterID int64) []map[string]interface{} {
 		makeBagItem(2010, 8002, 3, 9, 25, 2),
 		makeBagItem(2007, 9001, 4, 6, 1, 0),
 	}
+}
+
+ // TempToBag transfers a normal temporary-bag content slot into an empty
+ // inventory slot. Utility-bag containers and MX slots are excluded.
+func (h *Handler) TempToBag(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return map[string]interface{}{"success": false}, nil
+	}
+	pos, ok := parseFlexibleInt64(args[0])
+	if !ok || pos < 1 || pos >= 80 {
+		return map[string]interface{}{"success": false}, nil
+	}
+	charID, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	ch, err := h.charService.GetByID(ctx.Context, charID)
+	if err != nil || ch == nil {
+		return nil, err
+	}
+	it, err := h.itemService.GetItemInSlot(ctx.Context, charID, domainitem.SlotTypeTempBag, int(pos))
+	if err != nil || it == nil {
+		return map[string]interface{}{"success": false}, nil
+	}
+	items, err := h.itemService.GetInventory(ctx.Context, charID)
+	if err != nil {
+		return nil, err
+	}
+	occupied := make(map[int]bool)
+	for _, held := range items {
+		if held != nil {
+			occupied[held.SlotIndex] = true
+		}
+	}
+	for slot := 0; slot < ch.MaxBagSlots(); slot++ {
+		if occupied[slot] {
+			continue
+		}
+		if err := h.itemService.MoveItem(ctx.Context, charID, it.ID, domainitem.SlotTypeBag, slot); err != nil {
+			return rtmp.ErrorToResponse(err), nil
+		}
+		if h.questService != nil {
+			if _, err := h.questService.GetActiveQuests(ctx.Context, charID); err != nil {
+				h.logger.Warn("Failed to refresh collection objectives", zap.Error(err))
+			}
+		}
+		h.sendInventoryUpdate(ctx, charID)
+		all, err := h.itemService.GetAllItems(ctx.Context, charID)
+		if err != nil {
+			return nil, err
+		}
+		_ = ctx.Connection.SendCallback("updateTempBags", h.buildTBagData(ch, all))
+		return map[string]interface{}{"success": true}, nil
+	}
+	return map[string]interface{}{"success": false}, nil
 }
