@@ -118,6 +118,8 @@ type Participant struct {
 	Element      int
 	ExpReward    int
 	OwnerID      int64
+	// PetSkillIDs contains skills learned in the pet's persisted skill1..skill15 slots.
+	PetSkillIDs  []int
 
 	Star          int
 	WeaponResCode int64
@@ -153,6 +155,14 @@ func (p *Participant) Heal(amount int) {
 	if p.CurrentHP > p.MaxHP {
 		p.CurrentHP = p.MaxHP
 	}
+}
+
+
+// HasPetSkill reports whether a pet has the requested learned skill.
+func (p *Participant) HasPetSkill(skillID int) bool {
+	if p == nil || p.EntityType != ParticipantTypePet || skillID <= 0 { return false }
+	for _, learnedID := range p.PetSkillIDs { if learnedID == skillID { return true } }
+	return false
 }
 
 func (p *Participant) UseMP(amount int) bool {

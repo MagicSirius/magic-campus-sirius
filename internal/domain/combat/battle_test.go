@@ -1427,3 +1427,17 @@ func TestBattleTryMarkBossDailyRefundProcessedIsIdempotent(t *testing.T) {
 	if !b.TryMarkBossDailyRefundProcessed() { t.Fatal("first refund should be allowed") }
 	if b.TryMarkBossDailyRefundProcessed() { t.Fatal("duplicate refund must be blocked") }
 }
+
+
+func TestParticipantHasPetSkillUsesLearnedPetSlots(t *testing.T) {
+	pet := NewParticipant("pet_10", "Test Pet", SidePlayer, false)
+	pet.EntityType = ParticipantTypePet
+	pet.PetSkillIDs = []int{5527, 6001}
+	if !pet.HasPetSkill(5527) { t.Fatal("expected learned pet skill to be accepted") }
+	if pet.HasPetSkill(5528) { t.Fatal("expected unlearned pet skill to be rejected") }
+	if pet.HasPetSkill(0) { t.Fatal("expected empty skill id to be rejected") }
+	player := NewParticipant("10", "Player", SidePlayer, false)
+	player.EntityType = ParticipantTypeCharacter
+	player.PetSkillIDs = []int{5527}
+	if player.HasPetSkill(5527) { t.Fatal("character must not pass pet skill ownership check") }
+}

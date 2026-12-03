@@ -36,8 +36,10 @@ The original promotion quests in the current Sirius game-data catalog are **type
 | 1 | 686 (class 1), 687 (2), 688 (3), 690 (4), 689 (5), 691 (6) | none |
 | 2 | 143 (class 1), 287 (2), 639 (3), 640 (4), 643 (5), 644 (6) | 645 and 677 |
 | 3 | 2464 (class 1), 2465 (2), 2466 (3), 2467 (4), 2468 (5), 2469 (6) | 2470 and 2471 |
+| 4 | 4038 (class 1), 4039 (2), 4040 (3), 4041 (4), 4042 (5), 4043 (6) | 4044 and 4045 |
+| 5 | 5407 (class 1), 5408 (2), 5409 (3), 5410 (4), 5411 (5), 5412 (6) | 5413 and 5414 |
 
-A rank is awarded only after the class-specific 3-1 quest and both shared 3-2 / 3-3 quests for that stage are recorded as completed. The FinishQuest path evaluates durable completed-quest history plus the quest being completed, then persists the highest fully completed rank. It does not increment the rank for an unrelated type-3 quest.
+A rank is awarded only after the class-specific 3-1 quest and both shared 3-2 / 3-3 quests for that stage are recorded as completed. The FinishQuest path evaluates durable completed-quest history plus the quest being completed, then persists the highest fully completed rank (1–5). It does not increment the rank for an unrelated type-3 quest.
 
 The idempotent migration 20261130143000_backfill_class_rank_from_promotion_quests.sql recovers existing ranks from both player.quest_history and completed rows in player.character_quests. It only raises class_rank; it never lowers a rank or changes quest_n.
 
