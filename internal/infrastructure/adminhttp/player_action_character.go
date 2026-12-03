@@ -247,7 +247,12 @@ func applyLevelProgression(c *character.Character, targetLevel int, changes map[
 
 	changes["level"] = targetLevel
 	changes["attrPointsGained"] = delta * character.AttributePointsPerLevel
-	changes["statsAutoDistributed"] = 0
+	c.Strength += delta
+	c.Agility += delta
+	c.Stamina += delta
+	c.Intelligence += delta
+	c.Spirit += delta
+	changes["statsAutoDistributed"] = delta
 }
 
 func applyLevelIncrease(c *character.Character, levelDelta int, changes map[string]interface{}) {
