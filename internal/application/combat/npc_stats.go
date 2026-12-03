@@ -4,6 +4,7 @@
 package combat
 
 import (
+	"math"
 	"strconv"
 
 	"mcgame-server/internal/domain/combat"
@@ -106,6 +107,40 @@ func maxInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func (s *Service) ApplyMonsterTuning(template NPCTemplateData, isBoss bool) NPCTemplateData {
+	if s == nil || s.monsterTuningProvider == nil {
+		return template
+	}
+	hp, attack, defense, magicDefense, boss := s.monsterTuningProvider.MonsterStatMultipliers()
+	for _, multiplier := range []float64{hp, attack, defense, magicDefense, boss} {
+		if math.IsNaN(multiplier) || math.IsInf(multiplier, 0) || multiplier <= 0 {
+			return template
+		}
+	}
+	if hp == 0 { hp = 1 }
+	if attack == 0 { attack = 1 }
+	if defense == 0 { defense = 1 }
+	if magicDefense == 0 { magicDefense = 1 }
+	if boss == 0 { boss = 1 }
+	factor := 1.0
+	if isBoss { factor = boss }
+	template.Life = scaleMonsterStat(template.Life, hp*factor)
+	template.Attack = scaleMonsterStat(template.Attack, attack*factor)
+	template.MagicAttack = scaleMonsterStat(template.MagicAttack, attack*factor)
+	template.Defense = scaleMonsterStat(template.Defense, defense*factor)
+	template.MagicDefense = scaleMonsterStat(template.MagicDefense, magicDefense*factor)
+	return template
+}
+
+func scaleMonsterStat(value int, multiplier float64) int {
+	if value <= 0 { return value }
+	if multiplier < 0.1 { multiplier = 0.1 }
+	if multiplier > 10 { multiplier = 10 }
+	scaled := int(math.Round(float64(value) * multiplier))
+	if scaled < 1 { return 1 }
+	return scaled
 }
 
 func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTemplateData {
