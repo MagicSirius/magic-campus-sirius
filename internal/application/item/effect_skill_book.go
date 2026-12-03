@@ -59,7 +59,7 @@ func (h *skillBookEffectHandler) Apply(ctx context.Context, _ *UseContext, char 
 	}
 
 	result.GrantedSkillIDs = append(result.GrantedSkillIDs, learned.SkillID)
-	result.Message = fmt.Sprintf("Đã học kỹ năng %s.", tpl.Name)
+	// Learning is confirmed by the skill-state callbacks; do not emit a chat/system notice.
 	return result, nil
 }
 

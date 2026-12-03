@@ -55,6 +55,9 @@ func TestSkillBookEffectLearnsMappedCharacterSkill(t *testing.T) {
 	if !result.ConsumeItem {
 		t.Fatal("successful skill book use must consume the book")
 	}
+	if result.Message != "" {
+		t.Fatalf("successful skill book use message = %q, want no chat notice", result.Message)
+	}
 }
 
 func TestSkillBookEffectPrefersExplicitSkillID(t *testing.T) {
