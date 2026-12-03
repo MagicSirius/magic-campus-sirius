@@ -73,6 +73,10 @@ export default function PlayersPage() {
     const [selectedPlayer, setSelectedPlayer] = useState<PlayerListItem | null>(
         null
     )
+    const [emailDraft, setEmailDraft] = useState("")
+    const [emailSaving, setEmailSaving] = useState(false)
+    const [emailMessage, setEmailMessage] = useState<string | null>(null)
+    const [emailError, setEmailError] = useState<string | null>(null)
 
     const { data, isLoading, isFetching, error, refetch } = usePlayers(
         deferredSearch,
@@ -265,9 +269,10 @@ export default function PlayersPage() {
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() =>
-                                                        setSelectedPlayer(
-                                                            player
-                                                        )
+                                                        setSelectedPlayer(player)
+                                                        setEmailDraft(player.accountEmail || "")
+                                                        setEmailMessage(null)
+                                                        setEmailError(null)
                                                     }
                                                 >
                                                     <Eye className="mr-1 h-4 w-4" />
@@ -316,6 +321,36 @@ export default function PlayersPage() {
                                 label="Conta"
                                 value={selectedPlayer.accountName}
                             />
+                            <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3 md:col-span-2">
+                                <Label htmlFor="player-account-email">E-mail da conta</Label>
+                                <div className="flex flex-col gap-2 sm:flex-row">
+                                    <Input id="player-account-email" type="email" value={emailDraft} onChange={event => setEmailDraft(event.target.value)} placeholder="email@exemplo.com" />
+                                    <Button disabled={emailSaving || !emailDraft.trim() || emailDraft.trim().toLowerCase() === (selectedPlayer.accountEmail || "").toLowerCase()} onClick={async () => {
+                                        setEmailSaving(true)
+                                        setEmailMessage(null)
+                                        setEmailError(null)
+                                        try {
+                                            const response = await fetch(`/api/players/${selectedPlayer.id}/email`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: emailDraft }) })
+                                            const payload = await response.json()
+                                            if (!response.ok) throw new Error(payload.message || "Não foi possível atualizar o e-mail.")
+                                            setSelectedPlayer(current => current ? { ...current, accountEmail: payload.email } : current)
+                                            setEmailDraft(payload.email)
+                                            setEmailMessage("E-mail atualizado com sucesso.")
+                                            void refetch()
+                                        } catch (error) {
+                                            setEmailError(error instanceof Error ? error.message : "Falha ao atualizar e-mail.")
+                                        } finally {
+                                            setEmailSaving(false)
+                                        }
+                                    }}>
+                                        <Mail className="mr-2 h-4 w-4" />
+                                        {emailSaving ? "Salvando..." : "Salvar e-mail"}
+                                    </Button>
+                                </div>
+                                {emailMessage ? <p className="text-sm text-emerald-600">{emailMessage}</p> : null}
+                                {emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
+                                <p className="text-xs text-muted-foreground">Somente ADM pode alterar o e-mail da conta do jogo.</p>
+                            </div>
                             <DetailField
                                 label="Servidor"
                                 value={`${selectedPlayer.serverKey} (#${selectedPlayer.serverId})`}
