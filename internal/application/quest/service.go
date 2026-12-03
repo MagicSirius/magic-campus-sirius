@@ -1192,9 +1192,14 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 		return nil, err
 	}
 	oldLevel := char.Level
+	oldRebirthExp := char.RebirthExp
 
 	if questTpl != nil {
 		questType := int(questTpl.Type)
+		if questTpl.IsRebirth > 0 {
+			char.RebirthExp += int64(questTpl.AwardExpRe)
+			totalExp = 0
+		}
 		switch questType {
 		case predef.QuestTypeClass:
 			totalExp = predef.CalcClassQuestExp(char.Level, char.QuestN)
@@ -1462,6 +1467,8 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 		"levelUp":         leveledUp,
 		"oldLevel":        oldLevel,
 		"newLevel":        char.Level,
+		"rebirthExp":       char.RebirthExp,
+		"rebirthExpGained": char.RebirthExp - oldRebirthExp,
 		"char":            char,
 		"questN":          char.QuestN,
 	}
