@@ -159,8 +159,8 @@ export async function PATCH(
             if (raw.length > CATEGORY_MAX || rejectControlBytes(raw)) {
                 return badRequest("invalid category")
             }
-            if (!["rates", "events", "features"].includes(raw)) {
-                return badRequest("category must be one of rates|events|features")
+            if (!["rates", "combat", "events", "features"].includes(raw)) {
+                return badRequest("category must be one of rates|combat|events|features")
             }
             category = raw
         }
