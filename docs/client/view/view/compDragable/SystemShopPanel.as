@@ -1939,10 +1939,6 @@ package com.qeedoo.ui.view.compDragable
             if (_arg_1)
             {
                 _local_2 = _core.view.getUI(ViewManager.PANEL_BAG);
-                if (((_local_2) && (_local_2.goldSelected)))
-                {
-                    _local_2.goldLockFlag = false;
-                };
                 if (((_selectedSlot) && (!(isBuyLimit))))
                 {
                     _local_3 = NumPanel(_core.view.getUI(ViewManager.PANEL_NUM));
@@ -2441,10 +2437,62 @@ package com.qeedoo.ui.view.compDragable
 
         private function buy():void
         {
+            var goldCost:Number = 0;
+            if (_selectedSlot && !isBuyLimit)
+            {
+                goldCost = Number(_selectedSlot.slotData.gold);
+            }
+            else if (_selectedLimitSlot && isBuyLimit)
+            {
+                goldCost = Number(_selectedLimitSlot.slotData.gold);
+            };
+            if (goldCost > 0)
+            {
+                Alert.show("Esta compra consumirá " + goldCost + " Ouro. Deseja continuar?", "Confirmar gasto", (Alert.YES | Alert.NO), null, confirmGoldPurchase);
+                return;
+            };
+            continueBuy();
+        }
+
+        private function onGoldPasswordValidated(result:Boolean):void
+        {
+            if (!result)
+            {
+                return;
+            };
+            _core.remote.call("setGoldLock", new Responder(function (response:Object):void
+            {
+                if (response && response.success === true)
+                {
+                    var bagpanel:Object = _core.view.getUI(ViewManager.PANEL_BAG);
+                    if (bagpanel)
+                    {
+                        bagpanel.goldLockFlag = false;
+                    };
+                    doBuy(true);
+                }
+                else
+                {
+                    _core.sysMsg("Não foi possível desbloquear o Ouro.");
+                };
+            }), false);
+        }
+
+        private function confirmGoldPurchase(event:CloseEvent):void
+        {
+            if (event == null || event.detail != Alert.YES)
+            {
+                return;
+            };
+            continueBuy();
+        }
+
+        private function continueBuy():void
+        {
             var bagpanel:Object = _core.view.getUI(ViewManager.PANEL_BAG);
             var func:Function = function (_arg_1:String):void
             {
-                _core.remote.call("unlockMoney", new Responder(doBuy), MD5.hash(_arg_1));
+                _core.remote.call("unlockMoney", new Responder(onGoldPasswordValidated), MD5.hash(_arg_1));
             };
             if (bagpanel.goldDisable())
             {
