@@ -1198,7 +1198,6 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 		questType := int(questTpl.Type)
 		if questTpl.IsRebirth > 0 {
 			char.RebirthExp += int64(questTpl.AwardExpRe)
-			totalExp = 0
 		}
 		switch questType {
 		case predef.QuestTypeClass:
@@ -1206,6 +1205,9 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 			totalMoney = predef.CalcClassQuestMoney(char.Level, char.QuestN)
 		default:
 			totalExp = int64(questTpl.AwardExpRe)
+		}
+		if questTpl.IsRebirth > 0 {
+			totalExp = 0
 		}
 		if questType == predef.QuestTypeCallboard {
 			multiplier := predef.CallboardMultiplier(int(questTpl.Color))
