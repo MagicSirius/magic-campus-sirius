@@ -21,6 +21,33 @@ const (
 	tblSkillID             = 52
 )
 
+// SetGoldLock persists the player's explicit gold-lock preference.
+func (h *Handler) SetGoldLock(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if len(args) < 1 {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	locked, ok := parseBoolSettingArg(args[0])
+	if !ok {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	charID, err := currentCharacterID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !locked {
+		if ctx == nil || ctx.Connection == nil || !ctx.Connection.IsSecondaryPasswordVerified() {
+			return nil, pkgerrors.ErrUnauthorized
+		}
+	}
+	if err := h.updateCharacterSettings(ctx.Context, charID, map[string]interface{}{"goldLock": locked}); err != nil {
+		return nil, err
+	}
+	if locked && ctx != nil && ctx.Connection != nil {
+		ctx.Connection.SetSecondaryPasswordVerified(false)
+	}
+	return map[string]interface{}{"success": true, "goldLock": locked}, nil
+}
+
 func (h *Handler) UpdateSettings(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 1 {
 		return nil, pkgerrors.ErrInvalidArgs
