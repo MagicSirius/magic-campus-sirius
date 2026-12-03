@@ -20,6 +20,7 @@ import (
 	appskill "mcgame-server/internal/application/skill"
 	"mcgame-server/internal/domain/auth"
 	"mcgame-server/internal/gamedata"
+	questhandler "mcgame-server/internal/presentation/rtmp/handlers/quest"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
 
@@ -31,6 +32,7 @@ type Handler struct {
 	charService         *appchar.Service
 	combatService       *appcombat.Service
 	questService        *appquest.Service
+	questNotify         *questhandler.QuestNotifyHelper
 	farmService         *appfarm.Service
 	sceneManager        *rtmp.SceneManager
 	rtmpServer          *rtmp.Server
@@ -104,6 +106,10 @@ func (h *Handler) SetSkillService(skillService *appskill.Service) {
 
 func (h *Handler) SetFarmService(farmService *appfarm.Service) {
 	h.farmService = farmService
+}
+
+func (h *Handler) SetQuestNotifyHelper(helper *questhandler.QuestNotifyHelper) {
+	h.questNotify = helper
 }
 
 func (h *Handler) SetFairyService(fairyService *appfairy.Service) {
