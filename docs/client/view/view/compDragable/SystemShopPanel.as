@@ -1016,7 +1016,22 @@ package com.qeedoo.ui.view.compDragable
             var _local_3:Boolean = _local_2.goldLockFlag;
             if (((!(_local_3 == _arg_1)) && (_local_2)))
             {
-                _local_2.goldLockFlag = _arg_1;
+                _core.remote.call("setGoldLock", new Responder(function (_result:Object):void
+                {
+                    if (((_result) && (_result.success === true)))
+                    {
+                        _local_2.goldLockFlag = _arg_1;
+                    }
+                    else
+                    {
+                        _local_2.goldLockFlag = _local_3;
+                        _core.sysMsg("Não foi possível atualizar o bloqueio do Ouro.");
+                    };
+                }, function (_fault:Object):void
+                {
+                    _local_2.goldLockFlag = _local_3;
+                    _core.sysMsg("Falha ao atualizar o bloqueio do Ouro.");
+                }), _arg_1);
             };
             if (((gold) && (_arg_1)))
             {
