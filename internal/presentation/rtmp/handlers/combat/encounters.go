@@ -169,7 +169,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 				if level <= 0 {
 					level = 10
 				}
-				template := appcombat.CalculateCreatureStats(creature, level)
+				template := h.combatService.ApplyMonsterTuning(appcombat.CalculateCreatureStats(creature, level), mc.BossFlag > 0)
 				template = appcombat.NormalizeEncounterTemplateForPlayer(template, char.Level)
 				template.Exp = int(mc.Exp)
 				template.ExpMulti = mc.ExpMulti
