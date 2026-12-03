@@ -36,3 +36,46 @@ func TestCalculateCreatureStatsPreservesCreatureGrowthAndAptitude(t *testing.T) 
 		t.Fatalf("NPC attack = %d, want base attack scaled by level", got.Attack)
 	}
 }
+
+
+type testMonsterTuningProvider struct {
+	hp, attack, defense, magicDefense, boss float64
+}
+
+func (p testMonsterTuningProvider) MonsterStatMultipliers() (float64, float64, float64, float64, float64) {
+	return p.hp, p.attack, p.defense, p.magicDefense, p.boss
+}
+
+func TestApplyMonsterTuningScalesOnlyConfiguredCombatStats(t *testing.T) {
+	service := &Service{monsterTuningProvider: testMonsterTuningProvider{
+		hp: 1.5, attack: 2, defense: 0.5, magicDefense: 1.25, boss: 1.5,
+	}}
+	base := NPCTemplateData{
+		Life: 1000, Attack: 200, MagicAttack: 300, Defense: 400,
+		MagicDefense: 500, Speed: 120, Hit: 110, Dodge: 20, Critical: 15,
+	}
+
+	got := service.ApplyMonsterTuning(base, false)
+	if got.Life != 1500 || got.Attack != 400 || got.MagicAttack != 600 ||
+		got.Defense != 200 || got.MagicDefense != 625 {
+		t.Fatalf("unexpected tuned stats: %+v", got)
+	}
+	if got.Speed != base.Speed || got.Hit != base.Hit || got.Dodge != base.Dodge || got.Critical != base.Critical {
+		t.Fatalf("non-configured stats changed: got %+v, base %+v", got, base)
+	}
+
+	boss := service.ApplyMonsterTuning(base, true)
+	if boss.Life != 2250 || boss.Attack != 600 || boss.MagicAttack != 900 ||
+		boss.Defense != 300 || boss.MagicDefense != 937 {
+		t.Fatalf("boss multiplier was not applied on top of general multipliers: %+v", boss)
+	}
+}
+
+func TestApplyMonsterTuningZeroValuesFallBackToNeutral(t *testing.T) {
+	service := &Service{monsterTuningProvider: testMonsterTuningProvider{}}
+	base := NPCTemplateData{Life: 1000, Attack: 200, Defense: 300, MagicDefense: 400}
+	got := service.ApplyMonsterTuning(base, true)
+	if got.Life != base.Life || got.Attack != base.Attack || got.Defense != base.Defense || got.MagicDefense != base.MagicDefense {
+		t.Fatalf("zero config values must fall back to neutral multipliers: got %+v, want %+v", got, base)
+	}
+}
