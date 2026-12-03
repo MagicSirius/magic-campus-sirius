@@ -57,3 +57,26 @@ func TestRequiredClassPromotionRank(t *testing.T) {
 		}
 	}
 }
+
+func TestCanAccessClassPromotionQuestRequiresPreviousCompletedRank(t *testing.T) {
+	cases := []struct {
+		name string
+		classID, questID int
+		completed []int
+		want bool
+	}{
+		{name: "first rank is available", classID: 2, questID: 687, want: true},
+		{name: "intermediate requires beginner", classID: 2, questID: 287, completed: []int{687}, want: true},
+		{name: "intermediate blocked without beginner", classID: 2, questID: 287, completed: []int{287, 645, 677}, want: false},
+		{name: "advanced requires intermediate chain", classID: 2, questID: 2465, completed: []int{687, 287, 645, 677}, want: true},
+		{name: "professional blocked without advanced chain", classID: 2, questID: 4039, completed: []int{687, 287, 645, 677, 4039, 4044, 4045}, want: false},
+		{name: "master requires professional chain", classID: 2, questID: 5408, completed: []int{687, 287, 645, 677, 2465, 2470, 2471, 4039, 4044, 4045}, want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := canAccessClassPromotionQuest(tc.classID, tc.questID, tc.completed); got != tc.want {
+				t.Fatalf("canAccessClassPromotionQuest() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
