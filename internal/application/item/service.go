@@ -566,7 +566,8 @@ func itemMatchesTableType(it *item.Item, tableType int) bool {
 	case 29:
 		return it.ItemType == item.ItemTypeConsumable ||
 			it.ItemType == item.ItemTypeMaterial ||
-			it.ItemType == item.ItemTypeQuest
+			it.ItemType == item.ItemTypeQuest ||
+			it.ItemType == item.ItemType(5) // Legacy non-equipment inventory category.
 	}
 	return true
 }
