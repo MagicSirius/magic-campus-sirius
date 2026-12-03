@@ -24,7 +24,6 @@ import (
 	"time"
 
 	"mcgame-server/internal/gamedata/models"
-	"mcgame-server/internal/application/activity"
 
 	"go.uber.org/zap"
 )
