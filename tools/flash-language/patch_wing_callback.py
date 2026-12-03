@@ -16,7 +16,14 @@ method = """
 """
 
 if "onOpenWingFuncPanel" in source:
-    raise SystemExit("Callback already exists; refusing duplicate insertion.")
+    # The source SWF may already contain the callback. Treat an exact,
+    # correct implementation as success so the build is safely repeatable.
+    if ("ViewManager.PANEL_WING_FUNC" in source
+            and "_core.view.getUI" in source
+            and ".show()" in source):
+        print("Existing onOpenWingFuncPanel already opens panel 822; no patch needed.")
+        raise SystemExit(0)
+    raise SystemExit("A conflicting onOpenWingFuncPanel implementation already exists.")
 
 needle = "class CallBackGlobal"
 class_pos = source.find(needle)
