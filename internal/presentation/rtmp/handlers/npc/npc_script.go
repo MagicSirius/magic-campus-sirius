@@ -555,7 +555,10 @@ func (h *Handler) NpcScript(ctx *rtmp.RPCContext, args []interface{}) (interface
 			h.logger.Error("Failed to open wing materials shop", zap.Int("npc_id", 1571), zap.Error(err))
 		}
 	case "wing_services_info_1571":
-		ctx.Connection.SendCallback("a", "O Emissário das Asas oferece materiais para aprimoramento. A loja disponibiliza os materiais; as operações de aprimoramento, síntese, penas e demais recursos dependem da integração dos respectivos painéis e serviços.")
+		// Open the original Flash wing function panel (panel 822).
+		if err := ctx.Connection.SendCallbackSync("onOpenWingFuncPanel"); err != nil {
+			h.logger.Error("Failed to open wing function panel", zap.Int("npc_id", 1571), zap.Error(err))
+		}
 	case "trade_func":
 		h.logger.Info("Opening shop for player", zap.Int64("character_id", characterID))
 		if err := ctx.Connection.SendCallbackSync("openShopById", 1); err != nil {
