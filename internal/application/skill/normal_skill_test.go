@@ -152,6 +152,30 @@ func TestUpgradeSkill_UpdatesOwnedEntryAndPreservesFamily(t *testing.T) {
 	}
 }
 
+
+func TestUpgradeSkill_ConsolidatesDuplicateFamilyRowsWhenClientRequestsStaleLevel(t *testing.T) {
+	char := &domainchar.Character{ID: 1, ClassID: 1, Level: 50, ClassRank: 1}
+	stale := &domainskill.CharacterSkill{ID: 10, CharacterID: char.ID, SkillID: 1086, Level: 1}
+	current := &domainskill.CharacterSkill{ID: 11, CharacterID: char.ID, SkillID: 1088, Level: 3}
+	repo := newLifeSkillTestRepo(stale, current)
+	service := newNormalSkillTestService(t, char, repo)
+
+	upgraded, err := service.UpgradeSkill(context.Background(), char.ID, 1087)
+	if err != nil {
+		t.Fatalf("UpgradeSkill() error = %v", err)
+	}
+	if upgraded.SkillID != 1088 || upgraded.Level != 3 {
+		t.Fatalf("UpgradeSkill() = skill %d level %d, want skill 1088 level 3", upgraded.SkillID, upgraded.Level)
+	}
+	remaining, err := repo.FindByCharacterID(context.Background(), char.ID)
+	if err != nil {
+		t.Fatalf("FindByCharacterID() error = %v", err)
+	}
+	if len(remaining) != 1 || remaining[0].ID != current.ID {
+		t.Fatalf("remaining skill family entries = %#v, want only entry %d", remaining, current.ID)
+	}
+}
+
 func TestApplySkillPosition_ReplacesExistingSlotOccupant(t *testing.T) {
 	slot1 := 1
 	slot2 := 2
@@ -219,6 +243,18 @@ func newNormalSkillTestService(t *testing.T, char *domainchar.Character, repo do
 			"level":     2,
 			"req_level": 10,
 			"req_class": "|1|",
+			"code_name": "baiho",
+		}),
+		lifeSkillRawJSON(t, map[string]interface{}{
+			"id":        1088,
+			"name":      "Bach Ho",
+			"type":      1,
+			"kind":      1,
+			"use_env":   0,
+			"level":     3,
+			"req_level": 15,
+			"req_class": "|1|",
+			"req_c_l":   1,
 			"code_name": "baiho",
 		}),
 	}
