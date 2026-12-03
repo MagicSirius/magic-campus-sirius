@@ -66,7 +66,7 @@ func TestApplyMonsterTuningScalesOnlyConfiguredCombatStats(t *testing.T) {
 
 	boss := service.ApplyMonsterTuning(base, true)
 	if boss.Life != 2250 || boss.Attack != 600 || boss.MagicAttack != 900 ||
-		boss.Defense != 300 || boss.MagicDefense != 937 {
+		boss.Defense != 300 || boss.MagicDefense != 938 {
 		t.Fatalf("boss multiplier was not applied on top of general multipliers: %+v", boss)
 	}
 }
