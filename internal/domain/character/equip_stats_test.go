@@ -30,8 +30,11 @@ func TestApplyEquipmentBonuses_RecalculatesAttributesAndFinalRates(t *testing.T)
 	bonuses.AddFloat(PropFinalPhysBonus, 7.5)
 	char.ApplyEquipmentBonuses(bonuses)
 
-	if char.Stamina != 23 {
-		t.Fatalf("Stamina = %d, want 23", char.Stamina)
+	if char.Stamina != 18 {
+		t.Fatalf("source Stamina = %d, want unchanged value 18", char.Stamina)
+	}
+	if char.FinalStamina != 23 {
+		t.Fatalf("FinalStamina = %d, want equipment-adjusted value 23", char.FinalStamina)
 	}
 	if char.MaxHP <= baseHP {
 		t.Fatalf("MaxHP = %d, want greater than %d", char.MaxHP, baseHP)
@@ -131,5 +134,40 @@ func TestApplyEquipmentBonuses_AppliesDirectBonusesBeforePercentages(t *testing.
 	}
 	if got := char.Attack; got != 27 {
 		t.Fatalf("Attack = %d, want 27", got)
+	}
+}
+
+func TestApplyEquipmentBonuses_IsIdempotentAndDoesNotMutateSourceAttributes(t *testing.T) {
+	char := &Character{
+		Strength: 20, Agility: 15, Stamina: 18, Intelligence: 12, Spirit: 10,
+	}
+	char.RecalculateStats()
+
+	bonuses := NewEquipmentStatBonuses()
+	bonuses.AddFlat(PropStrength, 7)
+	bonuses.AddFlat(PropStamina, 5)
+	bonuses.AddFlat(PropAttack, 10)
+	bonuses.AddPercent(PropAttack, 10)
+
+	char.ApplyEquipmentBonuses(bonuses)
+	firstAttack := char.Attack
+	firstHP := char.MaxHP
+	firstFinalStrength := char.FinalStrength
+	firstFinalStamina := char.FinalStamina
+
+	char.ApplyEquipmentBonuses(bonuses)
+
+	if char.Strength != 20 || char.Stamina != 18 {
+		t.Fatalf("source attributes mutated: strength=%d stamina=%d", char.Strength, char.Stamina)
+	}
+	if char.Attack != firstAttack || char.MaxHP != firstHP {
+		t.Fatalf("equipment bonuses accumulated: attack=%d/%d hp=%d/%d", char.Attack, firstAttack, char.MaxHP, firstHP)
+	}
+	if char.FinalStrength != firstFinalStrength || char.FinalStamina != firstFinalStamina {
+		t.Fatalf("final attributes changed on repeated projection: strength=%d/%d stamina=%d/%d",
+			char.FinalStrength, firstFinalStrength, char.FinalStamina, firstFinalStamina)
+	}
+	if char.FinalStrength != 27 || char.FinalStamina != 23 {
+		t.Fatalf("final attributes omit equipment: strength=%d stamina=%d", char.FinalStrength, char.FinalStamina)
 	}
 }

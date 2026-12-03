@@ -362,9 +362,17 @@ func NormalizeRatePropValue(propType int, rawValue float64) float64 {
 }
 
 func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
+	if c == nil {
+		return
+	}
 	if len(bonuses.Flat) == 0 && len(bonuses.Percent) == 0 && len(bonuses.Float) == 0 && len(bonuses.FinalAdds) == 0 {
 		return
 	}
+
+	// Do not recalculate the base layer here: callers may have already applied
+	// other independent runtime bonuses (buffs, daily effects, etc.) to the
+	// derived fields. Attribute equipment bonuses are recalculated on a copy
+	// below, keeping the persisted source attributes untouched.
 
 	hasAttrBonus := bonuses.Flat[PropStrength] != 0 ||
 		bonuses.Flat[PropAgility] != 0 ||
@@ -372,13 +380,32 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 		bonuses.Flat[PropIntelligence] != 0 ||
 		bonuses.Flat[PropSpirit] != 0
 
+	var equipmentAttributes *Character
 	if hasAttrBonus {
-		c.Strength += bonuses.Flat[PropStrength]
-		c.Agility += bonuses.Flat[PropAgility]
-		c.Stamina += bonuses.Flat[PropStamina]
-		c.Intelligence += bonuses.Flat[PropIntelligence]
-		c.Spirit += bonuses.Flat[PropSpirit]
-		c.RecalculateStats()
+		// Never write equipment attributes back into the persisted/source fields.
+		// Recalculate on a copy so repeated combat/view refreshes cannot accumulate
+		// the same equipped item's bonuses on the cached character.
+		computed := *c
+		computed.Strength += bonuses.Flat[PropStrength]
+		computed.Agility += bonuses.Flat[PropAgility]
+		computed.Stamina += bonuses.Flat[PropStamina]
+		computed.Intelligence += bonuses.Flat[PropIntelligence]
+		computed.Spirit += bonuses.Flat[PropSpirit]
+		computed.RecalculateStats()
+
+		c.MaxHP = computed.MaxHP
+		c.MaxMP = computed.MaxMP
+		c.MaxSP = computed.MaxSP
+		c.Attack = computed.Attack
+		c.Defense = computed.Defense
+		c.MagicAttack = computed.MagicAttack
+		c.MagicDefense = computed.MagicDefense
+		c.Hit = computed.Hit
+		c.Dodge = computed.Dodge
+		c.Speed = computed.Speed
+		c.Critical = computed.Critical
+		c.CriticalDmg = computed.CriticalDmg
+		equipmentAttributes = &computed
 	}
 
 	for propType, value := range bonuses.Flat {
@@ -397,6 +424,15 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 	}
 
 	c.syncFinalFields()
+	if equipmentAttributes != nil {
+		// Keep the client-facing final attributes inclusive of equipment while
+		// leaving Strength/Agility/Stamina/Intelligence/Spirit as source values.
+		c.FinalStrength = equipmentAttributes.FinalStrength
+		c.FinalAgility = equipmentAttributes.FinalAgility
+		c.FinalStamina = equipmentAttributes.FinalStamina
+		c.FinalIntelligence = equipmentAttributes.FinalIntelligence
+		c.FinalEnergy = equipmentAttributes.FinalEnergy
+	}
 	applyFinalAdds(c, bonuses)
 }
 
