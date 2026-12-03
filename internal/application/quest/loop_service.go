@@ -27,6 +27,8 @@ const (
 	loopGuildLid              = 2
 	loopChildPoolLid1         = 1
 	loopChildPoolLid1Override = 10
+	loopDivineCultivationDailyLid = 7
+	loopDivineCultivationStageTTL = 30 * time.Minute
 )
 
 // GuildMembership is a narrow seam into the guild service so this package
@@ -105,8 +107,24 @@ func (s *Service) CanTakeLoop(ctx context.Context, charID int64, lid int) (bool,
 		if st.LoopID != lid {
 			continue
 		}
+		if st.Active && lid == loopDivineCultivationDailyLid {
+			if err := s.expireDivineCultivationStage(ctx, charID, st); err != nil {
+				return false, "failed to validate current stage"
+			}
+			if !st.Active {
+				continue
+			}
+		}
 		if st.Active {
 			return false, "loop already active"
+		}
+		if lid == loopDivineCultivationDailyLid {
+			today := time.Now().In(time.Local)
+			todayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location()).UnixMilli()
+			if st.TakeDateMs >= todayStart {
+				return false, "daily attempt already used"
+			}
+			continue
 		}
 		if nowMs() < st.CooldownEndsAtMs(int(loopTpl.Refresh)) {
 			return false, "cooldown active"
@@ -114,6 +132,40 @@ func (s *Service) CanTakeLoop(ctx context.Context, charID int64, lid int) (bool,
 	}
 
 	return true, ""
+}
+
+// expireDivineCultivationStage expires only the current manual ring mission.
+ // The daily attempt remains consumed until local midnight; completed stages
+ // and their rewards are never rolled back.
+func (s *Service) expireDivineCultivationStage(ctx context.Context, charID int64, state *quest.LoopState) error {
+	if state == nil || !state.Active || state.LoopID != loopDivineCultivationDailyLid {
+		return nil
+	}
+	startedAt := state.UpdatedAt
+	today := time.Now().In(time.Local)
+	todayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location()).UnixMilli()
+	if state.TakeDateMs >= todayStart && !startedAt.IsZero() && time.Since(startedAt) < loopDivineCultivationStageTTL {
+		return nil
+	}
+	if state.ActiveQuestID > 0 {
+		qp, err := s.questRepo.FindByCharacterAndQuest(ctx, charID, state.ActiveQuestID)
+		if err != nil && !errors.Is(err, pkgerrors.ErrNotFound) {
+			return err
+		}
+		if qp != nil {
+			if err := s.questRepo.Delete(ctx, qp.ID); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err := s.loopRepo.Deactivate(ctx, charID, state.LoopID); err != nil {
+		return err
+	}
+	state.Active = false
+	s.logger.Info("Divine cultivation stage expired",
+		zap.Int64("character_id", charID), zap.Int("loop_id", state.LoopID),
+		zap.Int("quest_id", state.ActiveQuestID), zap.Int("completed_stages", state.Ft))
+	return nil
 }
 
 // TakeLoop creates a new active loop instance and grants its first round.
