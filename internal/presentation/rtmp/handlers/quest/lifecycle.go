@@ -239,6 +239,11 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	if rewards != nil {
+		if gained, ok := rewards["rebirthExpGained"].(int64); ok && gained > 0 {
+			if current, ok := rewards["rebirthExp"].(int64); ok {
+				_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expRe": strconv.FormatInt(current, 10)})
+			}
+		}
 		if consumed, ok := rewards["consumedItems"].([]map[string]interface{}); ok {
 			for _, change := range consumed {
 				deleted, _ := change["deleted"].(bool)
