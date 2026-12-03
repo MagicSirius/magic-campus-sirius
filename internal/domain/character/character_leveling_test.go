@@ -379,7 +379,11 @@ func TestLevelUpAwardsFiveFreePointsAndOneAutomaticPointPerAttribute(t *testing.
 	char := NewCharacter(uuid.New(), "tester", 1, 0)
 	char.Strength, char.Agility, char.Stamina, char.Intelligence, char.Spirit = 8, 10, 8, 12, 12
 
-	if !char.GainExperience(char.ExperienceForLevel(2) * 4) {
+	totalExp := int64(0)
+	for level := 2; level <= 5; level++ {
+		totalExp += char.ExperienceForLevel(level)
+	}
+	if !char.GainExperience(totalExp) {
 		t.Fatal("expected multiple level-ups")
 	}
 	if char.Level != 5 {
