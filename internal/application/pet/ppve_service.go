@@ -14,7 +14,6 @@ import (
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata/models"
-	"mcgame-server/internal/application/activity"
 
 	"go.uber.org/zap"
 )
