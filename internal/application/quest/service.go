@@ -97,7 +97,13 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 	}
 
 	questID := int(questTpl.ID)
-	if requiredRank := requiredClassPromotionRank(char.ClassID, questID); requiredRank > 0 && char.ClassRank < requiredRank-1 {
+	completedIDs := make([]int, 0, len(completedQuestIDs))
+	for id, completed := range completedQuestIDs {
+		if completed {
+			completedIDs = append(completedIDs, id)
+		}
+	}
+	if !canAccessClassPromotionQuest(char.ClassID, questID, completedIDs) {
 		return false, "Previous class promotion not completed"
 	}
 	if activeQuestIDs != nil && activeQuestIDs[questID] {
