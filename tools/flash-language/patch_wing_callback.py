@@ -3,6 +3,7 @@ import sys
 
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8-sig")
+
 method = """
         public function onOpenWingFuncPanel(..._args):void
         {
@@ -13,18 +14,71 @@ method = """
         }
 
 """
+
 if "onOpenWingFuncPanel" in source:
     raise SystemExit("Callback already exists; refusing to inject a duplicate.")
 
-# FFDec appends the package marker to the package brace on the same line:
-#     } //package ...
-# The class close is the last standalone four-space-indented brace.
-class_close = source.rfind("\n    }")
-if class_close < 0:
-    raise SystemExit("Could not identify CallBackGlobal class closing brace.")
-source = source[:class_close] + "\n" + method + source[class_close:]
+# Locate the class declaration rather than relying on FFDec indentation.
+needle = "class CallBackGlobal"
+class_pos = source.find(needle)
+if class_pos < 0:
+    raise SystemExit("Could not find class CallBackGlobal in exported ActionScript.")
 
-if "ViewManager.PANEL_WING_FUNC" not in source or "onOpenWingFuncPanel" not in source:
-    raise SystemExit("Callback insertion verification failed.")
+open_brace = source.find("{", class_pos + len(needle))
+if open_brace < 0:
+    raise SystemExit("Could not find opening brace for CallBackGlobal.")
+
+# Count structural braces while ignoring comments and quoted strings.
+depth = 0
+i = open_brace
+state = "code"
+quote = ""
+class_close = -1
+
+while i < len(source):
+    ch = source[i]
+    nxt = source[i + 1] if i + 1 < len(source) else ""
+
+    if state == "line_comment":
+        if ch == "\\n":
+            state = "code"
+    elif state == "block_comment":
+        if ch == "*" and nxt == "/":
+            state = "code"
+            i += 1
+    elif state == "string":
+        if ch == "\\\\":
+            i += 1
+        elif ch == quote:
+            state = "code"
+    else:
+        if ch == "/" and nxt == "/":
+            state = "line_comment"
+            i += 1
+        elif ch == "/" and nxt == "*":
+            state = "block_comment"
+            i += 1
+        elif ch in ("\\\'", '"'):
+            state = "string"
+            quote = ch
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                class_close = i
+                break
+    i += 1
+
+if class_close < 0:
+    raise SystemExit("Could not match CallBackGlobal class closing brace.")
+
+source = source[:class_close] + method + source[class_close:]
+
+if source.count("onOpenWingFuncPanel") != 1:
+    raise SystemExit("Callback insertion verification failed: expected exactly one method.")
+if "ViewManager.PANEL_WING_FUNC" not in source:
+    raise SystemExit("Callback insertion verification failed: panel 822 reference missing.")
+
 path.write_text(source, encoding="utf-8")
 print("Injected onOpenWingFuncPanel -> ViewManager.PANEL_WING_FUNC (822).")
