@@ -469,6 +469,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemHandler.RegisterHandlers(dispatcher)
 
 	mwService = appmagicweapon.NewService(itemService, itemRepo, characterRepo, gameDataManager, log)
+	mwService.SetPMExperienceService(premiumService)
 	mwSkillGranter := appmagicweapon.NewSkillGranter(skillService, gameDataManager, log)
 	mwService.SetSkillGranter(mwSkillGranter)
 	mwHandler := magicweaponhandler.NewHandler(mwService, itemService, charService, gameDataManager, log)
@@ -628,6 +629,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemService.SetMedalGranter(medalService)
 
 	praBuffService := appprabuff.NewService(statFeatureRepo, characterRepo, log)
+	praBuffService.SetPMExperienceService(premiumService)
 	praBuffHandler := prabuffhandler.NewHandler(praBuffService, log)
 	praBuffHandler.RegisterHandlers(dispatcher)
 
