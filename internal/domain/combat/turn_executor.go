@@ -98,6 +98,11 @@ func (tp *TurnProcessor) executeAttack(actor *Participant, cmd *BattleCommand) [
 }
 
 func (tp *TurnProcessor) executeSkill(actor *Participant, cmd *BattleCommand) []*BattleAction {
+	// Character skills are checked at command intake; pet skills belong to the pet's own slots.
+	if actor != nil && actor.EntityType == ParticipantTypePet && !actor.HasPetSkill(cmd.SkillID) {
+		tp.logger.Warn("Rejected pet skill command: skill is not learned by this pet", zap.String("pet_id", actor.ID), zap.Int("skill_id", cmd.SkillID))
+		return tp.executeAttack(actor, cmd)
+	}
 	info := tp.getSkillInfo(cmd.SkillID)
 	if info == nil {
 		return tp.executeAttack(actor, cmd)
