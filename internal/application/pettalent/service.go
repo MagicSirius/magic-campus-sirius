@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	domainchar "mcgame-server/internal/application/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -76,6 +77,7 @@ type GameData interface {
 type Service struct {
 	featureRepo domainfeature.Repository
 	charRepo    domainchar.Repository
+	pmExpService interface { ChangePMExp(context.Context, int64, int64) (*activity.PMExpChange, error) }
 	items       ItemPort
 	gameData    GameData
 	logger      *zap.Logger
@@ -95,6 +97,19 @@ func NewService(featureRepo domainfeature.Repository, charRepo domainchar.Reposi
 		gameData:    gameData,
 		logger:      logger,
 		rng:         rand.New(rand.NewSource(time.Now().UnixNano())),
+	}
+}
+
+func (s *Service) SetPMExperienceService(service interface { ChangePMExp(context.Context, int64, int64) (*activity.PMExpChange, error) }) {
+	s.pmExpService = service
+}
+
+func (s *Service) grantGoldSpendPMExp(ctx context.Context, charID int64, amount int64) {
+	if amount <= 0 || s.pmExpService == nil {
+		return
+	}
+	if _, err := s.pmExpService.ChangePMExp(ctx, charID, amount); err != nil && s.logger != nil {
+		s.logger.Error("Failed to grant diamond experience for pet talent gold spending", zap.Int64("character_id", charID), zap.Int64("gold_spent", amount), zap.Error(err))
 	}
 }
 
