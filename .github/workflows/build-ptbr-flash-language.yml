@@ -1,7 +1,7 @@
 name: Build PT-BR Flash client language
 on:
   push:
-    branches: [main, 'fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup', 'fix/system-shop-direct-id-lookup', 'fix/wing-npc-open-panel-822']
+    branches: [main, 'fix/ptbr-language-swf-*', 'fix/system-shop-ptbr-category-lookup', 'fix/system-shop-direct-id-lookup', 'fix/wing-npc-open-panel-822', 'fix/wing-panel-822-main-deploy']
     paths:
       - '.github/workflows/build-ptbr-flash-language.yml'
       - 'tools/flash-language/**'
