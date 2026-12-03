@@ -330,17 +330,19 @@ func (s *Service) validateNormalSkillRequest(ctx context.Context, charID int64, 
 const skillReqRebirthSentinel = 10
 
 // maxSkillLevelForClassRank translates the persisted class progression (cl=0..5)
-// into the maximum learnable magic level. Rank 0 is the entry/beginner stage;
-// rank 5 is the top master stage and remains capped at level 10.
+// into the maximum learnable magic level. Rank 0 is the unpromoted trainee;
+// ranks 1..5 are Beginner, Intermediate, Advanced, Professional and Master.
 func maxSkillLevelForClassRank(classRank int) int {
 	switch {
 	case classRank <= 0:
-		return 3
+		return 1
 	case classRank == 1:
-		return 5
+		return 3
 	case classRank == 2:
-		return 7
+		return 5
 	case classRank == 3:
+		return 7
+	case classRank == 4:
 		return 9
 	default:
 		return 10
