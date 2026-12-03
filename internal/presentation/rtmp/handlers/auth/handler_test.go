@@ -1090,6 +1090,34 @@ func TestSkillSetUserBar_AcceptsStringSlot(t *testing.T) {
 	}
 }
 
+
+func TestSkillSetUserBar_AcceptsNinthShortcutSlot(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
+	char.ID = 4015
+	charRepo := &authTestCharacterRepo{char: char}
+	charService := appchar.NewService(charRepo, zap.NewNop())
+	skillRepo := &authTestSkillRepo{owned: map[int64]map[int]bool{char.ID: {1201: true}}}
+	skillService := appskill.NewService(skillRepo, zap.NewNop())
+	h := NewHandler(nil, charService, nil, nil, nil, skillService, nil, zap.NewNop())
+	ctx := &rtmp.RPCContext{
+		Context: context.Background(),
+		ConnID: 1,
+		CharacterID: "4015",
+		Connection: rtmp.NewConnection(1, nil, nil, zap.NewNop()),
+	}
+
+	if _, err := h.SkillSetUserBar(ctx, []interface{}{float64(1201), float64(3), "9"}); err != nil {
+		t.Fatalf("SkillSetUserBar slot 9 error = %v", err)
+	}
+	settings := charRepo.char.PMProcessData[interfaceSettingsPMKey].(map[string]interface{})
+	if got := settings["st9"]; got != 52 {
+		t.Fatalf("settings[st9] = %v, want 52", got)
+	}
+	if got := settings["sid9"]; got != 1201 {
+		t.Fatalf("settings[sid9] = %v, want 1201", got)
+	}
+}
+
 func TestSkillSetBattle_PersistsPetSkillSlot(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
 	char.ID = 4005
