@@ -245,6 +245,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("icl", h.SendCharList)
 	dispatcher.Register("us", h.UpdateSettings)
 	dispatcher.Register("uif", h.UpdateInterfaceSetting)
+	dispatcher.Register("setGoldLock", h.SetGoldLock)
 	dispatcher.Register("skillSetUserBar", h.SkillSetUserBar)
 	dispatcher.Register("skillSetBattle", h.SkillSetBattle)
 	dispatcher.Register("getTodayOnlineTime", h.GetTodayOnlineTime)
