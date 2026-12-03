@@ -640,6 +640,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	awakenHandler.RegisterHandlers(dispatcher)
 
 	petTalentService := apppettalent.NewService(statFeatureRepo, characterRepo, itemService, gameDataManager, log)
+	petTalentService.SetPMExperienceService(premiumService)
 	petTalentHandler := pettalenthandler.NewHandler(petTalentService, log)
 	petTalentHandler.RegisterHandlers(dispatcher)
 

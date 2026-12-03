@@ -355,7 +355,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 	colorCode := int(math.Ceil(shopSlot.Quality / 5))
 
 	// Bind item if purchased with GoldBind (currencyType = 3 || currencyType == 1)
-	binded := (currencyType == 3 || currencyType == 1)
+	binded := isShopPurchaseBound(currencyType)
 	beforeStacks, err := s.snapshotPurchaseBagStacks(ctx, characterID, int(shopSlot.ItemID), itType, binded)
 	if err != nil {
 		return nil, err
@@ -870,4 +870,12 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		NewMoney:      newMoney,
 		CurrencyType:  currencyType,
 	}, nil
+}
+
+
+// isShopPurchaseBound keeps bound-currency semantics explicit: bound gold/paper
+// gold (3) and bound silver (1) bind the purchased item; ordinary gold (4)
+// and ordinary silver (2) do not.
+func isShopPurchaseBound(currencyType int) bool {
+	return currencyType == 3 || currencyType == 1
 }

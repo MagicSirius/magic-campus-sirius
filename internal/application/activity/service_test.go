@@ -563,6 +563,39 @@ func TestGrantDailyLoginPMExp_AwardsOncePerDayAndUpdatesMirrorLevel(t *testing.T
 	}
 }
 
+func TestGrantDailyLoginPMExp_VIP3Gets2000AndResetsAtLocalMidnightIncludingYear(t *testing.T) {
+	loc := time.FixedZone("ServerLocal", -3*60*60)
+	now := time.Date(2026, 12, 31, 23, 59, 0, 0, loc)
+	accountID := uuid.New()
+	char := domainchar.NewCharacter(accountID, "pm-midnight", 1, 0)
+	char.ID = 1099
+	char.VIPType = 3
+	expiresAt := now.Add(180 * dayDuration)
+	char.VIPExpiresAt = &expiresAt
+	char.PMExp = 100
+	account := &domainauth.Account{ID: accountID, VIPLevel: 3}
+	charRepo := newPremiumTestCharacterRepo(char)
+	accountRepo := newPremiumTestAccountRepo(account)
+	service := NewPremiumService(charRepo, accountRepo, nil)
+	currentNow := now
+	service.SetNowFunc(func() time.Time { return currentNow })
+
+	first, err := service.GrantDailyLoginPMExp(context.Background(), char.ID)
+	if err != nil || first == nil || first.Delta != 2000 {
+		t.Fatalf("first daily grant = %#v, err=%v; want 2000", first, err)
+	}
+	if duplicate, err := service.GrantDailyLoginPMExp(context.Background(), char.ID); err != nil || duplicate != nil {
+		t.Fatalf("same-day duplicate = %#v, err=%v; want nil", duplicate, err)
+	}
+
+	// Cross local midnight and the calendar year boundary.
+	currentNow = time.Date(2027, 1, 1, 0, 0, 1, 0, loc)
+	second, err := service.GrantDailyLoginPMExp(context.Background(), char.ID)
+	if err != nil || second == nil || second.Delta != 2000 {
+		t.Fatalf("post-midnight daily grant = %#v, err=%v; want 2000", second, err)
+	}
+}
+
 func TestGetPMState_GrantsPMFindbackForMissedTrackedDailyRights(t *testing.T) {
 	now := time.Date(2026, 4, 4, 9, 0, 0, 0, time.UTC)
 	accountID := uuid.New()
