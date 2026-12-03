@@ -20,7 +20,8 @@ func isClassProgressionQuestID(questID int) bool {
 			}
 		}
 	}
-	return questID == 645 || questID == 677 || questID == 2470 || questID == 2471
+	return questID == 645 || questID == 677 || questID == 2470 || questID == 2471 ||
+		questID == 4044 || questID == 4045 || questID == 5413 || questID == 5414
 }
 
 func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
@@ -42,6 +43,12 @@ func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	}
 	if completed[stages[3]] && completed[2470] && completed[2471] {
 		rank = 3
+	}
+	if completed[stages[4]] && completed[4044] && completed[4045] {
+		rank = 4
+	}
+	if completed[stages[5]] && completed[5413] && completed[5414] {
+		rank = 5
 	}
 	return rank
 }
