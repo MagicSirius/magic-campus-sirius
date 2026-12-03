@@ -115,14 +115,27 @@ func (s *Service) ApplyMonsterTuning(template NPCTemplateData, isBoss bool) NPCT
 	}
 	hp, attack, defense, magicDefense, boss := s.monsterTuningProvider.MonsterStatMultipliers()
 	normalize := func(value float64) float64 {
-		if math.IsNaN(value) || math.IsInf(value, 0) || value <= 0 { return 1 }
-		if value < 0.1 { return 0.1 }
-		if value > 10 { return 10 }
+		if math.IsNaN(value) || math.IsInf(value, 0) || value <= 0 {
+			return 1
+		}
+		if value < 0.1 {
+			return 0.1
+		}
+		if value > 10 {
+			return 10
+		}
 		return value
 	}
-	hp, attack, defense, magicDefense, boss = normalize(hp), normalize(attack), normalize(defense), normalize(magicDefense), normalize(boss)
+	hp = normalize(hp)
+	attack = normalize(attack)
+	defense = normalize(defense)
+	magicDefense = normalize(magicDefense)
+	boss = normalize(boss)
+
 	factor := 1.0
-	if isBoss { factor = boss }
+	if isBoss {
+		factor = boss
+	}
 	template.Life = scaleMonsterStat(template.Life, hp*factor)
 	template.Attack = scaleMonsterStat(template.Attack, attack*factor)
 	template.MagicAttack = scaleMonsterStat(template.MagicAttack, attack*factor)
@@ -132,16 +145,24 @@ func (s *Service) ApplyMonsterTuning(template NPCTemplateData, isBoss bool) NPCT
 }
 
 func scaleMonsterStat(value int, multiplier float64) int {
-	if value <= 0 { return value }
-	if multiplier < 0.01 { multiplier = 0.01 }
-	if multiplier > 100 { multiplier = 100 }
+	if value <= 0 {
+		return value
+	}
+	if multiplier < 0.01 {
+		multiplier = 0.01
+	}
+	if multiplier > 100 {
+		multiplier = 100
+	}
 	scaled := int(math.Round(float64(value) * multiplier))
-	if scaled < 1 { return 1 }
+	if scaled < 1 {
+		return 1
+	}
 	return scaled
 }
 
 func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTemplateData {
-		profile := stats.Profile{
+	profile := stats.Profile{
 		SeedHP:          50,
 		SeedMP:          20,
 		SeedHit:         100,
