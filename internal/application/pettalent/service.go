@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	domainchar "mcgame-server/internal/application/activity"
+	"mcgame-server/internal/application/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
