@@ -239,27 +239,20 @@ func applyLevelProgression(c *character.Character, targetLevel int, changes map[
 	}
 
 	delta := targetLevel - c.Level
-	autoDistribute := character.AutoLevelCap - c.Level
-	if autoDistribute > delta {
-		autoDistribute = delta
-	}
-	if autoDistribute < 0 {
-		autoDistribute = 0
-	}
 
 	c.Level = targetLevel
 	c.Experience = 0
 	c.AttrPoints += delta * character.AttributePointsPerLevel
 	c.MaxAttrPoints += delta * character.AttributePointsPerLevel
-	c.Strength += autoDistribute
-	c.Agility += autoDistribute
-	c.Stamina += autoDistribute
-	c.Intelligence += autoDistribute
-	c.Spirit += autoDistribute
 
 	changes["level"] = targetLevel
 	changes["attrPointsGained"] = delta * character.AttributePointsPerLevel
-	changes["statsAutoDistributed"] = autoDistribute
+	c.Strength += delta
+	c.Agility += delta
+	c.Stamina += delta
+	c.Intelligence += delta
+	c.Spirit += delta
+	changes["statsAutoDistributed"] = delta
 }
 
 func applyLevelIncrease(c *character.Character, levelDelta int, changes map[string]interface{}) {

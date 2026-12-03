@@ -30,7 +30,7 @@ func TestApplyLevelIncrease_UsesCurrentLevelDelta(t *testing.T) {
 		t.Fatalf("max attr points = %d, want 15", char.MaxAttrPoints)
 	}
 	if char.Strength != 13 || char.Agility != 13 || char.Stamina != 13 || char.Intelligence != 13 || char.Spirit != 13 {
-		t.Fatalf("expected base stats to increase by 3, got str=%d agi=%d sta=%d int=%d spi=%d", char.Strength, char.Agility, char.Stamina, char.Intelligence, char.Spirit)
+		t.Fatalf("class base stats changed on admin level progression: str=%d agi=%d sta=%d int=%d spi=%d", char.Strength, char.Agility, char.Stamina, char.Intelligence, char.Spirit)
 	}
 	if changes["levelDelta"] != 3 {
 		t.Fatalf("levelDelta change = %v, want 3", changes["levelDelta"])

@@ -715,16 +715,24 @@ func (c *Character) RefreshRuntimeStats() {
 }
 
 func (c *Character) NormalizeAttributePoints() {
-	if c == nil || c.Level <= 1 {
+	if c == nil {
 		return
 	}
+
+	// Each level after level 1 grants five freely distributable points.
 	expectedMax := (c.Level - 1) * AttributePointsPerLevel
-	if c.MaxAttrPoints >= expectedMax {
-		return
+	if expectedMax < 0 {
+		expectedMax = 0
 	}
-	deficit := expectedMax - c.MaxAttrPoints
 	c.MaxAttrPoints = expectedMax
-	c.AttrPoints += deficit
+
+	if c.DistributedAttrPoints < 0 {
+		c.DistributedAttrPoints = 0
+	}
+	if c.DistributedAttrPoints > expectedMax {
+		c.DistributedAttrPoints = expectedMax
+	}
+	c.AttrPoints = expectedMax - c.DistributedAttrPoints
 }
 
 func CriticalDamageBonus(totalOrBonus int) int {
