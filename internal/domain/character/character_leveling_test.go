@@ -367,3 +367,42 @@ func TestNormalizeAttributePoints_Idempotent(t *testing.T) {
 		t.Fatalf("AttrPoints drifted on second call: %d, want %d", char.AttrPoints, firstAttr)
 	}
 }
+
+
+func TestManualLevelUp_159To160HardCap(t *testing.T) {
+	char := NewCharacter(uuid.New(), "tester", 1, 0)
+	char.Level = MaxLevel - 1
+	char.Experience = char.ExperienceForLevel(MaxLevel) + 999999999
+
+	if !char.ManualLevelUp() {
+		t.Fatal("expected level up from 159 to 160")
+	}
+	if char.Level != MaxLevel {
+		t.Fatalf("level = %d, want %d", char.Level, MaxLevel)
+	}
+	if char.Experience != 0 {
+		t.Fatalf("experience = %d, want 0 at max level", char.Experience)
+	}
+	if got, want := char.CumulativeExpCapped(), playerLevelCumulativeExp(MaxLevel); got != want {
+		t.Fatalf("CumulativeExpCapped() = %d, want %d", got, want)
+	}
+}
+
+func TestGainExperience_AtMaxLevelDoesNotOverflow(t *testing.T) {
+	char := NewCharacter(uuid.New(), "tester", 1, 0)
+	char.Level = MaxLevel
+	char.Experience = 123456789
+
+	if char.GainExperience(999999999) {
+		t.Fatal("expected no level up at max level")
+	}
+	if char.Level != MaxLevel {
+		t.Fatalf("level = %d, want %d", char.Level, MaxLevel)
+	}
+	if char.Experience != 123456789 {
+		t.Fatalf("experience = %d, want unchanged", char.Experience)
+	}
+	if got, want := char.CumulativeExpCapped(), playerLevelCumulativeExp(MaxLevel); got != want {
+		t.Fatalf("CumulativeExpCapped() = %d, want %d", got, want)
+	}
+}
