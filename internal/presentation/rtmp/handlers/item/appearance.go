@@ -35,7 +35,7 @@ func (h *Handler) sendEquipAppearanceCallbacks(ctx *rtmp.RPCContext, char *chara
 	// Resolve the resource from the exact item being equipped. During tier
 	// evolution, the inventory row has just been replaced and an aggregate
 	// equipment read can still reflect the previous cached state.
-	itemResCode := resolveEquipmentResCode(tpl, char.Gender)
+	itemResCode := h.itemService.ResolveEquipmentResCode(equippedItem.TemplateID, char.Gender)
 
 	switch int(tpl.Position) {
 	case handlerEquipmentPositionWeapon:
