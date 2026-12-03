@@ -593,13 +593,8 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
-	var skillID int
-	switch v := args[0].(type) {
-	case float64:
-		skillID = int(v)
-	case int:
-		skillID = v
-	default:
+	skillID, ok := parseSkillRPCInt(args[0])
+	if !ok || skillID <= 0 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
@@ -649,29 +644,58 @@ func (h *Handler) LearnSkill(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	return true, nil
 }
 
+// parseSkillRPCInt accepts the numeric representations used by AMF/Flash
+// and by tests or alternate clients. AMF numbers commonly arrive as float64.
+func parseSkillRPCInt(value interface{}) (int, bool) {
+	switch v := value.(type) {
+	case float64:
+		if v != float64(int(v)) {
+			return 0, false
+		}
+		return int(v), true
+	case float32:
+		if v != float32(int(v)) {
+			return 0, false
+		}
+		return int(v), true
+	case int:
+		return v, true
+	case int32:
+		return int(v), true
+	case int64:
+		return int(v), true
+	case uint:
+		return int(v), true
+	case uint32:
+		return int(v), true
+	case uint64:
+		return int(v), true
+	case string:
+		n, err := strconv.Atoi(v)
+		return n, err == nil
+	default:
+		return 0, false
+	}
+}
+
 func parseSkillLearnPosition(args []interface{}) (*int, bool, error) {
 	if len(args) < 2 {
 		return nil, false, nil
 	}
-
-	switch v := args[1].(type) {
-	case float64:
-		position := int(v)
-		if position <= 0 {
-			return nil, true, nil
-		}
-		return &position, true, nil
-	case int:
-		position := v
-		if position <= 0 {
-			return nil, true, nil
-		}
-		return &position, true, nil
-	case nil:
+	if args[1] == nil {
 		return nil, true, nil
-	default:
-		return nil, false, pkgerrors.ErrInvalidArgs
 	}
+
+	position, ok := parseSkillRPCInt(args[1])
+	if !ok {
+		// Position is optional UI metadata. A client-specific representation
+		// must not block the actual skill learn/upgrade RPC.
+		return nil, false, nil
+	}
+	if position <= 0 {
+		return nil, true, nil
+	}
+	return &position, true, nil
 }
 
 func shouldResolveDefeatedPlayerBattle(battle *combatdomain.Battle, characterID int64) bool {
