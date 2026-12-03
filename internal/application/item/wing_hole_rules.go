@@ -31,3 +31,30 @@ func ResolveNextWingHoleCost(openHoles int) (WingHoleCost, error) {
 		Silver:   WingHoleSilverCost,
 	}, nil
 }
+
+// WingHolePlan follows the Flash decimal encoding: tens = first group,
+// units = second group. Each group has its own escalating material cost.
+type WingHolePlan struct {
+    Encoded int
+    Feathers int
+    Silver int64
+}
+
+func ResolveWingHolePlan(color, encoded int) (WingHolePlan, error) {
+    caps := [...]int{2, 2, 2, 3, 5}
+    if color < 0 || color >= len(caps) || encoded < 0 {
+        return WingHolePlan{}, fmt.Errorf("invalid wing quality or socket state")
+    }
+    a, b := encoded/10, encoded%10
+    cap := caps[color]
+    if a > cap || b > cap || a < b || a-b > 1 || (a == cap && b == cap) {
+        return WingHolePlan{}, fmt.Errorf("invalid or full wing socket state")
+    }
+    count, next := a, encoded+10
+    if a > b {
+        count, next = b, encoded+1
+    }
+    cost, err := ResolveNextWingHoleCost(count)
+    if err != nil { return WingHolePlan{}, err }
+    return WingHolePlan{Encoded: next, Feathers: cost.Feathers, Silver: cost.Silver}, nil
+}
