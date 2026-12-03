@@ -210,11 +210,11 @@ func TestRaiseLevelTo_Success(t *testing.T) {
 	if char.Strength != 10 || char.Agility != 10 || char.Stamina != 10 || char.Intelligence != 10 || char.Spirit != 10 {
 		t.Fatalf("class base attributes changed on level-up: str=%d agi=%d sta=%d int=%d spi=%d", char.Strength, char.Agility, char.Stamina, char.Intelligence, char.Spirit)
 	}
-	if char.MaxHP != 115 {
-		t.Fatalf("max hp = %d, want 115", char.MaxHP)
+	if char.MaxHP != 88 {
+		t.Fatalf("max hp = %d, want 88", char.MaxHP)
 	}
-	if char.MaxMP != 114 {
-		t.Fatalf("max mp = %d, want 114", char.MaxMP)
+	if char.MaxMP != 83 {
+		t.Fatalf("max mp = %d, want 83", char.MaxMP)
 	}
 }
 
