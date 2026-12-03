@@ -97,6 +97,9 @@ func (s *Service) CanAcceptQuestWithSnapshot(ctx context.Context, char *characte
 	}
 
 	questID := int(questTpl.ID)
+	if requiredRank := requiredClassPromotionRank(char.ClassID, questID); requiredRank > 0 && char.ClassRank < requiredRank-1 {
+		return false, "Previous class promotion not completed"
+	}
 	if activeQuestIDs != nil && activeQuestIDs[questID] {
 		return false, "Quest already in progress"
 	}
@@ -877,6 +880,17 @@ func (s *Service) consumeCollectObjectiveItems(ctx context.Context, qp *quest.Qu
 		colorCode  int
 	}
 	requiredByKey := make(map[itemKey]int)
+
+	hasCollectObjective := false
+	for _, obj := range qp.Objectives {
+		if obj.Type == quest.ObjectiveCollectItem && obj.Required > 0 {
+			hasCollectObjective = true
+			break
+		}
+	}
+	if hasCollectObjective && s.itemService == nil {
+		return nil, nil, errors.New("item service unavailable; cannot consume quest plates")
+	}
 
 	if s.itemService != nil {
 		for _, obj := range qp.Objectives {
