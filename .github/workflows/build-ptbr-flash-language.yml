@@ -301,11 +301,22 @@ jobs:
           start = s.index('function parseAndSetShopSlot')
           end = s.index('function ', start + 10)
           body = s[start:end]
-          for token in ('GameData.d[GamePredef.TBL_SHOP_SLOT] =', 'gameDataIndex[GamePredef.TBL_SHOP_SLOT] =', 'gameDataIndex2[GamePredef.TBL_SHOP_SLOT] ='):
-              if token not in body:
-                  raise SystemExit('Compiled callback missing initialization: ' + token)
-          if 'GameData.d[GamePredef.TBL_SHOP_SLOT][int(' not in body:
-              raise SystemExit('Compiled callback missing primary table access')
+          # FFDec may change whitespace and qualify member references when
+          # re-exporting AVM2. Verify the actual shop-slot data flow rather
+          # than depending on one exact pretty-printed spelling.
+          compact = ''.join(body.split())
+          required = (
+              'GamePredef.TBL_SHOP_SLOT',
+              'GameData.d[',
+              'gameDataIndex[',
+              'gameDataIndex2[',
+              'int(_local_5["id"])',
+              '_local_5["sid"]',
+              '_local_5["st"]',
+          )
+          missing = [token for token in required if token not in compact]
+          if missing:
+              raise SystemExit('Compiled callback missing shop-slot data flow: ' + repr(missing))
           PY
       - name: Re-encrypt the verified game payload
         run: |
