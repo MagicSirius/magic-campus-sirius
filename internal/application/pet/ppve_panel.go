@@ -206,6 +206,7 @@ func (s *PPVEService) IncreaseChallengeTime(ctx context.Context, charID int64) (
 		return nil, err
 	}
 
+	s.grantGoldSpendPMExp(ctx, charID, cost)
 	state.GoldTime++
 	state.GoldClgTime++
 	state.FreeTime++
@@ -255,6 +256,7 @@ func (s *PPVEService) ExchangeKPByGold(ctx context.Context, charID int64) (*PPVE
 		return nil, err
 	}
 
+	s.grantGoldSpendPMExp(ctx, charID, int64(ppveKPByGoldCost))
 	state.Gold4AwardTimeDaily++
 	state.KP += ppveKPByGoldYield
 	if err := s.saveState(ctx, charID, state); err != nil {

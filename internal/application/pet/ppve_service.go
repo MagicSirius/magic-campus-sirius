@@ -70,10 +70,20 @@ type PPVEService struct {
 	gameData PPVEGameData
 	rank     PPVERankProvider
 	logger   *zap.Logger
+	pmExpService PMExperienceGrantor
 }
 
 func NewPPVEService(repo domainfeature.Repository, chars domainchar.Repository, logger *zap.Logger) *PPVEService {
 	return &PPVEService{repo: repo, chars: chars, logger: logger}
+}
+
+func (s *PPVEService) SetPMExperienceService(service PMExperienceGrantor) { s.pmExpService = service }
+func (s *PPVEService) grantGoldSpendPMExp(ctx context.Context, charID, amount int64) {
+	if amount > 0 && s.pmExpService != nil {
+		if _, err := s.pmExpService.ChangePMExp(ctx, charID, amount); err != nil && s.logger != nil {
+			s.logger.Error("ppve: PM experience grant failed", zap.Int64("character_id", charID), zap.Int64("gold_spent", amount), zap.Error(err))
+		}
+	}
 }
 
 func (s *PPVEService) SetRankProvider(p PPVERankProvider) {

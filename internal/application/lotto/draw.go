@@ -134,9 +134,8 @@ func (s *Service) Draw(ctx context.Context, charID int64, drawType, num int) ([]
 			return nil, ErrLottoInsufficient
 		}
 		char.Gold -= cost
-		if uerr := s.chars.Update(ctx, char); uerr != nil {
-			return nil, uerr
-		}
+		if uerr := s.chars.Update(ctx, char); uerr != nil { return nil, uerr }
+		if s.pmExpService != nil { if _, perr := s.pmExpService.ChangePMExp(ctx, charID, cost); perr != nil { s.logger.Error("lotto: PM experience grant failed", zap.Int64("character_id", charID), zap.Int64("gold_spent", cost), zap.Error(perr)) } }
 	}
 
 	for i := 0; i < num; i++ {
