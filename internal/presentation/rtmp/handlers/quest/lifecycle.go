@@ -311,6 +311,12 @@ func (h *Handler) FinishQuest(ctx *rtmp.RPCContext, args []interface{}) (interfa
 			_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"cl": newCL})
 		}
 
+		if gained, ok := rewards["rebirthExpGained"].(int64); ok && gained > 0 {
+			if current, ok := rewards["rebirthExp"].(int64); ok {
+				_ = ctx.Connection.SendCallback("onUPP", map[string]interface{}{"expRe": current})
+			}
+		}
+
 		if notified, ok := rewards["notifiedItems"].([]map[string]interface{}); ok {
 			for _, nItem := range notified {
 				_ = ctx.Connection.SendCallback("onAddItem", nItem)
