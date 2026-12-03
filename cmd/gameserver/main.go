@@ -292,6 +292,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	combatService := appcombat.NewService(battleRepo, battleLogRepo, skillRepo, characterRepo, npcRepo, petRepo, log)
 	combatService.SetGameDataManager(gameDataManager)
+	combatService.SetMonsterTuningProvider(configStore)
 	combatService.SetEquipmentStatsProvider(itemService)
 	timeoutHandler := appbattle.NewTimeoutHandler(log)
 	timeoutHandler.SetSkillGetter(appcombat.NewGamedataSkillAdapter(gameDataManager))
