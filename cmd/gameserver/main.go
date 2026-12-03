@@ -458,6 +458,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	sceneHandler.RegisterHandlers(dispatcher)
 
 	itemHandler := itemhandler.NewHandler(itemService, sceneService, charService, rtmpServer.GetSceneManager(), gameDataManager, log)
+	itemHandler.SetPMExperienceService(premiumService)
 	itemHandler.SetAccountRepository(accountRepo)
 	itemHandler.SetInterfaceSettingsRepository(characterInterfaceSettingsRepo)
 	itemHandler.SetPetService(petService)

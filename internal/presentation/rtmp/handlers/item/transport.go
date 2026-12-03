@@ -120,6 +120,7 @@ func (h *Handler) chargeAndTransport(
 	}
 
 	var paidWithGold bool
+	var goldSpent int64
 	var char *character.Character
 	if consumedItem == nil {
 		char, err = h.charService.GetByID(ctx.Context, characterID)
@@ -131,6 +132,7 @@ func (h *Handler) chargeAndTransport(
 			return nil, nil
 		}
 		charDeductGold(char, goldCost)
+		if char.SelectedGoldType == 4 { goldSpent = goldCost }
 		if err := h.charService.Update(ctx.Context, char); err != nil {
 			return nil, err
 		}
@@ -139,6 +141,11 @@ func (h *Handler) chargeAndTransport(
 
 	if err := h.performTransport(ctx, characterID, newMapID, isGroupTransport, templateID); err != nil {
 		return nil, err
+	}
+	if goldSpent > 0 && h.pmExpService != nil {
+		if _, err := h.pmExpService.ChangePMExp(ctx.Context, characterID, goldSpent); err != nil {
+			h.logger.Error("transport: PM experience grant failed", zap.Int64("character_id", characterID), zap.Int64("gold_spent", goldSpent), zap.Error(err))
+		}
 	}
 
 	h.sendTransportCostCallback(ctx, consumedItem, char, paidWithGold)

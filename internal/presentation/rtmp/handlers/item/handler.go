@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"sync"
 
+	"mcgame-server/internal/application/activity"
 	appbuff "mcgame-server/internal/application/buff"
 	appfairy "mcgame-server/internal/application/fairy"
 	appchar "mcgame-server/internal/application/character"
@@ -36,6 +37,8 @@ type pendingGiftBox struct {
 	Choices []*appitem.GiftBoxChoice
 	GetNum  int
 }
+
+type PMExperienceGrantor interface { ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error) }
 
 type MWSkillGranter interface {
 	GrantOnEquip(ctx context.Context, charID int64, equip *domainitem.Item) error
@@ -75,6 +78,7 @@ type Handler struct {
 	groupStateRefresher     func(ctx context.Context, groupID int64)
 	groupPersonalLeave      func(ctx context.Context, charID int64)
 	mwSkillGranter          MWSkillGranter
+	pmExpService            PMExperienceGrantor
 	mwSkillUpdatePusher     func(ctx context.Context, conn *rtmp.Connection, charID int64)
 }
 
@@ -130,6 +134,8 @@ func (h *Handler) SetGroupStateRefresher(fn func(ctx context.Context, groupID in
 func (h *Handler) SetGroupPersonalLeaveHandler(fn func(ctx context.Context, charID int64)) {
 	h.groupPersonalLeave = fn
 }
+
+func (h *Handler) SetPMExperienceService(service PMExperienceGrantor) { h.pmExpService = service }
 
 func (h *Handler) SetMWSkillGranter(g MWSkillGranter) {
 	h.mwSkillGranter = g
