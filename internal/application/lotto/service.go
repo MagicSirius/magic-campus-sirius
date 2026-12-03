@@ -10,6 +10,7 @@ package lotto
 
 import (
 	"context"
+	"mcgame-server/internal/application/activity"
 	"fmt"
 	"math/rand"
 	"strconv"
@@ -38,12 +39,15 @@ type LottoCharProvider interface {
 	Update(ctx context.Context, c *domainchar.Character) error
 }
 
+type PMExperienceGrantor interface { ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error) }
+
 type Service struct {
 	featureRepo domainfeature.Repository
 	itemService *appitem.Service
 	gameData    LottoGameData
 	chars       LottoCharProvider
 	logger      *zap.Logger
+	pmExpService PMExperienceGrantor
 	rng         *rand.Rand
 	rngMu       sync.Mutex
 }
@@ -62,6 +66,8 @@ func (s *Service) SetItemService(svc *appitem.Service) {
 func (s *Service) SetGameData(gd LottoGameData) {
 	s.gameData = gd
 }
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) { s.pmExpService = service }
 
 func (s *Service) SetCharRepository(repo LottoCharProvider) {
 	s.chars = repo
