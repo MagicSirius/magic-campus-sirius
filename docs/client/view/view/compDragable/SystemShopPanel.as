@@ -2441,6 +2441,34 @@ package com.qeedoo.ui.view.compDragable
 
         private function buy():void
         {
+            var goldCost:Number = 0;
+            if (_selectedSlot && !isBuyLimit)
+            {
+                goldCost = Number(_selectedSlot.slotData.gold);
+            }
+            else if (_selectedLimitSlot && isBuyLimit)
+            {
+                goldCost = Number(_selectedLimitSlot.slotData.gold);
+            };
+            if (goldCost > 0)
+            {
+                Alert.show("Esta compra consumirá " + goldCost + " Ouro. Deseja continuar?", "Confirmar gasto", (Alert.YES | Alert.NO), null, confirmGoldPurchase);
+                return;
+            };
+            continueBuy();
+        }
+
+        private function confirmGoldPurchase(event:CloseEvent):void
+        {
+            if (event == null || event.detail != Alert.YES)
+            {
+                return;
+            };
+            continueBuy();
+        }
+
+        private function continueBuy():void
+        {
             var bagpanel:Object = _core.view.getUI(ViewManager.PANEL_BAG);
             var func:Function = function (_arg_1:String):void
             {
