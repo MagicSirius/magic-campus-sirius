@@ -18,6 +18,7 @@ package com.qeedoo.game.object
     import com.qeedoo.game.config.ItemConfig;
     import mx.core.IUITextField;
     import mx.managers.PopUpManager;
+    import mx.rpc.Responder;
     import mx.core.mx_internal;
     import com.qeedoo.game.logic.PetLogic;
     import com.qeedoo.game.data.GameData;
@@ -1918,29 +1919,44 @@ package com.qeedoo.game.object
             {
                 return;
             };
-            if (isLeader)
+            _local_2 = false;
+            for (_local_3 in groupAC)
             {
-                _local_2 = true;
-                for (_local_3 in groupAC)
+                if (((((Charactor(groupAC[_local_3])) && (!(Charactor(groupAC[_local_3]).groupAfk))) && (groupAC[_local_3].id)) && (!(_core.player.id == groupAC[_local_3].id))))
                 {
-                    if (((((Charactor(groupAC[_local_3])) && (!(Charactor(groupAC[_local_3]).groupAfk))) && (groupAC[_local_3].id)) && (!(_core.player.id == groupAC[_local_3].id))))
-                    {
-                        transGroup(_arg_1);
-                        _local_2 = false;
-                        break;
-                    };
+                    _local_2 = true;
+                    break;
                 };
-                if (_local_2)
+            };
+            if (_local_2)
+            {
+                if (isLeader)
+                {
+                    transGroup(_arg_1);
+                }
+                else
                 {
                     transSingle(_arg_1);
                 };
             }
             else
             {
-                transSingle(_arg_1);
+                _core.remote.call("inInstanceMap", new Responder(function (_result:Object):void
+                {
+                    if (_result == true)
+                    {
+                        // Keep the safety confirmation when leaving a private dungeon/labyrinth instance.
+                        transSingle(_arg_1);
+                    }
+                    else
+                    {
+                        // Outside an instance, a solo teleport is immediate. The server
+                        // selects a valid transport pass or charges the normal gold cost.
+                        transTo(_arg_1, false, true);
+                    };
+                }), _core.player.posMapId);
             };
         }
-
         public function set petPK(_arg_1:Number):void
         {
             var _local_2:Object = this._106557274petPK;
