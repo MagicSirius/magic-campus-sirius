@@ -1718,14 +1718,7 @@ package com.qeedoo.ui.view.compDragable
                     };
                     cancelButton.visible = true;
                     cancelButton.includeInLayout = true;
-                    if (ToolKit.isEqual(1, questTree.selectedItem.data.data.type))
-                    {
-                        cancelButton.enabled = false;
-                    }
-                    else
-                    {
-                        cancelButton.enabled = true;
-                    };
+                    cancelButton.enabled = true;
                     qc.initQuest(questTree.selectedItem.data);
                     qc.cb_guide.visible = true;
                     return;
