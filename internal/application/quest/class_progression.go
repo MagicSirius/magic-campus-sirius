@@ -24,6 +24,29 @@ func isClassProgressionQuestID(questID int) bool {
 		questID == 4044 || questID == 4045 || questID == 5413 || questID == 5414
 }
 
+// requiredClassPromotionRank returns the rank the character must already hold
+// before accepting any quest belonging to the next promotion chain.
+func requiredClassPromotionRank(classID, questID int) int {
+	stages, ok := classPromotionQuestIDs[classID]
+	if !ok {
+		return 0
+	}
+	for rank, id := range stages {
+		if id == questID {
+			return rank
+		}
+	}
+	shared := map[int]int{
+		677: 2, 645: 2,
+		2471: 3, 2470: 3,
+		4045: 4, 4044: 4,
+		5414: 5, 5413: 5,
+	}
+	return shared[questID]
+}
+
+// Promotion is strictly sequential: a later completed chain cannot skip an
+// earlier rank, even if stale or imported quest history contains later IDs.
 func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	stages, ok := classPromotionQuestIDs[classID]
 	if !ok || classID < 1 || classID > 6 {
@@ -35,20 +58,29 @@ func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	}
 
 	rank := 0
-	if completed[stages[1]] {
-		rank = 1
-	}
-	if completed[stages[2]] && completed[645] && completed[677] {
-		rank = 2
-	}
-	if completed[stages[3]] && completed[2470] && completed[2471] {
-		rank = 3
-	}
-	if completed[stages[4]] && completed[4044] && completed[4045] {
-		rank = 4
-	}
-	if completed[stages[5]] && completed[5413] && completed[5414] {
-		rank = 5
+	for next := 1; next <= 5; next++ {
+		if !completed[stages[next]] {
+			break
+		}
+		switch next {
+		case 2:
+			if !completed[645] || !completed[677] {
+				return rank
+			}
+		case 3:
+			if !completed[2470] || !completed[2471] {
+				return rank
+			}
+		case 4:
+			if !completed[4044] || !completed[4045] {
+				return rank
+			}
+		case 5:
+			if !completed[5413] || !completed[5414] {
+				return rank
+			}
+		}
+		rank = next
 	}
 	return rank
 }
