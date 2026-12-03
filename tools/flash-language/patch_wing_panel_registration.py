@@ -18,7 +18,7 @@ if wing_import not in source:
     class_decl = source.find("public class PanelLayer")
     if class_decl < 0:
         raise SystemExit("Could not locate PanelLayer class declaration for import insertion.")
-    source = source[:class_decl] + "    " + wing_import + "\\n" + source[class_decl:]
+    source = source[:class_decl] + "    " + wing_import + "\n" + source[class_decl:]
     print("Restored missing WingFuncPanel import in the embedded PanelLayer export.")
 
 array_method = "private function _PanelLayer_Array1_i():Array"
