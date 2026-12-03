@@ -19,6 +19,8 @@ package com.qeedoo.ui.view.compDragable
     import flash.utils.getDefinitionByName;
     import mx.binding.Binding;
     import mx.events.FlexEvent;
+    import mx.controls.Alert;
+    import mx.events.CloseEvent;
     import com.qeedoo.game.config.Language;
     import com.qeedoo.game.predef.GamePredef;
     import flash.events.MouseEvent;
@@ -276,20 +278,17 @@ package com.qeedoo.ui.view.compDragable
             if (_local_2 !== _arg_1)
             {
                 this._1655974669activate = _arg_1;
-                this.dispatchEvent(PropertyChangeEvent.createUpdateEvent(this, "activate", _local_2, _arg_1));
-            };
-        }
-
-        public function activateHeiyaoshiPoint():void
+                this.dispatchEvent(PropertyChangeEvent.createUpdateEvent(this,        public function activateHeiyaoshiPoint():void
         {
             var bagPanel:BagPanel;
             var goldLockFlag:Boolean;
             var gfunc:Function;
+            var confirmGold:Function;
             if (_typeNum == 2)
             {
                 bagPanel = BagPanel(_core.view.getUI(ViewManager.PANEL_BAG));
-                goldLockFlag = bagPanel.goldLockFlag;
-                if (((goldLockFlag) || (!(bagPanel))))
+                goldLockFlag = (bagPanel == null) || bagPanel.goldLockFlag;
+                if (goldLockFlag)
                 {
                     _core.sysMsg(Language.JUHUASUAN_PANEL[15]);
                     gfunc = function (_arg_1:String):void
@@ -299,8 +298,21 @@ package com.qeedoo.ui.view.compDragable
                     _core.view.getUI(ViewManager.PANEL_INPUT).showInput(Language.DELETE_BY_PASS[0], Language.ACTIVEPANEL_S[38], gfunc);
                     return;
                 };
+                confirmGold = function (_arg_1:CloseEvent):void
+                {
+                    if (_arg_1 && _arg_1.detail == Alert.YES)
+                    {
+                        _core.remote.call("activateHeiyaoshiPoint", null, _typeNum, _pointNum);
+                        this.visible = false;
+                    };
+                };
+                Alert.show(str, "", (Alert.YES | Alert.NO), null, confirmGold);
+                return;
             };
             _core.remote.call("activateHeiyaoshiPoint", null, _typeNum, _pointNum);
+            this.visible = false;
+        }
+m, _pointNum);
             this.visible = false;
         }
 
