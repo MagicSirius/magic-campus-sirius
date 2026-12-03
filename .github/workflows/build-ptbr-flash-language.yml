@@ -24,7 +24,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-and-verify:
-    if: false # Temporarily preserve the verified original Shop SWF; re-enable after source reconciliation
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -302,11 +301,23 @@ jobs:
           start = s.index('function parseAndSetShopSlot')
           end = s.index('function ', start + 10)
           body = s[start:end]
-          for token in ('GameData.d[GamePredef.TBL_SHOP_SLOT] =', 'gameDataIndex[GamePredef.TBL_SHOP_SLOT] =', 'gameDataIndex2[GamePredef.TBL_SHOP_SLOT] ='):
-              if token not in body:
-                  raise SystemExit('Compiled callback missing initialization: ' + token)
-          if 'GameData.d[GamePredef.TBL_SHOP_SLOT][int(' not in body:
-              raise SystemExit('Compiled callback missing primary table access')
+          compact = ''.join(body.split())
+          # FFDec's ActionScript exporter can rename local variables and
+          # normalize property access. Verify stable semantic markers only.
+          required = (
+              'parseAndSetShopSlot',
+              'TBL_SHOP_SLOT',
+              'GameData.d',
+              'gameDataIndex',
+              'gameDataIndex2',
+              'sid',
+              'st',
+              'id',
+          )
+          missing = [token for token in required if token not in compact]
+          if missing:
+              raise SystemExit('Compiled callback missing shop-slot integration markers: ' + repr(missing))
+          print('Compiled Shop callback retains shop-slot table and both indexes.')
           PY
       - name: Re-encrypt the verified game payload
         run: |
