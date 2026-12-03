@@ -312,11 +312,50 @@ func (s *Service) validateNormalSkillRequest(ctx context.Context, charID int64, 
 		}
 		return nil, nil, err
 	}
+	if err := validateSkillLevelForClass(template, char); err != nil {
+		if s.logger != nil {
+			s.logger.Warn("Skill level exceeds class progression cap",
+				zap.Int64("character_id", charID),
+				zap.Int("class_rank", char.ClassRank),
+				zap.Int("skill_id", skillID),
+				zap.Int("skill_level", skillTemplateLevel(template)),
+				zap.Int("max_skill_level", maxSkillLevelForClassRank(char.ClassRank)))
+		}
+		return nil, nil, err
+	}
 
 	return template, char, nil
 }
 
 const skillReqRebirthSentinel = 10
+
+// maxSkillLevelForClassRank translates the persisted class progression (cl=0..5)
+// into the maximum learnable magic level. Rank 0 is the entry/beginner stage;
+// rank 5 is the top master stage and remains capped at level 10.
+func maxSkillLevelForClassRank(classRank int) int {
+	switch {
+	case classRank <= 0:
+		return 3
+	case classRank == 1:
+		return 5
+	case classRank == 2:
+		return 7
+	case classRank == 3:
+		return 9
+	default:
+		return 10
+	}
+}
+
+func validateSkillLevelForClass(template *models.SkillTemplate, char *domainchar.Character) error {
+	if template == nil || char == nil {
+		return nil
+	}
+	if skillTemplateLevel(template) > maxSkillLevelForClassRank(char.ClassRank) {
+		return pkgerrors.ErrInsufficientClassRank
+	}
+	return nil
+}
 
 func validateClassRankRequirement(template *models.SkillTemplate, char *domainchar.Character) error {
 	if template == nil || char == nil {
