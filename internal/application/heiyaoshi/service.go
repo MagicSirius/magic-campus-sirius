@@ -5,6 +5,7 @@ package heiyaoshi
 
 import (
 	"context"
+	"mcgame-server/internal/application/activity"
 	"errors"
 	"fmt"
 	"slices"
@@ -32,10 +33,19 @@ type CharacterAccessor interface {
 	Save(ctx context.Context, char *domainchar.Character) error
 }
 
+type PMExperienceGrantor interface {
+	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
+}
+
 type Service struct {
-	repo   domainfeature.Repository
-	chars  CharacterAccessor
-	logger *zap.Logger
+	repo         domainfeature.Repository
+	chars        CharacterAccessor
+	logger       *zap.Logger
+	pmExpService PMExperienceGrantor
+}
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
+	s.pmExpService = service
 }
 
 func NewService(repo domainfeature.Repository, chars CharacterAccessor, logger *zap.Logger) *Service {
@@ -160,12 +170,14 @@ func (s *Service) activate(ctx context.Context, charID int64, figureIdx, pointID
 	goldDescriptor, _ := domainchar.BasicCurrencyDescriptor(domainchar.BasicCurrencyGold)
 	var walletField string
 	var newTotal int
+	goldSpent := int64(0)
 	if useGold {
 		if point.Gold > 0 {
 			if int64(point.Gold) > char.Gold {
 				return nil, ErrInsufficientGold
 			}
 			char.Gold -= int64(point.Gold)
+			goldSpent = int64(point.Gold)
 		}
 		walletField = goldDescriptor.ClientKey
 		newTotal = int(char.Gold)
@@ -209,6 +221,11 @@ func (s *Service) activate(ctx context.Context, charID int64, figureIdx, pointID
 
 	if err := s.persist(ctx, char, state); err != nil {
 		return nil, err
+	}
+	if goldSpent > 0 && s.pmExpService != nil {
+		if _, err := s.pmExpService.ChangePMExp(ctx, charID, goldSpent); err != nil {
+			s.logger.Error("heiyaoshi: failed to grant diamond experience for gold spend", zap.Int64("character_id", charID), zap.Int64("gold_spent", goldSpent), zap.Error(err))
+		}
 	}
 
 	if !useGold {
