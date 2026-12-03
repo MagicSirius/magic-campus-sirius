@@ -38,6 +38,19 @@ func (h *Handler) tryHandleQuestBattleNPCClick(ctx *rtmp.RPCContext, characterID
 	}
 
 	encounterLevel := h.questEncounterLevel(matchedQuestID)
+	if npcID == 96 && matchedQuestID == 2470 {
+		// Preserve the original five-creature profession encounter.
+		var roster []int
+		for _, row := range h.gameData.GetNpcCreaturesByNid(npcID) {
+			if row != nil && int(row.Cid) > 0 {
+				roster = append(roster, int(row.Cid))
+			}
+		}
+		if slices.Contains(roster, 412) {
+			creatureIDs = roster
+			encounterLevel = 80
+		}
+	}
 
 	enemyTemplates := make([]appcombat.NPCTemplateData, 0, len(creatureIDs))
 	for _, cid := range creatureIDs {
@@ -252,6 +265,8 @@ func (h *Handler) broadcastQuestBattleCharState(conn *rtmp.Connection, character
 // legendQuestBattleID permits only the catalog-backed encounters on mixed-purpose NPCs.
 func legendQuestBattleID(npcID int) int {
 	switch npcID {
+	case 96:
+		return 2470
 	case 1840:
 		return 1940
 	case 310:
