@@ -1,0 +1,552 @@
+[
+  {
+    "id": 1,
+    "question": "Qual tribo é representada pelo mestre deste desafio?",
+    "options": [
+      "Tianqiong",
+      "Bandi",
+      "Lingwu",
+      "Liaoyun"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 2,
+    "question": "Quantos acertos consecutivos são exigidos neste desafio?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 3,
+    "question": "Quantas relíquias o Visitante Misterioso solicita?",
+    "options": [
+      "3",
+      "8",
+      "6",
+      "12"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 4,
+    "question": "Qual personagem solicita a reunião das relíquias?",
+    "options": [
+      "Princesa Lótus da Neve",
+      "Mestre Tianqiong",
+      "Mestre Liuhuo",
+      "Visitante Misterioso"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 5,
+    "question": "Qual princesa aparece na etapa final da história?",
+    "options": [
+      "Lótus da Neve",
+      "Rosa do Sol",
+      "Lua de Prata",
+      "Flor do Vento"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 6,
+    "question": "Qual é o nível mínimo de O Retorno da Lenda?",
+    "options": [
+      "90",
+      "120",
+      "100",
+      "140"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 7,
+    "question": "Qual mestre exige insígnias e méritos?",
+    "options": [
+      "Bandi",
+      "Lingwu",
+      "Liuhuo",
+      "Tianqiong"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 8,
+    "question": "Quantas insígnias são exigidas pelo mestre Liuhuo?",
+    "options": [
+      "100",
+      "250",
+      "1000",
+      "500"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 9,
+    "question": "Quantos pontos de mérito são exigidos pelo mestre Liuhuo?",
+    "options": [
+      "15000",
+      "5000",
+      "10000",
+      "20000"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 10,
+    "question": "Qual mestre desafia o jogador a vencer um discípulo?",
+    "options": [
+      "Lingwu",
+      "Bandi",
+      "Liaoyun",
+      "Liuhuo"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 11,
+    "question": "Qual mestre exige habilidades de família no nível 9?",
+    "options": [
+      "Bandi",
+      "Tianqiong",
+      "Lingwu",
+      "Liuhuo"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 12,
+    "question": "Qual mestre exige habilidades de treinamento no nível 6?",
+    "options": [
+      "Lingwu",
+      "Bandi",
+      "Tianqiong",
+      "Liaoyun"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 13,
+    "question": "Qual nível de habilidades de família é exigido pelo mestre Lingwu?",
+    "options": [
+      "9",
+      "6",
+      "7",
+      "8"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 14,
+    "question": "Qual nível de treinamento é exigido pelo mestre Liaoyun?",
+    "options": [
+      "3",
+      "6",
+      "5",
+      "9"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 15,
+    "question": "Qual classe é associada ao mestre Tianqiong?",
+    "options": [
+      "Músico Espiritual",
+      "Médico da Felicidade",
+      "Atirador Mágico",
+      "Soldado Engenheiro"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 16,
+    "question": "Qual tribo valoriza técnicas de cura e suporte?",
+    "options": [
+      "Tianqiong",
+      "Bandi",
+      "Liuhuo",
+      "Lingwu"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 17,
+    "question": "Qual tribo é associada à arte musical?",
+    "options": [
+      "Liaoyun",
+      "Tianqiong",
+      "Lingwu",
+      "Bandi"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 18,
+    "question": "Qual continente é mencionado pelos guardiões do Templo Sagrado?",
+    "options": [
+      "Atlantis",
+      "Wuyou",
+      "Avalon",
+      "Olympus"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 19,
+    "question": "O que o jogador enfrenta no desafio da princesa?",
+    "options": [
+      "Um torneio de pesca",
+      "Uma corrida de montarias",
+      "Seus demônios interiores",
+      "Uma colheita"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 20,
+    "question": "Qual inimigo deve ser derrotado na etapa 11-8?",
+    "options": [
+      "Discípulo do ancião",
+      "Visitante Misterioso",
+      "Mestre Lingwu",
+      "Líder Demoníaco"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 21,
+    "question": "Qual adversário testa a força do jogador na etapa 11-4?",
+    "options": [
+      "Guerreiro de Elite do Templo Sagrado",
+      "Mestre Liuhuo",
+      "Princesa Lótus da Neve",
+      "Chefe da tribo Bối Tư"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 22,
+    "question": "A quem o jogador reporta a situação na etapa 11-2?",
+    "options": [
+      "Mestre Tianqiong",
+      "Chefe da tribo Bối Tư",
+      "Mestre Lingwu",
+      "Princesa Lótus da Neve"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 23,
+    "question": "Qual é a finalidade da etapa 11-5?",
+    "options": [
+      "Pescar",
+      "Comprar uma montaria",
+      "Reunir as relíquias",
+      "Criar uma guilda"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 24,
+    "question": "Qual atributo indica os pontos de vida restantes?",
+    "options": [
+      "MP",
+      "Nível",
+      "Experiência",
+      "HP"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 25,
+    "question": "Qual recurso normalmente é utilizado para lançar magias que consomem mana?",
+    "options": [
+      "MP",
+      "HP",
+      "Ouro",
+      "Mérito"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 26,
+    "question": "Onde ficam os itens carregados pelo personagem?",
+    "options": [
+      "Ranking",
+      "Inventário",
+      "Chat",
+      "Mapa"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 27,
+    "question": "Qual sistema permite guardar itens fora da bolsa principal?",
+    "options": [
+      "Chat",
+      "Ranking",
+      "Armazém",
+      "Mapa"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 28,
+    "question": "Qual sistema reúne jogadores em uma organização permanente?",
+    "options": [
+      "Inventário",
+      "Loja",
+      "Armazém",
+      "Guilda"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 29,
+    "question": "Qual sistema permite comparar a classificação de jogadores?",
+    "options": [
+      "Ranking",
+      "Armazém",
+      "Inventário",
+      "Chat privado"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 30,
+    "question": "Qual ação normalmente aumenta a experiência do personagem?",
+    "options": [
+      "Abrir o mapa",
+      "Concluir missões",
+      "Fechar o chat",
+      "Mudar o volume"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 31,
+    "question": "Qual recurso permite viajar mais rapidamente quando equipado e utilizável?",
+    "options": [
+      "Medalha",
+      "Livro",
+      "Montaria",
+      "Relíquia"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 32,
+    "question": "Qual classe tem um nome associado à música?",
+    "options": [
+      "Atirador Mágico",
+      "Caçador do Sol",
+      "Soldado Engenheiro",
+      "Músico Espiritual"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 33,
+    "question": "Qual classe tem um nome associado à medicina?",
+    "options": [
+      "Médico da Felicidade",
+      "Lutador Artista",
+      "Caçador do Sol",
+      "Atirador Mágico"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 34,
+    "question": "Qual classe tem um nome associado à engenharia?",
+    "options": [
+      "Músico Espiritual",
+      "Soldado Engenheiro",
+      "Lutador Artista",
+      "Caçador do Sol"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 35,
+    "question": "Qual classe tem um nome associado à caça?",
+    "options": [
+      "Médico da Felicidade",
+      "Músico Espiritual",
+      "Caçador do Sol",
+      "Soldado Engenheiro"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 36,
+    "question": "Qual classe tem um nome associado à luta artística?",
+    "options": [
+      "Atirador Mágico",
+      "Caçador do Sol",
+      "Médico da Felicidade",
+      "Lutador Artista"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 37,
+    "question": "Qual é o nome da moeda principal dourada do Sirius?",
+    "options": [
+      "Ouro",
+      "Madeira",
+      "Ferro",
+      "Cristal"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 38,
+    "question": "Qual destas é uma moeda do Sirius?",
+    "options": [
+      "Papel de Madeira",
+      "Papel de Ouro",
+      "Papel de Ferro",
+      "Papel de Pedra"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 39,
+    "question": "Qual destas também é uma moeda do Sirius?",
+    "options": [
+      "Papel de Bronze",
+      "Papel de Cobre",
+      "Papel de Pratas",
+      "Papel de Vidro"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 40,
+    "question": "Qual moeda do Sirius é chamada de Epoint?",
+    "options": [
+      "Ouro",
+      "Pratas",
+      "Papel de Ouro",
+      "Bônus"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 41,
+    "question": "Qual moeda gasta gera experiência VIP no Sirius?",
+    "options": [
+      "Ouro",
+      "Pratas",
+      "Bônus",
+      "Papel de Pratas"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 42,
+    "question": "Qual qualidade é superior à verde na sequência de conquistas do Sirius?",
+    "options": [
+      "Branca",
+      "Azul",
+      "Cinza",
+      "Nenhuma"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 43,
+    "question": "Qual qualidade é superior à roxa na sequência de conquistas do Sirius?",
+    "options": [
+      "Verde",
+      "Branca",
+      "Laranja",
+      "Azul"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 44,
+    "question": "Qual sistema registra feitos alcançados pelo personagem?",
+    "options": [
+      "Armazém",
+      "Leilão",
+      "Pesca",
+      "Conquistas"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 45,
+    "question": "Qual linha do Sirius é destinada à guilda?",
+    "options": [
+      "2",
+      "1",
+      "5",
+      "8"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 46,
+    "question": "Qual linha do Sirius é destinada ao leilão?",
+    "options": [
+      "2",
+      "8",
+      "4",
+      "6"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": 47,
+    "question": "Qual é o número de linhas do Sirius?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": 48,
+    "question": "Qual sistema permite melhorar habilidades aprendidas?",
+    "options": [
+      "Armazém",
+      "Chat",
+      "Mapa",
+      "Treinamento de habilidades"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": 49,
+    "question": "Qual sistema utiliza companheiros que podem lutar ao lado do personagem?",
+    "options": [
+      "Mascotes",
+      "Leilão",
+      "Armazém",
+      "Ranking"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": 50,
+    "question": "Qual ação deve ser realizada após reunir as seis relíquias da missão?",
+    "options": [
+      "Abandonar a missão",
+      "Retornar ao Visitante Misterioso",
+      "Descartar as relíquias",
+      "Criar outro personagem"
+    ],
+    "correctIndex": 1
+  }
+]

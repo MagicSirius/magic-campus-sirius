@@ -33,6 +33,8 @@ const (
 )
 
 type PlayerCache struct {
+	// Serialize database snapshots with atomic inventory operations.
+	persistenceMu sync.Mutex
 	activeSessions map[int64]*PlayerData
 	hotStates      map[int64]*HotStateBuffer
 	mu             sync.RWMutex
@@ -436,6 +438,12 @@ func (c *PlayerCache) SaveAllDirty(ctx context.Context) (*center.SaveStats, erro
 }
 
 func (c *PlayerCache) persistPlayerData(ctx context.Context, data *PlayerData) error {
+	c.persistenceMu.Lock()
+	defer c.persistenceMu.Unlock()
+	return c.persistPlayerDataLocked(ctx, data)
+}
+
+func (c *PlayerCache) persistPlayerDataLocked(ctx context.Context, data *PlayerData) error {
 	snapshot := data.GetDirtySnapshot()
 	hadFailure := false
 
