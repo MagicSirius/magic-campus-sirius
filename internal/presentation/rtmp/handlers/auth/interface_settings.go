@@ -138,7 +138,7 @@ func (h *Handler) SkillSetUserBar(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 	slot, ok := parseIntArg(args[2])
-	if !ok || slot < 1 || slot > 4 {
+	if !ok || slot < 1 || slot > 30 {
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
