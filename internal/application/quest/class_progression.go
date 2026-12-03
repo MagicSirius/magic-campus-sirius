@@ -4,12 +4,12 @@ package quest
 // TBL_QUEST, not by every type-3 quest. Each stage consists of one
 // class-specific 3-1 quest plus the shared 3-2 and 3-3 quests.
 var classPromotionQuestIDs = map[int]map[int]int{
-	1: {1: 686, 2: 143, 3: 2464},
-	2: {1: 687, 2: 287, 3: 2465},
-	3: {1: 688, 2: 639, 3: 2466},
-	4: {1: 690, 2: 640, 3: 2467},
-	5: {1: 689, 2: 643, 3: 2468},
-	6: {1: 691, 2: 644, 3: 2469},
+	1: {1: 686, 2: 143, 3: 2464, 4: 4038, 5: 5407},
+	2: {1: 687, 2: 287, 3: 2465, 4: 4039, 5: 5408},
+	3: {1: 688, 2: 639, 3: 2466, 4: 4040, 5: 5409},
+	4: {1: 690, 2: 640, 3: 2467, 4: 4041, 5: 5410},
+	5: {1: 689, 2: 643, 3: 2468, 4: 4042, 5: 5411},
+	6: {1: 691, 2: 644, 3: 2469, 4: 4043, 5: 5412},
 }
 
 func isClassProgressionQuestID(questID int) bool {
@@ -20,12 +20,13 @@ func isClassProgressionQuestID(questID int) bool {
 			}
 		}
 	}
-	return questID == 645 || questID == 677 || questID == 2470 || questID == 2471
+	return questID == 645 || questID == 677 || questID == 2470 || questID == 2471 ||
+		questID == 4044 || questID == 4045 || questID == 5413 || questID == 5414
 }
 
 func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	stages, ok := classPromotionQuestIDs[classID]
-	if !ok {
+	if !ok || classID < 1 || classID > 6 {
 		return 0
 	}
 	completed := make(map[int]bool, len(completedIDs))
@@ -42,6 +43,12 @@ func classRankFromCompletedQuestIDs(classID int, completedIDs []int) int {
 	}
 	if completed[stages[3]] && completed[2470] && completed[2471] {
 		rank = 3
+	}
+	if completed[stages[4]] && completed[4044] && completed[4045] {
+		rank = 4
+	}
+	if completed[stages[5]] && completed[5413] && completed[5414] {
+		rank = 5
 	}
 	return rank
 }
