@@ -1,0 +1,127 @@
+name: Verify Flash wing panel 822
+on:
+  push:
+    branches: ['fix/wing-npc-open-panel-822']
+    paths:
+      - '.github/workflows/verify-wing-panel-822.yml'
+      - 'tools/flash-language/patch_wing_callback.py'
+      - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-wing-panel-822.yml'
+      - 'tools/flash-language/patch_wing_callback.py'
+      - 'frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027'
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: wing-panel-822-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: 1
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/export work/import work/verify
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+      - name: Install Apache Flex SDK
+        run: |
+          set -euo pipefail
+          mkdir -p work/flex-sdk
+          urls=(
+            "https://downloads.apache.org/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip"
+            "https://archive.apache.org/dist/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip"
+          )
+          downloaded=false
+          for url in "${urls[@]}"; do
+            if curl --fail --location --silent --show-error --retry 2 --retry-all-errors \
+              --connect-timeout 20 --max-time 600 "$url" -o work/flex-sdk.zip; then
+              downloaded=true
+              break
+            fi
+          done
+          test "$downloaded" = true
+          unzip -tq work/flex-sdk.zip
+          unzip -q work/flex-sdk.zip -d work/flex-sdk
+          FLEX_CONFIG="$(find work/flex-sdk -type f -path '*/frameworks/flex-config.xml' -print -quit)"
+          test -n "$FLEX_CONFIG"
+          FLEX_ROOT="$(dirname "$(dirname "$FLEX_CONFIG")")"
+          test -d "$FLEX_ROOT/frameworks"
+          echo "FLEX_ROOT=$FLEX_ROOT" >> "$GITHUB_ENV"
+      - name: Decode original game payload
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          raw = Path('frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027').read_bytes()
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(raw, start=1))
+          if decoded[:3] not in (b'FWS', b'CWS', b'ZWS'):
+              raise SystemExit(f'Invalid decoded SWF signature: {decoded[:3]!r}')
+          Path('work/game-original.swf').write_bytes(decoded)
+          print(f'Original SWF decoded: {len(decoded):,} bytes')
+          PY
+      - name: Export and patch CallBackGlobal
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" \
+            -selectclass com.qeedoo.game.system.CallBackGlobal \
+            -export script work/export work/game-original.swf
+          CALLBACK_AS=work/export/scripts/com/qeedoo/game/system/CallBackGlobal.as
+          test -s "$CALLBACK_AS"
+          python3 tools/flash-language/patch_wing_callback.py "$CALLBACK_AS"
+          mkdir -p work/import/scripts/com/qeedoo/game/system
+          cp "$CALLBACK_AS" work/import/scripts/com/qeedoo/game/system/CallBackGlobal.as
+      - name: Import callback into isolated SWF
+        run: |
+          set -euo pipefail
+          java -Xmx6g -jar "$FFDEC_JAR" \
+            -config "flexSdkLocation=$FLEX_ROOT" \
+            -importScript work/game-original.swf work/game-wing-panel-822.swf work/import
+          test -s work/game-wing-panel-822.swf
+          test "$(stat -c%s work/game-wing-panel-822.swf)" -gt 1000000
+      - name: Re-export and verify callback in compiled SWF
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" \
+            -selectclass com.qeedoo.game.system.CallBackGlobal \
+            -export script work/verify work/game-wing-panel-822.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('work/verify/scripts/com/qeedoo/game/system/CallBackGlobal.as')
+          if not p.is_file():
+              raise SystemExit('Compiled CallBackGlobal class missing')
+          s = p.read_text(encoding='utf-8', errors='replace')
+          required = ['onOpenWingFuncPanel', 'ViewManager.PANEL_WING_FUNC', '.show()']
+          missing = [item for item in required if item not in s]
+          if missing:
+              raise SystemExit(f'Compiled callback verification failed: {missing}')
+          print('Verified: callback opens original Flash wing panel 822.')
+          PY
+      - name: Upload isolated SWF artifact (no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: magic-campus-sirius-wing-panel-822
+          path: work/game-wing-panel-822.swf
+          if-no-files-found: error
+          retention-days: 14
