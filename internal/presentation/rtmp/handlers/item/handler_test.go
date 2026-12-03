@@ -310,6 +310,7 @@ func buildItemTestHandlerWithRepo(t *testing.T, char *domainchar.Character, item
 		{ID: 2002, Position: 14, ResCode: 1414, WavCode: 1415},
 		{ID: 2003, Position: 22, ResCodeMale: 2222},
 		{ID: 2004, Position: 21, ResCodeMale: 2121},
+		{ID: 2005, Position: 3, ResCodeMale: 3333},
 	}
 	equipmentRaws := make([]json.RawMessage, 0, len(equipmentTemplates))
 	for _, template := range equipmentTemplates {
@@ -2729,5 +2730,35 @@ func TestItemHandler_ChangePrefix_RejectsOrangeWithLevel4Materials(t *testing.T)
 	result := resp.(map[string]interface{})
 	if success, ok := result["f"].(bool); !ok || success {
 		t.Fatalf("expected f=false, got %#v", result["f"])
+	}
+}
+
+
+func TestItemHandler_EquipAppearanceUsesReplacementItemTemplate(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Name: "tester", Level: 1}
+	// Simulate the repository's aggregate equipment read still returning the
+	// previous tier while the replacement item is already being pushed.
+	oldWeapon := &domainitem.Item{
+		ID: 303, CharacterID: 1, TemplateID: 2001,
+		ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeEquipped,
+		SlotIndex: 2, StackCount: 1,
+	}
+	newWeapon := &domainitem.Item{
+		ID: 304, CharacterID: 1, TemplateID: 2005,
+		ItemType: domainitem.ItemTypeEquipment, SlotType: domainitem.SlotTypeEquipped,
+		SlotIndex: 2, StackCount: 1,
+	}
+	handler, ctx := buildItemTestHandler(t, char, oldWeapon)
+	transport := &itemCaptureTransport{}
+	ctx.Connection.SetTransport(transport)
+
+	handler.sendEquipAppearanceCallbacks(ctx, char, newWeapon)
+
+	if len(transport.commands) != 1 || transport.commands[0].method != "onEquipOn" {
+		t.Fatalf("weapon equip callbacks = %#v, want one onEquipOn", transport.commands)
+	}
+	payload, ok := transport.commands[0].args[0].(map[string]interface{})
+	if !ok || payload["resCode"] != int64(3333) {
+		t.Fatalf("weapon equip payload = %#v, want replacement resCode=3333", transport.commands[0].args[0])
 	}
 }
