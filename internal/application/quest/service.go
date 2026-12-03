@@ -1195,14 +1195,21 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 	oldRebirthExp := char.RebirthExp
 
 	if questTpl != nil {
-		char.RebirthExp += int64(questTpl.AwardExpRe)
 		questType := int(questTpl.Type)
+		if questTpl.IsRebirth > 0 {
+			char.RebirthExp += int64(questTpl.AwardExpRe)
+		} else {
+			totalExp = int64(questTpl.AwardExpRe)
+		}
 		switch questType {
 		case predef.QuestTypeClass:
 			totalExp = predef.CalcClassQuestExp(char.Level, char.QuestN)
 			totalMoney = predef.CalcClassQuestMoney(char.Level, char.QuestN)
 		default:
-			totalExp = 0 // AwardExpRe is reincarnation EXP, not normal character EXP.
+			// AwardExpRe is normal character EXP unless the quest is flagged as reincarnation.
+			if questTpl.IsRebirth > 0 {
+				totalExp = 0
+			}
 		}
 		if questType == predef.QuestTypeCallboard {
 			multiplier := predef.CallboardMultiplier(int(questTpl.Color))
