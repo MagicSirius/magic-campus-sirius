@@ -239,7 +239,7 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 	markCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	ok, err := h.specialGiftRepo.MarkDelivered(markCtx, campaign.ID, characterID)
+	ok, err = h.specialGiftRepo.MarkDelivered(markCtx, campaign.ID, characterID)
 	if err != nil || !ok {
 		h.logger.Error("special gift delivery confirmation pending", zap.Int64("campaign_id", campaign.ID), zap.Int64("character_id", characterID), zap.Error(err))
 	}
