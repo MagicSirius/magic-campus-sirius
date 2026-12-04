@@ -533,8 +533,10 @@ func (tp *TurnProcessor) getOrderedActors() []*Participant {
 	}
 
 	sort.Slice(actors, func(i, j int) bool {
-		si := float64(actors[i].Speed) * tp.statusManager.GetSpeedModifier(actors[i].ID)
-		sj := float64(actors[j].Speed) * tp.statusManager.GetSpeedModifier(actors[j].ID)
+		ei := tp.participantWithStatusBonuses(actors[i])
+		ej := tp.participantWithStatusBonuses(actors[j])
+		si := float64(ei.Speed) * tp.statusManager.GetSpeedModifier(actors[i].ID)
+		sj := float64(ej.Speed) * tp.statusManager.GetSpeedModifier(actors[j].ID)
 		return si > sj
 	})
 
