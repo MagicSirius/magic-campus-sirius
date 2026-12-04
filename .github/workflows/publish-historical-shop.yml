@@ -1,48 +1,27 @@
-name: Publish verified historical Shop candidate
+name: Restore exact working Shop SWF
 on:
   pull_request:
     paths:
       - '.github/workflows/publish-historical-shop.yml'
 permissions:
   contents: write
-  actions: read
 jobs:
   publish:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publish-original-shop-dec01'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/restore-exact-working-shop-dec01'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
-      - name: Verify source payload and retrieve approved candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Restore exact historical binary without recompilation
         run: |
           set -euo pipefail
           p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
-          git fetch --no-tags origin 3ea5fcb008677e8aee47b3018d022f4f200d7493
-          test "$(git hash-object "$p")" = "$(git rev-parse "3ea5fcb008677e8aee47b3018d022f4f200d7493:$p")"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15822892230/zip > /tmp/shop.zip
-          echo 'db99d38ea424ff5edac54c769f86f32ba0225270b1f461817f200abd8bde28d8  /tmp/shop.zip' | sha256sum -c -
-          mkdir -p /tmp/shop
-          unzip -q /tmp/shop.zip -d /tmp/shop
-          python3 - <<'PY'
-          from pathlib import Path
-          root=Path('/tmp/shop')
-          payload=list(root.rglob('candidate-payload'))
-          swf=list(root.rglob('candidate.swf'))
-          assert len(payload)==len(swf)==1
-          b=payload[0].read_bytes()
-          decoded=bytes(v^(i%3) for i,v in enumerate(b,1))
-          assert decoded==swf[0].read_bytes()
-          assert decoded[:3] in (b'FWS',b'CWS',b'ZWS')
-          Path('frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027').write_bytes(b)
-          PY
-      - name: Commit candidate only to review branch
-        run: |
-          set -euo pipefail
+          git fetch --no-tags origin 875084fdee756742fa9b4c5dc1d530b1871af1a0
+          git show "875084fdee756742fa9b4c5dc1d530b1871af1a0:$p" > "$p"
+          test "$(git hash-object "$p")" = "$(git rev-parse "875084fdee756742fa9b4c5dc1d530b1871af1a0:$p")"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
-          git diff --cached --quiet || git commit -m 'build: publish verified historical Shop candidate'
-          git push origin HEAD:fix/publish-original-shop-dec01
+          git add "$p"
+          git diff --cached --quiet || git commit -m 'restore exact Dec 1 Shop binary'
+          git push origin HEAD:fix/restore-exact-working-shop-dec01
