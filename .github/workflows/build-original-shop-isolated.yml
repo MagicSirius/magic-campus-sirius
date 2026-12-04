@@ -14,13 +14,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Recover original and current SWF
+      - name: Recover previously published and current SWF
         run: |
           set -euo pipefail
           mkdir -p work/original work/current work/ffdec work/import/scripts/com/qeedoo/game/config
           p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
-          curl -fLsS --retry 3 "https://raw.githubusercontent.com/luthebao/mcgame/main/$p" -o work/original/payload
-          test "$(git hash-object work/original/payload)" = a061ba9f9c27693723b624efd9ebd4dac2ee3d31
+          git fetch --no-tags origin 875084fdee756742fa9b4c5dc1d530b1871af1a0
+          git show "875084fdee756742fa9b4c5dc1d530b1871af1a0:$p" > work/original/payload
           cp "$p" work/current/payload
           python3 - <<'PY'
           from pathlib import Path
@@ -39,7 +39,9 @@ jobs:
           for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
             java -Xmx5g -jar "$jar" -selectclass "$cls" -export script work/original/export work/original/game.swf
           done
-          java -Xmx5g -jar "$jar" -selectclass com.qeedoo.game.config.Language -export script work/current/export work/current/game.swf
+          for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
+            java -Xmx5g -jar "$jar" -selectclass "$cls" -export script work/current/export work/current/game.swf
+          done
           python3 - <<'PY'
           from pathlib import Path
           import re, shutil
@@ -57,8 +59,39 @@ jobs:
           for rel in (Path('scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as'),Path('scripts/com/qeedoo/game/system/CallBackGlobal.as')):
               target=root/'import'/rel
               target.parent.mkdir(parents=True,exist_ok=True)
-              shutil.copyfile(root/'original/export'/rel,target)
+              if rel.name == 'SystemShopPanel.as':
+                  shutil.copyfile(root/'original/export'/rel,target)
+              else:
+                  old=(root/'original/export'/rel).read_text(encoding='utf-8-sig')
+                  new=(root/'current/export'/rel).read_text(encoding='utf-8-sig')
+                  def span(src,name):
+                      m=re.search(r'\bfunction\s+'+name+r'\s*\(',src)
+                      assert m, name
+                      start=src.index('{',m.end())
+                      depth=1
+                      i=start+1
+                      while depth and i<len(src):
+                          depth+=(src[i]=='{')-(src[i]=='}')
+                          i+=1
+                      assert depth==0,name
+                      return m.start(),i
+                  for name in ('onGetShopConfig','parseAndSetShopSlot'):
+                      a,b=span(old,name)
+                      c,d=span(new,name)
+                      new=new[:c]+old[a:b]+new[d:]
+                  target.write_text(new,encoding='utf-8')
           PY
+      - name: Save exact historical versus current class differences
+        run: |
+          mkdir -p work/comparison
+          for p in scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as scripts/com/qeedoo/game/system/CallBackGlobal.as scripts/com/qeedoo/game/config/Language.as; do
+            diff -u "work/original/export/$p" "work/current/export/$p" > "work/comparison/$(basename "$p").diff" || test "$?" = 1
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shop-historical-comparison
+          path: work/comparison
+          if-no-files-found: error
       - name: Install Flex SDK
         run: |
           set -euo pipefail
