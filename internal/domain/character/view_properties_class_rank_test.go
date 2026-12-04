@@ -20,6 +20,6 @@ func TestBuildUPPPayload_OmitsClassRankFromGenericRefresh(t *testing.T) {
 		t.Fatalf("property type = %T, want map[string]interface{}", payload["property"])
 	}
 	if property["cl"] != 5 {
-		t.Fatalf("property.cl = %v, want 5 so the refreshed character state remains available")
+		t.Fatalf("property.cl = %v, want 5 so the refreshed character state remains available", property["cl"])
 	}
 }
