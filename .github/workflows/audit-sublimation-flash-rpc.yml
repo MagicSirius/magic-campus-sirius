@@ -1,0 +1,79 @@
+name: Audit sublimation Flash RPC source
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/sublimation-flash-rpc-source
+permissions:
+  contents: read
+jobs:
+  sublimation-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/scripts audit-report
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          echo "FFDEC_JAR=$(find work/ffdec -name ffdec.jar -print -quit)" >> "$GITHUB_ENV"
+      - name: Extract client ActionScript
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          raw = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(b ^ (i % 3) for i, b in enumerate(raw, start=1))
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Invalid SWF signature: {decoded[:3]!r}")
+          Path("work/client.swf").write_bytes(decoded)
+          PY
+          java -Xmx6g -Xss64m -jar "$FFDEC_JAR" -timeout 300 -exportFileTimeout 900 -exportTimeout 2400 -export script work/scripts work/client.swf
+      - name: Collect sublime RPC source and context
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path("work/scripts")
+          wanted = ("EquiptFuncPanel.as", "EquipFunc.as")
+          names = ("sublimeEquip", "onValidateSublime", "sublimePetEquip", "onValidateSublimePet")
+          sources = sorted(p for p in root.rglob("*.as") if p.name in wanted)
+          if not sources:
+              raise SystemExit("Could not find EquipFunc.as or EquiptFuncPanel.as")
+          destination = Path("audit-report")
+          summary = []
+          for path in sources:
+              source = path.read_text(encoding="utf-8", errors="replace")
+              lines = source.splitlines()
+              (destination / path.name).write_text(source, encoding="utf-8")
+              found = []
+              for n, line in enumerate(lines, start=1):
+                  if not any(name in line for name in names):
+                      continue
+                  start, end = max(1, n - 55), min(len(lines), n + 55)
+                  found.append({"line": n, "expression": line.strip(), "context": "\n".join(f"{i}: {lines[i-1]}" for i in range(start, end+1))})
+              summary.append({"source": str(path.relative_to(root)), "lines": len(lines), "matches": found})
+          (destination / "rpc-context.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          for record in summary:
+              print(record["source"], [(match["line"], match["expression"][:100]) for match in record["matches"]])
+          if not any(record["matches"] for record in summary):
+              raise SystemExit("No sublime RPC method occurrences found")
+          PY
+      - name: Upload source audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: flash-sublimation-rpc-source
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Clean workspace
+        if: always()
+        run: rm -rf work
