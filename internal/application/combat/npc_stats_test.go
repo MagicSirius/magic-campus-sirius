@@ -1,7 +1,10 @@
 package combat
 
 import (
+	"math"
 	"testing"
+
+	domcombat "mcgame-server/internal/domain/combat"
 
 	"mcgame-server/internal/domain/stats"
 	"mcgame-server/internal/gamedata/models"
@@ -77,5 +80,36 @@ func TestApplyMonsterTuningZeroValuesFallBackToNeutral(t *testing.T) {
 	got := service.ApplyMonsterTuning(base, true)
 	if got.Life != base.Life || got.Attack != base.Attack || got.Defense != base.Defense || got.MagicDefense != base.MagicDefense {
 		t.Fatalf("zero config values must fall back to neutral multipliers: got %+v, want %+v", got, base)
+	}
+}
+
+func TestCalculateTemplateExpReward(t *testing.T) {
+	tests := []struct {
+		name     string
+		level    int
+		exp      int
+		expMulti float64
+		want     int
+	}{
+		{name: "level formula with multiplier", level: 30, exp: -1, expMulti: 30, want: 9000},
+		{name: "explicit exp overrides multiplier", level: 30, exp: 5000, expMulti: 30, want: 5000},
+		{name: "default multiplier", level: 30, exp: -1, expMulti: 0, want: 300},
+		{name: "invalid multiplier defaults to one", level: 30, exp: -1, expMulti: math.NaN(), want: 300},
+		{name: "minimum level fallback", level: 0, exp: -1, expMulti: 1, want: 10},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := calculateTemplateExpReward(tt.level, tt.exp, tt.expMulti); got != tt.want {
+				t.Fatalf("calculateTemplateExpReward(%d, %d, %v) = %d, want %d", tt.level, tt.exp, tt.expMulti, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestApplyTemplateStatsUsesExpMultiplierForFallbackExp(t *testing.T) {
+	enemy := &domcombat.Participant{Level: 30}
+	applyTemplateStats(enemy, NPCTemplateData{Exp: -1, ExpMulti: 30})
+	if enemy.ExpReward != 9000 {
+		t.Fatalf("fallback EXP = %d, want 9000", enemy.ExpReward)
 	}
 }
