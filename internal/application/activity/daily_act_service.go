@@ -76,6 +76,7 @@ func (s *DailyActService) GetState(ctx context.Context, characterID int64) (map[
 
 	out := make(map[string]interface{}, len(rec.TaskCounts)+2)
 	for taskID, count := range rec.TaskCounts {
+		if taskID == "_online_gift_step" { continue }
 		out[taskID] = int64(count)
 	}
 	out["act"] = int64(rec.VitalityPoints)
@@ -284,4 +285,28 @@ func (s *DailyActService) RunOnlineCheckpoints(ctx context.Context, presence fun
 			previous, last = current, now
 		}
 	}
+}
+
+type onlineGiftStore interface {
+	OnlineGiftStep(context.Context, int64, time.Time) (int, error)
+	AdvanceOnlineGift(context.Context, int64, time.Time, int, int64) (bool, error)
+	RevertOnlineGift(context.Context, int64, time.Time, int) error
+}
+
+func (s *DailyActService) OnlineGiftStep(ctx context.Context, id int64) (int, error) {
+	store, ok := s.repo.(onlineGiftStore)
+	if !ok { return 0, fmt.Errorf("online gift persistence unavailable") }
+	return store.OnlineGiftStep(ctx, id, today())
+}
+
+func (s *DailyActService) ReserveOnlineGift(ctx context.Context, id int64, step int, required int64) (func() error, bool, error) {
+	store, ok := s.repo.(onlineGiftStore)
+	if !ok { return nil, false, fmt.Errorf("online gift persistence unavailable") }
+	day := today()
+	reserved, err := store.AdvanceOnlineGift(ctx, id, day, step, required)
+	return func() error {
+		rollbackCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return store.RevertOnlineGift(rollbackCtx, id, day, step)
+	}, reserved, err
 }

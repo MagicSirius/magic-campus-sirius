@@ -57,23 +57,20 @@ func (h *Handler) SendNextOnlineReward(conn *rtmp.Connection, charID int64) {
 }
 
 func (h *Handler) sendNextOnlineRewardLocked(conn *rtmp.Connection, charID int64) {
-	state := h.getRewardState(charID)
-	if state.StepIndex >= len(onlineRewardSteps) {
-		return
-	}
-
-	config := onlineRewardSteps[state.StepIndex]
 	if h.dailyActService == nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	step, err := h.dailyActService.OnlineGiftStep(ctx, charID)
+	if err != nil || step < 0 || step >= len(onlineRewardSteps) { return }
+	config := onlineRewardSteps[step]
 	elapsed, err := h.dailyActService.GetTodayOnlineSeconds(ctx, charID)
 	if err != nil {
 		h.logger.Warn("online gift time unavailable", zap.Error(err))
 		return
 	}
-	waitDurationSeconds := int(onlineRewardRequiredSeconds(state.StepIndex) - elapsed)
+	waitDurationSeconds := int(onlineRewardRequiredSeconds(step) - elapsed)
 	if waitDurationSeconds < 0 {
 		waitDurationSeconds = 0
 	}
@@ -178,13 +175,15 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	h.rewardMu.Lock()
 	defer h.rewardMu.Unlock()
 
-	state := h.getRewardState(characterID)
-	if state.StepIndex >= len(onlineRewardSteps) {
+	if h.dailyActService == nil { return nil, pkgerrors.ErrSystemError }
+	step, err := h.dailyActService.OnlineGiftStep(ctx.Context, characterID)
+	if err != nil { return nil, err }
+	if step < 0 || step >= len(onlineRewardSteps) {
 		h.logger.Warn("TakeNewGift: no more rewards available")
 		return nil, nil
 	}
 
-	config := onlineRewardSteps[state.StepIndex]
+	config := onlineRewardSteps[step]
 	if h.dailyActService == nil {
 		return nil, pkgerrors.ErrSystemError
 	}
@@ -192,7 +191,7 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if err != nil {
 		return nil, err
 	}
-	required := onlineRewardRequiredSeconds(state.StepIndex)
+	required := onlineRewardRequiredSeconds(step)
 	if elapsed < required {
 		h.logger.Warn("TakeNewGift: time not reached",
 			zap.Int64("needed", required),
@@ -201,9 +200,13 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, nil
 	}
 
+	rollback, reserved, err := h.dailyActService.ReserveOnlineGift(ctx.Context, characterID, step, required)
+	if err != nil { return nil, err }
+	if !reserved { return nil, nil }
 	addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, config.ItemID, domainitem.ItemTypeConsumable, config.Quantity, true)
 	if addErr != nil {
 		h.logger.Error("TakeNewGift: AddItem failed", zap.Error(addErr))
+		if err := rollback(); err != nil { h.logger.Error("online gift rollback failed", zap.Int64("character_id", characterID), zap.Int("step", step), zap.Error(err)) }
 		return nil, nil
 	}
 
@@ -212,7 +215,6 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	_ = ctx.Connection.SendCallback("onBlueMsg", "Recompensa por tempo online resgatada com sucesso!")
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 
-	state.StepIndex++
 	h.sendNextOnlineRewardLocked(ctx.Connection, characterID)
 
 	return nil, nil

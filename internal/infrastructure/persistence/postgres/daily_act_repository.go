@@ -169,3 +169,34 @@ func (r *DailyActRepository) AddOnlineSeconds(ctx context.Context, characterID i
 	`, characterID, day, seconds)
 	return err
 }
+
+const onlineGiftKey = "_online_gift_step"
+
+func (r *DailyActRepository) OnlineGiftStep(ctx context.Context, id int64, day time.Time) (int, error) {
+	rec, err := r.Get(ctx, id, day)
+	if err != nil { return 0, err }
+	return rec.TaskCounts[onlineGiftKey], nil
+}
+
+func (r *DailyActRepository) AdvanceOnlineGift(ctx context.Context, id int64, day time.Time, step int, required int64) (bool, error) {
+	tag, err := r.db.pool.Exec(ctx, `
+		update player.character_daily_act
+		set task_counts = jsonb_set(task_counts, '{_online_gift_step}', to_jsonb($3::int + 1)),
+		    updated_at = now()
+		where character_id = $1 and day = $2
+		  and coalesce((task_counts->>'_online_gift_step')::int, 0) = $3
+		  and online_seconds_offline >= $4
+	`, id, day, step, required)
+	return err == nil && tag.RowsAffected() == 1, err
+}
+
+func (r *DailyActRepository) RevertOnlineGift(ctx context.Context, id int64, day time.Time, step int) error {
+	_, err := r.db.pool.Exec(ctx, `
+		update player.character_daily_act
+		set task_counts = jsonb_set(task_counts, '{_online_gift_step}', to_jsonb($3::int)),
+		    updated_at = now()
+		where character_id = $1 and day = $2
+		  and coalesce((task_counts->>'_online_gift_step')::int, 0) = $3::int + 1
+	`, id, day, step)
+	return err
+}
