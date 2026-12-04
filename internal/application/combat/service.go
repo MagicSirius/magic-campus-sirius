@@ -35,6 +35,7 @@ type MonsterTuningProvider interface {
 type RewardTuningProvider interface {
 	ExpMultiplier() float64
 	DropMultiplier() float64
+	GoldMultiplier() float64
 }
 
 type EquipmentStatsProvider interface {
@@ -516,6 +517,9 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 			result.ExpReward = applyRewardMultiplier(result.ExpReward, s.rewardTuningProvider.ExpMultiplier())
 		}
 		result.MoneyReward = combat.CalculateMoneyReward(enemies)
+		if s.rewardTuningProvider != nil {
+			result.MoneyReward = applyRewardMultiplier(result.MoneyReward, s.rewardTuningProvider.GoldMultiplier())
+		}
 	}
 
 	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {
