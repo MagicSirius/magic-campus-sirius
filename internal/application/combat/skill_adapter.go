@@ -45,7 +45,18 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 		return a.fallbackSkillInfo(skillID)
 	}
 
-	return buildSkillInfoFromGamedata(tpl)
+	info := buildSkillInfoFromGamedata(tpl)
+	if info != nil && int(tpl.BuffID) > 0 {
+		if buff := a.manager.GetBuff(int(tpl.BuffID)); buff != nil {
+			info.BuffState = mapBuffState(int(buff.State))
+			info.BuffTargetType = int(buff.TargetType)
+			info.BuffProperties = buildBuffStatModifiers(buff)
+			if info.BuffDuration <= 0 && buff.EffectNum > 0 && buff.EffectNum < 1000000 {
+				info.BuffDuration = int(buff.EffectNum)
+			}
+		}
+	}
+	return info
 }
 
 func buildSkillInfoFromGamedata(tpl *gamedatamodels.SkillTemplate) *combat.SkillInfo {
@@ -267,5 +278,53 @@ func mapSkillRange(gamedataType int) int {
 		return 2
 	default:
 		return 0
+	}
+}
+
+func buildBuffStatModifiers(buff *gamedatamodels.BuffTemplate) []combat.BuffStatModifier {
+	if buff == nil || int(buff.PercentFlag) < 0 {
+		return nil
+	}
+	props := []float64{buff.Prop1, buff.Prop2, buff.Prop3, buff.Prop4, buff.Prop5, buff.Prop6}
+	values := []float64{buff.PropNum1, buff.PropNum2, buff.PropNum3, buff.PropNum4, buff.PropNum5, buff.PropNum6}
+	out := make([]combat.BuffStatModifier, 0, len(props))
+	for i, rawProp := range props {
+		propID := int(rawProp)
+		if propID <= 0 || values[i] == 0 {
+			continue
+		}
+		out = append(out, combat.BuffStatModifier{
+			PropID: propID,
+			Value: values[i],
+			Percent: int(buff.PercentFlag) == 1,
+		})
+	}
+	return out
+}
+
+func mapBuffState(state int) combat.StatusEffectType {
+	switch state {
+	case 10:
+		return combat.StatusDizzy
+	case 20:
+		return combat.StatusConfusion
+	case 30:
+		return combat.StatusSleep
+	case 40:
+		return combat.StatusPoison
+	case 50:
+		return combat.StatusFire
+	case 60:
+		return combat.StatusIce
+	case 70:
+		return combat.StatusLight
+	case 80:
+		return combat.StatusSilence
+	case 90:
+		return combat.StatusRebellion
+	case 100:
+		return combat.StatusStone
+	default:
+		return combat.StatusNormal
 	}
 }

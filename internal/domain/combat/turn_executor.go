@@ -178,7 +178,8 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 
 	actions := make([]*BattleAction, 0, len(targets))
 	for _, target := range targets {
-		heal := CalculateHealing(actor, sk)
+		effectiveCaster := tp.participantWithStatusBonuses(actor)
+		heal := CalculateHealing(effectiveCaster, sk)
 		target.Heal(heal)
 		actions = append(actions, &BattleAction{
 			Round:          tp.battle.CurrentRound,
@@ -195,27 +196,56 @@ func (tp *TurnProcessor) executeHealSkill(actor *Participant, cmd *BattleCommand
 			SkillName:      sk.Name,
 		})
 	}
+	if info.BuffID > 0 && info.BuffRate > 0 {
+		tp.applySkillBuff(actor, targets, info)
+	}
 	if shouldTurnBackAfterStationarySkill(sk, false) {
 		actions = append(actions, buildTurnBackAction(tp.battle.CurrentRound, actor))
 	}
 	return actions
 }
 
+func (tp *TurnProcessor) participantWithStatusBonuses(participant *Participant) *Participant {
+	if participant == nil {
+		return nil
+	}
+	if tp == nil || tp.statusManager == nil {
+		copy := *participant
+		return &copy
+	}
+	return tp.statusManager.ApplyStatModifiers(participant)
+}
+
 func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participant, info *SkillInfo) {
-	if rand.Float64() >= info.BuffRate {
+	if actor == nil || info == nil || info.BuffID <= 0 || info.BuffRate <= 0 || rand.Float64() >= info.BuffRate {
 		return
 	}
 
-	effectType := mapBuffIDToStatusEffect(info.BuffID)
-	if effectType == StatusNormal {
+	effectType := info.BuffState
+	if effectType == StatusNormal && len(info.BuffProperties) == 0 {
+		// Retain compatibility with legacy synthetic status IDs; real TBL_BUFF
+		// rows provide explicit state and prop/percent fields.
+		effectType = mapBuffIDToStatusEffect(info.BuffID)
+	}
+	if effectType == StatusNormal && len(info.BuffProperties) == 0 {
 		return
 	}
+	duration := info.BuffDuration
+	if duration <= 0 {
+		duration = 1
+	}
+	buffTargets := targets
+	if info.BuffTargetType == 2 {
+		buffTargets = []*Participant{actor}
+	}
 
-	for _, target := range targets {
-		if !target.IsAlive {
+	for _, target := range buffTargets {
+		if target == nil || !target.IsAlive {
 			continue
 		}
-		effect := NewStatusEffect(effectType, info.BuffDuration, 0, actor.ID)
+		effect := NewStatusEffect(effectType, duration, 0, actor.ID)
+		effect.BuffID = info.BuffID
+		effect.StatModifiers = append([]BuffStatModifier(nil), info.BuffProperties...)
 		tp.statusManager.AddEffect(target.ID, effect)
 	}
 }

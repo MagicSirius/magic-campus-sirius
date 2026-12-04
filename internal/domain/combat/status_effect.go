@@ -6,7 +6,10 @@
 package combat
 
 import (
+	"math"
 	"math/rand"
+
+	"mcgame-server/internal/domain/stats"
 )
 
 type StatusEffectType int
@@ -27,11 +30,13 @@ const (
 )
 
 type StatusEffect struct {
-	Type       StatusEffectType
-	Duration   int
-	Power      int
-	SourceID   string
-	StackCount int
+	Type          StatusEffectType
+	Duration      int
+	Power         int
+	SourceID      string
+	StackCount    int
+	BuffID        int
+	StatModifiers []BuffStatModifier
 }
 
 func NewStatusEffect(effectType StatusEffectType, duration int, power int, sourceID string) *StatusEffect {
@@ -120,21 +125,29 @@ func NewStatusEffectManager() *StatusEffectManager {
 }
 
 func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffect) {
+	if effect == nil {
+		return
+	}
 	existing := m.effects[participantID]
-
 	for _, e := range existing {
-		if e.Type == effect.Type {
+		sameEffect := e.Type == effect.Type
+		if effect.BuffID > 0 || e.BuffID > 0 {
+			sameEffect = effect.BuffID > 0 && effect.BuffID == e.BuffID
+		}
+		if sameEffect {
 			if effect.Duration > e.Duration {
 				e.Duration = effect.Duration
 			}
 			if effect.Power > e.Power {
 				e.Power = effect.Power
 			}
+			if len(effect.StatModifiers) > 0 {
+				e.StatModifiers = append([]BuffStatModifier(nil), effect.StatModifiers...)
+			}
 			e.StackCount++
 			return
 		}
 	}
-
 	m.effects[participantID] = append(existing, effect)
 }
 
@@ -157,6 +170,118 @@ func (m *StatusEffectManager) ClearEffects(participantID string) {
 
 func (m *StatusEffectManager) GetEffects(participantID string) []*StatusEffect {
 	return m.effects[participantID]
+}
+
+func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Participant {
+	if participant == nil {
+		return nil
+	}
+	computed := *participant
+	if m == nil {
+		return &computed
+	}
+	flat := make(map[int]float64)
+	percent := make(map[int]float64)
+	for _, effect := range m.effects[participant.ID] {
+		if effect == nil {
+			continue
+		}
+		for _, modifier := range effect.StatModifiers {
+			if modifier.PropID <= 0 || modifier.Value == 0 {
+				continue
+			}
+			if modifier.Percent {
+				percent[modifier.PropID] += modifier.Value
+			} else {
+				flat[modifier.PropID] += modifier.Value
+			}
+		}
+	}
+	apply := func(propID, base int) int {
+		value := float64(base) + flat[propID]
+		value += value * percent[propID] / 100
+		return int(math.Round(value))
+	}
+	computed.MaxHP = max(1, apply(1, participant.MaxHP))
+	computed.MaxMP = max(0, apply(2, participant.MaxMP))
+	computed.MaxSP = max(0, apply(3, participant.MaxSP))
+	computed.Attack = max(0, apply(4, participant.Attack))
+	computed.MagicAttack = max(0, apply(5, participant.MagicAttack))
+	computed.Defense = max(0, apply(6, participant.Defense))
+	computed.MagicDefense = max(0, apply(7, participant.MagicDefense))
+	computed.Hit = max(0, apply(8, participant.Hit))
+	computed.Dodge = max(0, apply(9, participant.Dodge))
+	computed.Counter = max(0, apply(10, participant.Counter))
+	computed.Speed = max(0, apply(11, participant.Speed))
+	computed.Combo = max(0, apply(12, participant.Combo))
+	computed.Critical = max(0, apply(13, participant.Critical))
+	computed.PraDef = max(0, apply(14, participant.PraDef))
+	computed.ResiDefy = max(0, apply(61, participant.ResiDefy))
+	computed.ResiCritical = max(0, apply(31, participant.ResiCritical))
+	computed.ReduceHurt1 = max(0, apply(15, participant.ReduceHurt1)+int(math.Round(flat[59]+percent[59])))
+	computed.ReduceHurt2 = max(0, apply(16, participant.ReduceHurt2)+int(math.Round(flat[60]+percent[60])))
+	computed.EnhPhyHurt = max(0, participant.EnhPhyHurt+int(math.Round(flat[62]+percent[62])))
+	computed.EnhMagicHurt = max(0, participant.EnhMagicHurt+int(math.Round(flat[63]+percent[63])))
+
+	// Keep the per-mille combat pipeline in sync with the legacy integer stats.
+	// EffectiveStats is copied before mutation so one participant's temporary
+	// buffs cannot leak into its persisted/base battle snapshot.
+	effective := stats.NewEffectiveStats()
+	for propID, value := range participant.EffStats.All() {
+		effective.Set(propID, value)
+	}
+	effective.Set(stats.PropHP, int64(computed.MaxHP))
+	effective.Set(stats.PropMP, int64(computed.MaxMP))
+	effective.Set(stats.PropSP, int64(computed.MaxSP))
+	effective.Set(stats.PropPhysAtk, int64(computed.Attack))
+	effective.Set(stats.PropMagAtk, int64(computed.MagicAttack))
+	effective.Set(stats.PropPhysDef, int64(computed.Defense))
+	effective.Set(stats.PropMagDef, int64(computed.MagicDefense))
+	effective.Set(stats.PropAccuracy, int64(computed.Hit))
+	effective.Set(stats.PropDodge, int64(computed.Dodge))
+	effective.Set(stats.PropCounter, int64(computed.Counter)*10)
+	effective.Set(stats.PropSpeed, int64(computed.Speed))
+	effective.Set(stats.PropCombo, int64(computed.Combo)*10)
+	effective.Set(stats.PropCritRate, int64(computed.Critical)*10)
+	effective.Set(stats.PropDefy, int64(computed.PraDef)*10)
+	effective.Set(stats.PropResistDefy, int64(computed.ResiDefy)*10)
+	effective.Set(stats.PropResistCrit, int64(computed.ResiCritical)*10)
+	effective.Set(stats.PropPhysDmgCut, int64(apply(15, participant.ReduceHurt1))*10)
+	effective.Set(stats.PropMagDmgCut, int64(apply(16, participant.ReduceHurt2))*10)
+	effective.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(computed.EnhPhyHurt)*10)
+	effective.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(computed.EnhMagicHurt)*10)
+	effective.Set(stats.PropFinalPhysDmgDown, int64(computed.ReduceHurt1)*10)
+	effective.Set(stats.PropFinalMagDmgDown, int64(computed.ReduceHurt2)*10)
+	for propID := 17; propID <= 68; propID++ {
+		if propID >= 21 && propID <= 22 || propID >= 24 && propID <= 29 || propID >= 33 && propID <= 33 || propID >= 35 && propID <= 51 {
+			continue
+		}
+		if propID >= 64 && propID <= 68 {
+			base := effective.Get(stats.PropID(propID))
+			value := float64(base) + flat[propID] + float64(base)*percent[propID]/100
+			effective.Set(stats.PropID(propID), int64(math.Round(value)))
+			continue
+		}
+		if isPerMilleBuffProp(propID) {
+			delta := flat[propID] + percent[propID]
+			effective.Add(stats.PropID(propID), int64(math.Round(delta*10)))
+			continue
+		}
+		base := effective.Get(stats.PropID(propID))
+		value := float64(base) + flat[propID] + float64(base)*percent[propID]/100
+		effective.Set(stats.PropID(propID), int64(math.Round(value)))
+	}
+	computed.EffStats = effective
+	return &computed
+}
+
+func isPerMilleBuffProp(propID int) bool {
+	switch propID {
+	case 17, 18, 19, 20, 23, 30, 31, 32, 34, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63:
+		return true
+	default:
+		return false
+	}
 }
 
 func (m *StatusEffectManager) HasEffect(participantID string, effectType StatusEffectType) bool {

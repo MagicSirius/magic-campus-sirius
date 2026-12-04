@@ -76,14 +76,23 @@ type TurnProcessor struct {
 	rng               *rand.Rand
 }
 
+type BuffStatModifier struct {
+	PropID  int
+	Value   float64
+	Percent bool
+}
+
 type SkillInfo struct {
-	Template     *skill.SkillTemplate
-	CombatTarget TargetType
-	AreaType     AreaType
-	AreaSize     int
-	BuffID       int
-	BuffRate     float64
-	BuffDuration int
+	Template       *skill.SkillTemplate
+	CombatTarget   TargetType
+	AreaType       AreaType
+	AreaSize       int
+	BuffID         int
+	BuffRate       float64
+	BuffDuration   int
+	BuffState      StatusEffectType
+	BuffTargetType int
+	BuffProperties []BuffStatModifier
 }
 
 type SkillGetter interface {
@@ -524,8 +533,10 @@ func (tp *TurnProcessor) getOrderedActors() []*Participant {
 	}
 
 	sort.Slice(actors, func(i, j int) bool {
-		si := float64(actors[i].Speed) * tp.statusManager.GetSpeedModifier(actors[i].ID)
-		sj := float64(actors[j].Speed) * tp.statusManager.GetSpeedModifier(actors[j].ID)
+		ei := tp.participantWithStatusBonuses(actors[i])
+		ej := tp.participantWithStatusBonuses(actors[j])
+		si := float64(ei.Speed) * tp.statusManager.GetSpeedModifier(actors[i].ID)
+		sj := float64(ej.Speed) * tp.statusManager.GetSpeedModifier(actors[j].ID)
 		return si > sj
 	})
 
