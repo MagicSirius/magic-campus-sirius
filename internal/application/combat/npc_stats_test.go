@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"math"
 	"testing"
 
 	"mcgame-server/internal/domain/stats"

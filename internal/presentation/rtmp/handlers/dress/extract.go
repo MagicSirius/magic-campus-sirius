@@ -49,6 +49,7 @@ func (h *Handler) FreeExtractRecipe(ctx *rtmp.RPCContext, args []interface{}) (i
 	if err != nil {
 		return h.handleServiceError("freeExtractRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, []appdress.RecipeDrop{drop})
 	return map[string]interface{}{
 		"dressInfo": info,
 		"recipeId":  drop.RecipeID,
@@ -65,6 +66,7 @@ func (h *Handler) GoldExtractRecipe(ctx *rtmp.RPCContext, args []interface{}) (i
 	if err != nil {
 		return h.handleServiceError("goldExtractRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, []appdress.RecipeDrop{drop})
 	sendSpendNotices(ctx.Connection, spend)
 	return map[string]interface{}{
 		"dressInfo": info,
@@ -82,6 +84,7 @@ func (h *Handler) TenExtractRecipe(ctx *rtmp.RPCContext, args []interface{}) (in
 	if err != nil {
 		return h.handleServiceError("tenExtractRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, drops)
 	sendSpendNotices(ctx.Connection, spend)
 	return map[string]interface{}{
 		"dressInfo": info,
@@ -98,6 +101,7 @@ func (h *Handler) SsdExtractRecipe(ctx *rtmp.RPCContext, args []interface{}) (in
 	if err != nil {
 		return h.handleServiceError("ssdExtractRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, []appdress.RecipeDrop{drop})
 	return map[string]interface{}{
 		"dressInfo": info,
 		"recipeId":  drop.RecipeID,
@@ -114,6 +118,7 @@ func (h *Handler) LargeSsdExtractRecipe(ctx *rtmp.RPCContext, args []interface{}
 	if err != nil {
 		return h.handleServiceError("largessdExtractRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, drops)
 	return map[string]interface{}{
 		"dressInfo": info,
 		"planArr":   planDropsToArr(drops),
@@ -151,6 +156,7 @@ func (h *Handler) TransformRecipe(ctx *rtmp.RPCContext, args []interface{}) (int
 	if err != nil {
 		return h.handleServiceError("transformRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, []appdress.RecipeDrop{drop})
 	return map[string]interface{}{
 		"dressInfo": info,
 		"recipeId":  drop.RecipeID,
@@ -171,6 +177,7 @@ func (h *Handler) TransformAllRecipe(ctx *rtmp.RPCContext, args []interface{}) (
 	if err != nil {
 		return h.handleServiceError("transformAllRecipe", charID, err)
 	}
+	h.announceRecipeDrops(context.Background(), charID, drops)
 	return map[string]interface{}{
 		"dressInfo":  info,
 		"produceArr": produceDropsToArr(drops),
