@@ -116,6 +116,7 @@ func (h *Handler) RecieveGoods(ctx *rtmp.RPCContext, args []interface{}) (interf
 		_ = ctx.Connection.SendCallback("onAddCharactorSlot", dto)
 		if tpl := h.itemService.GetEquipmentTemplate(result.TemplateID); tpl != nil && tpl.Name != "" {
 			_ = ctx.Connection.SendCallback("onSystemSay", fmt.Sprintf("Nhận được %s", tpl.Name))
+			h.announceNamedWardrobeReward(context.Background(), charID, tpl.Name, 1)
 		}
 	}
 	return result.DressInfo, nil
