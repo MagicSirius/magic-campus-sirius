@@ -142,6 +142,13 @@ jobs:
           p=work/verify/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as
           if grep -Eq 'previewConfig|dropPreview|statsPreview' "$p"; then exit 1; fi
           grep -q BOSS_DAILY_CONFIG "$p"
+          reference="$(find work/audit-reference/scripts -name BossDailyPanel.as -print -quit)"
+          upstream="$(find work/audit-upstream/scripts -name BossDailyPanel.as -print -quit)"
+          test -s "$reference" && test -s "$upstream"
+          diff -u "$reference" "$upstream"
+          diff -u "$reference" "$p"
+          grep -q bossDailyGetData "$p"
+          echo 'Recovered panel matches both reference clients exactly'
           for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
             java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/shop-before work/game-original.swf
             java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/shop-after work/game-monster-log.swf
