@@ -42,6 +42,12 @@ func (h *Handler) getRewardState(charID int64) *PlayerRewardState {
 }
 
 func (h *Handler) SendNextOnlineReward(conn *rtmp.Connection, charID int64) {
+	h.rewardMu.Lock()
+	defer h.rewardMu.Unlock()
+	h.sendNextOnlineRewardLocked(conn, charID)
+}
+
+func (h *Handler) sendNextOnlineRewardLocked(conn *rtmp.Connection, charID int64) {
 	state := h.getRewardState(charID)
 	if state.StepIndex >= len(onlineRewardSteps) {
 		return
@@ -151,6 +157,9 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		return nil, err
 	}
 
+	h.rewardMu.Lock()
+	defer h.rewardMu.Unlock()
+
 	state := h.getRewardState(characterID)
 	if state.StepIndex >= len(onlineRewardSteps) {
 		h.logger.Warn("TakeNewGift: no more rewards available")
@@ -174,11 +183,11 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 
 	_ = ctx.Connection.SendCallback("onAddItem", addedItem)
 	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
-	_ = ctx.Connection.SendCallback("onBlueMsg", "Nhận thưởng online thành công!")
+	_ = ctx.Connection.SendCallback("onBlueMsg", "Recompensa por tempo online resgatada com sucesso!")
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 
 	state.StepIndex++
-	h.SendNextOnlineReward(ctx.Connection, characterID)
+	h.sendNextOnlineRewardLocked(ctx.Connection, characterID)
 
 	return nil, nil
 }
