@@ -189,7 +189,7 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 	// Reincarnated characters use the class-specific alternate body resource.
 	// Equipment, wings, weapons and temporary transformations remain resolved
 	// by the existing appearance pipeline below.
-	if char.RebirthLvl > 0 && s.gameDataRec != nil {
+	if RebirthVisualSelected(char) && s.gameDataRec != nil {
 		if classData := s.gameDataRec.GetClass(char.ClassID); classData != nil {
 			if char.Gender == 1 && classData.ResCodeFemale2 > 0 {
 				baseResCode = int64(classData.ResCodeFemale2)
@@ -394,4 +394,32 @@ func (s *Service) ResolveClassResCode(classID int, gender int) int64 {
 func (s *Service) GetBattleEquipmentInfo(ctx context.Context, charID int64, gender int) (weaponResCode int64, star int) {
 	appearance := s.BuildCharacterAppearance(ctx, charID, gender)
 	return appearance.WeaponResCode, appearance.Star
+}
+
+// RebirthVisualSelected preserves the previous default for reincarnated characters.
+func RebirthVisualSelected(char *domainchar.Character) bool {
+	if char == nil || char.RebirthLvl <= 0 {
+		return false
+	}
+	if selected, ok := char.PMProcessData["rebirthVisual"].(bool); ok {
+		return selected
+	}
+	return true
+}
+
+func (s *Service) RebirthVisualTarget(char *domainchar.Character) (int64, bool) {
+	if char == nil || char.RebirthLvl <= 0 || s == nil || s.gameDataRec == nil {
+		return 0, false
+	}
+	if RebirthVisualSelected(char) {
+		return s.ResolveClassResCode(char.ClassID, char.Gender), false
+	}
+	data := s.gameDataRec.GetClass(char.ClassID)
+	if data == nil {
+		return 0, false
+	}
+	if char.Gender == 1 {
+		return int64(data.ResCodeFemale2), true
+	}
+	return int64(data.ResCodeMale2), true
 }
