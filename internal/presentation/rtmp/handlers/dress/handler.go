@@ -76,6 +76,15 @@ func (h *Handler) announceRecipeDrops(ctx context.Context, charID int64, drops [
 	}
 }
 
+func (h *Handler) announceNamedWardrobeReward(ctx context.Context, charID int64, itemName string, count int) {
+	if h == nil || h.globalNotifier == nil || h.characters == nil || itemName == "" || count <= 0 { return }
+	char, err := h.characters.GetCharacter(ctx, charID)
+	if err != nil || char == nil || char.Name == "" { return }
+	for i := 0; i < count; i++ {
+		h.globalNotifier.BroadcastToAll("onSystemSay", "[Sistema] "+char.Name+" resgatou "+itemName+".")
+	}
+}
+
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("checkSameDay", h.CheckSameDay)
 	dispatcher.Register("activeDress", h.ActiveDress)
