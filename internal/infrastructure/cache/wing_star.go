@@ -47,7 +47,6 @@ func (r *CachedItemRepository) UpgradeWingStarAtomic(ctx context.Context, charac
 	if deleted {
 		delete(data.Items, materialID)
 		delete(data.dirtyItems, materialID)
-		data.deletedItems = append(data.deletedItems, materialID)
 	} else if material != nil {
 		data.Items[material.ID] = material
 		delete(data.dirtyItems, material.ID)
