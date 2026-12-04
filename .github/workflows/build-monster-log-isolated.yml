@@ -93,18 +93,39 @@ jobs:
           assert decoded[:3] in (b'FWS',b'CWS',b'ZWS')
           Path('work/reference.swf').write_bytes(decoded)
           PY
-          cls=com.qeedoo.ui.view.compDragable.BossDailyPanel
-          java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/reference work/reference.swf
-          java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/export work/game-original.swf
-          p=scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as
-          test -s "work/reference/$p"
-          if grep -Eq 'previewConfig|dropPreview|statsPreview' "work/reference/$p"; then exit 1; fi
-          if ! grep -Eq 'previewConfig|dropPreview|statsPreview' "work/export/$p"; then
-            touch work/already-patched
-          else
-            mkdir -p "work/import/$(dirname "$p")"
-            cp "work/reference/$p" "work/import/$p"
-          fi
+          git fetch --depth=1 https://github.com/luthebao/mcgame.git HEAD
+          git show FETCH_HEAD:frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027 > work/upstream.bin
+          python3 - <<'PY'
+          from pathlib import Path
+          raw=Path('work/upstream.bin').read_bytes()
+          decoded=bytes(v^(i%3) for i,v in enumerate(raw,1))
+          assert decoded[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('work/upstream.swf').write_bytes(decoded)
+          PY
+          for source in reference upstream game-original; do
+            java -Xmx5g -jar "$FFDEC_JAR" -export script "work/audit-$source" "work/$source.swf"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          roots={s:Path('work/audit-'+s+'/scripts') for s in ('reference','upstream','game-original')}
+          names=('BossDailyPanel.as','ActivityCanvas.as','ViewManager.as','CallBack.as','GamePredef.as')
+          for name in names:
+              for key,root in roots.items():
+                  matches=list(root.rglob(name))
+                  if len(matches)!=1:
+                      raise SystemExit(f'{key}: expected one {name}, got {matches}')
+              ref=next(roots['reference'].rglob(name))
+              cur=next(roots['game-original'].rglob(name))
+              upstream=next(roots['upstream'].rglob(name))
+              print(name, 'current matches reference:', cur.read_bytes()==ref.read_bytes(), 'reference matches upstream:', ref.read_bytes()==upstream.read_bytes())
+              if name=='BossDailyPanel.as' and cur.read_bytes()!=ref.read_bytes():
+                  dest=Path('work/import/scripts')/cur.relative_to(roots['game-original'])
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(ref,dest)
+          if not list(Path('work/import').rglob('*.as')):
+              Path('work/already-patched').touch()
+          PY
       - name: Compile isolated panel
         run: |
           set -euo pipefail
@@ -121,6 +142,13 @@ jobs:
           p=work/verify/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as
           if grep -Eq 'previewConfig|dropPreview|statsPreview' "$p"; then exit 1; fi
           grep -q BOSS_DAILY_CONFIG "$p"
+          reference="$(find work/audit-reference/scripts -name BossDailyPanel.as -print -quit)"
+          upstream="$(find work/audit-upstream/scripts -name BossDailyPanel.as -print -quit)"
+          test -s "$reference" && test -s "$upstream"
+          diff -u "$reference" "$upstream"
+          diff -u "$reference" "$p"
+          grep -q bossDailyGetData "$p"
+          echo 'Recovered panel matches both reference clients exactly'
           for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
             java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/shop-before work/game-original.swf
             java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/shop-after work/game-monster-log.swf
@@ -135,11 +163,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: monster-log-isolated-candidate
-          path: work/output/
+          path: |
+            work/output/
+            work/audit-reference/scripts/**/BossDailyPanel.as
+            work/audit-upstream/scripts/**/BossDailyPanel.as
+            work/audit-game-original/scripts/**/BossDailyPanel.as
+            work/audit-*/scripts/**/ActivityCanvas.as
+            work/audit-*/scripts/**/ViewManager.as
+            work/audit-*/scripts/**/CallBack.as
+            work/audit-*/scripts/**/GamePredef.as
           if-no-files-found: error
 
       - name: Integrate verified payload into PR branch
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        if: false # audit only; review differences before integrating shared classes
         env:
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
