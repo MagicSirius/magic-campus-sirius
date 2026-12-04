@@ -49,7 +49,7 @@ func (tp *TurnProcessor) buildDamageActionsPermille(
 		})
 	}
 
-	hits := ResolveHits(actor, target, sk, tp.rng)
+	hits := ResolveHits(tp.participantWithStatusBonuses(actor), tp.participantWithStatusBonuses(target), sk, tp.rng)
 
 	for i, h := range hits {
 		if !target.IsAlive {
