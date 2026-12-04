@@ -168,11 +168,11 @@ func (h *Handler) buildBossDailyEnemyTemplates(bossID int) []appcombat.NPCTempla
 				if level <= 0 {
 					level = 10
 				}
-				tpl := h.combatService.ApplyMonsterTuning(appcombat.CalculateCreatureStats(creature, level), true)
+				tpl := appcombat.CalculateCreatureStats(creature, level)
 				tpl.ID = cid
 				tpl.Exp = int(row.Exp)
 				tpl.ExpMulti = row.ExpMulti
-				tpl.BossFlag = int(row.BossFlag)
+				tpl.BossFlag = 1
 				if tpl.Name == "" {
 					tpl.Name = fmt.Sprintf("Boss #%d", cid)
 				}
@@ -202,8 +202,9 @@ func (h *Handler) buildBossDailyEnemyTemplates(bossID int) []appcombat.NPCTempla
 
 		creatureData := h.gameData.GetCreature(bossID)
 		if creatureData != nil {
-			npcTemplate = h.combatService.ApplyMonsterTuning(appcombat.CalculateCreatureStats(creatureData, npcLevel), true)
+			npcTemplate = appcombat.CalculateCreatureStats(creatureData, npcLevel)
 			npcTemplate.ID = bossID
+			npcTemplate.BossFlag = 1
 			if npcData != nil {
 				npcTemplate.Name = npcData.Name
 			}
