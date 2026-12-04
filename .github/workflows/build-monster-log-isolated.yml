@@ -81,57 +81,30 @@ jobs:
           Path('work/game-original.swf').write_bytes(decoded)
           print(f'Decoded payload: {len(decoded):,} bytes ({decoded[:3].decode()})')
           PY
-      - name: Patch only exported Monster Log class
+      - name: Restore original panel from pre-regression payload
         run: |
           set -euo pipefail
-          cls=com.qeedoo.ui.view.compDragable.BossDailyPanel
-          java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/export work/game-original.swf
+          git fetch --depth=1 origin 77d9785dbd2059b644085030e0adb93d885699f5
+          git show 77d9785dbd2059b644085030e0adb93d885699f5:frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027 > work/reference.bin
           python3 - <<'PY'
           from pathlib import Path
-          p=Path('work/export/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as')
-          s=p.read_text(encoding='utf-8-sig')
-          ref=Path('docs/client/view/view/compDragable/BossDailyPanel.as').read_text(encoding='utf-8-sig')
-          import re
-          markers=['previewConfig','dropPreview','statsPreview']
-          if any(marker in s for marker in markers):
-              if not all(marker in s for marker in markers):
-                  raise SystemExit('Partially patched panel')
-              if not re.search(r'\.refresh\([^;\n]*previewConfig\(',s):
-                  raise SystemExit('Missing preview refresh integration')
-              Path('work/already-patched').touch()
-              print('Panel already integrated; verify existing SWF without recompiling')
-              raise SystemExit(0)
-          def replace_once(old,new):
-              global s
-              if s.count(old)!=1: raise SystemExit('Unexpected source anchor: '+old)
-              s=s.replace(old,new,1)
-          replace_once('private var flag:Object;', 'private var flag:Object;\n        private var dropPreview:Object;\n        private var statsPreview:Object;')
-          import re
-          pattern=r'\bflag\s*=\s*([A-Za-z_$][\w$]*)\s*(?:\[\s*["\x27]data["\x27]\s*\]|\.data)\s*;'
-          matches=list(re.finditer(pattern,s))
-          if len(matches)!=1:
-              print('\n'.join(line for line in s.splitlines() if 'flag' in line or 'onGetData' in line))
-              raise SystemExit('Unexpected flag assignment count: '+str(len(matches)))
-          m=matches[0]
-          arg=m.group(1)
-          s=s[:m.start()]+f'dropPreview = {arg}["dropPreview"];\n            statsPreview = {arg}["statsPreview"];\n            '+m.group(0)+s[m.end():]
-          start=ref.index('        private function previewConfig(')
-          end=ref.index('        private function onPageChanged(',start)
-          anchor='        private function onPageChanged('
-          closing=list(re.finditer(r'(?m)^[ \t]*\}[ \t]*$',s))
-          if len(closing)<2 or s[closing[-1].end():].strip():
-              raise SystemExit('Unexpected class/package closing structure')
-          pos=closing[-2].start()
-          s=s[:pos]+ref[start:end]+s[pos:]
-          pattern=r'BOSS_DAILY_CONFIG\s*\[\s*([A-Za-z_$][\w$]*)\s*(?:\[\s*["\x27]id["\x27]\s*\]|\.id)\s*\]\s*\)'
-          s,n=re.subn(pattern,lambda m:'previewConfig(int('+m.group(1)+'["id"])))',s)
-          if n!=1:
-              print('\n'.join(line for line in s.splitlines() if 'refresh(' in line or 'onPageChanged' in line))
-              raise SystemExit('Unexpected refresh anchor count: '+str(n))
-          target=Path('work/import/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as')
-          target.parent.mkdir(parents=True,exist_ok=True)
-          target.write_text(s,encoding='utf-8')
+          raw=Path('work/reference.bin').read_bytes()
+          decoded=bytes(v^(i%3) for i,v in enumerate(raw,1))
+          assert decoded[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('work/reference.swf').write_bytes(decoded)
           PY
+          cls=com.qeedoo.ui.view.compDragable.BossDailyPanel
+          java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/reference work/reference.swf
+          java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/export work/game-original.swf
+          p=scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as
+          test -s "work/reference/$p"
+          if grep -Eq 'previewConfig|dropPreview|statsPreview' "work/reference/$p"; then exit 1; fi
+          if ! grep -Eq 'previewConfig|dropPreview|statsPreview' "work/export/$p"; then
+            touch work/already-patched
+          else
+            mkdir -p "work/import/$(dirname "$p")"
+            cp "work/reference/$p" "work/import/$p"
+          fi
       - name: Compile isolated panel
         run: |
           set -euo pipefail
@@ -146,7 +119,8 @@ jobs:
           set -euo pipefail
           java -Xmx5g -jar "$FFDEC_JAR" -selectclass com.qeedoo.ui.view.compDragable.BossDailyPanel -export script work/verify work/game-monster-log.swf
           p=work/verify/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as
-          for token in previewConfig dropPreview statsPreview; do grep -q "$token" "$p"; done
+          if grep -Eq 'previewConfig|dropPreview|statsPreview' "$p"; then exit 1; fi
+          grep -q BOSS_DAILY_CONFIG "$p"
           for cls in com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.config.Language; do
             java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/shop-before work/game-original.swf
             java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script work/shop-after work/game-monster-log.swf
@@ -179,5 +153,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'build: integrate verified isolated Monster Log SWF'
+          git commit -m 'build: restore original Monster Log panel'
           git push origin "HEAD:refs/heads/$PR_BRANCH"
