@@ -244,8 +244,36 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 	effective.Set(stats.PropResistDefy, int64(computed.ResiDefy)*10)
 	effective.Set(stats.PropPhysDmgCut, int64(computed.ReduceHurt1)*10)
 	effective.Set(stats.PropMagDmgCut, int64(computed.ReduceHurt2)*10)
+	for propID := 17; propID <= 68; propID++ {
+		if propID >= 21 && propID <= 22 || propID >= 24 && propID <= 29 || propID >= 33 && propID <= 33 || propID >= 35 && propID <= 51 {
+			continue
+		}
+		if propID >= 64 && propID <= 68 {
+			base := effective.Get(stats.PropID(propID))
+			value := float64(base) + flat[propID] + float64(base)*percent[propID]/100
+			effective.Set(stats.PropID(propID), int64(math.Round(value)))
+			continue
+		}
+		if isPerMilleBuffProp(propID) {
+			delta := flat[propID] + percent[propID]
+			effective.Add(stats.PropID(propID), int64(math.Round(delta*10)))
+			continue
+		}
+		base := effective.Get(stats.PropID(propID))
+		value := float64(base) + flat[propID] + float64(base)*percent[propID]/100
+		effective.Set(stats.PropID(propID), int64(math.Round(value)))
+	}
 	computed.EffStats = effective
 	return &computed
+}
+
+func isPerMilleBuffProp(propID int) bool {
+	switch propID {
+	case 17, 18, 19, 20, 23, 30, 31, 32, 34, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63:
+		return true
+	default:
+		return false
+	}
 }
 
 func (m *StatusEffectManager) HasEffect(participantID string, effectType StatusEffectType) bool {
