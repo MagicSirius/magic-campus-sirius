@@ -47,8 +47,14 @@ func (s *Service) applyCurrencyLootSpec(ctx context.Context, characterID int64, 
 	}
 
 	amount := rollLootAmount(spec)
-	if amount <= 0 {
-		return nil, nil
+	if amount <= 0 { return nil, nil }
+	if s.rewardTuningProvider != nil {
+		switch {
+		case spec.RewardType == 31:
+			amount = int(applyRewardMultiplier(int64(amount), s.rewardTuningProvider.ExpMultiplier()))
+		case spec.RewardType == 30 && spec.AwardID == domainchar.BasicCurrencyGold:
+			amount = int(applyRewardMultiplier(int64(amount), s.rewardTuningProvider.GoldMultiplier()))
+		}
 	}
 
 	drop := &domcombat.CurrencyDrop{
