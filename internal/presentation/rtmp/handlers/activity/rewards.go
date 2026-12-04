@@ -4,6 +4,7 @@
 package activity
 
 import (
+	"context"
 	"time"
 
 	"mcgame-server/internal/gamedata/models"
@@ -41,6 +42,14 @@ func (h *Handler) getRewardState(charID int64) *PlayerRewardState {
 	return state
 }
 
+func onlineRewardRequiredSeconds(step int) int64 {
+	var total int64
+	for i := 0; i <= step && i < len(onlineRewardSteps); i++ {
+		total += int64(onlineRewardSteps[i].Duration)
+	}
+	return total
+}
+
 func (h *Handler) SendNextOnlineReward(conn *rtmp.Connection, charID int64) {
 	h.rewardMu.Lock()
 	defer h.rewardMu.Unlock()
@@ -54,8 +63,17 @@ func (h *Handler) sendNextOnlineRewardLocked(conn *rtmp.Connection, charID int64
 	}
 
 	config := onlineRewardSteps[state.StepIndex]
-	elapsed := time.Since(state.StartTime).Seconds()
-	waitDurationSeconds := config.Duration - int(elapsed)
+	if h.dailyActService == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	elapsed, err := h.dailyActService.GetTodayOnlineSeconds(ctx, charID)
+	if err != nil {
+		h.logger.Warn("online gift time unavailable", zap.Error(err))
+		return
+	}
+	waitDurationSeconds := int(onlineRewardRequiredSeconds(state.StepIndex) - elapsed)
 	if waitDurationSeconds < 0 {
 		waitDurationSeconds = 0
 	}
@@ -167,11 +185,19 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	config := onlineRewardSteps[state.StepIndex]
-	elapsed := time.Since(state.StartTime).Seconds()
-	if int(elapsed) < config.Duration {
+	if h.dailyActService == nil {
+		return nil, pkgerrors.ErrSystemError
+	}
+	elapsed, err := h.dailyActService.GetTodayOnlineSeconds(ctx.Context, characterID)
+	if err != nil {
+		return nil, err
+	}
+	required := onlineRewardRequiredSeconds(state.StepIndex)
+	if elapsed < required {
 		h.logger.Warn("TakeNewGift: time not reached",
-			zap.Int("needed", config.Duration),
-			zap.Int("elapsed", int(elapsed)))
+			zap.Int64("needed", required),
+			zap.Int64("elapsed", elapsed))
+		h.sendNextOnlineRewardLocked(ctx.Connection, characterID)
 		return nil, nil
 	}
 
