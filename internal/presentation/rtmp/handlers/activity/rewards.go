@@ -182,13 +182,34 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 }
 
 func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	_, _, err := h.characterID(ctx, "TakeSPGift")
-	if err != nil {
-		return nil, err
+	_, characterID, err := h.characterID(ctx, "TakeSPGift")
+	if err != nil { return nil, err }
+	if h.specialGiftRepo == nil || h.itemService == nil { return nil, pkgerrors.ErrSystemError }
+	// Legacy client does not supply a verified campaign identifier.
+	// Reject ambiguous requests rather than selecting an unintended gift.
+	campaigns, err := h.specialGiftRepo.Active(ctx.Context, characterID)
+	if err != nil { return nil, err }
+	if len(campaigns) != 1 {
+		_ = ctx.Connection.SendCallback("onRedMsg", "Nenhum presente especial disponível para resgate.")
+		return nil, nil
 	}
-
-	// Until a server-authorized distribution and durable per-character claim
-	// exist, never grant an item solely because the client requested it.
-	_ = ctx.Connection.SendCallback("onRedMsg", "Nenhum presente especial disponível para resgate.")
+	campaign, err := h.specialGiftRepo.Reserve(ctx.Context, campaigns[0].ID, characterID)
+	if err != nil { return nil, err }
+	addedItem, err := h.itemService.AddItemWithBind(ctx.Context, characterID, campaign.ItemID, domainitem.ItemTypeConsumable, campaign.Quantity, true)
+	if err != nil {
+		h.logger.Error("special gift delivery pending reconciliation", zap.Int64("campaign_id", campaign.ID), zap.Int64("character_id", characterID), zap.Error(err))
+		_ = ctx.Connection.SendCallback("onRedMsg", "Não foi possível entregar o presente. Contate a equipe.")
+		return nil, nil
+	}
+	markCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ok, err := h.specialGiftRepo.MarkDelivered(markCtx, campaign.ID, characterID)
+	if err != nil || !ok {
+		h.logger.Error("special gift delivery confirmation pending", zap.Int64("campaign_id", campaign.ID), zap.Int64("character_id", characterID), zap.Error(err))
+	}
+	_ = ctx.Connection.SendCallback("onAddItem", addedItem)
+	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
+	_ = ctx.Connection.SendCallback("onBlueMsg", "Presente especial resgatado com sucesso!")
+	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 	return nil, nil
 }
