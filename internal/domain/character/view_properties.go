@@ -131,5 +131,11 @@ func buildUPPPayloadFromProps(char *Character, props map[string]interface{}) map
 	payload["lastPoint"] = props["lastPoint"]
 	payload["spirituality"] = props["spirituality"]
 
+	// Flash CallBack.onUPP treats a top-level "cl" field as a promotion
+	// event and displays a toast. Generic refreshes contain a full character
+	// DTO, so omit "cl" here; real rank changes still use the dedicated
+	// onUPP({cl: newRank}) callback emitted by quest completion.
+	delete(payload, "cl")
+
 	return payload
 }
