@@ -32,7 +32,7 @@ func TestGamedataSkillAdapterLoadsBuffPercentProperties(t *testing.T) {
 		"level": 1, "req_class": "|1|",
 	})
 	load(models.TableBuff, map[string]interface{}{
-		"id": 9001, "state": 0, "percent_flag": 1,
+		"id": 9001, "state": 0, "target_type": 2, "percent_flag": 1,
 		"prop1": 4, "prop_num1": -20,
 		"prop2": 6, "prop_num2": 15,
 		"prop3": 11, "prop_num3": 10,
@@ -44,6 +44,9 @@ func TestGamedataSkillAdapterLoadsBuffPercentProperties(t *testing.T) {
 	}
 	if info.BuffID != 9001 || info.BuffRate != 1 || info.BuffDuration != 3 {
 		t.Fatalf("buff metadata = id:%d rate:%v duration:%d", info.BuffID, info.BuffRate, info.BuffDuration)
+	}
+	if info.BuffTargetType != 2 {
+		t.Fatalf("buff target type = %d, want 2 (self)", info.BuffTargetType)
 	}
 	if len(info.BuffProperties) != 3 {
 		t.Fatalf("buff properties = %d, want 3", len(info.BuffProperties))
