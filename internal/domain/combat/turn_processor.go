@@ -76,14 +76,22 @@ type TurnProcessor struct {
 	rng               *rand.Rand
 }
 
+type BuffStatModifier struct {
+	PropID  int
+	Value   float64
+	Percent bool
+}
+
 type SkillInfo struct {
-	Template     *skill.SkillTemplate
-	CombatTarget TargetType
-	AreaType     AreaType
-	AreaSize     int
-	BuffID       int
-	BuffRate     float64
-	BuffDuration int
+	Template       *skill.SkillTemplate
+	CombatTarget   TargetType
+	AreaType       AreaType
+	AreaSize       int
+	BuffID         int
+	BuffRate       float64
+	BuffDuration   int
+	BuffState      StatusEffectType
+	BuffProperties []BuffStatModifier
 }
 
 type SkillGetter interface {
