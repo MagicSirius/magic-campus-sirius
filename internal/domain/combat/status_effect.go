@@ -111,7 +111,6 @@ func (e *StatusEffect) ToDTO() map[string]interface{} {
 		"duration": e.Duration,
 		"power":    e.Power,
 		"stacks":   e.StackCount,
-		"buffId":   e.BuffID,
 	}
 }
 
@@ -199,7 +198,8 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 		}
 	}
 	apply := func(propID, base int) int {
-		value := float64(base) + flat[propID] + float64(base)*percent[propID]/100
+		value := float64(base) + flat[propID]
+		value += value * percent[propID] / 100
 		return int(math.Round(value))
 	}
 	computed.MaxHP = max(1, apply(1, participant.MaxHP))
@@ -217,8 +217,11 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 	computed.Critical = max(0, apply(13, participant.Critical))
 	computed.PraDef = max(0, apply(14, participant.PraDef))
 	computed.ResiDefy = max(0, apply(61, participant.ResiDefy))
-	computed.ReduceHurt1 = max(0, apply(15, participant.ReduceHurt1))
-	computed.ReduceHurt2 = max(0, apply(16, participant.ReduceHurt2))
+	computed.ResiCritical = max(0, apply(31, participant.ResiCritical))
+	computed.ReduceHurt1 = max(0, apply(15, participant.ReduceHurt1)+int(math.Round(flat[59]+percent[59])))
+	computed.ReduceHurt2 = max(0, apply(16, participant.ReduceHurt2)+int(math.Round(flat[60]+percent[60])))
+	computed.EnhPhyHurt = max(0, participant.EnhPhyHurt+int(math.Round(flat[62]+percent[62])))
+	computed.EnhMagicHurt = max(0, participant.EnhMagicHurt+int(math.Round(flat[63]+percent[63])))
 
 	// Keep the per-mille combat pipeline in sync with the legacy integer stats.
 	// EffectiveStats is copied before mutation so one participant's temporary
@@ -242,8 +245,13 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 	effective.Set(stats.PropCritRate, int64(computed.Critical)*10)
 	effective.Set(stats.PropDefy, int64(computed.PraDef)*10)
 	effective.Set(stats.PropResistDefy, int64(computed.ResiDefy)*10)
-	effective.Set(stats.PropPhysDmgCut, int64(computed.ReduceHurt1)*10)
-	effective.Set(stats.PropMagDmgCut, int64(computed.ReduceHurt2)*10)
+	effective.Set(stats.PropResistCrit, int64(computed.ResiCritical)*10)
+	effective.Set(stats.PropPhysDmgCut, int64(apply(15, participant.ReduceHurt1))*10)
+	effective.Set(stats.PropMagDmgCut, int64(apply(16, participant.ReduceHurt2))*10)
+	effective.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(computed.EnhPhyHurt)*10)
+	effective.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(computed.EnhMagicHurt)*10)
+	effective.Set(stats.PropFinalPhysDmgDown, int64(computed.ReduceHurt1)*10)
+	effective.Set(stats.PropFinalMagDmgDown, int64(computed.ReduceHurt2)*10)
 	for propID := 17; propID <= 68; propID++ {
 		if propID >= 21 && propID <= 22 || propID >= 24 && propID <= 29 || propID >= 33 && propID <= 33 || propID >= 35 && propID <= 51 {
 			continue
