@@ -61,3 +61,11 @@ func TestPetSublimationPlanUsesPetTable(t *testing.T) {
 		t.Fatalf("unexpected pet defence plan: %+v", defence)
 	}
 }
+
+func TestSublimationGoldCost(t *testing.T) {
+ for _, tc := range []struct{ dust int; gold int64 }{{0,0},{1,2},{3,6},{125,250},{-1,0}} {
+  plan := SublimationUpgradePlan{MaterialCount:tc.dust, SuccessRate:37}
+  if got := plan.GoldCost(); got != tc.gold { t.Errorf("dust=%d gold=%d want=%d",tc.dust,got,tc.gold) }
+  if plan.SuccessRate != 37 { t.Fatal("gold pricing changed success rate") }
+ }
+}
