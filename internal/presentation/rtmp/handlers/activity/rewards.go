@@ -61,6 +61,12 @@ func (h *Handler) SendNextOnlineReward(conn *rtmp.Connection, charID int64) {
 }
 
 // Special gifts take precedence over the normal online gift in the legacy UI.
+type specialGiftOffer struct {
+	characterID int64
+	campaignID int64
+	expiresAt time.Time
+}
+
 func (h *Handler) sendSpecialGiftOnLogin(conn *rtmp.Connection, charID int64) bool {
 	if h.specialGiftRepo == nil { return false }
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -72,7 +78,9 @@ func (h *Handler) sendSpecialGiftOnLogin(conn *rtmp.Connection, charID int64) bo
 		"plan": map[string]interface{}{"ti": 29, "ii": c.ItemID, "n": c.Quantity, "b": 1},
 		"sp": true, "warnType": 196,
 	}
+	h.specialGiftOffers.Store(conn, specialGiftOffer{charID, c.ID, c.ExpiresAt})
 	if err := conn.SendCallback("onStartNewGift", 0, reward); err != nil {
+		h.specialGiftOffers.Delete(conn)
 		h.logger.Warn("special gift notification failed", zap.Error(err))
 		return false
 	}
@@ -208,15 +216,20 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	_, characterID, err := h.characterID(ctx, "TakeSPGift")
 	if err != nil { return nil, err }
 	if h.specialGiftRepo == nil || h.itemService == nil { return nil, pkgerrors.ErrSystemError }
-	// Legacy client does not supply a verified campaign identifier.
-	// Reject ambiguous requests rather than selecting an unintended gift.
-	campaigns, err := h.specialGiftRepo.Active(ctx.Context, characterID)
-	if err != nil { return nil, err }
-	if len(campaigns) != 1 {
-		_ = ctx.Connection.SendCallback("onRedMsg", "Nenhum presente especial disponível para resgate.")
+	h.rewardMu.Lock()
+	defer h.rewardMu.Unlock()
+	value, ok := h.specialGiftOffers.LoadAndDelete(ctx.Connection)
+	if !ok {
+		_ = ctx.Connection.SendCallback("onRedMsg", "Nenhum presente especial anunciado.")
 		return nil, nil
 	}
-	campaign, err := h.specialGiftRepo.Reserve(ctx.Context, campaigns[0].ID, characterID)
+	offer := value.(specialGiftOffer)
+	if offer.characterID != characterID || !time.Now().Before(offer.expiresAt) {
+		_ = ctx.Connection.SendCallback("onRedMsg", "O presente especial expirou.")
+		h.sendNextOnlineRewardLocked(ctx.Connection, characterID)
+		return nil, nil
+	}
+	campaign, err := h.specialGiftRepo.Reserve(ctx.Context, offer.campaignID, characterID)
 	if err != nil { return nil, err }
 	addedItem, err := h.itemService.AddItemWithBind(ctx.Context, characterID, campaign.ItemID, domainitem.ItemTypeConsumable, campaign.Quantity, true)
 	if err != nil {
@@ -226,7 +239,7 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	}
 	markCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	ok, err := h.specialGiftRepo.MarkDelivered(markCtx, campaign.ID, characterID)
+	ok, err = h.specialGiftRepo.MarkDelivered(markCtx, campaign.ID, characterID)
 	if err != nil || !ok {
 		h.logger.Error("special gift delivery confirmation pending", zap.Int64("campaign_id", campaign.ID), zap.Int64("character_id", characterID), zap.Error(err))
 	}
@@ -234,7 +247,7 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
 	_ = ctx.Connection.SendCallback("onBlueMsg", "Presente especial resgatado com sucesso!")
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
-	h.SendNextOnlineReward(ctx.Connection, characterID)
+	h.sendNextOnlineRewardLocked(ctx.Connection, characterID)
 	return nil, nil
 }
 
@@ -270,6 +283,20 @@ func (h *Handler) RunSpecialGiftNotifications(ctx context.Context, server *rtmp.
 				if ok { sent[id] = n }
 			}
 			for id := range sent { if !seen[id] { delete(sent,id) } }
+			h.rewardMu.Lock()
+			h.specialGiftOffers.Range(func(key, value interface{}) bool {
+				offer := value.(specialGiftOffer)
+				conn := key.(*rtmp.Connection)
+				current := server.GetConnectionByCharacterID(strconv.FormatInt(offer.characterID, 10))
+				if current != conn {
+					h.specialGiftOffers.Delete(key)
+				} else if !time.Now().Before(offer.expiresAt) {
+					h.specialGiftOffers.Delete(key)
+					h.sendNextOnlineRewardLocked(conn, offer.characterID)
+				}
+				return true
+			})
+			h.rewardMu.Unlock()
 		}
 	}
 }

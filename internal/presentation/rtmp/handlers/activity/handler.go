@@ -65,6 +65,7 @@ type Handler struct {
 	ppveService      *apppet.PPVEService
 	logger           *zap.Logger
 	rewardStates     sync.Map
+	specialGiftOffers sync.Map
 	rewardMu         sync.Mutex
 	sendCombineMu    sync.Mutex
 	explorerMedalMu  sync.Mutex
