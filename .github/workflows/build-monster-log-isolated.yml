@@ -94,12 +94,22 @@ jobs:
               if s.count(old)!=1: raise SystemExit('Unexpected source anchor: '+old)
               s=s.replace(old,new,1)
           replace_once('private var flag:Object;', 'private var flag:Object;\n        private var dropPreview:Object;\n        private var statsPreview:Object;')
-          replace_once('flag = _arg_1["data"];', 'dropPreview = _arg_1["dropPreview"];\n            statsPreview = _arg_1["statsPreview"];\n            flag = _arg_1["data"];')
+          import re
+          pattern=r'\bflag\s*=\s*([A-Za-z_$][\w$]*)\s*(?:\[\s*["\x27]data["\x27]\s*\]|\.data)\s*;'
+          matches=list(re.finditer(pattern,s))
+          if len(matches)!=1:
+              print('\n'.join(line for line in s.splitlines() if 'flag' in line or 'onGetData' in line))
+              raise SystemExit('Unexpected flag assignment count: '+str(len(matches)))
+          m=matches[0]
+          arg=m.group(1)
+          s=s[:m.start()]+f'dropPreview = {arg}["dropPreview"];\n            statsPreview = {arg}["statsPreview"];\n            '+m.group(0)+s[m.end():]
           start=ref.index('        private function previewConfig(')
           end=ref.index('        private function onPageChanged(',start)
           anchor='        private function onPageChanged('
           replace_once(anchor,ref[start:end]+anchor)
-          replace_once('BOSS_DAILY_CONFIG[_local_4["id"]]);','previewConfig(int(_local_4["id"])));')
+          pattern=r'BOSS_DAILY_CONFIG\s*\[\s*([A-Za-z_$][\w$]*)\s*(?:\[\s*["\x27]id["\x27]\s*\]|\.id)\s*\]\s*\)'
+          s,n=re.subn(pattern,lambda m:'previewConfig(int('+m.group(1)+'["id"])))',s)
+          if n!=1: raise SystemExit('Unexpected refresh anchor count: '+str(n))
           target=Path('work/import/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as')
           target.parent.mkdir(parents=True,exist_ok=True)
           target.write_text(s,encoding='utf-8')
