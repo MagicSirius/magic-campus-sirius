@@ -6,6 +6,7 @@ import (
 
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
+	domaincombat "mcgame-server/internal/domain/combat"
 
 	"go.uber.org/zap"
 )
@@ -51,10 +52,10 @@ func TestGamedataSkillAdapterLoadsBuffPercentProperties(t *testing.T) {
 	if len(info.BuffProperties) != 3 {
 		t.Fatalf("buff properties = %d, want 3", len(info.BuffProperties))
 	}
-	if info.BuffProperties[0] != (BuffStatModifier{PropID: 4, Value: -20, Percent: true}) {
+	if info.BuffProperties[0] != (domaincombat.BuffStatModifier{PropID: 4, Value: -20, Percent: true}) {
 		t.Fatalf("attack modifier = %+v", info.BuffProperties[0])
 	}
-	if info.BuffProperties[1] != (BuffStatModifier{PropID: 6, Value: 15, Percent: true}) {
+	if info.BuffProperties[1] != (domaincombat.BuffStatModifier{PropID: 6, Value: 15, Percent: true}) {
 		t.Fatalf("defense modifier = %+v", info.BuffProperties[1])
 	}
 }
