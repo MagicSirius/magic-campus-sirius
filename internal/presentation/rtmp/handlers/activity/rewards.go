@@ -97,47 +97,8 @@ func (h *Handler) sendNextOnlineRewardLocked(conn *rtmp.Connection, charID int64
 }
 
 func (h *Handler) AdminDistributeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	h.logger.Info("AdminDistributeSPGift called", zap.Any("args", args))
-
-	if h.rtmpServer == nil {
-		h.logger.Error("AdminDistributeSPGift: RTMPServer not set")
-		return nil, pkgerrors.ErrSystemError
-	}
-
-	itemID := 2005
-	quantity := 1
-	duration := 0
-
-	if len(args) > 0 {
-		if value, ok := parseIntArg(args[0]); ok {
-			itemID = value
-		}
-	}
-	if len(args) > 1 {
-		if value, ok := parseIntArg(args[1]); ok {
-			quantity = value
-		}
-	}
-	if len(args) > 2 {
-		if value, ok := parseIntArg(args[2]); ok {
-			duration = value
-		}
-	}
-
-	rewardItem := map[string]interface{}{
-		"plan": map[string]interface{}{
-			"ti": 29,
-			"ii": itemID,
-			"n":  quantity,
-			"b":  1,
-		},
-		"sp":       true,
-		"warnType": 196,
-	}
-
-	h.rtmpServer.BroadcastToAll("onStartNewGift", []interface{}{duration * 1000, rewardItem})
-
-	return true, nil
+	// Do not advertise a gift that cannot be securely redeemed.
+	return nil, pkgerrors.ErrSystemError
 }
 
 func (h *Handler) GetTodayOnlineTime(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
@@ -221,24 +182,13 @@ func (h *Handler) TakeNewGift(ctx *rtmp.RPCContext, args []interface{}) (interfa
 }
 
 func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	h.logger.Info("TakeSPGift called", zap.String("charID", ctx.CharacterID))
-
-	_, characterID, err := h.characterID(ctx, "TakeSPGift")
+	_, _, err := h.characterID(ctx, "TakeSPGift")
 	if err != nil {
 		return nil, err
 	}
 
-	addedItem, addErr := h.itemService.AddItemWithBind(ctx.Context, characterID, 2005, domainitem.ItemTypeConsumable, 1, true)
-	if addErr != nil {
-		h.logger.Error("TakeSPGift: AddItem failed", zap.Error(addErr))
-		_ = ctx.Connection.SendCallback("onRedMsg", "Túi đã đầy hoặc lỗi hệ thống!")
-		return nil, nil
-	}
-
-	_ = ctx.Connection.SendCallback("onAddItem", addedItem)
-	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
-	_ = ctx.Connection.SendCallback("onBlueMsg", "Nhận Quà Đặc Biệt thành công!")
-	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
-
+	// Until a server-authorized distribution and durable per-character claim
+	// exist, never grant an item solely because the client requested it.
+	_ = ctx.Connection.SendCallback("onRedMsg", "Nenhum presente especial disponível para resgate.")
 	return nil, nil
 }
