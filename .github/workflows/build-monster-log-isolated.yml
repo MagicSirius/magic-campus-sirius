@@ -91,6 +91,16 @@ jobs:
           p=Path('work/export/scripts/com/qeedoo/ui/view/compDragable/BossDailyPanel.as')
           s=p.read_text(encoding='utf-8-sig')
           ref=Path('docs/client/view/view/compDragable/BossDailyPanel.as').read_text(encoding='utf-8-sig')
+          import re
+          markers=['previewConfig','dropPreview','statsPreview']
+          if any(marker in s for marker in markers):
+              if not all(marker in s for marker in markers):
+                  raise SystemExit('Partially patched panel')
+              if not re.search(r'\.refresh\([^;\n]*previewConfig\(',s):
+                  raise SystemExit('Missing preview refresh integration')
+              Path('work/already-patched').touch()
+              print('Panel already integrated; verify existing SWF without recompiling')
+              raise SystemExit(0)
           def replace_once(old,new):
               global s
               if s.count(old)!=1: raise SystemExit('Unexpected source anchor: '+old)
@@ -125,7 +135,11 @@ jobs:
       - name: Compile isolated panel
         run: |
           set -euo pipefail
-          java -Xmx6g -jar "$FFDEC_JAR" -config "flexSdkLocation=$FLEX_ROOT" -importScript work/game-original.swf work/game-monster-log.swf work/import
+          if [ -f work/already-patched ]; then
+            cp work/game-original.swf work/game-monster-log.swf
+          else
+            java -Xmx6g -jar "$FFDEC_JAR" -config "flexSdkLocation=$FLEX_ROOT" -importScript work/game-original.swf work/game-monster-log.swf work/import
+          fi
           test -s work/game-monster-log.swf
       - name: Verify panel and preserve shop classes
         run: |
