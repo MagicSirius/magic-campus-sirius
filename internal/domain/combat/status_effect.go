@@ -8,6 +8,8 @@ package combat
 import (
 	"math"
 	"math/rand"
+
+	"mcgame-server/internal/domain/stats"
 )
 
 type StatusEffectType int
@@ -213,9 +215,36 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 	computed.Speed = max(0, apply(11, participant.Speed))
 	computed.Combo = max(0, apply(12, participant.Combo))
 	computed.Critical = max(0, apply(13, participant.Critical))
-	computed.ResiDefy = max(0, apply(14, participant.ResiDefy))
+	computed.PraDef = max(0, apply(14, participant.PraDef))
+	computed.ResiDefy = max(0, apply(61, participant.ResiDefy))
 	computed.ReduceHurt1 = max(0, apply(15, participant.ReduceHurt1))
 	computed.ReduceHurt2 = max(0, apply(16, participant.ReduceHurt2))
+
+	// Keep the per-mille combat pipeline in sync with the legacy integer stats.
+	// EffectiveStats is copied before mutation so one participant's temporary
+	// buffs cannot leak into its persisted/base battle snapshot.
+	effective := stats.NewEffectiveStats()
+	for propID, value := range participant.EffStats.All() {
+		effective.Set(propID, value)
+	}
+	effective.Set(stats.PropHP, int64(computed.MaxHP))
+	effective.Set(stats.PropMP, int64(computed.MaxMP))
+	effective.Set(stats.PropSP, int64(computed.MaxSP))
+	effective.Set(stats.PropPhysAtk, int64(computed.Attack))
+	effective.Set(stats.PropMagAtk, int64(computed.MagicAttack))
+	effective.Set(stats.PropPhysDef, int64(computed.Defense))
+	effective.Set(stats.PropMagDef, int64(computed.MagicDefense))
+	effective.Set(stats.PropAccuracy, int64(computed.Hit))
+	effective.Set(stats.PropDodge, int64(computed.Dodge))
+	effective.Set(stats.PropCounter, int64(computed.Counter)*10)
+	effective.Set(stats.PropSpeed, int64(computed.Speed))
+	effective.Set(stats.PropCombo, int64(computed.Combo)*10)
+	effective.Set(stats.PropCritRate, int64(computed.Critical)*10)
+	effective.Set(stats.PropDefy, int64(computed.PraDef)*10)
+	effective.Set(stats.PropResistDefy, int64(computed.ResiDefy)*10)
+	effective.Set(stats.PropPhysDmgCut, int64(computed.ReduceHurt1)*10)
+	effective.Set(stats.PropMagDmgCut, int64(computed.ReduceHurt2)*10)
+	computed.EffStats = effective
 	return &computed
 }
 
