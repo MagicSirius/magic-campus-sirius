@@ -133,15 +133,18 @@ func (s *Service) calculateBossLootDrops(
 	for _, kill := range kills {
 		entries := s.bossLoot.EntriesForBoss(kill.BossNID, kill.Source, kill.Tier)
 		for _, entry := range entries {
-			if entry.Rate <= 0 {
-				continue
+			if entry.Rate <= 0 { continue }
+			rate := entry.Rate
+			if s.rewardTuningProvider != nil {
+				rate = applyDropMultiplier(rate, s.rewardTuningProvider.DropMultiplier())
+				if rate <= 0 { continue }
 			}
 			eligibleRecipients := s.filterEligibleLootRecipients(recipients, questIDsByCharacter, entry.Qid)
 			if len(eligibleRecipients) == 0 {
 				continue
 			}
 
-			effectiveRate := entry.Rate
+			effectiveRate := rate
 			if !domainbossloot.IsCurrencyRewardType(entry.Type) {
 				if anyRecipientNeedsItemForQuest(eligibleRecipients, activeQuestsByCharacter, entry.ItemID) {
 					effectiveRate = min(effectiveRate*questItemDropRateMultiplier, 50000)

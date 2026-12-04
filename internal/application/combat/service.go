@@ -32,6 +32,12 @@ type MonsterTuningProvider interface {
 	MonsterStatMultipliers() (hp, attack, defense, magicDefense, boss float64)
 }
 
+type RewardTuningProvider interface {
+	ExpMultiplier() float64
+	DropMultiplier() float64
+	GoldMultiplier() float64
+}
+
 type EquipmentStatsProvider interface {
 	AggregateEquipmentStats(ctx context.Context, charID int64) character.EquipmentStatBonuses
 	GetBattleEquipmentInfo(ctx context.Context, charID int64, gender int) (weaponResCode int64, star int)
@@ -46,6 +52,7 @@ type Service struct {
 	petRepo            domainpet.Repository
 	equipStatsProvider EquipmentStatsProvider
 	monsterTuningProvider MonsterTuningProvider
+	rewardTuningProvider  RewardTuningProvider
 	itemService        *appitem.Service
 	petService         *apppet.Service
 	questService       *appquest.Service
@@ -93,6 +100,10 @@ func NewService(
 
 func (s *Service) SetMonsterTuningProvider(provider MonsterTuningProvider) {
 	s.monsterTuningProvider = provider
+}
+
+func (s *Service) SetRewardTuningProvider(provider RewardTuningProvider) {
+	s.rewardTuningProvider = provider
 }
 
 func (s *Service) SetEquipmentStatsProvider(provider EquipmentStatsProvider) {
@@ -503,6 +514,10 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		enemies := battle.GetParticipantsBySide(combat.SideEnemy)
 		result.ExpReward = combat.CalculateExpReward(playerLevel, enemies)
 		result.MoneyReward = combat.CalculateMoneyReward(enemies)
+		if s.rewardTuningProvider != nil {
+			result.ExpReward = applyRewardMultiplier(result.ExpReward, s.rewardTuningProvider.ExpMultiplier())
+			result.MoneyReward = applyRewardMultiplier(result.MoneyReward, s.rewardTuningProvider.GoldMultiplier())
+		}
 	}
 
 	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {

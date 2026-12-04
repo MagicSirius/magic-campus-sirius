@@ -96,3 +96,14 @@ func TestMonsterTuningIsAppliedAfterEncounterNormalization(t *testing.T) {
 		t.Fatalf("unconfigured attack tuning changed: got %+v, normalized %+v", got, normalized)
 	}
 }
+
+func TestCalculateTemplateExpReward(t *testing.T) {
+	tests := []struct { name string; level, exp int; expMulti float64; want int }{
+		{name:"level formula with multiplier",level:30,exp:-1,expMulti:30,want:9000},
+		{name:"explicit exp keeps existing multiplier behavior",level:30,exp:5000,expMulti:2,want:10000},
+		{name:"default multiplier",level:30,exp:-1,expMulti:0,want:300},
+		{name:"invalid multiplier defaults to one",level:30,exp:-1,expMulti:math.NaN(),want:300},
+		{name:"minimum level fallback",level:0,exp:-1,expMulti:1,want:10},
+	}
+	for _,tt:=range tests { t.Run(tt.name,func(t *testing.T){if got:=calculateTemplateExpReward(tt.level,tt.exp,tt.expMulti);got!=tt.want{t.Fatalf("got %d want %d",got,tt.want)}}) }
+}

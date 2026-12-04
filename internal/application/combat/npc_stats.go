@@ -217,6 +217,14 @@ func CalculateCreatureStats(creature *models.CreatureTemplate, level int) NPCTem
 	}
 }
 
+func calculateTemplateExpReward(level, exp int, expMulti float64) int {
+	if level <= 0 { level = 1 }
+	if math.IsNaN(expMulti) || math.IsInf(expMulti, 0) || expMulti <= 0 { expMulti = 1 }
+	baseExp := exp
+	if baseExp <= 0 { baseExp = level * 10 }
+	return int(math.Round(float64(baseExp) * expMulti))
+}
+
 func applyTemplateStats(enemy *combat.Participant, t NPCTemplateData) {
 	enemy.Element = domainelement.NormalizeClientElementID(t.Element)
 	if t.Life > 0 {
@@ -272,13 +280,7 @@ func applyTemplateStats(enemy *combat.Participant, t NPCTemplateData) {
 		enemy.Critical = 5
 	}
 	enemy.CriticalDmg = 150
-	if t.Exp > 0 {
-		expMulti := t.ExpMulti
-		if expMulti <= 0 {
-			expMulti = 1.0
-		}
-		enemy.ExpReward = int(float64(t.Exp) * expMulti)
-	}
+	enemy.ExpReward = calculateTemplateExpReward(enemy.Level, t.Exp, t.ExpMulti)
 }
 
 func creatureDataInt(v interface{}) int {
