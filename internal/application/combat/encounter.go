@@ -253,7 +253,7 @@ func (s *Service) BuildNPCTemplateForCharacter(ctx context.Context, charID int64
 			if level <= 0 {
 				level = 10
 			}
-			npcTemplate = s.ApplyMonsterTuning(CalculateCreatureStats(creature, level), mc.BossFlag > 0)
+			npcTemplate = CalculateCreatureStats(creature, level)
 			npcTemplate.Exp = int(mc.Exp)
 			npcTemplate.ExpMulti = mc.ExpMulti
 			npcTemplate.BossFlag = int(mc.BossFlag)
@@ -308,7 +308,7 @@ func (s *Service) BuildCreatureTemplateForCharacter(ctx context.Context, charID 
 			level = 10
 		}
 
-		template := s.ApplyMonsterTuning(CalculateCreatureStats(creatureTemplate, level), mc.BossFlag > 0)
+		template := CalculateCreatureStats(creatureTemplate, level)
 		template.Exp = int(mc.Exp)
 		template.ExpMulti = mc.ExpMulti
 		template.BossFlag = int(mc.BossFlag)
@@ -324,7 +324,7 @@ func (s *Service) BuildCreatureTemplateForCharacter(ctx context.Context, charID 
 		level = 10
 	}
 
-	return s.ApplyMonsterTuning(CalculateCreatureStats(creatureTemplate, level), false), nil
+	return CalculateCreatureStats(creatureTemplate, level), nil
 }
 
 func (s *Service) BuildCreatureTemplateAtLevel(ctx context.Context, charID int64, creatureID, level int) (NPCTemplateData, error) {
@@ -403,6 +403,7 @@ func (s *Service) StartPVEBattleWithRoster(ctx context.Context, charIDs []int64,
 
 		slot := enemySlots[index].ToInt()
 		npcTemplate = NormalizeEncounterTemplateForPlayer(npcTemplate, partyReferenceLevel(battle.Participants))
+		npcTemplate = s.ApplyMonsterTuning(npcTemplate, npcTemplate.BossFlag > 0)
 		npcLevel := npcTemplate.Level
 		if npcLevel <= 0 {
 			npcLevel = 10

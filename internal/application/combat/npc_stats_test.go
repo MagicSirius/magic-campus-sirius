@@ -79,3 +79,20 @@ func TestApplyMonsterTuningZeroValuesFallBackToNeutral(t *testing.T) {
 		t.Fatalf("zero config values must fall back to neutral multipliers: got %+v, want %+v", got, base)
 	}
 }
+
+
+func TestMonsterTuningIsAppliedAfterEncounterNormalization(t *testing.T) {
+	service := &Service{monsterTuningProvider: testMonsterTuningProvider{
+		hp: 2, attack: 1, defense: 1, magicDefense: 1, boss: 1,
+	}}
+	base := NPCTemplateData{Level: 80, Life: 10000, Attack: 1000, MagicAttack: 1200}
+	normalized := NormalizeEncounterTemplateForPlayer(base, 40)
+	got := service.ApplyMonsterTuning(normalized, false)
+	want := scaleMonsterStat(normalized.Life, 2)
+	if got.Life != want {
+		t.Fatalf("HP tuning must apply after normalization: got %d, want %d", got.Life, want)
+	}
+	if got.Attack != normalized.Attack || got.MagicAttack != normalized.MagicAttack {
+		t.Fatalf("unconfigured attack tuning changed: got %+v, normalized %+v", got, normalized)
+	}
+}
