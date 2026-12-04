@@ -119,3 +119,12 @@ func applyPetSublimationRow(plan *SublimationUpgradePlan, row *models.Sublimatio
 		plan.Prop2, plan.Prop2Value = int(row.Prop4), row.PropNum4
 	}
 }
+
+// SublimationGoldPerMaterial is the gold replacement price for one Infinite Dust.
+const SublimationGoldPerMaterial int64 = 2
+
+// GoldCost returns the alternative full gold price without changing the upgrade odds.
+func (p SublimationUpgradePlan) GoldCost() int64 {
+ if p.MaterialCount <= 0 || uint64(p.MaterialCount) > uint64(math.MaxInt64/SublimationGoldPerMaterial) { return 0 }
+ return int64(p.MaterialCount) * SublimationGoldPerMaterial
+}
