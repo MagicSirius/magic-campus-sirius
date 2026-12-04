@@ -238,3 +238,45 @@ func (h *Handler) CheckLimitWingEffect(ctx *rtmp.RPCContext, args []interface{})
 
 	return response, nil
 }
+
+func (h *Handler) ShowChangeRbRes(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	id, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return nil, pkgerrors.ErrUnauthorized
+	}
+	char, err := h.charService.GetByID(ctx.Context, id)
+	if err != nil {
+		return nil, err
+	}
+	res, alternate := h.itemService.RebirthVisualTarget(char)
+	if res <= 0 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	return nil, h.sendCallback(ctx.Connection, "showChangeRbRes", map[string]interface{}{"resCode": res, "isRebirthRes": alternate})
+}
+
+func (h *Handler) ChangeRebirthedRes(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	id, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
+	if err != nil {
+		return nil, pkgerrors.ErrUnauthorized
+	}
+	char, err := h.charService.GetByID(ctx.Context, id)
+	if err != nil {
+		return nil, err
+	}
+	res, alternate := h.itemService.RebirthVisualTarget(char)
+	if res <= 0 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+	if char.PMProcessData == nil {
+		char.PMProcessData = map[string]interface{}{}
+	}
+	char.PMProcessData["rebirthVisual"] = alternate
+	if err := h.charService.Save(ctx.Context, char); err != nil {
+		return nil, err
+	}
+	appearance := h.itemService.BuildCharacterAppearance(ctx.Context, char.ID, char.Gender)
+	appearance = h.itemService.ApplyDressStateToAppearance(appearance, char.Gender, char.DressInfo, appitem.DressHiddenFromCharacter(char))
+	h.sendResolvedDressAppearance(ctx, char, appearance)
+	return true, nil
+}
