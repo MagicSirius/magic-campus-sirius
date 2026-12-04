@@ -174,6 +174,13 @@ func (s *DailyActService) ClaimAward(ctx context.Context, characterID int64, tie
 		return false, fmt.Errorf("tier %d not configured", tier)
 	}
 
+	if s.itemGranter == nil {
+		return false, fmt.Errorf("daily activity award delivery unavailable")
+	}
+	if match.ItemID <= 0 || match.Quantity <= 0 {
+		return false, fmt.Errorf("invalid daily activity award configuration for tier %d", tier)
+	}
+
 	day := today()
 	success, vitality, err := s.repo.ClaimAward(ctx, characterID, day, tier)
 	if err != nil {
