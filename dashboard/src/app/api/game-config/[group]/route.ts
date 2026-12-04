@@ -142,6 +142,18 @@ export async function PATCH(
     if (payload.value === undefined) {
         return badRequest("value is required")
     }
+    const monsterMultiplierKeys = new Set([
+        "monster_hp_multiplier",
+        "monster_attack_multiplier",
+        "monster_defense_multiplier",
+        "monster_magic_defense_multiplier",
+        "monster_boss_multiplier",
+    ])
+    if (group === "tuning" && monsterMultiplierKeys.has(key)) {
+        if (typeof payload.value !== "number" || !Number.isFinite(payload.value) || payload.value < 0.1 || payload.value > 10) {
+            return badRequest("monster multipliers must be numbers between 0.1 and 10")
+        }
+    }
 
     let description: string | null = null
     if (payload.description !== undefined) {
@@ -159,8 +171,8 @@ export async function PATCH(
             if (raw.length > CATEGORY_MAX || rejectControlBytes(raw)) {
                 return badRequest("invalid category")
             }
-            if (!["rates", "events", "features"].includes(raw)) {
-                return badRequest("category must be one of rates|events|features")
+            if (!["rates", "combat", "events", "features"].includes(raw)) {
+                return badRequest("category must be one of rates|combat|events|features")
             }
             category = raw
         }

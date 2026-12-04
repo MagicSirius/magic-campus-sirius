@@ -253,7 +253,7 @@ func (s *Service) BuildNPCTemplateForCharacter(ctx context.Context, charID int64
 			if level <= 0 {
 				level = 10
 			}
-			npcTemplate = CalculateCreatureStats(creature, level)
+			npcTemplate = s.ApplyMonsterTuning(CalculateCreatureStats(creature, level), mc.BossFlag > 0)
 			npcTemplate.Exp = int(mc.Exp)
 			npcTemplate.ExpMulti = mc.ExpMulti
 			npcTemplate.BossFlag = int(mc.BossFlag)
@@ -308,7 +308,7 @@ func (s *Service) BuildCreatureTemplateForCharacter(ctx context.Context, charID 
 			level = 10
 		}
 
-		template := CalculateCreatureStats(creatureTemplate, level)
+		template := s.ApplyMonsterTuning(CalculateCreatureStats(creatureTemplate, level), mc.BossFlag > 0)
 		template.Exp = int(mc.Exp)
 		template.ExpMulti = mc.ExpMulti
 		template.BossFlag = int(mc.BossFlag)
@@ -324,7 +324,7 @@ func (s *Service) BuildCreatureTemplateForCharacter(ctx context.Context, charID 
 		level = 10
 	}
 
-	return CalculateCreatureStats(creatureTemplate, level), nil
+	return s.ApplyMonsterTuning(CalculateCreatureStats(creatureTemplate, level), false), nil
 }
 
 func (s *Service) BuildCreatureTemplateAtLevel(ctx context.Context, charID int64, creatureID, level int) (NPCTemplateData, error) {
@@ -358,7 +358,7 @@ func (s *Service) BuildCreatureTemplateAtLevel(ctx context.Context, charID int64
 		level = 10
 	}
 
-	return CalculateCreatureStats(creatureTemplate, level), nil
+	return s.ApplyMonsterTuning(CalculateCreatureStats(creatureTemplate, level), false), nil
 }
 
 func (s *Service) StartPVEBattleWithRoster(ctx context.Context, charIDs []int64, mapID, channelID int, npcTemplates []NPCTemplateData, playerInFront bool) (*combat.Battle, error) {

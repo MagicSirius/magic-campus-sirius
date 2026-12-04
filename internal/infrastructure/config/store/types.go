@@ -34,6 +34,11 @@ type snapshot struct {
 	ExpMultiplier       float64
 	DropMultiplier      float64
 	GoldMultiplier      float64
+	MonsterHPMultiplier float64
+	MonsterAttackMultiplier float64
+	MonsterDefenseMultiplier float64
+	MonsterMagicDefenseMultiplier float64
+	MonsterBossMultiplier float64
 	ScheduleBossEnabled bool
 	ScheduleBossTick    time.Duration
 	FeaturesEnabled     map[string]bool
@@ -53,6 +58,11 @@ func defaultSnapshot() snapshot {
 		ExpMultiplier:        1.0,
 		DropMultiplier:       1.0,
 		GoldMultiplier:       1.0,
+		MonsterHPMultiplier: 1.0,
+		MonsterAttackMultiplier: 1.0,
+		MonsterDefenseMultiplier: 1.0,
+		MonsterMagicDefenseMultiplier: 1.0,
+		MonsterBossMultiplier: 1.0,
 		ScheduleBossEnabled:  true,
 		ScheduleBossTick:     30 * time.Second,
 		FeaturesEnabled:      map[string]bool{},

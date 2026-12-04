@@ -124,6 +124,10 @@ func (s *Store) GlobalMaxPlayers() int       { return s.read().GlobalMaxPlayers 
 func (s *Store) ExpMultiplier() float64      { return s.read().ExpMultiplier }
 func (s *Store) DropMultiplier() float64     { return s.read().DropMultiplier }
 func (s *Store) GoldMultiplier() float64     { return s.read().GoldMultiplier }
+func (s *Store) MonsterStatMultipliers() (hp, attack, defense, magicDefense, boss float64) {
+	snap := s.read()
+	return snap.MonsterHPMultiplier, snap.MonsterAttackMultiplier, snap.MonsterDefenseMultiplier, snap.MonsterMagicDefenseMultiplier, snap.MonsterBossMultiplier
+}
 func (s *Store) ScheduleBossEnabled() bool   { return s.read().ScheduleBossEnabled }
 func (s *Store) ScheduleBossTick() time.Duration { return s.read().ScheduleBossTick }
 func (s *Store) AuditRetentionDays() int     { return s.read().AuditRetentionDays }
@@ -280,6 +284,11 @@ func (s *Store) refreshKV(ctx context.Context, table string) error {
 			snap.ExpMultiplier = decodeFloat(values["exp_multiplier"], defaults.ExpMultiplier)
 			snap.DropMultiplier = decodeFloat(values["drop_multiplier"], defaults.DropMultiplier)
 			snap.GoldMultiplier = decodeFloat(values["gold_multiplier"], defaults.GoldMultiplier)
+			snap.MonsterHPMultiplier = decodeFloat(values["monster_hp_multiplier"], defaults.MonsterHPMultiplier)
+			snap.MonsterAttackMultiplier = decodeFloat(values["monster_attack_multiplier"], defaults.MonsterAttackMultiplier)
+			snap.MonsterDefenseMultiplier = decodeFloat(values["monster_defense_multiplier"], defaults.MonsterDefenseMultiplier)
+			snap.MonsterMagicDefenseMultiplier = decodeFloat(values["monster_magic_defense_multiplier"], defaults.MonsterMagicDefenseMultiplier)
+			snap.MonsterBossMultiplier = decodeFloat(values["monster_boss_multiplier"], defaults.MonsterBossMultiplier)
 			snap.ScheduleBossEnabled = decodeBool(values["schedule_boss_enabled"], defaults.ScheduleBossEnabled)
 			tickSeconds := decodeInt(values["schedule_boss_tick_seconds"], int(defaults.ScheduleBossTick/time.Second))
 			if tickSeconds <= 0 {

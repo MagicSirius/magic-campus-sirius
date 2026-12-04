@@ -28,6 +28,10 @@ import (
 	"go.uber.org/zap"
 )
 
+type MonsterTuningProvider interface {
+	MonsterStatMultipliers() (hp, attack, defense, magicDefense, boss float64)
+}
+
 type EquipmentStatsProvider interface {
 	AggregateEquipmentStats(ctx context.Context, charID int64) character.EquipmentStatBonuses
 	GetBattleEquipmentInfo(ctx context.Context, charID int64, gender int) (weaponResCode int64, star int)
@@ -41,6 +45,7 @@ type Service struct {
 	npcRepo            npc.Repository
 	petRepo            domainpet.Repository
 	equipStatsProvider EquipmentStatsProvider
+	monsterTuningProvider MonsterTuningProvider
 	itemService        *appitem.Service
 	petService         *apppet.Service
 	questService       *appquest.Service
@@ -84,6 +89,10 @@ func NewService(
 		logger:        logger,
 		endedBattles:  make(map[string]*endedBattleCacheEntry),
 	}
+}
+
+func (s *Service) SetMonsterTuningProvider(provider MonsterTuningProvider) {
+	s.monsterTuningProvider = provider
 }
 
 func (s *Service) SetEquipmentStatsProvider(provider EquipmentStatsProvider) {

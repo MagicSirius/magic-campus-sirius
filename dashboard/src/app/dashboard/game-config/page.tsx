@@ -22,7 +22,7 @@ const GROUP_LABELS: Record<GameConfigGroup, string> = {
     gm: "GM & security",
 }
 
-const TUNING_CATEGORIES = ["rates", "events", "features"] as const
+const TUNING_CATEGORIES = ["rates", "combat", "events", "features"] as const
 type TuningCategory = (typeof TUNING_CATEGORIES)[number]
 
 const HIDDEN_SERVER_KEYS: ReadonlySet<string> = new Set(["maintenance_mode", "login_enabled"])
