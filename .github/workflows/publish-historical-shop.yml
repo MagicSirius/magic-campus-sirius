@@ -1,0 +1,48 @@
+name: Publish verified historical Shop candidate
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/publish-historical-shop.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publish-verified-historical-shop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - name: Verify source payload and retrieve approved candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
+          git fetch --no-tags origin 148be6472935f18e567221e3d37cf17a9851767d
+          test "$(git hash-object "$p")" = "$(git rev-parse "148be6472935f18e567221e3d37cf17a9851767d:$p")"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15803203274/zip > /tmp/shop.zip
+          echo 'a1add22ca3545f0a0a6ad625b2c16087839feec034c7e6f46e6fca9aa8cb11cc  /tmp/shop.zip' | sha256sum -c -
+          mkdir -p /tmp/shop
+          unzip -q /tmp/shop.zip -d /tmp/shop
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('/tmp/shop')
+          payload=list(root.rglob('candidate-payload'))
+          swf=list(root.rglob('candidate.swf'))
+          assert len(payload)==len(swf)==1
+          b=payload[0].read_bytes()
+          decoded=bytes(v^(i%3) for i,v in enumerate(b,1))
+          assert decoded==swf[0].read_bytes()
+          assert decoded[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027').write_bytes(b)
+          PY
+      - name: Commit candidate only to review branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
+          git diff --cached --quiet || git commit -m 'build: publish verified historical Shop candidate'
+          git push origin HEAD:fix/publish-verified-historical-shop
