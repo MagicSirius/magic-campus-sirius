@@ -6,6 +6,7 @@
 package combat
 
 import (
+	"math"
 	"math/rand"
 )
 
@@ -27,11 +28,13 @@ const (
 )
 
 type StatusEffect struct {
-	Type       StatusEffectType
-	Duration   int
-	Power      int
-	SourceID   string
-	StackCount int
+	Type          StatusEffectType
+	Duration      int
+	Power         int
+	SourceID      string
+	StackCount    int
+	BuffID        int
+	StatModifiers []BuffStatModifier
 }
 
 func NewStatusEffect(effectType StatusEffectType, duration int, power int, sourceID string) *StatusEffect {
@@ -106,6 +109,7 @@ func (e *StatusEffect) ToDTO() map[string]interface{} {
 		"duration": e.Duration,
 		"power":    e.Power,
 		"stacks":   e.StackCount,
+		"buffId":   e.BuffID,
 	}
 }
 
@@ -120,21 +124,29 @@ func NewStatusEffectManager() *StatusEffectManager {
 }
 
 func (m *StatusEffectManager) AddEffect(participantID string, effect *StatusEffect) {
+	if effect == nil {
+		return
+	}
 	existing := m.effects[participantID]
-
 	for _, e := range existing {
-		if e.Type == effect.Type {
+		sameEffect := e.Type == effect.Type
+		if effect.BuffID > 0 || e.BuffID > 0 {
+			sameEffect = effect.BuffID > 0 && effect.BuffID == e.BuffID
+		}
+		if sameEffect {
 			if effect.Duration > e.Duration {
 				e.Duration = effect.Duration
 			}
 			if effect.Power > e.Power {
 				e.Power = effect.Power
 			}
+			if len(effect.StatModifiers) > 0 {
+				e.StatModifiers = append([]BuffStatModifier(nil), effect.StatModifiers...)
+			}
 			e.StackCount++
 			return
 		}
 	}
-
 	m.effects[participantID] = append(existing, effect)
 }
 
@@ -157,6 +169,54 @@ func (m *StatusEffectManager) ClearEffects(participantID string) {
 
 func (m *StatusEffectManager) GetEffects(participantID string) []*StatusEffect {
 	return m.effects[participantID]
+}
+
+func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Participant {
+	if participant == nil {
+		return nil
+	}
+	computed := *participant
+	if m == nil {
+		return &computed
+	}
+	flat := make(map[int]float64)
+	percent := make(map[int]float64)
+	for _, effect := range m.effects[participant.ID] {
+		if effect == nil {
+			continue
+		}
+		for _, modifier := range effect.StatModifiers {
+			if modifier.PropID <= 0 || modifier.Value == 0 {
+				continue
+			}
+			if modifier.Percent {
+				percent[modifier.PropID] += modifier.Value
+			} else {
+				flat[modifier.PropID] += modifier.Value
+			}
+		}
+	}
+	apply := func(propID, base int) int {
+		value := float64(base) + flat[propID] + float64(base)*percent[propID]/100
+		return int(math.Round(value))
+	}
+	computed.MaxHP = max(1, apply(1, participant.MaxHP))
+	computed.MaxMP = max(0, apply(2, participant.MaxMP))
+	computed.MaxSP = max(0, apply(3, participant.MaxSP))
+	computed.Attack = max(0, apply(4, participant.Attack))
+	computed.MagicAttack = max(0, apply(5, participant.MagicAttack))
+	computed.Defense = max(0, apply(6, participant.Defense))
+	computed.MagicDefense = max(0, apply(7, participant.MagicDefense))
+	computed.Hit = max(0, apply(8, participant.Hit))
+	computed.Dodge = max(0, apply(9, participant.Dodge))
+	computed.Counter = max(0, apply(10, participant.Counter))
+	computed.Speed = max(0, apply(11, participant.Speed))
+	computed.Combo = max(0, apply(12, participant.Combo))
+	computed.Critical = max(0, apply(13, participant.Critical))
+	computed.ResiDefy = max(0, apply(14, participant.ResiDefy))
+	computed.ReduceHurt1 = max(0, apply(15, participant.ReduceHurt1))
+	computed.ReduceHurt2 = max(0, apply(16, participant.ReduceHurt2))
+	return &computed
 }
 
 func (m *StatusEffectManager) HasEffect(participantID string, effectType StatusEffectType) bool {
