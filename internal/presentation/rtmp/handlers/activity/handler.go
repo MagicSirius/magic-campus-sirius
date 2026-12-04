@@ -21,6 +21,7 @@ import (
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"go.uber.org/zap"
@@ -55,6 +56,7 @@ type Handler struct {
 	premiumService   *appactivity.PremiumService
 	bossDailyService *appactivity.BossDailyService
 	dailyActService  *appactivity.DailyActService
+	specialGiftRepo *postgres.SpecialGiftRepository
 	combatService    *appcombat.Service
 	battleService    *appbattle.Service
 	buffService      *appbuff.Service
@@ -226,4 +228,8 @@ func parseIntArg(arg interface{}) (int, bool) {
 	default:
 		return 0, false
 	}
+}
+
+func (h *Handler) SetSpecialGiftRepository(repo *postgres.SpecialGiftRepository) {
+	h.specialGiftRepo = repo
 }
