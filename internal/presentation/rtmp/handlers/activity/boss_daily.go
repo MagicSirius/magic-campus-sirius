@@ -37,10 +37,18 @@ func (h *Handler) BossDailyGetData(ctx *rtmp.RPCContext, args []interface{}) (in
 
  if h.combatService != nil && h.gameData != nil {
   previews := make(map[string]interface{})
+  stats := make(map[string]interface{})
+  playerLevel := 0
+  if h.characterRepo != nil {
+   if ch, err := h.characterRepo.FindByID(context.Background(), characterID); err == nil && ch != nil { playerLevel = ch.Level }
+  }
   for id := range domainactivity.BossDailyConfigs {
-   previews[fmt.Sprint(id)] = h.combatService.DailyBossDropPreview(context.Background(), id, h.buildBossDailyEnemyTemplates(id))
+   templates := h.buildBossDailyEnemyTemplates(id)
+   previews[fmt.Sprint(id)] = h.combatService.DailyBossDropPreview(context.Background(), id, templates)
+   if playerLevel > 0 { stats[fmt.Sprint(id)] = h.combatService.DailyBossStatsPreview(playerLevel, templates) }
   }
   payload["dropPreview"] = previews
+  payload["statsPreview"] = stats
  }
 	if ctx.Connection != nil {
 		if callbackErr := ctx.Connection.SendCallback("onOpenBossDailyPanel", payload); callbackErr != nil {
