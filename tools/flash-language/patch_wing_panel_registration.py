@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import re
 
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8-sig")
@@ -21,19 +22,22 @@ if wing_import not in source:
     source = source[:class_decl] + "    " + wing_import + "\n" + source[class_decl:]
     print("Restored missing WingFuncPanel import in the embedded PanelLayer export.")
 
-array_method = "private function _PanelLayer_Array1_i():Array"
-method_pos = source.find(array_method)
-if method_pos < 0:
-    raise SystemExit("Could not locate PanelLayer UI descriptor array.")
-
-array_start = source.find("var _local_1:Array = [", method_pos)
-if array_start < 0:
-    raise SystemExit("Could not locate PanelLayer UI descriptor list.")
-
-array_end = source.find("];", array_start)
-if array_end < 0:
-    raise SystemExit("Could not find end of PanelLayer UI descriptor list.")
-
+# FFDec can rename generated methods and local variables between payloads.
+# Resolve the actual array initializer from the uiList assignment.
+match = re.search(r'\buiList\s*=\s*(?:this\.)?(\w+)\s*\(\s*\)', source)
+if not match:
+    raise SystemExit("Could not resolve uiList initializer: " + repr([line for line in source.splitlines() if "uiList" in line][:12]))
+method_name = match.group(1)
+method = re.search(r'\b(?:private|public|protected|internal)\s+function\s+' + re.escape(method_name) + r'\s*\(\s*\)\s*:\s*Array\s*\{', source)
+if not method:
+    raise SystemExit("Could not locate uiList initializer method: " + method_name)
+method_pos = method.start()
+array = re.search(r'(?:\bvar\s+\w+\s*:\s*Array\s*=|\breturn)\s*\[([^\]]*)\]\s*;', source[method.end():], re.S)
+if not array:
+    raise SystemExit("Could not locate descriptor array in " + method_name)
+array_end = method.end() + array.end(1)
+if "UIPropVO" not in array.group(1):
+    raise SystemExit("Resolved array does not contain UIPropVO descriptors")
 source = source[:array_end] + ", _SiriusWingFuncPanel_UIPropVO_i()" + source[array_end:]
 
 helper = """
@@ -59,7 +63,7 @@ if source.count("SiriusWingFuncPanel_UIPropVO_i") != 2:
     raise SystemExit("Wing panel registration was not inserted exactly once into the method and UI list.")
 if "vo.cls = WingFuncPanel;" not in source or "vo.vid = ViewManager.PANEL_WING_FUNC;" not in source:
     raise SystemExit("Wing panel descriptor is missing its class or view ID.")
-if "_SiriusWingFuncPanel_UIPropVO_i()" not in source[source.find("private function _PanelLayer_Array1_i"):]:
+if "_SiriusWingFuncPanel_UIPropVO_i()" not in source[source.find("function " + method_name):]:
     raise SystemExit("Wing panel descriptor is not part of PanelLayer.uiList.")
 
 path.write_text(source, encoding="utf-8")
