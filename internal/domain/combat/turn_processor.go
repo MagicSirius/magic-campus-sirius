@@ -91,6 +91,7 @@ type SkillInfo struct {
 	BuffRate       float64
 	BuffDuration   int
 	BuffState      StatusEffectType
+	BuffTargetType int
 	BuffProperties []BuffStatModifier
 }
 
