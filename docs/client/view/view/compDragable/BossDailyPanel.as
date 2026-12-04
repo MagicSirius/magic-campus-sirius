@@ -1831,9 +1831,9 @@ package com.qeedoo.ui.view.compDragable
                 lines.push("Drops (chance por rolagem):");
                 for each (row in drops)
                 {
-                    lines.push("Recompensa #" + row.itemId + " (tipo " + row.type + "): " + row.qtyMin + "-" + row.qtyMax + " | " + row.chance + "%" + (row.questId > 0 ? " | Missão " + row.questId : ""));
+                    lines.push((row.name ? row.name : ("Recompensa #" + row.itemId)) + ": " + row.qtyMin + "-" + row.qtyMax + " | " + row.chance + "%" + (row.questId > 0 ? " | Missão " + row.questId : ""));
                 }
-                if (lines.length == 1) { lines.push("Sem drops cadastrados."); }
+                if (drops.length == 0) { lines.push("Sem drops cadastrados."); }
             }
             config["award"] = lines.join("\n");
             return config;
