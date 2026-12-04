@@ -138,37 +138,6 @@ func flashShopSlotUpdates(slots []map[string]interface{}) []string {
 	return updates
 }
 
-const fullShopCatalogCallbackBatchSize = 100
-
-// splitShopSlotUpdates keeps each AMF callback small enough for the legacy
-// Flash client and RTMP transport while preserving the original slot order.
-func splitShopSlotUpdates(updates []string, batchSize int) [][]string {
-	if batchSize <= 0 {
-		batchSize = fullShopCatalogCallbackBatchSize
-	}
-	if len(updates) == 0 {
-		return [][]string{{}}
-	}
-	batches := make([][]string, 0, (len(updates)+batchSize-1)/batchSize)
-	for start := 0; start < len(updates); start += batchSize {
-		end := start + batchSize
-		if end > len(updates) {
-			end = len(updates)
-		}
-		batches = append(batches, updates[start:end])
-	}
-	return batches
-}
-
-func sendFullShopCatalogCallbacks(conn *rtmp.Connection, updates []string) error {
-	for _, batch := range splitShopSlotUpdates(updates, fullShopCatalogCallbackBatchSize) {
-		if err := conn.SendCallback("onGetShopConfig", []interface{}{0, "", batch}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func isFullShopCatalogRequest(args []interface{}) bool {
 	return len(args) == 0 || (len(args) == 1 && args[0] == nil)
 }
@@ -180,20 +149,17 @@ func (h *Handler) GetShopConfig(ctx *rtmp.RPCContext, args []interface{}) (inter
 			h.logger.Error("GetShopConfig: failed to load full Shop catalog", zap.Error(err))
 			result := []interface{}{1, err.Error(), []string{}}
 			_ = ctx.Connection.SendCallback("onGetShopConfig", result)
-			// This RPC is callback-driven in the original Flash protocol.
-			// Returning result as well sends a second AMF RPC response that
-			// the client does not expect; acknowledge only through callback.
 			return nil, nil
 		}
-		updates := flashShopSlotUpdates(slots)
-		if err := sendFullShopCatalogCallbacks(ctx.Connection, updates); err != nil {
-			h.logger.Error("Failed to send full onGetShopConfig catalog batch", zap.Uint32("conn_id", ctx.ConnID), zap.Int("slot_count", len(slots)), zap.Error(err))
-			return nil, nil
+		result := []interface{}{0, "", flashShopSlotUpdates(slots)}
+		if err := ctx.Connection.SendCallback("onGetShopConfig", result); err != nil {
+			h.logger.Error("Failed to send full onGetShopConfig callback", zap.Uint32("conn_id", ctx.ConnID), zap.Int("slot_count", len(slots)), zap.Error(err))
 		}
-		h.logger.Info("GetShopConfig: full Shop catalog sent in bounded callbacks",
+		h.logger.Info("GetShopConfig: full Shop catalog sent",
 			zap.Uint32("conn_id", ctx.ConnID),
-			zap.Int("slot_count", len(slots)),
-			zap.Int("callback_count", len(splitShopSlotUpdates(updates, fullShopCatalogCallbackBatchSize))))
+			zap.Int("slot_count", len(slots)))
+		// The original Flash protocol is callback-only: do not return the
+		// same payload as a second AMF RPC response.
 		return nil, nil
 	}
 	shopID := 0
