@@ -516,7 +516,6 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		result.MoneyReward = combat.CalculateMoneyReward(enemies)
 		if s.rewardTuningProvider != nil {
 			result.ExpReward = applyRewardMultiplier(result.ExpReward, s.rewardTuningProvider.ExpMultiplier())
-			result.MoneyReward = applyRewardMultiplier(result.MoneyReward, s.rewardTuningProvider.GoldMultiplier())
 		}
 	}
 

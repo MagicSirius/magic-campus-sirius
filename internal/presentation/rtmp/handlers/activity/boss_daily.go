@@ -10,6 +10,7 @@ import (
 
 	appcombat "mcgame-server/internal/application/combat"
 	combatdomain "mcgame-server/internal/domain/combat"
+ domainactivity "mcgame-server/internal/domain/activity"
 	"mcgame-server/internal/infrastructure/rtmp"
 	pkgerrors "mcgame-server/pkg/errors"
 
@@ -34,6 +35,21 @@ func (h *Handler) BossDailyGetData(ctx *rtmp.RPCContext, args []interface{}) (in
 		payload = defaultBossDailyPayload()
 	}
 
+ if h.combatService != nil && h.gameData != nil {
+  previews := make(map[string]interface{})
+  stats := make(map[string]interface{})
+  playerLevel := 0
+  if h.characterRepo != nil {
+   if ch, err := h.characterRepo.FindByID(context.Background(), characterID); err == nil && ch != nil { playerLevel = ch.Level }
+  }
+  for id := range domainactivity.BossDailyConfigs {
+   templates := h.buildBossDailyEnemyTemplates(id)
+   previews[fmt.Sprint(id)] = h.combatService.DailyBossDropPreview(context.Background(), id, templates)
+   if playerLevel > 0 { stats[fmt.Sprint(id)] = h.combatService.DailyBossStatsPreview(playerLevel, templates) }
+  }
+  payload["dropPreview"] = previews
+  payload["statsPreview"] = stats
+ }
 	if ctx.Connection != nil {
 		if callbackErr := ctx.Connection.SendCallback("onOpenBossDailyPanel", payload); callbackErr != nil {
 			h.logger.Warn("BossDailyGetData: failed to send onOpenBossDailyPanel callback",

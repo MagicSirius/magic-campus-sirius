@@ -67,6 +67,8 @@ package com.qeedoo.ui.view.compDragable
         private var _3090b4:BossDailyRect;
         private var _55427583leftNum:Label;
         private var flag:Object;
+        private var dropPreview:Object;
+        private var statsPreview:Object;
         private var _3584r2:RadioButton;
         private var _3588r6:RadioButton;
         private var _3086b0:BossDailyRect;
@@ -1474,6 +1476,8 @@ package com.qeedoo.ui.view.compDragable
                 this[("r" + _local_2)].selected = false;
                 _local_2++;
             };
+            dropPreview = _arg_1["dropPreview"];
+            statsPreview = _arg_1["statsPreview"];
             flag = _arg_1["data"];
             total_num = int(_arg_1["total"]);
             flag["now"] = _arg_1["t"];
@@ -1801,6 +1805,40 @@ package com.qeedoo.ui.view.compDragable
             selectChange(4);
         }
 
+        private function previewConfig(id:int):Object
+        {
+            var original:Object = BOSS_DAILY_CONFIG[id];
+            var config:Object = {};
+            var key:String;
+            for (key in original) { config[key] = original[key]; }
+            var stats:Object = statsPreview ? statsPreview[id] : null;
+            var drops:Object = dropPreview ? dropPreview[id] : null;
+            if (stats == null && drops == null) { return config; }
+            var lines:Array = [];
+            var row:Object;
+            if (stats != null)
+            {
+                lines.push("EXP estimada (solo): " + stats.exp);
+                lines.push("Papel de Pratas: " + stats.boundSilver);
+                for each (row in stats.creatures)
+                {
+                    lines.push(row.name + " - Lv " + row.level + " | HP " + row.hp + " | MP " + row.mp);
+                    lines.push("ATQ " + row.attack + " | ATQ M " + row.magicAttack + " | DEF " + row.defense + " | DEF M " + row.magicDefense + " | Vel " + row.speed);
+                }
+            }
+            if (drops != null)
+            {
+                lines.push("Drops (chance por rolagem):");
+                for each (row in drops)
+                {
+                    lines.push((row.name ? row.name : ("Recompensa #" + row.itemId)) + ": " + row.qtyMin + "-" + row.qtyMax + " | " + row.chance + "%" + (row.questId > 0 ? " | Missão " + row.questId : ""));
+                }
+                if (drops.length == 0) { lines.push("Sem drops cadastrados."); }
+            }
+            config["award"] = lines.join("\n");
+            return config;
+        }
+
         private function onPageChanged(_arg_1:int, _arg_2:int):void
         {
             var _local_4:Object;
@@ -1810,7 +1848,7 @@ package com.qeedoo.ui.view.compDragable
                 _local_4 = bosses[(_local_3 + _arg_1)];
                 if (_local_4)
                 {
-                    this[("b" + _local_3)].refresh(_local_4, flag, BOSS_DAILY_CONFIG[_local_4["id"]]);
+                    this[("b" + _local_3)].refresh(_local_4, flag, previewConfig(int(_local_4["id"])));
                 }
                 else
                 {
