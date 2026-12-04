@@ -2,6 +2,7 @@ package combat
 
 import (
  "context"
+ domcombat "mcgame-server/internal/domain/combat"
  domainbossloot "mcgame-server/internal/domain/bossloot"
 )
 
@@ -39,4 +40,25 @@ func (s *Service) DailyBossDropPreview(ctx context.Context, bossID int, template
   }
  }
  return out
+}
+
+ // DailyBossStatsPreview uses the encounter and reward formulas without starting a battle.
+func (s *Service) DailyBossStatsPreview(playerLevel int, templates []NPCTemplateData) map[string]interface{} {
+ enemies := make([]*domcombat.Participant, 0, len(templates))
+ stats := make([]interface{}, 0, len(templates))
+ for _, tpl := range templates {
+  tpl = NormalizeEncounterTemplateForPlayer(tpl, playerLevel)
+  tpl = s.ApplyMonsterTuning(tpl, tpl.BossFlag > 0)
+  level := tpl.Level
+  if level <= 0 { level = 10 }
+  enemy := domcombat.NewParticipant("preview", tpl.Name, domcombat.SideEnemy, true)
+  enemy.Level = level
+  enemy.IsAlive = false
+  applyTemplateStats(enemy, tpl)
+  enemies = append(enemies, enemy)
+  stats = append(stats, map[string]interface{}{"name":tpl.Name,"level":level,"hp":enemy.MaxHP,"mp":enemy.MaxMP,"attack":enemy.Attack,"defense":enemy.Defense,"magicAttack":enemy.MagicAttack,"magicDefense":enemy.MagicDefense,"speed":enemy.Speed})
+ }
+ exp := domcombat.CalculateExpReward(playerLevel,enemies)
+ if s.rewardTuningProvider != nil { exp = applyRewardMultiplier(exp,s.rewardTuningProvider.ExpMultiplier()) }
+ return map[string]interface{}{"exp":exp,"boundSilver":domcombat.CalculateMoneyReward(enemies),"creatures":stats}
 }
