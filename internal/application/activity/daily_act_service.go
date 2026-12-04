@@ -88,14 +88,7 @@ func (s *DailyActService) GetTodayOnlineSeconds(ctx context.Context, characterID
 	if err != nil {
 		return 0, err
 	}
-	if rec.FirstLoginAt == nil {
-		return 0, nil
-	}
-	elapsed := time.Since(*rec.FirstLoginAt).Seconds()
-	if elapsed < 0 {
-		elapsed = 0
-	}
-	return int64(rec.OnlineSecondsOffline) + int64(elapsed), nil
+	return int64(rec.OnlineSecondsOffline), nil
 }
 
 func (s *DailyActService) OnLogin(ctx context.Context, charID int64) error {
@@ -247,4 +240,48 @@ func (s *DailyActService) loadAwards(ctx context.Context) ([]*domaindailyact.Awa
 	}
 	s.awards = tiers
 	return tiers, nil
+}
+
+// RunOnlineCheckpoints credits only consecutive observations of the same scene
+// connection. Missing observations and long process stalls are not credited.
+func (s *DailyActService) RunOnlineCheckpoints(ctx context.Context, presence func() map[int64]uint32) {
+	store, ok := s.repo.(interface {
+		AddOnlineSeconds(context.Context, int64, time.Time, int) error
+	})
+	if !ok {
+		return
+	}
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	previous := presence()
+	last := time.Now()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			now := time.Now()
+			current := presence()
+			day := today()
+			start := last
+			if start.Before(day) {
+				start = day
+			}
+			seconds := int(now.Sub(start).Seconds())
+			if seconds > 0 && now.Sub(last) <= 30*time.Second {
+				for id, conn := range current {
+					if old, exists := previous[id]; !exists || old != conn {
+						continue
+					}
+					writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+					err := store.AddOnlineSeconds(writeCtx, id, day, seconds)
+					cancel()
+					if err != nil {
+						s.logger.Warn("daily online checkpoint failed", zap.Int64("character_id", id), zap.Error(err))
+					}
+				}
+			}
+			previous, last = current, now
+		}
+	}
 }

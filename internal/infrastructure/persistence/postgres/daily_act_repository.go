@@ -154,3 +154,18 @@ func (r *DailyActAwardRepository) List(ctx context.Context) ([]*dailyact.AwardTi
 
 	return out, nil
 }
+
+// AddOnlineSeconds atomically accumulates observed online time in the existing daily row.
+func (r *DailyActRepository) AddOnlineSeconds(ctx context.Context, characterID int64, day time.Time, seconds int) error {
+	if seconds <= 0 {
+		return nil
+	}
+	_, err := r.db.pool.Exec(ctx, `
+		insert into player.character_daily_act (character_id, day, online_seconds_offline)
+		values ($1, $2, $3)
+		on conflict (character_id, day) do update
+		set online_seconds_offline = player.character_daily_act.online_seconds_offline + excluded.online_seconds_offline,
+		    updated_at = now()
+	`, characterID, day, seconds)
+	return err
+}

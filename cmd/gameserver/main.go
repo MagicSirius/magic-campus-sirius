@@ -819,6 +819,13 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		log,
 	)
 	dailyActService.SetBroadcaster(rtmpServer)
+	go dailyActService.RunOnlineCheckpoints(context.Background(), func() map[int64]uint32 {
+		presence := make(map[int64]uint32)
+		for _, session := range rtmpServer.GetOnlineSessionSnapshots() {
+			presence[session.CharacterIDNum] = session.ConnID
+		}
+		return presence
+	})
 	activityHandler.SetDailyActService(dailyActService)
 	eventBus.Register(dailyActService)
 	eventBus.Register(appactivity.NewLevelUpActivityPusher(startedActivityService, rtmpServer, log))
