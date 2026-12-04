@@ -234,8 +234,12 @@ func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participa
 	if duration <= 0 {
 		duration = 1
 	}
+	buffTargets := targets
+	if info.BuffTargetType == 2 {
+		buffTargets = []*Participant{actor}
+	}
 
-	for _, target := range targets {
+	for _, target := range buffTargets {
 		if target == nil || !target.IsAlive {
 			continue
 		}
