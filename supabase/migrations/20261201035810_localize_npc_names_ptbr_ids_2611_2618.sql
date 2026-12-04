@@ -1,0 +1,6 @@
+UPDATE data.data_tbl_npc SET name = CASE
+ WHEN id=2611 THEN 'Baú JZSJ'
+ WHEN id=2612 THEN 'Baú ZLCS'
+ WHEN id BETWEEN 2613 AND 2618 THEN 'Pinheiro de Natal'
+ ELSE name END
+WHERE id BETWEEN 2611 AND 2618;
