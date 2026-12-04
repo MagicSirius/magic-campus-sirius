@@ -329,6 +329,43 @@ jobs:
               raise SystemExit('Compiled callback missing shop-slot integration markers: ' + repr(missing))
           print('Compiled Shop callback retains shop-slot table and both indexes.')
           PY
+      - name: Verify compiled original Shop panel and all nine category lookups
+        run: |
+          set -euo pipefail
+          java -Xmx5g -jar "$FFDEC_JAR" \
+            -selectclass com.qeedoo.ui.view.compDragable.SystemShopPanel \
+            -export script work/verify-shop work/game-ptbr.swf
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('work/verify-shop/scripts/com/qeedoo/ui/view/compDragable/SystemShopPanel.as')
+          if not p.is_file():
+              raise SystemExit('Compiled SystemShopPanel class missing after SWF import')
+          s = p.read_text(encoding='utf-8-sig')
+          expected = {
+              'SHOP_TAB_PET': 67,
+              'SHOP_TAB_TREASURE': 65,
+              'SHOP_TAB_MATERIAL': 66,
+              'SHOP_TAB_JEWEL': 36,
+              'SHOP_TAB_SCROLL': 35,
+              'SHOP_TAB_BOOK': 81,
+              'SHOP_TAB_POINT': 70,
+              'SHOP_TAB_DRESS': 88,
+              'SHOP_TAB_FLYER': 89,
+          }
+          for tab, shop_id in expected.items():
+              case = f'case GamePredef.{tab}:'
+              start = s.find(case)
+              end = s.find('case GamePredef.', start + len(case)) if start >= 0 else -1
+              block = s[start:] if end < 0 else s[start:end]
+              if start < 0 or f'getShopListById({shop_id})' not in block:
+                  raise SystemExit(f'Compiled Shop panel is missing {tab} -> shop {shop_id}')
+          if 'private function getShopListById' not in s:
+              raise SystemExit('Compiled Shop panel is missing getShopListById')
+          if 'getShopListById(_local_1[_local_2])' not in ''.join(s.split()):
+              raise SystemExit('Compiled Shop search dictionary is not using shop IDs')
+          print('Compiled original Shop panel verified: all nine categories and search use stable shop IDs.')
+          PY
       - name: Re-encrypt the verified game payload
         run: |
           set -euo pipefail
