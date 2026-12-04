@@ -4,6 +4,7 @@ package combat
 
 import (
 	"context"
+	"math"
 	"math/rand"
 	"strings"
 
@@ -196,6 +197,46 @@ func (s *Service) ApplyItemDrops(ctx context.Context, battle *domcombat.Battle, 
 	}
 }
 
+func applyRewardMultiplier(value int64, multiplier float64) int64 {
+	if value <= 0 {
+		return 0
+	}
+	multiplier = normalizeRewardMultiplier(multiplier)
+	scaled := math.Round(float64(value) * multiplier)
+	if scaled < 1 {
+		return 1
+	}
+	return int64(scaled)
+}
+
+func applyDropMultiplier(rate int, multiplier float64) int {
+	if rate <= 0 {
+		return 0
+	}
+	multiplier = normalizeRewardMultiplier(multiplier)
+	scaled := int(math.Round(float64(rate) * multiplier))
+	if scaled > 50000 {
+		return 50000
+	}
+	if scaled < 1 {
+		return 1
+	}
+	return scaled
+}
+
+func normalizeRewardMultiplier(multiplier float64) float64 {
+	if math.IsNaN(multiplier) || math.IsInf(multiplier, 0) || multiplier <= 0 {
+		return 1
+	}
+	if multiplier < 0.1 {
+		return 0.1
+	}
+	if multiplier > 10 {
+		return 10
+	}
+	return multiplier
+}
+
 func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcombat.Battle, recipients []*domcombat.Participant, result *domcombat.BattleResult) []domcombat.ItemDrop {
 	gm := s.getGameDataManager()
 	if gm == nil || len(recipients) == 0 {
@@ -242,6 +283,12 @@ func (s *Service) calculateCreatureLootDrops(ctx context.Context, battle *domcom
 			rate := int(lootEntry.Rate)
 			if rate <= 0 {
 				continue
+			}
+			if s.rewardTuningProvider != nil {
+				rate = applyDropMultiplier(rate, s.rewardTuningProvider.DropMultiplier())
+				if rate <= 0 {
+					continue
+				}
 			}
 
 			tableType := int(lootEntry.Type)
