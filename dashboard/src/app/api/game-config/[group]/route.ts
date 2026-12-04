@@ -149,9 +149,19 @@ export async function PATCH(
         "monster_magic_defense_multiplier",
         "monster_boss_multiplier",
     ])
+    const rewardMultiplierKeys = new Set([
+        "exp_multiplier",
+        "drop_multiplier",
+        "gold_multiplier",
+    ])
     if (group === "tuning" && monsterMultiplierKeys.has(key)) {
         if (typeof payload.value !== "number" || !Number.isFinite(payload.value) || payload.value < 0.1 || payload.value > 10) {
             return badRequest("monster multipliers must be numbers between 0.1 and 10")
+        }
+    }
+    if (group === "tuning" && rewardMultiplierKeys.has(key)) {
+        if (typeof payload.value !== "number" || !Number.isFinite(payload.value) || payload.value < 0.1 || payload.value > 10) {
+            return badRequest("reward multipliers must be numbers between 0.1 and 10")
         }
     }
 
