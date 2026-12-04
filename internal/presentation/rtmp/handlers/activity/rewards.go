@@ -53,7 +53,29 @@ func onlineRewardRequiredSeconds(step int) int64 {
 func (h *Handler) SendNextOnlineReward(conn *rtmp.Connection, charID int64) {
 	h.rewardMu.Lock()
 	defer h.rewardMu.Unlock()
+	if h.sendSpecialGiftOnLogin(conn, charID) {
+		return
+	}
 	h.sendNextOnlineRewardLocked(conn, charID)
+}
+
+// Special gifts take precedence over the normal online gift in the legacy UI.
+func (h *Handler) sendSpecialGiftOnLogin(conn *rtmp.Connection, charID int64) bool {
+	if h.specialGiftRepo == nil { return false }
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	campaigns, err := h.specialGiftRepo.Active(ctx, charID)
+	if err != nil || len(campaigns) != 1 { return false }
+	c := campaigns[0]
+	reward := map[string]interface{}{
+		"plan": map[string]interface{}{"ti": 29, "ii": c.ItemID, "n": c.Quantity, "b": 1},
+		"sp": true, "warnType": 196,
+	}
+	if err := conn.SendCallback("onStartNewGift", 0, reward); err != nil {
+		h.logger.Warn("special gift notification failed", zap.Error(err))
+		return false
+	}
+	return true
 }
 
 func (h *Handler) sendNextOnlineRewardLocked(conn *rtmp.Connection, charID int64) {
@@ -211,5 +233,6 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	_ = ctx.Connection.SendCallback("onAddCharactorSlot", addedItem)
 	_ = ctx.Connection.SendCallback("onBlueMsg", "Presente especial resgatado com sucesso!")
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
+	h.SendNextOnlineReward(ctx.Connection, characterID)
 	return nil, nil
 }
