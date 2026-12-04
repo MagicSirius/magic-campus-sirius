@@ -828,6 +828,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	})
 	activityHandler.SetDailyActService(dailyActService)
 	activityHandler.SetSpecialGiftRepository(postgres.NewSpecialGiftRepository(gameDb))
+	go activityHandler.RunSpecialGiftNotifications(context.Background(), rtmpServer)
 	eventBus.Register(dailyActService)
 	eventBus.Register(appactivity.NewLevelUpActivityPusher(startedActivityService, rtmpServer, log))
 
