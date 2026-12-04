@@ -64,6 +64,9 @@ jobs:
           (destination / "rpc-context.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
           for record in summary:
               print(record["source"], [(match["line"], match["expression"][:100]) for match in record["matches"]])
+          for record in summary:
+              for match in record["matches"]:
+                  print(record["source"], match["line"], "\n", match["context"])
           if not any(record["matches"] for record in summary):
               raise SystemExit("No sublime RPC method occurrences found")
           PY
