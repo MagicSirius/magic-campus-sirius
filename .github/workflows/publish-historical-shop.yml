@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   publish:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publish-verified-historical-shop'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/publish-original-shop-dec01'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -20,10 +20,10 @@ jobs:
         run: |
           set -euo pipefail
           p=frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
-          git fetch --no-tags origin 148be6472935f18e567221e3d37cf17a9851767d
-          test "$(git hash-object "$p")" = "$(git rev-parse "148be6472935f18e567221e3d37cf17a9851767d:$p")"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15803203274/zip > /tmp/shop.zip
-          echo 'a1add22ca3545f0a0a6ad625b2c16087839feec034c7e6f46e6fca9aa8cb11cc  /tmp/shop.zip' | sha256sum -c -
+          git fetch --no-tags origin 3ea5fcb008677e8aee47b3018d022f4f200d7493
+          test "$(git hash-object "$p")" = "$(git rev-parse "3ea5fcb008677e8aee47b3018d022f4f200d7493:$p")"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15822892230/zip > /tmp/shop.zip
+          echo 'db99d38ea424ff5edac54c769f86f32ba0225270b1f461817f200abd8bde28d8  /tmp/shop.zip' | sha256sum -c -
           mkdir -p /tmp/shop
           unzip -q /tmp/shop.zip -d /tmp/shop
           python3 - <<'PY'
@@ -45,4 +45,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027
           git diff --cached --quiet || git commit -m 'build: publish verified historical Shop candidate'
-          git push origin HEAD:fix/publish-verified-historical-shop
+          git push origin HEAD:fix/publish-original-shop-dec01
