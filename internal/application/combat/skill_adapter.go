@@ -49,6 +49,7 @@ func (a *GamedataSkillAdapter) GetSkillInfo(skillID int) *combat.SkillInfo {
 	if info != nil && int(tpl.BuffID) > 0 {
 		if buff := a.manager.GetBuff(int(tpl.BuffID)); buff != nil {
 			info.BuffState = mapBuffState(int(buff.State))
+			info.BuffTargetType = int(buff.TargetType)
 			info.BuffProperties = buildBuffStatModifiers(buff)
 			if info.BuffDuration <= 0 && buff.EffectNum > 0 && buff.EffectNum < 1000000 {
 				info.BuffDuration = int(buff.EffectNum)
