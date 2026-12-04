@@ -234,9 +234,8 @@ func (h *Handler) StarAll(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 			equipment.StarLevel = currentStar
 		}
 
-		if !lastSuccess && currentStar == 0 {
-			break
-		}
+		// A failed roll may reset stars, but auto-upgrade must continue
+		// until the target is reached or the selected stack is exhausted.
 	}
 
 	updatedEquip, _ := h.itemService.GetItemByID(ctx.Context, characterID, equipmentID)
