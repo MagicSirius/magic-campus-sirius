@@ -5,6 +5,7 @@ package activity
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"mcgame-server/internal/gamedata/models"
@@ -235,4 +236,40 @@ func (h *Handler) TakeSPGift(ctx *rtmp.RPCContext, args []interface{}) (interfac
 	rtmputils.CheckBagCapacityWarning(ctx.Context, ctx.Connection, h.itemService, characterID)
 	h.SendNextOnlineReward(ctx.Connection, characterID)
 	return nil, nil
+}
+
+// RunSpecialGiftNotifications checks connected characters periodically.
+// A successful notification is remembered for the lifetime of the connection.
+func (h *Handler) RunSpecialGiftNotifications(ctx context.Context, server *rtmp.Server) {
+	if h.specialGiftRepo == nil || server == nil { return }
+	type notice struct { conn uint32; campaign int64 }
+	sent := make(map[int64]notice)
+	ticker := time.NewTicker(30*time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done(): return
+		case <-ticker.C:
+			seen := make(map[int64]bool)
+			for _, session := range server.GetOnlineSessionSnapshots() {
+				if ctx.Err() != nil { return }
+				id := session.CharacterIDNum
+				if id <= 0 { continue }
+				seen[id] = true
+				queryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				campaigns, err := h.specialGiftRepo.Active(queryCtx, id)
+				cancel()
+				if err != nil || len(campaigns) != 1 { continue }
+				n := notice{conn: session.ConnID, campaign: campaigns[0].ID}
+				if sent[id] == n { continue }
+				conn := server.GetConnectionByCharacterID(strconv.FormatInt(id, 10))
+				if conn == nil { continue }
+				h.rewardMu.Lock()
+				ok := h.sendSpecialGiftOnLogin(conn, id)
+				h.rewardMu.Unlock()
+				if ok { sent[id] = n }
+			}
+			for id := range sent { if !seen[id] { delete(sent,id) } }
+		}
+	}
 }
