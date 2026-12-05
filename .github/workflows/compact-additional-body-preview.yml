@@ -1,0 +1,69 @@
+name: Compact preview of additional class bodies
+on:
+  push:
+    branches: [audit/compact-classic-body-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user pillow
+      - name: Install FFDec
+        run: |
+          mkdir -p work
+          curl -fsSL --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          echo "FFDEC_JAR=$(find work/ffdec -name ffdec.jar -print -quit)" >> "$GITHUB_ENV"
+      - name: Render compact contact sheets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, pathlib, subprocess
+          root=pathlib.Path('frontend/s/res')
+          jobs=[]
+          for gender,nums in [('MALE',range(100000,100007)),('FEMALE',range(100001,100007)),('FEMALE',[1005,1010,1011,1012,1016,1017,1018,1019,1020])]:
+              for n in nums:
+                  logical=f'resource/creature/PC_{gender}_{n:06d}.swf'
+                  h=hashlib.md5(logical.encode()).hexdigest()
+                  src=root/h
+                  if src.exists(): jobs.append((gender,n,src))
+          out=pathlib.Path('preview'); out.mkdir()
+          for gender,n,src in jobs:
+              dest=out/f'{gender}_{n:06d}'
+              dest.mkdir()
+              subprocess.run(['java','-Xmx2g','-jar',__import__('glob').glob('work/ffdec/**/ffdec.jar',recursive=True)[0],'-export','image',str(dest),str(src)],check=True,stdout=subprocess.DEVNULL)
+          from PIL import Image,ImageDraw
+          files=[]
+          for p in sorted(out.rglob('*')):
+              try:
+                  im=Image.open(p)
+                  if im.width>24 and im.height>24: files.append((p,im.copy()))
+              except: pass
+          for start in range(0,len(files),48):
+              subset=files[start:start+48]
+              sheet=Image.new('RGB',(1200,((len(subset)+5)//6)*160),'white')
+              d=ImageDraw.Draw(sheet)
+              for i,(p,im) in enumerate(subset):
+                  im=im.convert('RGBA'); im.thumbnail((180,125))
+                  x=(i%6)*200;y=(i//6)*160
+                  sheet.paste(im,(x+(200-im.width)//2,y),im)
+                  d.text((x+3,y+130),str(p.parent.name)+'/'+p.name[:15],fill='black')
+              sheet.save(f'preview-{start//48+1}.jpg',quality=82,optimize=True)
+          print('candidate_models',len(jobs),'images',len(files))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-additional-body-previews
+          path: preview-*.jpg
+          if-no-files-found: error
