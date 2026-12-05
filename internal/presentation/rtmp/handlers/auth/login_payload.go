@@ -107,6 +107,13 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		iconCode, _ = strconv.ParseInt(iconCodeStr, 10, 64)
 		colorCode, _ = strconv.ParseInt(colorCodeStr, 10, 64)
 	}
+	if provider, ok := interface{}(h.itemService).(interface {
+		ResolveCharacterBodyResCode(context.Context, *character.Character) int64
+	}); ok && h.itemService != nil {
+		if body := provider.ResolveCharacterBodyResCode(ctx, char); body > 0 {
+			resCode = body
+		}
+	}
 	if transformedResCode, ok := char.ActivePMTransformResCode(time.Now()); ok {
 		resCode = transformedResCode
 	}
