@@ -17,6 +17,7 @@ jobs:
           out=pathlib.Path('swf-audit')
           out.mkdir()
           report={}
+          details={}
           for name,n in [('normal',6),('rebirth',16),('classic',100006)]:
               logical=f'resource/creature/PC_MALE_{n:06d}.swf'
               h=hashlib.md5(logical.encode()).hexdigest()
@@ -29,10 +30,14 @@ jobs:
               offset=(5+4*(body[0]>>3)+7)//8
               rate,frames=struct.unpack_from('<HH',body,offset)
               tags=collections.Counter()
+              timeline=[]
+              abc=[]
+              frame=1
               symbols=[]
               labels=[]
               sprites=[]
               def scan(buf,pos,depth=0):
+                  nonlocal frame
                   while pos+2<=len(buf):
                       hdr=struct.unpack_from('<H',buf,pos)[0]; pos+=2
                       code,size=hdr>>6,hdr&63
@@ -41,6 +46,9 @@ jobs:
                       assert pos+size<=len(buf)
                       b=buf[pos:pos+size]; pos+=size
                       tags[str(code)]+=1
+                      if code==82: abc.append(hashlib.sha256(b).hexdigest())
+                      if code in (26,43,70): timeline.append([frame,code,b.hex()])
+                      if code==1 and depth==0: frame+=1
                       if code in (56,76):
                           count=struct.unpack_from('<H',b)[0]; p=2
                           for _ in range(count):
@@ -54,7 +62,13 @@ jobs:
                           scan(b,4,depth+1)
                       if code==0: break
               scan(body,offset+4)
+              details[name]=dict(abc=abc,timeline=timeline,labels=labels)
+              print(name, 'ABC hashes', abc, 'labels', labels)
               report[name]=dict(path=logical,hash=h,version=raw[3],bytes=len(data),fps=rate/256,frames=frames,tags=dict(tags),symbols=symbols,labels=labels,sprites=sprites)
+          print('ABC identical:',details['normal']['abc']==details['classic']['abc'])
+          print('Labels identical:',details['normal']['labels']==details['classic']['labels'])
+          print('Timeline identical:',details['normal']['timeline']==details['classic']['timeline'])
+          (out/'details.json').write_text(json.dumps(details,indent=2))
           (out/'report.json').write_text(json.dumps(report,indent=2))
           print(json.dumps({k:{x:v[x] for x in ['path','hash','bytes','fps','frames','tags','symbols']} for k,v in report.items()},indent=2))
           PY
