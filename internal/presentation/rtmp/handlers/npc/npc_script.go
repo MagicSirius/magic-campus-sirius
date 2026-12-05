@@ -739,7 +739,43 @@ Quando a fadinha estiver no estado de {Proteção}, poderá aumentar cinco atrib
 		ctx.Connection.SendCallback("onNpcMsg", 1502, "Para tingir as Asas do Deus da Guerra, é necessário consumir 1 Certificado do Deus da Guerra!")
 	case "change_wing_peacock":
 		ctx.Connection.SendCallback("onNpcMsg", 1502, "Itens insuficientes.")
-	case "dye_wings_timed", "change_char_shape":
+	case "change_char_shape", "rebirth_body_normal", "rebirth_body_alternate":
+		if h.charService == nil || h.itemService == nil {
+			return nil, pkgerrors.ErrNotFound
+		}
+		char, err := h.charService.GetByID(ctx.Context, characterID)
+		if err != nil { return nil, err }
+		if !h.itemService.RebirthAppearanceUnlocked(ctx.Context, char) {
+			ctx.Connection.SendCallback("onNpcMsg", 1502, "Conclua a reencarnação para alternar sua aparência.")
+			return nil, nil
+		}
+		if funcID == "change_char_shape" {
+			options := []map[string]interface{}{
+				{"label": "Aparência normal", "func": "rebirth_body_normal"},
+				{"label": "Aparência reencarnada", "func": "rebirth_body_alternate"},
+			}
+			return nil, ctx.Connection.SendCallbackSync("onList", 1502, "Tintureiro", "Escolha sua aparência. Seus atributos e progresso serão preservados.", options)
+		}
+		if char.PMProcessData == nil {
+			char.PMProcessData = map[string]interface{}{}
+		}
+		if funcID == "rebirth_body_normal" {
+			char.PMProcessData["rebirthBodyAppearance"] = "normal"
+		} else {
+			delete(char.PMProcessData, "rebirthBodyAppearance")
+		}
+		if err := h.charService.Save(ctx.Context, char); err != nil { return nil, err }
+		resCode := h.itemService.ResolveCharacterResCode(ctx.Context, char)
+		if resCode > 0 {
+			payload := map[string]interface{}{"id": char.ID, "res": resCode}
+			ctx.Connection.SendCallback("onSetRes", payload)
+			roomID, _ := ctx.Connection.GetSceneInfo()
+			if h.sceneManager != nil && roomID != 0 {
+				h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), roomID, ctx.ConnID, "onSetRes", payload)
+			}
+		}
+		ctx.Connection.SendCallback("onNpcMsg", 1502, "Preferência de aparência salva com sucesso!")
+	case "dye_wings_timed":
 		ctx.Connection.SendCallback("onNpcMsg", 1502, "Este recurso ainda está em desenvolvimento.")
 	case "dye_how_to":
 		howTo := `1. O tingimento custa uma quantidade de prata e exige alguns materiais. Para tingir o personagem, são necessárias 3 Flores das Sete Cores; para tingir um mascote, são necessárias 3 Gramas Arco-Íris.
