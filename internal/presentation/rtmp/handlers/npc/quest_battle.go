@@ -263,6 +263,8 @@ func legendQuestBattleID(npcID int) int {
 		return 1943
 	case 1844:
 		return 1945
+	case 96:
+		return 2470
 	}
 	return 0
 }
