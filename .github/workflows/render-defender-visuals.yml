@@ -1,0 +1,135 @@
+name: Render defender visuals
+
+on:
+  push:
+    branches:
+      - audit/defender-visuals
+    paths:
+      - ".github/workflows/render-defender-visuals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-class-animations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install image tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user pillow
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/frames audit-report
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export timeline frames for all 12 models
+        run: |
+          set -euo pipefail
+          cat > work/models.tsv <<'EOF'
+          defender npc-82 cb860d5c5ff2fcb6ea02d8cbc27c00f7
+          defender npc-83 35291ac53982490dd99e986550907866
+          defender npc-84 60a02a74fb1748f37cf685a39f48ac23
+          defender npc-85 52243cab62ff2e25d31104410f9d57e1
+          defender npc-86 84f04521ca6b55f7f5f1f37b66aefc23
+          defender npc-87 d7c79452e1b033aa69710b091a20e347
+          defender npc-88 aeca7b6054387db49194cf3b4798202a
+          defender npc-89 8b27a972e31c26320dba841b62792696
+          defender npc-90 af2e5a419a70ea963e86f6ba63a995af
+          defender npc-91 5f5c34a7238cdb787d6e76cd88c27f3f
+          defender npc-92 797fd5cbbfd84cad9b04d4fd41bb021f
+          defender npc-93 3984e336f7a5b1a447c5879b46e79d62
+          EOF
+
+          while read -r class variant hash; do
+            src="frontend/s/res/$hash"
+            test -s "$src"
+            out="work/frames/$class/$variant"
+            mkdir -p "$out"
+            echo "Exporting $class $variant"
+            java -Xmx3g -jar "$FFDEC_JAR" -export frame "$out" "$src"
+            count="$(find "$out" -maxdepth 1 -type f -iname '*.png' | wc -l)"
+            test "$count" -gt 0
+            printf "%s\t%s\t%s\n" "$class" "$variant" "$count" >> audit-report/frame-counts.tsv
+          done < work/models.tsv
+
+      - name: Build animation previews and contact sheets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps, ImageDraw
+          import re, json
+          root = Path("work/frames")
+          out = Path("audit-report/previews")
+          out.mkdir(parents=True, exist_ok=True)
+          rows = []
+          def natural(p):
+              nums = re.findall(r"\d+", p.stem)
+              return int(nums[-1]) if nums else p.stem
+          for folder in sorted(p for p in root.rglob("*") if p.is_dir()):
+              frames = sorted(folder.glob("*.png"), key=natural)
+              if not frames:
+                  continue
+              images = []
+              for path in frames:
+                  im = Image.open(path).convert("RGBA")
+                  bg = Image.new("RGBA", im.size, (255,255,255,255))
+                  bg.alpha_composite(im)
+                  im = bg.convert("RGB")
+                  im.thumbnail((240,240))
+                  canvas = Image.new("RGB", (256,280), "white")
+                  canvas.paste(im, ((256-im.width)//2, 8))
+                  ImageDraw.Draw(canvas).text((8,252), path.stem, fill="black")
+                  images.append(canvas)
+              # Sample every second frame for a manageable visual motion preview.
+              sampled = images[::2]
+              gif_path = out / (folder.parent.name + "_" + folder.name + ".gif")
+              sampled[0].save(gif_path, save_all=True, append_images=sampled[1:],
+                              duration=84, loop=0, optimize=True)
+              # Contact sheet of sampled frames, capped at 80 thumbnails.
+              thumbs = images[::max(1, len(images)//80)][:80]
+              cols = 8
+              sheet = Image.new("RGB", (cols*256, ((len(thumbs)+cols-1)//cols)*280), "white")
+              for i, im in enumerate(thumbs):
+                  sheet.paste(im, ((i%cols)*256, (i//cols)*280))
+              sheet.save(out / (folder.parent.name + "_" + folder.name + "_contact.jpg"), quality=85)
+              rows.append({"class":folder.parent.name, "variant":folder.name,
+                           "exported_frames":len(frames), "gif_frames":len(sampled),
+                           "gif":gif_path.name})
+          Path("audit-report/preview-index.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+          if len(rows) != 12:
+              raise SystemExit(f"Expected 12 previews, generated {len(rows)}")
+          PY
+
+      - name: Upload animation preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: defender-previews-12
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Clean workspace
+        if: always()
+        run: rm -rf work
