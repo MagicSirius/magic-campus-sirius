@@ -886,3 +886,10 @@ func TestQuestBattleMatchesNPC_LoopBossPairingAndLegacySubtype(t *testing.T) {
 		t.Fatal("expected unrelated loop quest 14002 not to match NPC 475")
 	}
 }
+
+
+func TestLegendQuestBattleID_ClassPromotionBoss(t *testing.T) {
+	if got := legendQuestBattleID(96); got != 2470 {
+		t.Fatalf("legendQuestBattleID(96) = %d, want 2470", got)
+	}
+}
