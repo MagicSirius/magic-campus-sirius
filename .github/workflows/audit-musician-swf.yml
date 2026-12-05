@@ -1,0 +1,64 @@
+name: Audit musician SWF structure
+on:
+  push:
+    branches: [audit/musician-swf-structure]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decompress and inspect SWF tags
+        run: |
+          python3 - <<'PY'
+          import pathlib, zlib, struct, hashlib, json, collections
+          root=pathlib.Path('frontend/s/res')
+          out=pathlib.Path('swf-audit')
+          out.mkdir()
+          report={}
+          for name,n in [('normal',6),('rebirth',16),('classic',100006)]:
+              logical=f'resource/creature/PC_MALE_{n:06d}.swf'
+              h=hashlib.md5(logical.encode()).hexdigest()
+              raw=(root/h).read_bytes()
+              assert raw[:3]==b'CWS', (name,raw[:3])
+              body=zlib.decompress(raw[8:])
+              data=b'FWS'+raw[3:8]+body
+              assert len(data)==struct.unpack_from('<I',data,4)[0]
+              (out/(name+'.swf')).write_bytes(data)
+              offset=(5+4*(body[0]>>3)+7)//8
+              rate,frames=struct.unpack_from('<HH',body,offset)
+              tags=collections.Counter()
+              symbols=[]
+              labels=[]
+              sprites=[]
+              def scan(buf,pos,depth=0):
+                  while pos+2<=len(buf):
+                      hdr=struct.unpack_from('<H',buf,pos)[0]; pos+=2
+                      code,size=hdr>>6,hdr&63
+                      if size==63:
+                          size=struct.unpack_from('<I',buf,pos)[0]; pos+=4
+                      assert pos+size<=len(buf)
+                      b=buf[pos:pos+size]; pos+=size
+                      tags[str(code)]+=1
+                      if code in (56,76):
+                          count=struct.unpack_from('<H',b)[0]; p=2
+                          for _ in range(count):
+                              ident=struct.unpack_from('<H',b,p)[0]; p+=2
+                              end=b.index(0,p)
+                              symbols.append([code,ident,b[p:end].decode('utf8','replace')]); p=end+1
+                      if code==43: labels.append(b.split(b'\0')[0].decode('utf8','replace'))
+                      if code==39:
+                          ident,fc=struct.unpack_from('<HH',b)
+                          sprites.append([ident,fc])
+                          scan(b,4,depth+1)
+                      if code==0: break
+              scan(body,offset+4)
+              report[name]=dict(path=logical,hash=h,version=raw[3],bytes=len(data),fps=rate/256,frames=frames,tags=dict(tags),symbols=symbols,labels=labels,sprites=sprites)
+          (out/'report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:{x:v[x] for x in ['path','hash','bytes','fps','frames','tags','symbols']} for k,v in report.items()},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musician-swf-structure
+          path: swf-audit/
