@@ -365,6 +365,13 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 			}
 		}
 	}
+	if provider, ok := s.appearanceRepo.(interface {
+		ResolveCharacterBodyResCode(context.Context, *character.Character) int64
+	}); ok {
+		if body := provider.ResolveCharacterBodyResCode(context.Background(), char); body > 0 {
+			resCode = body
+		}
+	}
 	if transformedResCode, ok := char.ActivePMTransformResCode(time.Now()); ok {
 		resCode = transformedResCode
 	}
