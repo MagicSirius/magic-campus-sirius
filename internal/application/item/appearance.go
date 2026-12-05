@@ -206,13 +206,9 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 func (s *Service) ResolveCharacterBodyResCode(ctx context.Context, char *domainchar.Character) int64 {
 	if char == nil { return 0 }
 	baseResCode := s.ResolveClassResCode(char.ClassID, char.Gender)
-	unlocked := char.RebirthLvl > 0
-	if !unlocked {
-		if history, ok := s.questService.(interface { BuildQuestLogString(context.Context, int64) (string, error) }); ok {
-			if log, err := history.BuildQuestLogString(ctx, char.ID); err == nil {
-				unlocked = strings.Contains(log, "|1946|")
-			}
-		}
+	unlocked := s.RebirthAppearanceUnlocked(ctx, char)
+	if char.PMProcessData["rebirthBodyAppearance"] == "normal" {
+		unlocked = false
 	}
 	// Reincarnated characters use the class-specific alternate body resource.
 	// Equipment, wings, weapons and temporary transformations remain resolved
@@ -227,6 +223,20 @@ func (s *Service) ResolveCharacterBodyResCode(ctx context.Context, char *domainc
 		}
 	}
 	return baseResCode
+}
+
+// RebirthAppearanceUnlocked preserves the existing rebirth eligibility rules.
+func (s *Service) RebirthAppearanceUnlocked(ctx context.Context, char *domainchar.Character) bool {
+	if char == nil { return false }
+	unlocked := char.RebirthLvl > 0
+	if !unlocked {
+		if history, ok := s.questService.(interface { BuildQuestLogString(context.Context, int64) (string, error) }); ok {
+			if log, err := history.BuildQuestLogString(ctx, char.ID); err == nil {
+				unlocked = strings.Contains(log, "|1946|")
+			}
+		}
+	}
+	return unlocked
 }
 
 func (s *Service) ResolveCharacterFlyerAppearance(ctx context.Context, char *domainchar.Character) (int64, int64, bool) {
