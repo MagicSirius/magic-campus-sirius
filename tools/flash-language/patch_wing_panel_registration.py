@@ -22,23 +22,20 @@ if wing_import not in source:
     source = source[:class_decl] + "    " + wing_import + "\n" + source[class_decl:]
     print("Restored missing WingFuncPanel import in the embedded PanelLayer export.")
 
-# FFDec can rename generated methods and local variables between payloads.
-# Resolve the actual array initializer from the uiList assignment.
-match = re.search(r'\buiList\s*=\s*(?:this\.)?(\w+)\s*\(\s*\)', source)
+# Insert into the actual array immediately before it is assigned to uiList.
+match = re.search(r'(?m)^(\s*)(?:this\.)?uiList\s*=\s*(\w+)\s*;', source)
 if not match:
-    raise SystemExit("Could not resolve uiList initializer: " + repr([line for line in source.splitlines() if "uiList" in line][:12]))
-method_name = match.group(1)
-method = re.search(r'\b(?:private|public|protected|internal)\s+function\s+' + re.escape(method_name) + r'\s*\(\s*\)\s*:\s*Array\s*\{', source)
-if not method:
-    raise SystemExit("Could not locate uiList initializer method: " + method_name)
-method_pos = method.start()
-array = re.search(r'(?:\bvar\s+\w+\s*:\s*Array\s*=|\breturn)\s*\[([^\]]*)\]\s*;', source[method.end():], re.S)
-if not array:
-    raise SystemExit("Could not locate descriptor array in " + method_name)
-array_end = method.end() + array.end(1)
-if "UIPropVO" not in array.group(1):
-    raise SystemExit("Resolved array does not contain UIPropVO descriptors")
-source = source[:array_end] + ", _SiriusWingFuncPanel_UIPropVO_i()" + source[array_end:]
+    raise SystemExit("Could not locate local uiList assignment")
+local = match.group(2)
+# Ensure the local is declared as an Array before using push.
+if not re.search(r'\bvar\s+' + re.escape(local) + r'\s*:\s*Array\b', source[:match.start()]):
+    raise SystemExit("uiList local is not declared as Array: " + local)
+source = source[:match.start()] + match.group(1) + local + ".push(_SiriusWingFuncPanel_UIPropVO_i());\n" + source[match.start():]
+# Add the helper at class scope, before the final class and package braces.
+closing = re.search(r'\}\s*\}\s*$', source)
+if not closing:
+    raise SystemExit("Could not locate PanelLayer class closing brace")
+method_pos = closing.start()
 
 helper = """
         // Restores the original wing function panel descriptor (ViewManager ID 822).
