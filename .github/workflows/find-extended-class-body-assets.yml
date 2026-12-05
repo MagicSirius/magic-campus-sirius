@@ -1,0 +1,36 @@
+name: Find additional classic character bodies
+on:
+  push:
+    branches: [audit/extended-class-body-assets]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve additional hashed character paths
+        run: |
+          python3 - <<'PY'
+          import pathlib, hashlib, csv
+          root=pathlib.Path('frontend/s/res')
+          files={p.name:p for p in root.iterdir() if p.is_file()}
+          with open('body-candidates.tsv','w') as f:
+              w=csv.writer(f,delimiter='\t')
+              w.writerow(['logical_path','hash','bytes','header'])
+              for gender in ('MALE','FEMALE'):
+                  for n in range(1000000):
+                      for suffix in ('.swf','_NEW.swf'):
+                          logical=f'resource/creature/PC_{gender}_{n:06d}{suffix}'
+                          h=hashlib.md5(logical.encode()).hexdigest()
+                          if h in files:
+                              p=files[h]
+                              with p.open('rb') as b: header=b.read(3)
+                              w.writerow([logical,h,p.stat().st_size,header.decode('ascii',errors='replace')])
+                              print(logical,h,p.stat().st_size,header)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extended-body-candidates
+          path: body-candidates.tsv
