@@ -6,6 +6,7 @@ package item
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	domainchar "mcgame-server/internal/domain/character"
@@ -185,11 +186,38 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 		return transformedResCode
 	}
 
+	baseResCode := s.ResolveCharacterBodyResCode(ctx, char)
+	appearance := s.BuildCharacterAppearance(ctx, char.ID, char.Gender)
+	if DressHiddenFromCharacter(char) || !appearance.DressEquipped {
+		return baseResCode
+	}
+	if info, err := domaindress.Decode(char.DressInfo); err == nil && info != nil {
+		if fakeResCode := s.resolveFakeDressResCode(info.FakeDressID, char.Gender); fakeResCode > 0 {
+			return fakeResCode
+		}
+	}
+	if appearance.DressResCode > 0 {
+		return appearance.DressResCode
+	}
+	return baseResCode
+}
+
+// ResolveCharacterBodyResCode resolves the base body independently of costumes.
+func (s *Service) ResolveCharacterBodyResCode(ctx context.Context, char *domainchar.Character) int64 {
+	if char == nil { return 0 }
 	baseResCode := s.ResolveClassResCode(char.ClassID, char.Gender)
+	unlocked := char.RebirthLvl > 0
+	if !unlocked {
+		if history, ok := s.questService.(interface { BuildQuestLogString(context.Context, int64) (string, error) }); ok {
+			if log, err := history.BuildQuestLogString(ctx, char.ID); err == nil {
+				unlocked = strings.Contains(log, "|1946|")
+			}
+		}
+	}
 	// Reincarnated characters use the class-specific alternate body resource.
 	// Equipment, wings, weapons and temporary transformations remain resolved
 	// by the existing appearance pipeline below.
-	if char.RebirthLvl > 0 && s.gameDataRec != nil {
+	if unlocked && s.gameDataRec != nil {
 		if classData := s.gameDataRec.GetClass(char.ClassID); classData != nil {
 			if char.Gender == 1 && classData.ResCodeFemale2 > 0 {
 				baseResCode = int64(classData.ResCodeFemale2)
@@ -198,21 +226,6 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 			}
 		}
 	}
-	appearance := s.BuildCharacterAppearance(ctx, char.ID, char.Gender)
-	if DressHiddenFromCharacter(char) || !appearance.DressEquipped {
-		return baseResCode
-	}
-
-	if info, err := domaindress.Decode(char.DressInfo); err == nil && info != nil {
-		if fakeResCode := s.resolveFakeDressResCode(info.FakeDressID, char.Gender); fakeResCode > 0 {
-			return fakeResCode
-		}
-	}
-
-	if appearance.DressResCode > 0 {
-		return appearance.DressResCode
-	}
-
 	return baseResCode
 }
 
