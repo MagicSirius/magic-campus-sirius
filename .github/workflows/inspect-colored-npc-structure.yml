@@ -1,0 +1,63 @@
+name: Inspect colored NPC structure
+
+on:
+  push:
+    branches:
+      - audit/colored-npc-structure
+    paths:
+      - ".github/workflows/inspect-colored-npc-structure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-class-animations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install image tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user pillow
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/frames audit-report
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Inspect SWF tags and scripts
+        run: |
+          set -euo pipefail
+          for n in 23 24 27 28 29 30 31 33 34; do
+            logical="resource/creature/NPC_FUNC_$(printf '%06d' "$((200000+n))").swf"
+            hash="$(printf %s "$logical" | md5sum | cut -d" " -f1)"
+            src="frontend/s/res/$hash"
+            test -s "$src"
+            out="audit-report/npc-$n"
+            mkdir -p "$out"
+            java -Xmx3g -jar "$FFDEC_JAR" -dumpSWF "$src" > "$out/tags.txt"
+            java -Xmx3g -jar "$FFDEC_JAR" -export script "$out/scripts" "$src"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: colored-npc-structure
+          path: audit-report/
+          if-no-files-found: error
