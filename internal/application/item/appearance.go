@@ -206,10 +206,6 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 func (s *Service) ResolveCharacterBodyResCode(ctx context.Context, char *domainchar.Character) int64 {
 	if char == nil { return 0 }
 	baseResCode := s.ResolveClassResCode(char.ClassID, char.Gender)
-	// Temporary visual-only prototype for the designated test character.
-	if char.Name == "Sthellyn" && char.ClassID == 2 && char.Gender == 0 {
-		return baseResCode
-	}
 	unlocked := char.RebirthLvl > 0
 	if !unlocked {
 		if history, ok := s.questService.(interface { BuildQuestLogString(context.Context, int64) (string, error) }); ok {
