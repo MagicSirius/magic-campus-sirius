@@ -1,0 +1,91 @@
+name: Compare classic soldier prototype
+
+on:
+  push:
+    branches:
+      - audit/soldado-classic-prototype
+    paths:
+      - ".github/workflows/compare-soldado-classic-prototype.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-class-animations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install image tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user pillow
+
+      - name: Download FFDec
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/frames audit-report
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Compare original and playable resources
+        run: |
+          set -euo pipefail
+          for pair in classic:$(printf %s resource/creature/NPC_FUNC_200029.swf | md5sum | cut -d" " -f1) main:b68e68f7e6ed33ca378b507e60664d2b alternate:05a8cd74b99040be44e03b52f6ff1adb; do
+            label="${pair%%:*}"
+            src="frontend/s/res/${pair#*:}"
+            test -s "$src"
+            out="audit-report/$label"
+            mkdir -p "$out"
+            java -Xmx3g -jar "$FFDEC_JAR" -dumpSWF "$src" > "$out/tags.txt"
+            java -Xmx3g -jar "$FFDEC_JAR" -export image,script "$out/assets" "$src"
+          done
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          from pathlib import Path
+          import csv
+          with open('audit-report/images.tsv','w') as f:
+              w=csv.writer(f,delimiter='\t')
+              w.writerow(['model','file','width','height','mode'])
+              for label in ['classic','main','alternate']:
+                  paths=[]
+                  for p in sorted(Path('audit-report',label).rglob('*')):
+                      try:
+                          im=Image.open(p)
+                          w.writerow([label,str(p),im.width,im.height,im.mode])
+                          paths.append(p)
+                      except Exception:
+                          continue
+                  assert paths, label
+                  for start in range(0,len(paths),60):
+                      subset=paths[start:start+60]
+                      sheet=Image.new('RGB',(800,((len(subset)+4)//5)*150),'#dddddd')
+                      d=ImageDraw.Draw(sheet)
+                      for i,p in enumerate(subset):
+                          im=Image.open(p).convert('RGBA')
+                          im.thumbnail((150,120))
+                          x=(i%5)*160;y=(i//5)*150
+                          sheet.paste(im,(x+(160-im.width)//2,y),im)
+                          d.text((x+4,y+122),p.name[:24],fill='black')
+                      sheet.save(f'audit-report/{label}-{start}.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soldado-classic-comparison
+          path: audit-report/
+          if-no-files-found: error
