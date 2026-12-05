@@ -1,0 +1,70 @@
+name: Inspect additional classic body candidates
+on:
+  push:
+    branches: [audit/inspect-additional-class-bodies]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user pillow
+      - name: Install FFDec
+        run: |
+          mkdir -p work/ffdec audit
+          curl -fsSL --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          echo "FFDEC_JAR=$(find work/ffdec -name ffdec.jar -print -quit)" >> "$GITHUB_ENV"
+      - name: Extract candidate bodies
+        run: |
+          set -euo pipefail
+          for spec in MALE:100000-100006 FEMALE:010005-010020 FEMALE:100001-100006; do
+            gender="${spec%%:*}"; range="${spec#*:}"; first="${range%-*}"; last="${range#*-}"
+            for n in $(seq "$((10#$first))" "$((10#$last))"); do
+              id=$(printf '%06d' "$n")
+              logical="resource/creature/PC_${gender}_${id}.swf"
+              hash=$(printf %s "$logical" | md5sum | cut -d' ' -f1)
+              src="frontend/s/res/$hash"
+              [ -s "$src" ] || continue
+              out="audit/candidates/${gender}_${id}"
+              mkdir -p "$out"
+              java -Xmx3g -jar "$FFDEC_JAR" -export image,frame,sprite "$out/assets" "$src"
+              printf '%s\t%s\t%s\n' "$logical" "$hash" "$(stat -c%s "$src")" >> audit/found.tsv
+            done
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          for folder in sorted(Path('audit/candidates').iterdir()):
+              paths=[]
+              for p in sorted(folder.rglob('*')):
+                  try:
+                      im=Image.open(p)
+                      if im.width>16 and im.height>16: paths.append(p)
+                  except: pass
+              for start in range(0,len(paths),80):
+                  subset=paths[start:start+80]
+                  sheet=Image.new('RGB',(1000,((len(subset)+7)//8)*130),'#ddd')
+                  d=ImageDraw.Draw(sheet)
+                  for i,p in enumerate(subset):
+                      im=Image.open(p).convert('RGBA'); im.thumbnail((120,100))
+                      x=(i%8)*125; y=(i//8)*130
+                      sheet.paste(im,(x+(125-im.width)//2,y),im)
+                      d.text((x+2,y+102),p.name[:18],fill='black')
+                  sheet.save(f'audit/{folder.name}-{start}.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: additional-class-body-previews
+          path: audit/
+          if-no-files-found: error
