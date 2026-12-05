@@ -37,7 +37,7 @@ jobs:
               labels=[]
               sprites=[]
               def scan(buf,pos,depth=0):
-                  nonlocal frame
+                  global frame
                   while pos+2<=len(buf):
                       hdr=struct.unpack_from('<H',buf,pos)[0]; pos+=2
                       code,size=hdr>>6,hdr&63
