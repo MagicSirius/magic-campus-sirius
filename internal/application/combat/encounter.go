@@ -479,13 +479,22 @@ func (s *Service) buildPlayerParticipant(ctx context.Context, charID int64, posi
 	if gm != nil {
 		classTemplate := gm.GetClass(char.ClassID)
 		if classTemplate != nil {
-			if char.Gender == 1 {
+			if char.Gender != 1 {
 				player.ResCode = int(classTemplate.ResCodeMale)
 				player.IconCode = int(classTemplate.IconCodeMale)
 			} else {
 				player.ResCode = int(classTemplate.ResCodeFemale)
 				player.IconCode = int(classTemplate.IconCodeFemale)
 			}
+		}
+	}
+
+	// Use the world body resolver, including rebirth, when available.
+	if resolver, ok := s.equipStatsProvider.(interface {
+		ResolveCharacterBodyResCode(context.Context, *character.Character) int64
+	}); ok {
+		if code := resolver.ResolveCharacterBodyResCode(ctx, char); code > 0 {
+			player.ResCode = int(code)
 		}
 	}
 
