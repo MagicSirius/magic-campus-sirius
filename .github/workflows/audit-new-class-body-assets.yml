@@ -1,0 +1,23 @@
+name: Audit actual NEW class body resources
+on:
+  push:
+    branches: [audit/new-class-body-assets]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare original and NEW body resources
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib
+          for gender in ('MALE','FEMALE'):
+              for n in list(range(1,7))+list(range(11,17)):
+                  base=f'resource/creature/PC_{gender}_{n:06d}'
+                  files=[pathlib.Path('frontend/s/res',hashlib.md5((base+s).encode()).hexdigest()) for s in ('.swf','_NEW.swf')]
+                  data=[p.read_bytes() if p.exists() else None for p in files]
+                  print(base,*(f'{p.name}:{len(d)}:{hashlib.sha256(d).hexdigest()}' if d is not None else f'{p.name}:MISSING' for p,d in zip(files,data)), 'IDENTICAL' if data[0] is not None and data[0]==data[1] else 'DIFFERENT_OR_MISSING')
+          PY
