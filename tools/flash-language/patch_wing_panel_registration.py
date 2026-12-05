@@ -60,7 +60,7 @@ if source.count("SiriusWingFuncPanel_UIPropVO_i") != 2:
     raise SystemExit("Wing panel registration was not inserted exactly once into the method and UI list.")
 if "vo.cls = WingFuncPanel;" not in source or "vo.vid = ViewManager.PANEL_WING_FUNC;" not in source:
     raise SystemExit("Wing panel descriptor is missing its class or view ID.")
-if "_SiriusWingFuncPanel_UIPropVO_i()" not in source[source.find("function " + method_name):]:
+if ".push(_SiriusWingFuncPanel_UIPropVO_i());" not in source:
     raise SystemExit("Wing panel descriptor is not part of PanelLayer.uiList.")
 
 path.write_text(source, encoding="utf-8")
