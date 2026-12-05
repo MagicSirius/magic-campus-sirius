@@ -38,6 +38,10 @@ jobs:
                   h=hashlib.md5(logical.encode()).hexdigest()
                   src=root/h
                   if src.exists(): jobs.append((gender,n,src))
+          for n in [23,24,27,28,29,30,31,33,34]:
+              logical=f'resource/creature/NPC_FUNC_{200000+n:06d}.swf'
+              src=root/hashlib.md5(logical.encode()).hexdigest()
+              if src.exists(): jobs.append(('NPC',200000+n,src))
           out=pathlib.Path('preview'); out.mkdir()
           for gender,n,src in jobs:
               dest=out/f'{gender}_{n:06d}'
@@ -50,6 +54,20 @@ jobs:
                   im=Image.open(p)
                   if im.width>24 and im.height>24: files.append((p,im.copy()))
               except: pass
+          groups={}
+          for p,im in files:
+              im=im.convert('RGBA')
+              key=(im.size,hashlib.sha256(im.tobytes()).hexdigest())
+              groups.setdefault(key,set()).add(p.parent.name)
+          from collections import Counter
+          counts=Counter()
+          for names in groups.values():
+              for npc in sorted(n for n in names if n.startswith('NPC_')):
+                  for pc in sorted(n for n in names if not n.startswith('NPC_')):
+                      counts[npc,pc]+=1
+          for (npc,pc),count in counts.most_common():
+              print('EXACT_MATCH',npc,pc,count)
+          print('MATCH_PAIRS',len(counts))
           for start in range(0,len(files),48):
               subset=files[start:start+48]
               sheet=Image.new('RGB',(1200,((len(subset)+5)//6)*160),'white')
