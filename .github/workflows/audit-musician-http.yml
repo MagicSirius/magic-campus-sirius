@@ -1,0 +1,25 @@
+name: Audit musician HTTP delivery
+on:
+  push:
+    branches: [audit/musician-swf-structure]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare production resources
+        run: |
+          python3 - <<'PY'
+          import urllib.request, hashlib, pathlib
+          base='https://magic-campus-sirius-production.up.railway.app/s/res/'
+          for name,h in [('normal','ff25826914665dc4620c39fb661f8224'),('classic','20420f6a07e0f7ef7d5b8e5785bfd5e8'),('rebirth','8aa882033919e917a52df47986a83a67')]:
+              local=pathlib.Path('frontend/s/res',h).read_bytes()
+              try:
+                  with urllib.request.urlopen(base+h,timeout=30) as r:
+                      remote=r.read()
+                      print(name, 'HTTP',r.status,'URL',r.url,'type',r.headers.get('Content-Type'),'bytes',len(remote),'header',remote[:3],'identical',remote==local,'SHA256',hashlib.sha256(remote).hexdigest())
+              except Exception as e:
+                  print(name, 'request failed:',repr(e))
+          PY
