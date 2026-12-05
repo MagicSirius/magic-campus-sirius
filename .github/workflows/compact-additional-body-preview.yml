@@ -67,3 +67,5 @@ jobs:
           name: compact-additional-body-previews
           path: preview-*.jpg
           if-no-files-found: error
+
+# trigger audit after workflow registration
