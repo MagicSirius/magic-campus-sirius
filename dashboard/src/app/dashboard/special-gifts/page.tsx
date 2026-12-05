@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { readAdminSessionFromRequest } from "@/lib/server/admin-session"
 import SpecialGiftForm from "./special-gift-form"
+import CampaignHistory from "./campaign-history"
 
 export const dynamic = "force-dynamic"
 
@@ -11,6 +12,7 @@ export default async function SpecialGiftsPage() {
             <h1 className="text-2xl font-bold">Presentes especiais</h1>
             <p className="text-muted-foreground">Configure presentes para os jogadores do servidor.</p>
             <SpecialGiftForm />
+            <CampaignHistory />
         </div>
     )
 }
