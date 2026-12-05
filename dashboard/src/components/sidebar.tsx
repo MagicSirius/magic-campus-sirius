@@ -59,6 +59,11 @@ const navItems: NavItem[] = [
         icon: Gift,
     },
     {
+        title: "Presentes especiais",
+        href: "/dashboard/special-gifts",
+        icon: Gift,
+    },
+    {
         title: "Gerenciamento de itens",
         href: "/dashboard/items",
         icon: Package,
@@ -141,7 +146,7 @@ export function Sidebar({ adminUser, isADM, canReadPlayers }: SidebarProps) {
             </div>
 
             <nav className="flex-1 space-y-1 p-2">
-                {navItems.filter(item => (item.href !== "/dashboard/staff" || isADM) && (item.href !== "/dashboard/players" || canReadPlayers)).map(item => (
+                {navItems.filter(item => (!["/dashboard/staff", "/dashboard/special-gifts"].includes(item.href) || isADM) && (item.href !== "/dashboard/players" || canReadPlayers)).map(item => (
                     <NavEntry
                         key={item.href}
                         item={item}
