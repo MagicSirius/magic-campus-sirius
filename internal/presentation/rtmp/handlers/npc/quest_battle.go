@@ -263,6 +263,10 @@ func legendQuestBattleID(npcID int) int {
 		return 1943
 	case 1844:
 		return 1945
+	case 96:
+		// Rei Demônio das Mil Faces is a battle-type NPC with SubType='all'.
+		// Its active class-promotion quest (2470) must be paired explicitly.
+		return 2470
 	}
 	return 0
 }
