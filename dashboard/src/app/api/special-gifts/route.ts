@@ -34,3 +34,23 @@ export async function POST(request: NextRequest) {
     // Campaign creation remains disabled until the game server can deliver it.
     return NextResponse.json({ ok: false, message: "Distribuição em manutenção." }, { status: 503 })
 }
+
+export async function GET(request: NextRequest) {
+    if (!(await readAdminSessionFromRequest(request))) {
+        return NextResponse.json({ ok: false, message: "Acesso exclusivo de ADM." }, { status: 403 })
+    }
+    const search = (request.nextUrl.searchParams.get("search") || "").trim().slice(0, 100)
+    if (!search) return NextResponse.json({ items: [] })
+    const db = createAdminClient()
+    let query = db.from("vw_item_source").select("item_id,name,max_stack").eq("template_table_id", 29)
+    if (/^\d+$/.test(search)) {
+        const id = Number(search)
+        if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return NextResponse.json({ items: [] })
+        query = query.eq("item_id", id)
+    } else {
+        query = query.ilike("name", "%" + search.replace(/[\\%_]/g, "\\$&") + "%")
+    }
+    const { data, error } = await query.order("item_id").limit(30)
+    if (error) return NextResponse.json({ message: "Falha ao consultar catálogo." }, { status: 500 })
+    return NextResponse.json({ items: data || [] })
+}
