@@ -206,6 +206,10 @@ func (s *Service) ResolveCharacterResCode(ctx context.Context, char *domainchar.
 func (s *Service) ResolveCharacterBodyResCode(ctx context.Context, char *domainchar.Character) int64 {
 	if char == nil { return 0 }
 	baseResCode := s.ResolveClassResCode(char.ClassID, char.Gender)
+	// Temporary isolated classic body compatibility test.
+	if char.Name == "Sthellyn" && char.ClassID == 2 && char.Gender == 0 {
+		return 2050070100006
+	}
 	unlocked := s.RebirthAppearanceUnlocked(ctx, char)
 	if char.PMProcessData["rebirthBodyAppearance"] == "normal" {
 		unlocked = false
