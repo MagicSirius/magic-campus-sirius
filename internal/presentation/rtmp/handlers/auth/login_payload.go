@@ -147,6 +147,18 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 		appearance.DressResCode = 0
 	}
 
+	// Temporary diagnostic for classic body recovery; no appearance mutation.
+	if char.Name == "Sthellyn" {
+		_, transformed := char.ActivePMTransformResCode(time.Now())
+		h.logger.Info("Classic body appearance audit",
+			zap.Int("class_id", char.ClassID),
+			zap.Int("gender", char.Gender),
+			zap.Int64("selected_res_code", resCode),
+			zap.Int64("dress_res_code", appearance.DressResCode),
+			zap.Bool("rebirth_level_positive", char.RebirthLvl > 0),
+			zap.Bool("transformed", transformed))
+	}
+
 	hpMax := propInt(cProp["finalHp"], char.MaxHP)
 	mpMax := propInt(cProp["finalMp"], char.MaxMP)
 	spMax := propInt(cProp["finalSp"], char.MaxSP)
