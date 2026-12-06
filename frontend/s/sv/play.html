@@ -72,7 +72,7 @@
         player.style.height = '100%';
         host.appendChild(player);
         status.textContent = 'Emulador iniciado. Carregando o cliente Magic Campus...';
-        await player.ruffle().load({ url: '/s/sv/GameLoaders.swf?isExpand=true' });
+        await player.load({ url: '/s/sv/GameLoaders.swf?isExpand=true' });
         status.textContent = 'Cliente carregado. Se a conexão ao mundo falhar, será necessário adaptar o protocolo RTMP/RTMPE do cliente para WebSocket.';
         window.setTimeout(() => { status.style.display = 'none'; }, 9000);
       } catch (error) {
