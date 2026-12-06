@@ -118,3 +118,15 @@ Consequently, the eight achievement records are present in game data and transla
 Before gameplay implementation, recover: (1) the definition of one completed round and timer start/stop; (2) how event reward points are accumulated and when ranking is finalized; (3) whether rank achievements are granted immediately, at event reset, or by a separate reward claim; and (4) whether rankings are global, per server, or per group, including tie-break rules.
 
 Until those rules are recovered, keep achievement progress for IDs 6401–6408 untouched and keep the entry gate closed.
+
+
+## Auto-buy checkbox persistence implementation (2026-12-06)
+
+The Flash RPC `setSTHIfCheck(typeNum, value)` is now registered and persisted:
+- `typeNum=1` updates the normal-die preference `check.pt`.
+- `typeNum=2` updates the special-die preference `check.xy`.
+- The value accepts only boolean or numeric/string 0/1 representations.
+- The handler requires an authenticated character, updates the existing feature state without replacing board position, dice balances, visited cells, or overrides, and responds through `onSetSecTreaHuntIfCheck({pt,xy})`.
+- Per-character in-process locking protects the load/modify/upsert sequence; this preference operation does not authorize or perform dice purchases.
+
+Dice purchase and movement remain blocked. The client UI's 50-count display is not sufficient evidence of server pricing, inventory item IDs, reset cadence, or purchase entitlement. Movement must not consume dice until authoritative acquisition paths and cross-process atomic state transitions are recovered.
