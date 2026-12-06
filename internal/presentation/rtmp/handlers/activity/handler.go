@@ -16,6 +16,7 @@ import (
 	appevents "mcgame-server/internal/application/events"
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	appitem "mcgame-server/internal/application/item"
+	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
 	apppet "mcgame-server/internal/application/pet"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -62,6 +63,7 @@ type Handler struct {
 	buffService      *appbuff.Service
 	gameData         *gamedata.Manager
 	explorerMedalSvc *appexplorermedal.Service
+	treasureHuntSvc  *apptreasurehunt.Service
 	ppveService      *apppet.PPVEService
 	logger           *zap.Logger
 	rewardStates     sync.Map
@@ -118,6 +120,7 @@ func (h *Handler) SetCharacterRepository(repo domainchar.Repository) {
 
 func (h *Handler) SetStatFeatureRepository(repo domainfeature.Repository) {
 	h.statFeatureRepo = repo
+	h.treasureHuntSvc = apptreasurehunt.NewService(repo)
 }
 
 func (h *Handler) SetBuffService(service *appbuff.Service) {
@@ -191,6 +194,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getHMTXLSData", h.GetHMTXLSData)
 	dispatcher.Register("enterPubRoom", h.EnterPubRoom)
 	dispatcher.Register("getTXKCData", h.GetTXKCData)
+	dispatcher.Register("getSecretTreasureHuntData", h.GetSecretTreasureHuntData)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
 }
 
