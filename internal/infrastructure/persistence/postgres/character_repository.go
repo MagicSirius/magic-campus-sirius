@@ -27,7 +27,7 @@ func NewCharacterRepository(db *Database) *CharacterRepository {
 }
 
 func (r *CharacterRepository) FindByID(ctx context.Context, id int64) (*character.Character, error) {
-	char, err := scanSelectedCharacter(r.db.pool.QueryRow(ctx, characterSelectQuery, id, nil, nil, nil))
+	char, err := scanSelectedCharacter(queryRow(ctx, r.db.pool, characterSelectQuery, id, nil, nil, nil))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, pkgerrors.ErrCharacterNotFound
@@ -160,15 +160,16 @@ func (r *CharacterRepository) Update(ctx context.Context, char *character.Charac
 	}
 
 	var found bool
-	if err := r.db.pool.QueryRow(ctx, "select player.update_character_full("+positionalArgs(len(args))+")", args...).Scan(&found); err != nil {
+	if err := queryRow(ctx, r.db.pool, "select player.update_character_full("+positionalArgs(len(args))+")", args...).Scan(&found); err != nil {
 		return pkgerrors.Wrap(err, "failed to update character")
 	}
 	if !found {
 		return pkgerrors.ErrCharacterNotFound
 	}
 
-	upsertCharacterCurrencies(ctx, r.db.pool, char)
-	if err := upsertCharacterClassProgress(ctx, r.db.pool, char); err != nil {
+	txExecutor := executorFromContext(ctx, r.db.pool)
+	upsertCharacterCurrencies(ctx, txExecutor, char)
+	if err := upsertCharacterClassProgress(ctx, txExecutor, char); err != nil {
 		return err
 	}
 
