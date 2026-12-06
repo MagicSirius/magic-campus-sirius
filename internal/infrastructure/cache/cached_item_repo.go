@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"mcgame-server/internal/domain/item"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 	pkgerrors "mcgame-server/pkg/errors"
 )
 
