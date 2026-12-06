@@ -326,11 +326,39 @@ func (s *Service) GetTeleportDestination(sourceGateID int) (*TeleportDestination
 		zap.Int("dest_x", destX),
 		zap.Int("dest_y", destY))
 
+	mapData := s.gameDataManager.GetMap(destMapID)
+	if mapData == nil || mapData.Width <= 0 || mapData.Height <= 0 {
+		s.logger.Warn("Portal destination map unavailable", zap.Int("map_id", destMapID))
+		return nil, nil
+	}
 	return &TeleportDestination{
 		MapID: destMapID,
-		X:     destX + 100,
-		Y:     destY + 100,
+		X:     portalArrivalCoordinate(destX, int(mapData.Width)),
+		Y:     portalArrivalCoordinate(destY, int(mapData.Height)),
 	}, nil
+}
+
+// portalArrivalCoordinate offsets arrivals inward without leaving map bounds.
+func portalArrivalCoordinate(position, limit int) int {
+	target := position + 100
+	if target >= limit {
+		target = position - 100
+	}
+	if target < 0 {
+		return 0
+	}
+	if target >= limit {
+		return limit - 1
+	}
+	return target
+}
+
+func (s *Service) PortalBelongsToMap(gateID, mapID int) bool {
+	if s.gameDataManager == nil || mapID <= 0 {
+		return false
+	}
+	gate := s.gameDataManager.GetSceneItemInstance(gateID)
+	return gate != nil && int(gate.PosMapID) == mapID
 }
 
 type NPCClientData struct {

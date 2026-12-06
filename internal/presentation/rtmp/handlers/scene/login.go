@@ -183,6 +183,10 @@ func (h *Handler) SceneChange(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		oldRoomID = char.MapID
 	}
 
+	if !h.sceneService.PortalBelongsToMap(gateID, oldRoomID) {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+
 	dest, err := h.sceneService.GetTeleportDestination(gateID)
 	if err != nil || dest == nil {
 		h.logger.Warn("Failed to get teleport destination", zap.Int("gate_id", gateID), zap.Error(err))
