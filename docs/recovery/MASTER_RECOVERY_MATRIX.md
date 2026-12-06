@@ -238,3 +238,44 @@ O relatório `docs/research/2026-11-29_client-server-rpc-compatibility-audit.md`
 ### 9.9 Escopo e limite de cobertura do cruzamento
 
 A inspeção atual confirmou a regra last-registration-wins e corrigiu candidatos concretos, mas ainda não é um diff matemático integral de todos os ~878 nomes do cliente. A busca de código do GitHub é adequada para localizar referências e handlers, porém não substitui a extração local completa dos arquivos ActionScript nem a enumeração sintática de cada chamada dinâmica. A próxima etapa técnica precisa produzir dois inventários reprodutíveis (cliente e servidor), resolver duplicidades pela ordem de composição de `main.go` e comparar os conjuntos antes de declarar percentuais finais de cobertura.
+
+
+### 9.10 Lote — inventário dos stubs efetivamente registrados no HEAD
+
+Fonte primária: `internal/presentation/rtmp/handlers/stub/handler.go`. O registrador atual instala 20 nomes por `stubHandler`, que sempre retorna `nil, nil`, sem executar serviço nem enviar callback. A lista é diferente do arquivo legado `stub_handler.txt`, que não deve ser tratado como código ativo. A exceção no mesmo registrador é `inInstanceMap`, que possui implementação real e consulta `GetSceneInstanceID() > 0`.
+
+| RPC ativo em stub | Evidência do cliente / impacto | Situação |
+|---|---|---|
+| `getDailyOnlineAct` | Chamada explícita em `docs/client/system/Core.as` com Responder `onGetOnlineActive`. | **Falha funcional confirmada:** cliente aguarda resultado, servidor devolve nil sem payload. |
+| `auctionSearch` | Chamada explícita com Responder em `AuctionPanel.as`; catálogo `TBL_AUCTION` descreve resultado da busca e índices usados pela UI. | **Falha funcional confirmada:** painel recebe nil em vez da lista/estrutura de busca. |
+| `getLimitTimeShop` | Chamada explícita com Responder em `SystemShopPanel.as`. | **Falha funcional confirmada:** aba de loja por tempo limitado não recebe dados. |
+| `submitAddict` | Chamada explícita com Responder em `AddictEnterPanel.as`. | **Falha funcional confirmada:** submissão anti-vício não é processada. |
+| `closeAuction` | Chamada direta no painel `AuctionPanel.as` e `PMAuctionPanel.as`. | Stub sem ação; fechamento/cancelamento deve ser conciliado com o RPC de cancelamento e o ciclo de leilão. |
+| `fixFlyState` | Chamado em `Creature.as` e `StageMain.as` para corrigir estado de voo. | Stub sem ação; risco de estado visual de voo ficar inconsistente. |
+| `addMail`, `getMail` | Presentes no registrador ativo; documentação `TBL_MAIL.md` descreve operações de envio e caixa de entrada. | Stub sem ação; verificar se são realmente chamados pelo cliente atual ou caminhos legados, e recuperar o contrato de correio antes de implementar. |
+| `getGuildInfo`, `getGuildList` | Handler de guilda registra implementações reais, mas o stub é registrado depois. | **Sobrescrita comprovada:** a ordem em `main.go` faz os stubs vencerem; corrigir a ordem/duplicidade antes de avaliar o serviço como funcional. |
+| `getActivityInfo` | O código da arena pet usa nomes próprios `getPetArenaActivityInfo` e `getPetArenaDataActivity`; a pesquisa direcionada não comprovou chamada atual a este nome genérico. | Stub ativo; uso atual ainda não confirmado. |
+| `onlineReport` | `Player.as` inicia timer de 10 minutos e invoca método `onlineReport`; a busca por chamada literal não encontrou a linha do dispatch dinâmico. | **Falha funcional provável/forte:** cliente agenda o relatório, servidor responde nil; recuperar argumentos e efeito esperado. |
+| `getRepeatSysMsg`, `getHeadline` | Ativos em stub e presentes na lista quiet do dispatcher; a pesquisa textual não confirmou chamada literal (possível dispatch por Proxy). | Stubs confirmados; uso no cliente atual ainda requer rastreamento de chamadas dinâmicas. |
+| `callGm` | Ativo em stub; referência antiga documenta fluxo de suporte/GM. | Stub confirmado; validar se painel/atalho continua acessível no SWF atual. |
+| `product`, `uc`, `gtg`, `ex`, `gg` | RPCs curtos ativos em stub; `RPCConfig.as` contém limites para alguns nomes, mas não foi fechada a semântica de cada operação nesta passada. | Stubs confirmados; classificar como legado ou fluxo ativo após rastrear call sites e payloads. |
+
+### 9.11 Sobrescritas adicionais identificadas na ordem real de main.go
+
+A inicialização registra guilda antes do stub global; em seguida, no bloco final, `stubHandler.RegisterHandlers(dispatcher)` instala `getGuildInfo` e `getGuildList` sobre as funções da guilda. Como `RPCDispatcher.Register` usa atribuição direta, os métodos reais ficam inacessíveis por esses nomes. Isso é mais grave que um stub isolado: o serviço e os métodos existem, mas a rota efetiva não os alcança.
+
+O ranking é registrado imediatamente depois do stub. Portanto, `getRankList` não está na lista atual de 20 stubs, mas a implementação final em `handlers/ranking/rank_get.go` também declara explicitamente que é um stub e retorna `nil, nil` até existir persistência de ranking. A documentação antiga descreve o estado funcional correto, mas a classificação precisa distinguir stub global de handler nominalmente dedicado.
+
+`getTodayOnlineTime` não é um dos 20 stubs ativos. Auth registra primeiro uma versão escalar que retorna zero; Activity registra depois a versão de contrato `{t, f}` e usa `DailyActService`. A versão de Activity prevalece na ordem atual. Preservar teste de registro para evitar que a versão de auth volte a vencer.
+
+### 9.12 Prioridade de recuperação derivada deste lote
+
+1. Corrigir roteamento de `getGuildInfo` e `getGuildList` para não permitir que o stub posterior substitua o handler de guilda.
+2. Recuperar contrato e implementar `auctionSearch` e o ciclo completo de leilão (listagem, lance, lance máximo, cancelamento, recebimento e fechamento) com transações atômicas e validação de propriedade.
+3. Recuperar `getLimitTimeShop` a partir do SWF e dos catálogos/rotação originais; não inventar payload ou preços.
+4. Recuperar `getDailyOnlineAct` e alinhar seu contrato com o painel diário existente, sem confundir com `getCharDiaryData`, `getDailyActAward` e `getDailyPanelAwardState` já registrados.
+5. Implementar `fixFlyState` com base no estado de montaria/voo e callbacks existentes, sem permitir que o cliente defina estado autoritativo.
+6. Recuperar `submitAddict` e os RPCs correlatos somente após identificar a política original e as exigências legais aplicáveis.
+7. Auditar correio, GM, ranking e relatórios de sessão; identificar chamadas dinâmicas e os payloads reais antes de implementar.
+
+**Resultado deste lote:** 20 nomes registrados como stubs genéricos; 1 exceção real (`inInstanceMap`); 2 rotas de guilda comprovadamente sobrescritas; 1 handler de ranking nominalmente dedicado, mas ainda no-op; e vários métodos com call sites do cliente comprovados. Nenhuma alteração funcional foi realizada.
