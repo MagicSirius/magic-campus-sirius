@@ -29,6 +29,7 @@ const webSocketTextMessage = 1
 type WebSocketEnvelope struct {
 	Version       int         `json:"version"`
 	Type          string      `json:"type"`
+	Connection    string      `json:"connection,omitempty"`
 	RequestID     string      `json:"requestId,omitempty"`
 	Method        string      `json:"method,omitempty"`
 	TransactionID int64       `json:"transactionId,omitempty"`
