@@ -63,6 +63,7 @@ import (
 	appstar "mcgame-server/internal/application/star"
 	appstarinstance "mcgame-server/internal/application/starinstance"
 	appstatfeature "mcgame-server/internal/application/statfeature"
+	appth "mcgame-server/internal/application/treasurehunt"
 	appstoneseal "mcgame-server/internal/application/stoneseal"
 	apptitle "mcgame-server/internal/application/title"
 	apptrade "mcgame-server/internal/application/trade"
@@ -784,7 +785,10 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	ppveService.SetGameData(gameDataManager)
 	ppveService.SetRankProvider(statFeatureRepo)
 
+	treasureHuntService := appth.NewService(statFeatureRepo)
+
 	activityHandler := NewActivityHandler(itemService, log)
+	activityHandler.SetTreasureHuntService(treasureHuntService)
 	activityHandler.SetPremiumService(premiumService)
 	activityHandler.SetOfflineDelegationService(offlineDelegationService)
 	activityHandler.SetBossDailyService(bossDailyService)
