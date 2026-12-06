@@ -149,7 +149,7 @@ Branch `feat/secret-treasure-hunt-reward-eligibility` adds `player.get_secret_tr
 - Selects only the latest finalized period.
 - Looks up that character's persisted rank in the requested category.
 - Maps score ranks 1/2/3/4–10 to packages 5290/5291/5292/5293; speed ranks 1/2/3/4–10 to 5294/5295/5296/5297.
-- Checks whether the corresponding claim ledger row is already `granted`.
+- Checks the corresponding claim ledger row: `granted` is reported as already claimed, and `pending` as claim in progress; either state blocks eligibility.
 - Returns structured eligibility/reason, period, rank, category, and package ID.
 
 The function is `STABLE`, read-only, `SECURITY DEFINER` with a fixed search path, and executable only by `service_role`. It does not reserve a claim, create a claim row, mutate rankings, or grant inventory. This is deliberately a separate eligibility-read step; redemption still requires a single transaction that locks the character, inserts/locks the unique claim row, adds package contents via the standard item-award pipeline, and marks the claim granted only after every award succeeds. The current item grant service's ordinary call alone is not sufficient evidence of atomicity.
