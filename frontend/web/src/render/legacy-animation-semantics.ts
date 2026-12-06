@@ -36,7 +36,7 @@ export interface LegacyTimelineLabel {
  * as unknown values until visual inspection identifies their semantics.
  */
 export function parseLegacyTimelineLabel(label: string): LegacyTimelineLabel | undefined {
-  const match = /^(\\d+)-(\\d+)$/.exec(label);
+  const match = /^(\d+)-(\d+)$/.exec(label);
   if (!match) return undefined;
   const direction = Number(match[1]);
   const behavior = Number(match[2]);
