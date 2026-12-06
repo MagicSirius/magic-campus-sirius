@@ -86,7 +86,9 @@
         tokenButton.disabled = true;
         playButton.disabled = true;
         tokenValue.style.display = 'none';
+        tokenValue.textContent = '';
         accessToken = '';
+        persistentLink = '';
         try {
           const response = await fetch('/api/login', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -97,8 +99,8 @@
           accessToken = data.token;
           accountName = data.username;
           tokenButton.disabled = false;
-          playButton.disabled = false;
-          status.textContent = 'Login realizado como ' + accountName + '. Gere seu token para continuar.';
+          playButton.disabled = true;
+          status.textContent = 'Login realizado como ' + accountName + '. Gere seu link permanente para acessar o jogo.';
           form.password.value = '';
         } catch (error) {
           status.textContent = error.message || 'Falha de conexão. Tente novamente.';
