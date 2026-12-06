@@ -35,11 +35,12 @@ const (
 )
 
 var (
-	ErrInvalidPraType      = errors.New("ma pháp bí trận: loại trận không hợp lệ")
-	ErrMaxLevel            = errors.New("ma pháp bí trận: đã đạt cấp tối đa")
-	ErrInsufficientGold    = errors.New("ma pháp bí trận: không đủ vàng")
-	ErrInsufficientElement = errors.New("ma pháp bí trận: không đủ nguyên tố")
-	ErrCharacterMissing    = errors.New("ma pháp bí trận: không tìm thấy nhân vật")
+	ErrRebirthRequired = errors.New("É necessário concluir a reencarnação para utilizar a Matriz Mágica")
+	ErrInvalidPraType      = errors.New("Matriz Mágica: tipo inválido")
+	ErrMaxLevel            = errors.New("Matriz Mágica: nível máximo atingido")
+	ErrInsufficientGold    = errors.New("Matriz Mágica: Ouro insuficiente")
+	ErrInsufficientElement = errors.New("Matriz Mágica: elementos insuficientes")
+	ErrCharacterMissing    = errors.New("Matriz Mágica: personagem não encontrado")
 )
 
 type PMExperienceGrantor interface { ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error) }
@@ -101,6 +102,9 @@ func (s *Service) loadChar(ctx context.Context, charID int64) (*domainchar.Chara
 	}
 	if char == nil {
 		return nil, ErrCharacterMissing
+	}
+	if char.RebirthExp < 1 {
+		return nil, ErrRebirthRequired
 	}
 	return char, nil
 }
