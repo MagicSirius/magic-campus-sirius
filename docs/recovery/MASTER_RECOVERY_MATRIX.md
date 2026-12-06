@@ -279,3 +279,49 @@ O ranking é registrado imediatamente depois do stub. Portanto, `getRankList` n�
 7. Auditar correio, GM, ranking e relatórios de sessão; identificar chamadas dinâmicas e os payloads reais antes de implementar.
 
 **Resultado deste lote:** 20 nomes registrados como stubs genéricos; 1 exceção real (`inInstanceMap`); 2 rotas de guilda comprovadamente sobrescritas; 1 handler de ranking nominalmente dedicado, mas ainda no-op; e vários métodos com call sites do cliente comprovados. Nenhuma alteração funcional foi realizada.
+
+
+### 9.13 Lote — contratos de resposta e callbacks Flash ↔ Go
+
+Esta passada confrontou handlers Go e pontos de consumo ActionScript. A presença de `SendCallback` isoladamente não prova compatibilidade: o callback precisa ter nome, quantidade/ordem de argumentos e estrutura de campos compatíveis com o consumidor Flash.
+
+| Fluxo | Contrato/consumidor observado | Estado e lacuna |
+|---|---|---|
+| Compra de loja / VIP | Go envia `onUPP({currencyKey:newMoney})`, `onAddItem(itemData)` e atualizações por slot `onAddCharactorSlot`; VIP shop documenta o mesmo fluxo. | Padrão de integração documentado. Ainda validar campo a campo no `CallBack.as` e após relog, mas não classificar como ausência de callback. |
+| Recompensa de combate | Go percorre itens da recompensa, emite `onAddItem` e `onAddCharactorSlot`; envia atualização de recursos via callbacks dedicados. | Padrão presente; revisar consistência para recompensas múltiplas, pilhas e itens vinculados. |
+| Pet: equipamento/habilidade | Go envia `onUpdatePet(petId, slotKey, value)`, `onMinusMoney` e refresh de propriedades. | Atualização em tempo real presente em vários fluxos; auditoria de regressão necessária por operação e slot. |
+| Vida profissional | Utilitário Go envia `onUpdateLearnedSkill(skillId)` e `onUpdateLifeDex({prop,value})`. | Callback presente; precisa comparar o nome/argumentos com os listeners Flash e conferir persistência da experiência profissional. |
+| Medalha explorador | Serviço e handler têm RPCs de inicialização/evolução; callback exato deve ser validado por contrato antes de marcar como completo. | Não há prova suficiente nesta passada para fechar a compatibilidade de todos os callbacks. |
+| Alma / Soul | Implementação presente; documentação específica deve ser usada para contratos de retorno e callbacks. | Evitar inferir compatibilidade só pela existência dos handlers. |
+
+#### Contratos de resposta conhecidos como quebrados
+
+- `getDailyOnlineAct`: cliente em `docs/client/system/Core.as` usa `Responder(onGetOnlineActive)`; o callback recebe um inteiro e trata `-1` como estado especial. O servidor registra o método no stub genérico, que retorna `nil, nil`. Resposta incompatível confirmada.
+- `auctionSearch`: `AuctionPanel.as` usa `Responder(onAuctionSearch)` e espera dados para preencher a grade; o servidor registra o método no stub genérico e retorna nil. Resposta incompatível confirmada.
+- `getLimitTimeShop`: `SystemShopPanel.as` usa `Responder(onGetLimitTimeShop)`; o método está no stub genérico e retorna nil. Resposta incompatível confirmada.
+- `submitAddict`: `AddictEnterPanel.as` usa `Responder(onInputAddict)`; o método está no stub genérico e retorna nil. Resposta incompatível confirmada.
+- `getRankList`: handler de ranking dedicado retorna nil; o método não fornece lista útil. Não confundir com `rankGet`, que retorna envelope `{data:{desc,key}, name}`, mas atualmente com entradas vazias.
+- `getGuildInfo` e `getGuildList`: handlers reais existem, mas são sobrescritos pelo stub registrado mais tarde; o cliente recebe nil. Falha de roteamento confirmada.
+
+#### Padrões que exigem validação de contrato
+
+- `onAddItem`: o Flash usa chaves curtas (documentadas: `t,i,n,c,q,s,tt`) para banner de ganho; não presumir que um DTO completo de inventário é intercambiável com esse payload resumido. Verificar cada emissor.
+- `onUPP`: payload é objeto parcial de propriedades/recursos; conferir nomes exatos de moeda e atributos (não enviar nomes de domínio em lugar dos wire keys esperados pelo Flash).
+- `onUpdatePet`: contrato posicional `petId, field, value`; qualquer alteração de tipo (número/string) pode impedir refresh silenciosamente.
+- Callbacks de cena, batalha e atividade podem ser pushes sem Responder. Para esses casos, comparar também `CallBack.as` e `CallBackGlobal.as`, não apenas os RPCs com `Responder`.
+
+### 9.14 Matriz de risco por camada
+
+| Camada | Defeito observado | Evidência | Próxima validação |
+|---|---|---|---|
+| RPC → Responder | Retorno nil em operações que alimentam painéis | `getDailyOnlineAct`, `auctionSearch`, `getLimitTimeShop`, `submitAddict` | Extrair tipo/estrutura esperada no ActionScript e escrever testes de contrato |
+| Dispatcher → handler | Stub posterior substitui implementação de guilda | Ordem de registro em `cmd/gameserver/main.go` + atribuição direta em dispatcher | Teste que falha se houver duplicidade de nome ou rota final inesperada |
+| Handler → callback | Há fluxos com callbacks parciais e campos curtos | Compra, recompensa, pet e vida profissional | Snapshot tests do payload comparados aos listeners Flash |
+| Handler → persistência | Callback pode atualizar a UI sem comprovar commit no banco | Não é inferível só pela emissão de callback | Testes de integração: mutar, consultar novamente, relogar e comparar |
+| Push → UI de outros jogadores | Atualização local não garante broadcast para observadores | Alguns handlers usam `ctx.Connection`; outros têm broadcaster/scene manager | Testar emissor, proprietário e observadores em conexões distintas |
+
+### 9.15 Conclusão do lote
+
+Há quatro incompatibilidades de resposta explicitamente comprovadas nos painéis/fluxos consultados (`getDailyOnlineAct`, `auctionSearch`, `getLimitTimeShop`, `submitAddict`), duas rotas de guilda que terminam no stub apesar de handler real, e um ranking geral que ainda retorna nil. Em paralelo, compras, recompensas, pet e vida profissional já possuem mecanismos de callback implementados; devem ser validados por contrato e persistência, não reescritos por presunção.
+
+A cobertura integral de todos os listeners `CallBack.as`/`CallBackGlobal.as` ainda não foi fechada. Este resultado é um lote focado em fluxos com evidência direta, não um percentual global de callbacks. Nenhum código funcional, migration ou ambiente de produção foi alterado.
