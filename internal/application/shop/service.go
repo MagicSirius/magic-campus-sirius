@@ -27,7 +27,7 @@ type PMExperienceGrantor interface {
 // TransactionRunner lets purchase operations share one persistence transaction
 // without coupling the application layer to a database driver.
 type TransactionRunner interface {
-	RunInTransaction(ctx context.Context, fn func(context.Context) error) error
+	RunInCharacterTransaction(ctx context.Context, characterID int64, fn func(context.Context) error) error
 }
 
 type ShopService interface {
@@ -202,7 +202,7 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 		return s.buyItemInTransaction(ctx, characterID, shopSlotID, amount)
 	}
 	var result *BuyResult
-	err := s.txRunner.RunInTransaction(ctx, func(txCtx context.Context) error {
+	err := s.txRunner.RunInCharacterTransaction(ctx, characterID, func(txCtx context.Context) error {
 		var err error
 		result, err = s.buyItemInTransaction(txCtx, characterID, shopSlotID, amount)
 		return err
