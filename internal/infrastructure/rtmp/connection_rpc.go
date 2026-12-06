@@ -95,8 +95,13 @@ func notifyConnectionError(send func(method string, args ...interface{}) error, 
 	_ = send("a", formatConnectionErrorMessage(message))
 }
 
+// OnUnknownCommandMessage is the RTMP/AMF0 ingress adapter. It decodes the
+// wire-specific command envelope, then delegates to HandleRPCRequest so other
+// transports can reuse the exact same dispatcher and session semantics.
 func (c *Connection) OnUnknownCommandMessage(timestamp uint32, cmd *rtmpmsg.CommandMessage) error {
-	c.UpdateLastActive()
+	if cmd == nil {
+		return fmt.Errorf("nil RTMP command message")
+	}
 
 	var args []interface{}
 	quiet := c.dispatcher != nil && c.dispatcher.IsQuiet(cmd.CommandName)
@@ -110,22 +115,9 @@ func (c *Connection) OnUnknownCommandMessage(timestamp uint32, cmd *rtmpmsg.Comm
 	}
 
 	if cmd.DecodedArgs != nil {
-		// First decoded value is the responder/command-object (typically nil),
-		// real args follow. Skip the leading nil to match the legacy splitting.
-		if len(cmd.DecodedArgs) > 0 {
-			args = make([]interface{}, 0, len(cmd.DecodedArgs)-1)
-			for i, v := range cmd.DecodedArgs {
-				if i == 0 {
-					continue
-				}
-				args = append(args, v)
-			}
-		}
-		if !quiet {
-			c.logger.Debug("RPC pre-decoded args",
-				zap.Uint32("conn_id", c.ID),
-				zap.String("method", cmd.CommandName),
-				zap.Int("decoded_count", len(cmd.DecodedArgs)))
+		// RTMP's first AMF0 value is the command-object/responder slot.
+		if len(cmd.DecodedArgs) > 1 {
+			args = append(args, cmd.DecodedArgs[1:]...)
 		}
 	} else if cmd.Body != nil {
 		bodyBytes, _ := io.ReadAll(cmd.Body)
@@ -138,40 +130,46 @@ func (c *Connection) OnUnknownCommandMessage(timestamp uint32, cmd *rtmpmsg.Comm
 		}
 
 		decoder := amf0.NewDecoder(bytes.NewReader(bodyBytes))
-
 		var cmdObj interface{}
 		if err := decoder.Decode(&cmdObj); err != nil && err != io.EOF {
 			c.logger.Warn("Failed to decode CommandObject", zap.Uint32("conn_id", c.ID), zap.Error(err))
 		}
-
 		for {
 			var arg interface{}
 			if err := decoder.Decode(&arg); err != nil {
-				if err == io.EOF {
-					break
+				if err != io.EOF {
+					c.logger.Warn("Failed to decode AMF0 argument", zap.Uint32("conn_id", c.ID), zap.Error(err))
 				}
-				c.logger.Warn("Failed to decode AMF0 argument", zap.Uint32("conn_id", c.ID), zap.Error(err))
 				break
 			}
 			args = append(args, arg)
 		}
 	}
 
+	return c.HandleRPCRequest(cmd.CommandName, cmd.TransactionID, args)
+}
+
+// HandleRPCRequest is the transport-neutral RPC ingress. A transport adapter
+// supplies the decoded method, transaction identifier, and positional args.
+// Authentication, rate limits, error callbacks, and responder semantics remain
+// centralized here for RTMP and future WebSocket sessions.
+func (c *Connection) HandleRPCRequest(method string, transactionID int64, args []interface{}) error {
+	if c == nil {
+		return fmt.Errorf("nil RPC connection")
+	}
+	c.UpdateLastActive()
+	quiet := c.dispatcher != nil && c.dispatcher.IsQuiet(method)
+
 	if !quiet {
 		c.logger.Debug("RPC call received",
 			zap.Uint32("conn_id", c.ID),
-			zap.String("name", cmd.CommandName),
-			zap.Int64("transaction_id", cmd.TransactionID),
+			zap.String("name", method),
+			zap.Int64("transaction_id", transactionID),
 			zap.Any("args", sanitizeForJSON(args)))
 	}
 
-	onLineListConfirmRPCs := map[string]bool{
-		"getShopConfig":       true,
-		"getLimitShopConfig":  true,
-		"getRemainShopConfig": true,
-		"getLineInfo":         true,
-	}
-	if onLineListConfirmRPCs[cmd.CommandName] {
+	if method == "getShopConfig" || method == "getLimitShopConfig" ||
+		method == "getRemainShopConfig" || method == "getLineInfo" {
 		c.mutex.Lock()
 		if !c.session.OnLineListConfirmed {
 			c.session.OnLineListConfirmed = true
@@ -180,40 +178,41 @@ func (c *Connection) OnUnknownCommandMessage(timestamp uint32, cmd *rtmpmsg.Comm
 		c.mutex.Unlock()
 	}
 
-	if c.dispatcher != nil {
-		result, err := c.dispatcher.Dispatch(c, cmd.CommandName, args)
-		if err != nil {
-			if shouldSuppressDispatchError(err) {
-				return nil
-			}
-			notifyConnectionError(c.SendCallback, c.GetSession(), err.Error())
-			c.logger.Error("RPC dispatch error",
-				zap.Uint32("conn_id", c.ID),
-				zap.String("method", cmd.CommandName),
-				zap.Error(err))
-			if cmd.TransactionID > 0 {
-				c.sendRPCError(cmd.TransactionID, cmd.CommandName, err)
-			}
+	if c.dispatcher == nil {
+		return fmt.Errorf("RPC dispatcher not initialized")
+	}
+	result, err := c.dispatcher.Dispatch(c, method, args)
+	if err != nil {
+		if shouldSuppressDispatchError(err) {
 			return nil
 		}
-		if failureMsg := rpcFailureMessage(result); failureMsg != "" {
-			c.logger.Warn("RPC failure response",
-				zap.Uint32("conn_id", c.ID),
-				zap.String("method", cmd.CommandName),
-				zap.String("message", failureMsg))
+		notifyConnectionError(c.SendCallback, c.GetSession(), err.Error())
+		c.logger.Error("RPC dispatch error",
+			zap.Uint32("conn_id", c.ID),
+			zap.String("method", method),
+			zap.Error(err))
+		if transactionID > 0 {
+			return c.sendRPCError(transactionID, method, err)
 		}
-		notifyConnectionError(c.SendCallback, c.GetSession(), rpcFailureMessage(result))
+		return nil
+	}
+	if failureMsg := rpcFailureMessage(result); failureMsg != "" {
+		c.logger.Warn("RPC failure response",
+			zap.Uint32("conn_id", c.ID),
+			zap.String("method", method),
+			zap.String("message", failureMsg))
+	}
+	notifyConnectionError(c.SendCallback, c.GetSession(), rpcFailureMessage(result))
 
-		if cmd.TransactionID > 0 && result != nil {
-			if err := c.sendRPCResult(cmd.TransactionID, result, quiet); err != nil {
-				c.logger.Error("Failed to send RPC result",
-					zap.Uint32("conn_id", c.ID),
-					zap.String("method", cmd.CommandName),
-					zap.Error(err))
-			}
+	if transactionID > 0 && result != nil {
+		if err := c.sendRPCResult(transactionID, result, quiet); err != nil {
+			c.logger.Error("Failed to send RPC result",
+				zap.Uint32("conn_id", c.ID),
+				zap.String("method", method),
+				zap.Error(err))
+			return err
 		}
 	}
-
 	return nil
 }
 
