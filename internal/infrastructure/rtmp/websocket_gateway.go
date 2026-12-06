@@ -100,6 +100,7 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 	}
 	defer ws.Close()
 	ws.PayloadType = websocket.TextFrame
+	ws.MaxPayloadBytes = webSocketMaxEnvelopeSize
 
 	var authPayload []byte
 	if err := websocket.Message.Receive(ws, &authPayload); err != nil {
