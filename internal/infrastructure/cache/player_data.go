@@ -105,6 +105,24 @@ func (p *PlayerData) SetItem(it *item.Item) {
 	p.dirtyItems[it.ID] = true
 }
 
+// SetItemWithoutDirty updates a committed inventory snapshot without scheduling
+// the same database mutation for a later cache flush.
+func (p *PlayerData) SetItemWithoutDirty(it *item.Item) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.Items[it.ID] = it
+	delete(p.dirtyItems, it.ID)
+}
+
+// DeleteItemWithoutDirty removes an item already deleted in the database without
+// creating a second pending delete in the dirty snapshot.
+func (p *PlayerData) DeleteItemWithoutDirty(id int64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.Items, id)
+	delete(p.dirtyItems, id)
+}
+
 func (p *PlayerData) GetItem(id int64) *item.Item {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
