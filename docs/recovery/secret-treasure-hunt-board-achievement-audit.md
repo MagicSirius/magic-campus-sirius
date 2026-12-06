@@ -190,3 +190,23 @@ Branch `feat/secret-treasure-hunt-ranking-rpc` adds two database read functions:
 Both functions read only the most recently finalized period, order by the already persisted `rank_position`, return an empty JSON array when no finalized period exists, and are executable only by `service_role`. They do not calculate rankings, choose winners, mutate state, or expose draft/open/closed periods.
 
 This is a DB RPC layer only; the RTMP handler registration and application repository/service integration remain a separate step. The migration must not be applied until its PR passes CI and is merged.
+
+
+## Flash leaderboard handler integration (2026-12-06)
+
+Branch `feat/secret-treasure-hunt-ranking-handlers` wires the recovered Flash RPC names:
+- `getSTHScoreRank` -> `onGetSTHScoreRank(rows)`
+- `getSTHSpeedRank` -> `onGetSTHSpeedRank(rows)`
+
+The RTMP handlers delegate to the PostgreSQL stat-feature repository, which calls
+the service-role-only finalized-snapshot RPCs added in migration
+`20261206152000_secret_treasure_hunt_leaderboard_rpcs`. The callback rows retain
+the exact Flash grid keys: score `rank/name/score`, speed `rank/name/time`.
+No ranking calculation or writes occur in these request handlers. If no finalized
+period exists, the DB returns an empty array. If the repository is not configured
+or a query fails, the handler returns an error rather than fabricating a successful
+empty result.
+
+Production database status: both read RPCs are deployed. Direct privilege checks
+confirm service_role can execute them and authenticated cannot. No event period
+has been seeded and the event remains inactive.
