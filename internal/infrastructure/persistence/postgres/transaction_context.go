@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -9,80 +10,82 @@ import (
 )
 
 type transactionContextKey struct{}
+type afterCommitContextKey struct{}
 
-type queryRower interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
+type queryRower interface { QueryRow(context.Context, string, ...any) pgx.Row }
+type queryer interface { Query(context.Context, string, ...any) (pgx.Rows, error) }
+type execer interface { Exec(context.Context, string, ...any) (pgconn.CommandTag, error) }
+type transactionExecutor interface { queryRower; queryer; execer }
 
-type queryer interface {
-	Query(context.Context, string, ...any) (pgx.Rows, error)
-}
-
-type execer interface {
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
-}
-
-type transactionExecutor interface {
-	queryRower
-	queryer
-	execer
+type afterCommitCallbacks struct {
+	mu sync.Mutex
+	callbacks []func()
 }
 
 func executorFromContext(ctx context.Context, fallback transactionExecutor) transactionExecutor {
-	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok {
-		return tx
-	}
+	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok { return tx }
 	return fallback
 }
 
-func queryRow(ctx context.Context, fallback queryRower, sql string, args ...any) pgx.Row {
-	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok {
-		return tx.QueryRow(ctx, sql, args...)
+func IsInTransaction(ctx context.Context) bool {
+	_, ok := ctx.Value(transactionContextKey{}).(pgx.Tx)
+	return ok
+}
+
+// AfterCommit schedules cache/index side effects only after the outer transaction commits.
+// It returns false when ctx is not backed by a transaction.
+func AfterCommit(ctx context.Context, callback func()) bool {
+	if callback == nil { return IsInTransaction(ctx) }
+	state, ok := ctx.Value(afterCommitContextKey{}).(*afterCommitCallbacks)
+	if !ok { return false }
+	state.mu.Lock()
+	state.callbacks = append(state.callbacks, callback)
+	state.mu.Unlock()
+	return true
+}
+
+func runAfterCommit(state *afterCommitCallbacks) {
+	if state == nil { return }
+	state.mu.Lock()
+	callbacks := append([]func(){}, state.callbacks...)
+	state.callbacks = nil
+	state.mu.Unlock()
+	for _, callback := range callbacks {
+		func() { defer func() { _ = recover() }(); callback() }()
 	}
+}
+
+func queryRow(ctx context.Context, fallback queryRower, sql string, args ...any) pgx.Row {
+	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok { return tx.QueryRow(ctx, sql, args...) }
 	return fallback.QueryRow(ctx, sql, args...)
 }
-
 func query(ctx context.Context, fallback queryer, sql string, args ...any) (pgx.Rows, error) {
-	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok {
-		return tx.Query(ctx, sql, args...)
-	}
+	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok { return tx.Query(ctx, sql, args...) }
 	return fallback.Query(ctx, sql, args...)
 }
-
 func exec(ctx context.Context, fallback execer, sql string, args ...any) (pgconn.CommandTag, error) {
-	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok {
-		return tx.Exec(ctx, sql, args...)
-	}
+	if tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok { return tx.Exec(ctx, sql, args...) }
 	return fallback.Exec(ctx, sql, args...)
 }
-
 func contextWithTransaction(ctx context.Context, tx pgx.Tx) context.Context {
 	return context.WithValue(ctx, transactionContextKey{}, tx)
 }
 
 // RunInTransaction executes fn with a context whose PostgreSQL operations share
-// one transaction. Nested callers reuse the existing transaction.
+// one transaction. Nested callers reuse the existing transaction and callback queue.
 func (db *Database) RunInTransaction(ctx context.Context, fn func(context.Context) error) error {
-	if fn == nil {
-		return nil
-	}
-	if _, ok := ctx.Value(transactionContextKey{}).(pgx.Tx); ok {
-		return fn(ctx)
-	}
+	if fn == nil { return nil }
+	if IsInTransaction(ctx) { return fn(ctx) }
 	tx, err := db.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
+	if err != nil { return err }
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := fn(contextWithTransaction(ctx, tx)); err != nil {
-		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return err
-	}
+	state := &afterCommitCallbacks{}
+	txCtx := context.WithValue(contextWithTransaction(ctx, tx), afterCommitContextKey{}, state)
+	if err := fn(txCtx); err != nil { return err }
+	if err := tx.Commit(ctx); err != nil { return err }
+	runAfterCommit(state)
 	return nil
 }
 
-// Compile-time guard: pgxpool.Pool and pgx.Tx expose the executor operations.
 var _ transactionExecutor = (*pgxpool.Pool)(nil)
 var _ transactionExecutor = (pgx.Tx)(nil)
