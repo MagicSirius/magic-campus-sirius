@@ -172,6 +172,3 @@ func (s *Service) updateSecretTreasureHuntAchievement(ctx context.Context, charI
     return nil
 }
 
-// Keep the model dependency explicit: the source requirement table uses
-// AchievementRequireTemplate IDs and descriptions from AchievementTemplate.
-var _ *models.AchievementTemplate
