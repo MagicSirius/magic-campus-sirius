@@ -285,3 +285,63 @@ func TestDatabaseRunInTransaction_CommitRollbackAndNestedCallbacks(t *testing.T)
 		t.Fatal("AfterCommit outside transaction should return false")
 	}
 }
+
+
+func TestItemRepositoryMoves_ReuseOuterTransaction(t *testing.T) {
+	pool, ctx := openDisposablePostgres(t)
+	setupItemSlotSchema(t, pool, ctx,
+		`create table player.pet_state (id bigint primary key, equipped_item_id bigint not null)`,
+		"insert into player.character_items values (7201, 9201, 0, 4, now()), (7202, 9201, 0, 5, now())",
+		"insert into player.pet_state values (9201, 7200)",
+	)
+	db := &Database{pool: pool, logger: zap.NewNop()}
+	repo := NewItemRepository(db)
+	sentinel := errors.New("rollback enclosing transaction")
+
+	err := db.RunInTransaction(ctx, func(txCtx context.Context) error {
+		if err := repo.MoveItems(txCtx, []domainitem.SlotMove{{
+			ItemID: 7201, SlotType: domainitem.SlotTypeBag, SlotIndex: 20,
+		}}); err != nil {
+			return err
+		}
+		if err := repo.MovePetEquipment(txCtx, []domainitem.SlotMove{{
+			ItemID: 7202, SlotType: domainitem.SlotTypePetEquipped, SlotIndex: 1001,
+		}}, func(petCtx context.Context) error {
+			_, err := exec(petCtx, pool,
+				"update player.pet_state set equipped_item_id = $1 where id = $2",
+				7202, 9201,
+			)
+			return err
+		}); err != nil {
+			return err
+		}
+		return sentinel
+	})
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("outer transaction error = %v, want sentinel", err)
+	}
+
+	var firstSlotType, firstSlotIndex, secondSlotType, secondSlotIndex int
+	if err := pool.QueryRow(ctx,
+		"select slot_type, slot_index from player.character_items where id = 7201",
+	).Scan(&firstSlotType, &firstSlotIndex); err != nil {
+		t.Fatalf("read first item after outer rollback: %v", err)
+	}
+	if err := pool.QueryRow(ctx,
+		"select slot_type, slot_index from player.character_items where id = 7202",
+	).Scan(&secondSlotType, &secondSlotIndex); err != nil {
+		t.Fatalf("read second item after outer rollback: %v", err)
+	}
+	var equippedItemID int64
+	if err := pool.QueryRow(ctx,
+		"select equipped_item_id from player.pet_state where id = 9201",
+	).Scan(&equippedItemID); err != nil {
+		t.Fatalf("read pet state after outer rollback: %v", err)
+	}
+	if firstSlotType != int(domainitem.SlotTypeBag) || firstSlotIndex != 4 ||
+		secondSlotType != int(domainitem.SlotTypeBag) || secondSlotIndex != 5 ||
+		equippedItemID != 7200 {
+		t.Fatalf("nested operations escaped outer rollback: item1=(%d,%d), item2=(%d,%d), pet=%d",
+			firstSlotType, firstSlotIndex, secondSlotType, secondSlotIndex, equippedItemID)
+	}
+}
