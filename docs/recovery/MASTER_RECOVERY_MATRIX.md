@@ -475,3 +475,42 @@ Assim, não se deve adicionar apenas `Begin/Commit` em `ShopService` e declarar 
 - Sem merge e sem deploy até CI + revisão do diff + testes de integração.
 
 **Status atualizado:** desenho transacional detalhado; implementação ainda não iniciada. A primeira alteração de código deve ser a camada de executor transacional compartilhado e seus testes, não uma mudança pontual em apenas um método de compra.
+
+
+### 9.20 Continuação — bloqueio de cache e status da validação inicial (2026-12-06)
+
+#### Novo bloqueio confirmado no caminho do inventário
+
+A leitura de `internal/infrastructure/cache/cached_item_repo.go` revelou que a camada de cache altera o estado em memória e retorna sucesso sem delegar ao PostgreSQL em vários métodos:
+
+- `Update`: se o personagem está no cache, chama `data.SetItem(it)` e retorna nil; não executa `delegate.Update`.
+- `Delete`: remove do cache e retorna nil quando encontra o item, sem delegar ao banco.
+- `UpdateStack`: altera a pilha no objeto cacheado e retorna nil, sem gravar no banco naquele momento.
+- `Create`: grava primeiro no delegate e só depois atualiza o cache; em conflito, pode executar `SavePlayer` e tentativas de recuperação.
+
+Portanto, mesmo que o adapter PostgreSQL passe a usar o tx do contexto, as operações Update/Delete/UpdateStack que passam pelo `CachedItemRepository` não participam necessariamente da transação: o adapter pode nem ser chamado. Além disso, mutar o cache antes do COMMIT cria risco de estado fantasma se a transação falhar. **A integração de loja deve ser bloqueada até definir um caminho de mutação transacional que só atualize/invalide cache após commit e mantenha rollback coerente.**
+
+Outros métodos do adapter PostgreSQL ainda usam pool diretamente (por exemplo DeleteByCharacterID, CountBySlotType e operações que abrem transação própria). A refatoração inicial não torna automaticamente todo o repositório transacional. Cada método usado no caminho de compra precisa ser classificado e adaptado.
+
+#### Status de CI para o commit de base da camada transacional
+
+Commit verificado: `16ac18d16f275a8d40152019a6b218e0ab16a951`.
+
+- Workflow CI #47616974807: **success**.
+- Job Go tests and vet: **success**.
+- Job Dashboard typecheck and build: **success**.
+- Workflow Export compiled Awakening language source #47616974817: continuava **in_progress** na última consulta.
+- Workflow independente build-ptbr-flash-language #47616973676: **failure**. É uma execução separada, não falha do workflow CI principal.
+
+A aprovação da CI principal valida os jobs executados, mas não prova rollback de compras nem correção do caminho cacheado. Ainda não há teste de integração que injete falha após cada gravação e confira rollback total.
+
+#### Decisão de segurança
+
+Não prosseguir para BuyItem/BuySystemItem até:
+1. Adicionar detecção explícita de transação ao contexto PostgreSQL (API exportada e testada), sem depender de acesso a chave privada entre pacotes.
+2. Definir comportamento de `CachedItemRepository` durante transação: mutações devem ir ao delegate com tx e cache só ser atualizado/inválidado após commit; em rollback, cache permanece igual ao estado anterior.
+3. Adaptar todos os métodos do adapter envolvidos na compra para usar o executor do contexto, evitando Begin aninhado que não compartilhe a transação externa.
+4. Adaptar CharacterRepository e repositórios de carteira/feature-state usados no mesmo fluxo.
+5. Criar testes com Postgres real ou testcontainer para commit/rollback, cache quente/frio e concorrência.
+
+**Resultado:** a CI principal da base está aprovada, mas foi identificado um bloqueio arquitetural adicional no cache. Nenhuma nova alteração funcional foi realizada nesta continuação; sem merge/deploy e sem operações em personagens reais.
