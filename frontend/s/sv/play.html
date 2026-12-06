@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080a26">
+  <meta name="referrer" content="no-referrer">
   <title>Magic Campus Sirius • Cliente</title>
   <style>
     html,body,#playerHost{width:100%;height:100%;margin:0;overflow:hidden;background:#080a26;color:#fff;font:15px Arial,sans-serif}
@@ -58,7 +59,7 @@
         // the session token in pass, and this explicit session marker.
         window.siriusLoginInfo = {
           user: session.username,
-          pass: token,
+          pass: session.gameToken || token,
           time: String(Date.now()),
           by_session: 'sirius_token'
         };
