@@ -7,6 +7,7 @@ import (
 	"mcgame-server/internal/application/treasurehunt"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"go.uber.org/zap"
 )
 
 type treasureHuntTestRepo struct {
@@ -31,7 +32,7 @@ func (r *treasureHuntTestRepo) UpsertCharacterFeatureState(_ context.Context, st
 func TestGetSecretTreasureHuntDataLoadsCharacterState(t *testing.T) {
 	repo := &treasureHuntTestRepo{states: map[int64]*domainfeature.CharacterFeatureState{}}
 	svc := treasurehunt.NewService(repo)
-	handler := &Handler{treasureHuntSvc: svc}
+	handler := &Handler{treasureHuntSvc: svc, logger: zap.NewNop()}
 
 	_, err := handler.GetSecretTreasureHuntData(&rtmp.RPCContext{CharacterID: "123"}, nil)
 	if err != nil {
@@ -41,7 +42,7 @@ func TestGetSecretTreasureHuntDataLoadsCharacterState(t *testing.T) {
 
 func TestGetSecretTreasureHuntDataRejectsMissingCharacter(t *testing.T) {
 	repo := &treasureHuntTestRepo{states: map[int64]*domainfeature.CharacterFeatureState{}}
-	handler := &Handler{treasureHuntSvc: treasurehunt.NewService(repo)}
+	handler := &Handler{treasureHuntSvc: treasurehunt.NewService(repo), logger: zap.NewNop()}
 
 	if _, err := handler.GetSecretTreasureHuntData(&rtmp.RPCContext{}, nil); err == nil {
 		t.Fatal("expected unauthenticated request to be rejected")
