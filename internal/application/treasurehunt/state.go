@@ -20,6 +20,7 @@ type State struct {
 	AllSZBuyNum     int            `json:"allSZBuyNum"`
 	Check           map[string]bool `json:"check"`
 	NullGridMapData map[int]int    `json:"nullGridMapData"`
+	HaveGo          []int          `json:"haveGo"`
 	Play            bool           `json:"play"`
 	CanPlay         bool           `json:"canPlay"`
 	PenaltyType     int            `json:"type"`
@@ -29,6 +30,7 @@ func NewState() *State {
 	return &State{
 		Check: map[string]bool{},
 		NullGridMapData: map[int]int{},
+		HaveGo: []int{},
 	}
 }
 
@@ -38,6 +40,9 @@ func (s *State) Validate() error {
 	if s.PTSZNum < 0 || s.XYSZNum < 0 { return fmt.Errorf("treasure hunt: negative dice balance") }
 	if s.AllSZBuyNum < 0 || s.AllSZBuyNum > MaxDicePurchases { return fmt.Errorf("treasure hunt: invalid dice purchase count %d", s.AllSZBuyNum) }
 	if s.PenaltyType < 0 || s.PenaltyType > 17 { return fmt.Errorf("treasure hunt: invalid penalty type %d", s.PenaltyType) }
+	for _, cell := range s.HaveGo {
+		if cell < 1 || cell > BoardCellCount { return fmt.Errorf("treasure hunt: invalid visited cell %d", cell) }
+	}
 	for cell, kind := range s.NullGridMapData {
 		if cell < 1 || cell > BoardCellCount { return fmt.Errorf("treasure hunt: invalid overridden cell %d", cell) }
 		if kind < 1 || kind > 19 { return fmt.Errorf("treasure hunt: invalid cell kind %d at %d", kind, cell) }
@@ -51,6 +56,8 @@ func (s *State) ToMap() map[string]interface{} {
 	for k, v := range s.Check { check[k] = v }
 	cells := make(map[string]interface{}, len(s.NullGridMapData))
 	for cell, kind := range s.NullGridMapData { cells[strconv.Itoa(cell)] = kind }
+	haveGo := make([]interface{}, len(s.HaveGo))
+	for i, cell := range s.HaveGo { haveGo[i] = cell }
 	return map[string]interface{}{
 		"atGridNum": s.AtGridNum,
 		"ptSZnum": s.PTSZNum,
@@ -58,6 +65,7 @@ func (s *State) ToMap() map[string]interface{} {
 		"allSZBuyNum": s.AllSZBuyNum,
 		"check": check,
 		"nullGridMapData": cells,
+		"haveGo": haveGo,
 		"play": s.Play,
 		"canPlay": s.CanPlay,
 		"type": s.PenaltyType,
@@ -76,6 +84,9 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	s.PenaltyType = intValue(raw["type"])
 	if values, ok := raw["check"].(map[string]interface{}); ok {
 		for k, v := range values { if b, ok := v.(bool); ok { s.Check[k] = b } }
+	}
+	if values, ok := raw["haveGo"].([]interface{}); ok {
+		for _, v := range values { s.HaveGo = append(s.HaveGo, intValue(v)) }
 	}
 	if values, ok := raw["nullGridMapData"].(map[string]interface{}); ok {
 		for k, v := range values {
