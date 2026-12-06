@@ -1,6 +1,6 @@
 // Secret Treasure Hunt state mirrors fields consumed by the original Flash client.
-// Do not add gameplay defaults here: initial position, dice grants and cell effects
-// must come from verified game rules, not guessed values.
+// The board's first record is the verified start cell. Dice remain zero until
+// granted by an authoritative game rule; purchase confirmations default to manual.
 package treasurehunt
 
 import (
@@ -28,7 +28,9 @@ type State struct {
 
 func NewState() *State {
 	return &State{
-		Check:           map[string]bool{},
+		AtGridNum:       1,
+		CanPlay:         true,
+		Check:           map[string]bool{"pt": false, "xy": false},
 		NullGridMapData: map[int]int{},
 		HaveGo:          []int{},
 	}
@@ -101,7 +103,9 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	if raw == nil {
 		return s, nil
 	}
-	s.AtGridNum = intValue(raw["atGridNum"])
+	if value, ok := raw["atGridNum"]; ok {
+		s.AtGridNum = intValue(value)
+	}
 	s.PTSZNum = intValue(raw["ptSZnum"])
 	s.XYSZNum = intValue(raw["xySZnum"])
 	s.AllSZBuyNum = intValue(raw["allSZBuyNum"])
