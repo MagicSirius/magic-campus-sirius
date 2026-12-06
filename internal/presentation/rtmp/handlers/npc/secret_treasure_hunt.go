@@ -55,6 +55,9 @@ func (h *Handler) handleSecretTreasureHuntNPCAction(ctx *rtmp.RPCContext, charac
             characterID,
             rankingType,
             func(txCtx context.Context, charID int64, packageID int) error {
+                if h.gameData == nil || h.gameData.GetItem(packageID) == nil {
+                    return fmt.Errorf("Secret Treasure Hunt reward package %d has no loaded item template", packageID)
+                }
                 added, grantErr := h.itemService.AddItemToSlot(
                     txCtx, charID, packageID,
                     domainitem.ItemTypeConsumable, 1, false, domainitem.SlotTypeBag,
