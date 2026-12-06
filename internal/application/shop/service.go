@@ -24,6 +24,12 @@ type PMExperienceGrantor interface {
 	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
 }
 
+// TransactionRunner lets purchase operations share one persistence transaction
+// without coupling the application layer to a database driver.
+type TransactionRunner interface {
+	RunInTransaction(ctx context.Context, fn func(context.Context) error) error
+}
+
 type ShopService interface {
 	GetShopConfig(ctx context.Context, shopID int) (*ShopConfigResult, error)
 	GetAllShopSlots(ctx context.Context) ([]map[string]interface{}, error)
@@ -55,6 +61,7 @@ type shopService struct {
 	vipShopRepo VIPShopRepository
 	logger      *zap.Logger
 	pmExpService PMExperienceGrantor
+	txRunner    TransactionRunner
 	vipMu       sync.Mutex
 	vipDynamic  []vipShopDynamicEntry
 }
@@ -75,6 +82,10 @@ func (s *shopService) SetLogger(logger *zap.Logger) {
 
 func (s *shopService) SetPMExperienceService(service PMExperienceGrantor) {
 	s.pmExpService = service
+}
+
+func (s *shopService) SetTransactionRunner(runner TransactionRunner) {
+	s.txRunner = runner
 }
 
 func (s *shopService) grantGoldSpendPMExp(ctx context.Context, characterID int64, currencyType int, cost int64) {
@@ -186,6 +197,20 @@ func (s *shopService) GetLimitShopSlots(ctx context.Context) ([]map[string]inter
 // BuyItem is the main entry point for buying items from NPC shops.
 // It supports basic currencies (Money, Gold) AND special currencies via PType1/PType2.
 func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error) {
+	if s.txRunner == nil {
+		return s.buyItemInTransaction(ctx, characterID, shopSlotID, amount)
+	}
+	var result *BuyResult
+	err := s.txRunner.RunInTransaction(ctx, func(txCtx context.Context) error {
+		var err error
+		result, err = s.buyItemInTransaction(txCtx, characterID, shopSlotID, amount)
+		return err
+	})
+	if err != nil { return nil, err }
+	return result, nil
+}
+
+func (s *shopService) buyItemInTransaction(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error) {
 	if amount <= 0 {
 		return nil, errors.New("purchase amount must be positive")
 	}
@@ -397,6 +422,20 @@ func (s *shopService) BuyItem(ctx context.Context, characterID int64, shopSlotID
 }
 
 func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error) {
+	if s.txRunner == nil {
+		return s.buySystemItemInTransaction(ctx, characterID, shopSlotID, amount)
+	}
+	var result *BuyResult
+	err := s.txRunner.RunInTransaction(ctx, func(txCtx context.Context) error {
+		var err error
+		result, err = s.buySystemItemInTransaction(txCtx, characterID, shopSlotID, amount)
+		return err
+	})
+	if err != nil { return nil, err }
+	return result, nil
+}
+
+func (s *shopService) buySystemItemInTransaction(ctx context.Context, characterID int64, shopSlotID int, amount int) (*BuyResult, error) {
 	if amount <= 0 {
 		return nil, errors.New("purchase amount must be positive")
 	}
@@ -663,6 +702,20 @@ func (s *shopService) SetCharacterRepository(repo character.Repository) {
 }
 
 func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64, purchases []PurchaseRequest) (*BuySystemItemMultiResult, error) {
+	if s.txRunner == nil {
+		return s.buySystemItemMultiInTransaction(ctx, characterID, purchases)
+	}
+	var result *BuySystemItemMultiResult
+	err := s.txRunner.RunInTransaction(ctx, func(txCtx context.Context) error {
+		var err error
+		result, err = s.buySystemItemMultiInTransaction(txCtx, characterID, purchases)
+		return err
+	})
+	if err != nil { return nil, err }
+	return result, nil
+}
+
+func (s *shopService) buySystemItemMultiInTransaction(ctx context.Context, characterID int64, purchases []PurchaseRequest) (*BuySystemItemMultiResult, error) {
 	if s.charRepo == nil || s.gameDataRec == nil || s.itemService == nil {
 		return nil, errors.New("shop dependencies not initialized")
 	}
