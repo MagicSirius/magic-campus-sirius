@@ -90,5 +90,11 @@ func (r *WebSocketRPCRouter) Route(session *WebSocketSession, req WebSocketRPCRe
 			return errors.New("chooseCharactor is only available on the scene connection")
 		}
 	}
+transport, ok := conn.GetTransport().(*WebSocketLogicalTransport)
+	if !ok {
+		return errors.New("logical connection transport is unavailable")
+	}
+	transport.registerRequest(req.TransactionID, req.RequestID)
+	defer transport.clearRequest(req.TransactionID)
 	return conn.HandleRPCRequest(req.Method, req.TransactionID, args)
 }

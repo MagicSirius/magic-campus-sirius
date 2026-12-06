@@ -17,7 +17,7 @@ func TestGatewayPostAuthErrorsUseSharedSerializedTransport(t *testing.T) {
 
 	gateway := &WebSocketGateway{}
 	gateway.writeSessionProtocolError(session, "invalid request")
-	gateway.writeSessionRPCError(session, "scene", 17, "request not permitted")
+	gateway.writeSessionRPCError(session, "scene", "blocked-request", 17, "request not permitted")
 
 	socket.mu.Lock()
 	messages := append([][]byte(nil), socket.messages...)
@@ -30,7 +30,7 @@ func TestGatewayPostAuthErrorsUseSharedSerializedTransport(t *testing.T) {
 	if protocolErr.Type != "error" || protocolErr.Error != "invalid request" {
 		t.Fatalf("unexpected protocol error envelope: %#v", protocolErr)
 	}
-	if rpcErr.Type != "rpc.error" || rpcErr.Connection != "scene" || rpcErr.TransactionID != 17 {
+	if rpcErr.Type != "rpc.error" || rpcErr.Connection != "scene" || rpcErr.RequestID != "blocked-request" || rpcErr.TransactionID != 17 {
 		t.Fatalf("unexpected RPC error envelope: %#v", rpcErr)
 	}
 }

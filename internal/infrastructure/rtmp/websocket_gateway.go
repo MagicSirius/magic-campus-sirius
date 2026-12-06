@@ -167,7 +167,7 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 		}
 		if err := g.router.Route(session, req, args); err != nil {
 			g.logger.Debug("WebSocket RPC rejected", zap.String("method", req.Method), zap.Error(err))
-			g.writeSessionRPCError(session, req.Connection, req.TransactionID, "request not permitted")
+			g.writeSessionRPCError(session, req.Connection, req.RequestID, req.TransactionID, "request not permitted")
 		}
 	}
 }
@@ -190,7 +190,7 @@ func (g *WebSocketGateway) writeSessionProtocolError(session *WebSocketSession, 
 	_ = transport.write(ctx, WebSocketEnvelope{Version: WebSocketProtocolVersion, Type: "error", Error: message}, true)
 }
 
-func (g *WebSocketGateway) writeSessionRPCError(session *WebSocketSession, role string, txID int64, message string) {
+func (g *WebSocketGateway) writeSessionRPCError(session *WebSocketSession, role, requestID string, txID int64, message string) {
 	if session == nil {
 		return
 	}
@@ -203,11 +203,11 @@ func (g *WebSocketGateway) writeSessionRPCError(session *WebSocketSession, role 
 	if conn == nil {
 		return
 	}
-	transport, ok := conn.GetTransport().(Transport)
+	transport, ok := conn.GetTransport().(*WebSocketLogicalTransport)
 	if !ok {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), WebSocketWriteTimeout())
 	defer cancel()
-	_ = transport.WriteError(ctx, txID, errors.New(message))
+	_ = transport.write(ctx, WebSocketEnvelope{Version: WebSocketProtocolVersion, Type: "rpc.error", RequestID: requestID, TransactionID: txID, Error: message}, true)
 }
