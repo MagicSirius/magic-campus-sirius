@@ -7,6 +7,7 @@ import (
 	"time"
 
 	pkgerrors "mcgame-server/pkg/errors"
+	"go.uber.org/zap"
 )
 
 // GlobalBootstrapRequest contains decoded login proof. The caller must obtain
