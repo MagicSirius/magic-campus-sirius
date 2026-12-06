@@ -203,7 +203,7 @@ func (g *WebSocketGateway) writeSessionRPCError(session *WebSocketSession, role,
 	if conn == nil {
 		return
 	}
-	transport, ok := conn.GetTransport().(Transport)
+	transport, ok := conn.GetTransport().(*WebSocketLogicalTransport)
 	if !ok {
 		return
 	}
