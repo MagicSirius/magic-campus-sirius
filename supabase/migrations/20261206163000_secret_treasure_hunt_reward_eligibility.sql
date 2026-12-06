@@ -15,7 +15,7 @@ declare
     v_period_id bigint;
     v_rank integer;
     v_package_id integer;
-    v_claimed boolean := false;
+    v_claim_status text;
 begin
     if p_character_id is null or p_character_id <= 0 then
         raise exception 'invalid_character_id';
@@ -72,19 +72,22 @@ begin
         end;
     end if;
 
-    select exists (
-        select 1
-          from player.secret_treasure_hunt_reward_claims c
-         where c.period_id = v_period_id
-           and c.ranking_type = p_ranking_type
-           and c.character_id = p_character_id
-           and c.status = 'granted'
-    ) into v_claimed;
+    select c.status
+      into v_claim_status
+      from player.secret_treasure_hunt_reward_claims c
+     where c.period_id = v_period_id
+       and c.ranking_type = p_ranking_type
+       and c.character_id = p_character_id;
 
     return jsonb_build_object(
-        'eligible', not v_claimed,
-        'claimed', v_claimed,
-        'reason', case when v_claimed then 'already_claimed' else 'eligible' end,
+        'eligible', v_claim_status is null,
+        'claimed', v_claim_status = 'granted',
+        'claim_status', v_claim_status,
+        'reason', case
+            when v_claim_status = 'granted' then 'already_claimed'
+            when v_claim_status = 'pending' then 'claim_in_progress'
+            else 'eligible'
+        end,
         'period_id', v_period_id,
         'rank', v_rank,
         'ranking_type', p_ranking_type,
