@@ -366,3 +366,78 @@ A primeira listagem do Supabase emitiu advisory dizendo que 44 tabelas estavam c
 7. Para segurança: listar schemas expostos no Supabase API Settings; comparar ACL de todas as funções com a migration de revoke; revogar anon/auth de funções mutáveis e tabelas sensíveis somente após validar consumidores e desenhar policies.
 
 **Resultado deste lote:** confirmação direta de migrations aplicadas e tabelas persistentes centrais; correção de um falso positivo do advisory (44 RLS-off, mas só 4 com grants diretos anon/auth); e vulnerabilidade crítica confirmada nas quatro tabelas de configuração pública e em funções mutáveis de configuração executáveis por anon. Nenhum dado, ACL, policy, migration, código ou configuração de produção foi alterado.
+
+
+### 9.18 Lote — integridade transacional dos fluxos de consumo e recompensa (auditoria de código)
+
+Escopo: leitura do código no branch padrão + consulta somente leitura das constraints/indexes atuais do Supabase. Nenhum fluxo foi executado com personagens reais e nenhuma alteração funcional foi feita.
+
+#### Achados confirmados no código
+
+**A. Compra de loja comum e loja de sistema — não atômica**
+
+Em `internal/application/shop/service.go`, `BuyItem` e `BuySystemItem` carregam o personagem, calculam e descontam a moeda apenas no objeto Go, criam/empilham os itens via `itemService.AddItemWithBindAndColor`, e só depois chamam `charRepo.Update`. As gravações de inventário e carteira são operações separadas, sem uma transação compartilhada visível nesse fluxo. Se a criação do item falhar, a carteira ainda não foi persistida; se `charRepo.Update` falhar depois do item criado, o item pode permanecer sem o débito correspondente. Além disso, a leitura do saldo não está protegida por lock/controle de versão nessa operação, então duas compras concorrentes podem carregar o mesmo saldo antes de persistir.
+
+**B. Compra múltipla da loja de sistema — mesmo risco, com vários itens**
+
+`BuySystemItemMulti` calcula os totais, altera o saldo em memória, adiciona itens em loop e salva o personagem somente no final. Uma falha em item intermediário pode deixar parte dos itens já criados sem que a carteira tenha sido debitada. Uma falha no update final também pode deixar o conjunto de itens creditado sem cobrança. Não foi provado que isso já ocorreu; é uma vulnerabilidade de consistência no desenho atual.
+
+**C. Loja VIP — registro de compra antes da entrega**
+
+Em `internal/application/shop/vip.go`, `BuyVIPShopItem` grava `RecordPurchase` (marca o slot como comprado) antes de chamar `buyVIPSlotItem`. Se a cobrança ou entrega do item falhar, o registro pode ficar marcado e bloquear nova tentativa, embora o jogador não tenha recebido o produto. Precisa tornar reserva/compra/entrega atômicas ou usar estado pending + compensação/idempotência.
+
+**D. Soul Train — duas gravações sequenciais**
+
+Em `internal/application/soultrain/service.go`, `Train` deduz cristal e salva o personagem primeiro; depois salva `soul_level/soul_exp` por `SaveSoulProgression`. Se a segunda gravação falhar, o cristal pode ser consumido sem conceder EXP/progresso. Também não há lock transacional envolvendo a leitura do saldo, o cálculo e as duas gravações.
+
+**E. Stone Seal — consumo de pedra separado do estado**
+
+Em `internal/application/stoneseal/service.go`, `SetStone` consome o item do inventário e depois salva o estado da pedra no feature-state. Se o salvamento do estado falhar, o item pode desaparecer sem ocupar o slot. `RemoveStone` e `RemoveAllStone` salvam o estado removendo as pedras e tentam devolver itens em chamadas posteriores; a devolução é best-effort e erros são apenas registrados em log, então pode haver perda de pedra ao remover. Esses caminhos pedem transação única ou outbox/compensação confiável.
+
+**F. Magic Crystal — gravação em ordem inversa ao padrão de cobrança**
+
+Em `internal/application/magiccrystal/service.go`, `persist` salva primeiro o feature-state dos cristais e depois salva a carteira/personagem. Se a gravação da carteira falhar, o cristal pode avançar sem o débito de recursos correspondente. No caminho Recover, o serviço debita um tipo de moeda, devolve duas outras e atualiza o estado em seguida; todas as alterações devem compartilhar a mesma transação.
+
+**G. Pontos positivos: operações atômicas já implementadas**
+
+- `ItemRepository.MoveItems` faz BEGIN/COMMIT, bloqueia itens com `FOR UPDATE`, bloqueia slots destino com advisory xact locks e atualiza movimentos dentro da mesma transação.
+- `MovePetEquipment` passa um contexto com a transação para `PetRepository.Save`. O helper `queryRow` reconhece o tx no contexto e usa a mesma transação, permitindo mover itens e salvar o pet atomicamente.
+- `UpgradeWingStarAtomic` bloqueia equipamento e material com `FOR UPDATE`, valida dono/template/quantidade e persiste nível de estrela + consumo do material antes de COMMIT.
+
+#### Constraints verificadas diretamente no Supabase
+
+- `player.character_items` tem UNIQUE `(character_id, slot_type, slot_index)`: impede dois itens no mesmo slot, como última barreira contra colisões.
+- `player.character_currencies` tem UNIQUE `(character_id, currency_type, season)`.
+- `player.character_skills` tem UNIQUE `(character_id, skill_id)`.
+- `player.character_stat_features` tem PK composta `(character_id, feature_key)`.
+- `player.character_progression`, `character_wallet` e `character_feature_states` têm PK por `character_id` (uma linha por personagem nessas tabelas).
+- A tabela `character_feature_states` consultada tem PK apenas em `character_id`; portanto ela representa um documento agregado por personagem. Os novos estados por feature em `character_stat_features` usam chave composta. Não confundir as duas estruturas ao projetar migração ou upsert.
+- `character_pets` tem PK em `id`, sem constraint UNIQUE visível para impedir mais de um pet marcado como following. Verificar a função de update/clear e concorrência antes de considerar esse estado protegido por constraint.
+
+#### Matriz de risco e prioridade
+
+| Fluxo | Risco técnico observado | Prioridade sugerida |
+|---|---|---|
+| Loja comum / sistema / multi | Itens e saldo gravados em operações separadas | P0 — economia/duplicação |
+| Loja VIP | Registro de compra pode preceder falha na entrega | P0 — compra bloqueada sem recompensa |
+| Soul Train | Moeda salva antes do progresso | P1 — perda de recurso/progresso |
+| Stone Seal | Consumo e estado separados; devolução best-effort | P1 — perda de item |
+| Magic Crystal | Estado salvo antes da carteira | P1 — progresso sem débito |
+| Equipamento de mascote | Transação compartilhada já existe no adapter PostgreSQL | Proteção existente; validar caminho de cache |
+| Movimento de item | Transação + locks + UNIQUE de slot | Proteção existente |
+| Aprimoramento de estrelas de asa | Consumo e atualização de estrela atômicos no adapter | Proteção existente; validar integração e cache |
+
+#### Plano técnico recomendado (ainda não aplicado)
+
+1. Introduzir uma Unit of Work transacional explícita compartilhada por CharacterRepository, ItemRepository e FeatureRepository; propagar tx via contexto como já feito em MovePetEquipment, mas sem depender de adapters que silenciosamente ignoram o tx.
+2. Fazer compras de loja calcular preço e validar estoque/saldo dentro da transação; bloquear linha(s) de carteira com `SELECT ... FOR UPDATE` ou usar UPDATE condicional `balance >= cost` retornando saldo; inserir/empilhar todos os itens e atualizar carteira no mesmo COMMIT.
+3. Loja VIP: inserir registro de compra e entregar item/cobrar saldo na mesma transação; adicionar idempotency key/unique constraint que permita retry seguro sem duplicar item.
+4. Soul Train: bloquear personagem/progressão, deduzir moeda e salvar Soul progression na mesma transação; evitar dois treinos concorrentes calcularem o mesmo estado inicial.
+5. Stone Seal: consumir/devolver item e atualizar JSON/state dentro de uma única transação. Não engolir erro de devolução; falha deve cancelar a operação inteira.
+6. Magic Crystal: atualizar carteira e feature-state na mesma transação e serializar mutações concorrentes do mesmo personagem.
+7. Criar testes de falha injetada após cada etapa (consumo, grant, carteira, feature-state, commit), verificando rollback completo; incluir concorrência dupla no mesmo saldo/item/slot.
+8. Verificar adapters cacheados: mutações transacionais devem atualizar ou invalidar Redis somente depois do commit; em rollback, nenhum cache pode reter estado não confirmado.
+
+**Critério de aceite:** cada operação econômica termina com exatamente um resultado possível: (a) débito + consumo + recompensa + estado persistidos juntos; ou (b) rollback completo, sem alteração em nenhum deles. Repetição da mesma requisição não pode duplicar itens nem cobrar duas vezes.
+
+**Situação:** auditoria estática concluída; não foram feitas correções de código, migrations, alterações no banco ou deploy. Próxima etapa de implementação deve começar por loja comum/sistema/multi e VIP, por afetarem diretamente a economia e o risco de duplicação de itens.
