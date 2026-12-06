@@ -360,7 +360,7 @@ func (r *ItemRepository) FindFirstEmptySlot(ctx context.Context, charID int64, s
 
 func (r *ItemRepository) CountBySlotType(ctx context.Context, charID int64, slotType item.SlotType) (int, error) {
 	var count int
-	err := r.db.pool.QueryRow(ctx, "select player.count_character_items_by_slot_type($1, $2)", charID, slotType).Scan(&count)
+	err := queryRow(ctx, r.db.pool, "select player.count_character_items_by_slot_type($1, $2)", charID, slotType).Scan(&count)
 	if err != nil {
 		return 0, pkgerrors.Wrap(err, "failed to count items")
 	}
