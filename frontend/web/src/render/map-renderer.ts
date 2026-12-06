@@ -65,6 +65,7 @@ export class SiriusMapRenderer {
   private destroyed = false;
   private dragging = false;
   private lastPointer?: { x: number; y: number };
+  private pointerMoved = false;
   private readonly backgroundColor: string;
   private readonly onActorClick?: (actor: WorldActor) => void;
 
@@ -268,18 +269,29 @@ export class SiriusMapRenderer {
   private handlePointerDown = (event: PointerEvent): void => {
     this.dragging = true;
     this.lastPointer = this.pointerPosition(event);
+    this.pointerMoved = false;
     this.canvas.setPointerCapture(event.pointerId);
   };
 
   private handlePointerMove = (event: PointerEvent): void => {
     if (!this.dragging || !this.lastPointer) return;
     const point = this.pointerPosition(event);
+    if (Math.abs(point.x - this.lastPointer.x) + Math.abs(point.y - this.lastPointer.y) > 3) this.pointerMoved = true;
     this.setCamera(this.cameraX - (point.x - this.lastPointer.x) / this.scale,
       this.cameraY - (point.y - this.lastPointer.y) / this.scale);
     this.lastPointer = point;
   };
 
-  private handlePointerUp = (): void => {
+  private handlePointerUp = (event: PointerEvent): void => {
+    if (this.dragging && !this.pointerMoved && this.onActorClick) {
+      const point = this.pointerPosition(event);
+      const worldX = this.cameraX + point.x / this.scale;
+      const worldY = this.cameraY + point.y / this.scale;
+      const hit = [...this.actors.values()].sort((a, b) => (b.y + b.height) - (a.y + a.height))
+        .find((actor) => worldX >= actor.x && worldX <= actor.x + actor.width &&
+          worldY >= actor.y && worldY <= actor.y + actor.height);
+      if (hit) this.onActorClick(hit);
+    }
     this.dragging = false;
     this.lastPointer = undefined;
   };
