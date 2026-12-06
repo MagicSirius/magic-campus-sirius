@@ -1232,6 +1232,15 @@ func (s *Service) applyRewards(ctx context.Context, charID int64, questID int, c
 			totalExp, totalMoney = predef.CalcSiriusQuestRewards(char.Level)
 		}
 	}
+	// Completing the final rebirth quest unlocks the original Flash merit UI.
+	if questID == 1946 && questTpl != nil {
+		if char.RebirthExp < 1 {
+			char.RebirthExp = 1
+		}
+		if char.RebirthLvl < 1 {
+			char.RebirthLvl = 1
+		}
+	}
 	_ = completionCount
 
 	itemsToGive := make([]map[string]interface{}, 0)
