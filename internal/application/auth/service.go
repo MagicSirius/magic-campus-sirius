@@ -132,6 +132,36 @@ func (s *Service) Register(ctx context.Context, req *RegisterRequest) error {
 	return nil
 }
 
+ // CreateSessionForAccount issues a normal short-lived game session after a
+ // persistent portal credential has been validated by the HTTP layer.
+func (s *Service) CreateSessionForAccount(ctx context.Context, accountID, username, ipAddress string) (*auth.Session, error) {
+	id, err := uuid.Parse(accountID)
+	if err != nil {
+		return nil, err
+	}
+	account, err := s.accountRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if account.IsBannedNow() {
+		return nil, pkgerrors.ErrAccountBanned
+	}
+	if account.Username != username {
+		return nil, pkgerrors.ErrInvalidCredentials
+	}
+	if err := s.sessionRepo.DeleteByAccountID(ctx, id); err != nil {
+		return nil, err
+	}
+	session, err := auth.NewSession(id, account.Username, ipAddress)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.sessionRepo.Save(ctx, session); err != nil {
+		return nil, err
+	}
+	return session, nil
+}
+
 func (s *Service) ValidateSession(ctx context.Context, sessionID string) (*auth.Session, error) {
 	session, err := s.sessionRepo.Get(ctx, sessionID)
 	if err != nil {

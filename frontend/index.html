@@ -54,7 +54,7 @@
         <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
         <div class="auth-actions">
           <button class="auth-primary" id="loginButton" type="submit">Entrar</button>
-          <button class="auth-secondary" id="tokenButton" type="button" disabled>Gerar token de acesso</button>
+          <button class="auth-secondary" id="tokenButton" type="button" disabled>Gerar / redefinir link permanente</button>
           <button class="auth-secondary" id="playButton" type="button" disabled>Jogar</button>
         </div>
       </form>
@@ -76,7 +76,7 @@
       const playButton = document.getElementById('playButton');
       const status = document.getElementById('authStatus');
       const tokenValue = document.getElementById('tokenValue');
-      let accessToken = '';
+      let accessToken = '';\n      let persistentLink = '';
       let accountName = '';
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -105,16 +105,46 @@
           loginButton.disabled = false;
         }
       });
-      tokenButton.addEventListener('click', () => {
+      tokenButton.addEventListener('click', async () => {
         if (!accessToken) return;
-        tokenValue.textContent = accessToken;
-        tokenValue.style.display = 'block';
-        status.textContent = 'Token de acesso gerado. Ele expira após 24 horas ou quando uma nova sessão substituir esta.';
+        tokenButton.disabled = true;
+        playButton.disabled = true;
+        status.textContent = 'Criando seu link permanente...';
+        try {
+          const response = await fetch('/api/account/access-token', {
+            method: 'POST',
+            headers: {'Authorization': 'Bearer ' + accessToken}
+          });
+          const data = await response.json();
+          if (!response.ok || !data.ok || !data.accessToken || !data.playUrl) {
+            throw new Error(data.message || 'Não foi possível criar o link.');
+          }
+          persistentLink = data.playUrl;
+          tokenValue.textContent = window.location.origin + persistentLink;
+          tokenValue.style.display = 'block';
+          tokenButton.textContent = 'Redefinir link permanente';
+          playButton.disabled = false;
+          status.textContent = 'Link permanente criado. Copie e guarde-o; redefinir o link invalida imediatamente o anterior.';
+        } catch (error) {
+          status.textContent = error.message || 'Falha ao criar o link. Entre novamente e tente outra vez.';
+        } finally {
+          tokenButton.disabled = false;
+        }
       });
       playButton.addEventListener('click', () => {
-        if (!accessToken) return;
-        const gameURL = '/s/sv/play.html?user=' + encodeURIComponent(accessToken) + '&isExpand=true';
-        window.location.assign(gameURL);
+        if (!persistentLink) return;
+        window.location.assign(persistentLink);
+      });
+      tokenValue.title = 'Clique para copiar o link';
+      tokenValue.style.cursor = 'pointer';
+      tokenValue.addEventListener('click', async () => {
+        if (!persistentLink) return;
+        try {
+          await navigator.clipboard.writeText(window.location.origin + persistentLink);
+          status.textContent = 'Link copiado. Guarde-o em local seguro.';
+        } catch (_) {
+          status.textContent = 'Selecione e copie o link exibido acima.';
+        }
       });
     })();
   </script>

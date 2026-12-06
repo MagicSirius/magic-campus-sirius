@@ -58,7 +58,7 @@
         // the session token in pass, and this explicit session marker.
         window.siriusLoginInfo = {
           user: session.username,
-          pass: token,
+          pass: session.gameToken || token,
           time: String(Date.now()),
           by_session: 'sirius_token'
         };

@@ -200,6 +200,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/register", s.handleRegister)
 	mux.HandleFunc("/api/login", s.handleLogin)
 	mux.HandleFunc("/api/session/validate", s.handleValidateSession)
+	mux.HandleFunc("/api/account/access-token", s.handleCreatePortalAccessToken)
 	mux.HandleFunc("/api/account/me", s.handlePortalMe)
 	mux.HandleFunc("/api/admin/staff/roles", s.handleStaffRoles)
 
@@ -318,23 +319,45 @@ func (s *Server) handleValidateSession(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{"ok": false, "message": "Método não permitido."})
 		return
 	}
-	if s.authService == nil {
-		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de sessão indisponível."})
+	if s.authService == nil || s.staffRoleDB == nil {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de acesso indisponível."})
 		return
 	}
 	token := strings.TrimSpace(r.URL.Query().Get("token"))
 	if len(token) != 64 {
-		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Link expirado. Entre novamente no portal."})
+		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Link inválido ou redefinido. Entre no portal para gerar outro."})
 		return
 	}
-	session, err := s.authService.ValidateSession(r.Context(), token)
-	if err != nil || session == nil {
-		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Link expirado. Entre novamente no portal."})
+
+	// Backward compatibility: short-lived login sessions issued by older portal versions.
+	if session, err := s.authService.ValidateSession(r.Context(), token); err == nil && session != nil {
+		s.writeJSON(w, http.StatusOK, map[string]interface{}{
+			"ok": true, "username": session.Username, "gameToken": session.ID,
+			"expiresAt": session.ExpiresAt.UTC().Format(time.RFC3339),
+		})
 		return
 	}
+
+	// Persistent portal tokens are never stored in plaintext. Only their SHA-256
+	// digest is kept in accounts, so a database read cannot reveal a playable link.
+	var accountID, username string
+	err := s.staffRoleDB.QueryRow(r.Context(),
+		`SELECT id::text, username FROM public.accounts WHERE portal_access_token_hash = $1`,
+		hashPortalAccessToken(token),
+	).Scan(&accountID, &username)
+	if err != nil {
+		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Este link foi redefinido ou não é válido. Entre no portal para gerar outro."})
+		return
+	}
+	session, err := s.authService.CreateSessionForAccount(r.Context(), accountID, username, r.RemoteAddr)
+	if err != nil {
+		s.logger.Warn("persistent portal link session creation failed", zap.String("username", username), zap.Error(err))
+		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Conta indisponível para entrar no jogo."})
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
 	s.writeJSON(w, http.StatusOK, map[string]interface{}{
-		"ok": true,
-		"username": session.Username,
+		"ok": true, "username": session.Username, "gameToken": session.ID,
 		"expiresAt": session.ExpiresAt.UTC().Format(time.RFC3339),
 	})
 }
