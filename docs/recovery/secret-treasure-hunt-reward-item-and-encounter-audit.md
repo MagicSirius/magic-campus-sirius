@@ -72,3 +72,38 @@ Important: the label “Ô Đại Thánh” and the NPC sprite/name are not enou
 ## Scope
 
 Research/documentation only. No code handlers, SQL migrations, player inventories, currency balances, rankings, or production services were changed.
+
+
+## 6. Package contents verified against live Supabase (2026-12-06)
+
+The production `data.data_tbl_item_award` rows for item IDs 5290–5297 were queried directly. This resolves the prior uncertainty about package contents. All rows have `rate=100` and `payload.guaranteed=true`.
+
+The five guaranteed reward components are:
+- Award type 35, award ID 227: 200 or 100 units of the game currency `realSoulCrystal` (currency ID 227; confirmed in `internal/domain/character/character.go`). This is a currency award, not item-template 227.
+- Award type 29, item 4979: Contract Stone.
+- Award type 29, item 4913: Chaos Magic Crystal.
+- Award type 29, item 4841: Infinite Dust.
+- Award type 29, item 4758: Divine Realm Crystal.
+
+Verified package matrix:
+
+| Package | Category / place | Real Soul Crystal | Contract Stone | Chaos Magic Crystal | Infinite Dust | Divine Realm Crystal |
+|---:|---|---:|---:|---:|---:|---:|
+| 5290 | Score — 1st | 200 | 35 | 35 | 35 | 5 |
+| 5291 | Score — 2nd | 200 | 30 | 30 | 30 | 3 |
+| 5292 | Score — 3rd | 100 | 25 | 25 | 25 | 2 |
+| 5293 | Score — Top 10 | 100 | 20 | 20 | 20 | — |
+| 5294 | Speed — 1st | 200 | 35 | 35 | 35 | 5 |
+| 5295 | Speed — 2nd | 200 | 30 | 30 | 30 | 3 |
+| 5296 | Speed — 3rd | 100 | 25 | 25 | 25 | 2 |
+| 5297 | Speed — Top 10 | 100 | 20 | 20 | 20 | — |
+
+The quantities match the 2015 MC.Lezi announcement exactly. The item-award data independently confirms the same tier schedule for both ranking categories. This confirms package contents and currency semantics; it does not establish that the 2015 weekly schedule or eligibility remained active in the 2020 client revision.
+
+## 7. Claim NPC and delivery protocol remain unresolved
+
+The 2015 official announcement says eligible players claim ranking rewards from the event NPC during the week after the Wednesday 24:00 ranking cutoff. The current production `data.data_tbl_npc` search did not find a matching Secret Treasure Hunt / Bí Cảnh / Thám Hiểm NPC by Chinese, Vietnamese, Portuguese, or English name. The already audited virtual-map NPC rows 2335–2350 are board-cell presentation placeholders, not the ranking claim NPC.
+
+The recovered Flash panel RPC list contains leaderboard reads but no explicit claim-reward RPC. This is consistent with a generic NPC dialogue/script claim flow, but the exact NPC ID, dialogue action, server method, and claim callback have not been recovered. Do not create a new client RPC or attach the claim to an unrelated NPC without that evidence.
+
+The safe next target is the original NPC dialogue/script or a version-matched Lezi server/runtime trace for the claim action. Until found, keep reward claims disabled even though package contents are now verified.
