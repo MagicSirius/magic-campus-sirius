@@ -100,10 +100,30 @@ Verified package matrix:
 
 The quantities match the 2015 MC.Lezi announcement exactly. The item-award data independently confirms the same tier schedule for both ranking categories. This confirms package contents and currency semantics; it does not establish that the 2015 weekly schedule or eligibility remained active in the 2020 client revision.
 
-## 7. Claim NPC and delivery protocol remain unresolved
+## 7. Claim NPC identified; dialogue actions are still stubs
 
-The 2015 official announcement says eligible players claim ranking rewards from the event NPC during the week after the Wednesday 24:00 ranking cutoff. The current production `data.data_tbl_npc` search did not find a matching Secret Treasure Hunt / Bí Cảnh / Thám Hiểm NPC by Chinese, Vietnamese, Portuguese, or English name. The already audited virtual-map NPC rows 2335–2350 are board-cell presentation placeholders, not the ranking claim NPC.
+A targeted query of the live production `data.data_tbl_npc` by East Xuan City map ID 9 found the exact NPC:
 
-The recovered Flash panel RPC list contains leaderboard reads but no explicit claim-reward RPC. This is consistent with a generic NPC dialogue/script claim flow, but the exact NPC ID, dialogue action, server method, and claim callback have not been recovered. Do not create a new client RPC or attach the claim to an unrelated NPC without that evidence.
+| Field | Verified value |
+|---|---|
+| NPC ID | **2351** |
+| PT-BR name | Emissário do Reino Secreto |
+| Map | 9 (Dongxuan / East Xuan City) |
+| Coordinates | 987, 961 |
+| NPC type | 1 |
+| Resource code | `2060090000010` |
+| `func_info`, `qid`, `script_off` | NULL |
 
-The safe next target is the original NPC dialogue/script or a version-matched Lezi server/runtime trace for the claim action. Until found, keep reward claims disabled even though package contents are now verified.
+This corrects the earlier search conclusion: the NPC row does exist. The prior name search missed it because the PT-BR name was not among the search terms. The board-cell NPCs 2335–2350 remain separate presentation placeholders.
+
+The current server already has an NPC menu branch for ID 2351 in `internal/presentation/rtmp/handlers/npc/npc_click.go`, with four options:
+- `enter_secret_realm`
+- `receive_ranking_reward`
+- `receive_speed_ranking_reward`
+- `secret_realm_guide`
+
+However, `internal/presentation/rtmp/handlers/npc/npc_script.go` groups all four function IDs into a placeholder response: “Este recurso ainda está em desenvolvimento.” Therefore the menu is wired, but none of these actions currently performs the real event behavior or reward redemption.
+
+The client panel has two leaderboard read calls (`getSTHScoreRank` and `getSTHSpeedRank`), but no dedicated claim-reward RPC was found. The existing claim entry points are NPC dialogue functions, so implementation should extend the existing `NpcScript` dialogue dispatch rather than inventing a new client RPC.
+
+The exact historical server-side dialogue script, claim-window timezone/cadence, and eligibility semantics are still not recovered. Keep both claim actions disabled until the authoritative period and finalized ranking rows exist. When implemented, the claim must verify the caller's character against a finalized ranking snapshot, select the correct package (5290–5297), deliver through the standard item-award pipeline, and atomically transition the claim ledger to granted so retries cannot duplicate rewards.
