@@ -1,6 +1,7 @@
 package rtmp
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -156,7 +157,7 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 			return
 		}
 		if len(payload) == 0 || len(payload) > webSocketMaxEnvelopeSize {
-			g.writeProtocolError(ws, "invalid request")
+			g.writeSessionProtocolError(session, "invalid request")
 			return
 		}
 		req, args, err := DecodeWebSocketRPCRequest(payload)
@@ -166,7 +167,7 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 		}
 		if err := g.router.Route(session, req, args); err != nil {
 			g.logger.Debug("WebSocket RPC rejected", zap.String("method", req.Method), zap.Error(err))
-			g.writeRPCError(ws, req.TransactionID, "request not permitted")
+			g.writeSessionRPCError(session, req.Connection, req.TransactionID, "request not permitted")
 		}
 	}
 }
@@ -176,7 +177,37 @@ func (g *WebSocketGateway) writeProtocolError(ws *websocket.Conn, message string
 	_ = websocket.Message.Send(ws, data)
 }
 
-func (g *WebSocketGateway) writeRPCError(ws *websocket.Conn, txID int64, message string) {
-	data, _ := json.Marshal(WebSocketEnvelope{Version: WebSocketProtocolVersion, Type: "rpc.error", TransactionID: txID, Error: message})
-	_ = websocket.Message.Send(ws, data)
+func (g *WebSocketGateway) writeSessionProtocolError(session *WebSocketSession, message string) {
+	if session == nil || session.Global == nil {
+		return
+	}
+	transport, ok := session.Global.GetTransport().(*WebSocketLogicalTransport)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), WebSocketWriteTimeout())
+	defer cancel()
+	_ = transport.write(ctx, WebSocketEnvelope{Version: WebSocketProtocolVersion, Type: "error", Error: message}, true)
+}
+
+func (g *WebSocketGateway) writeSessionRPCError(session *WebSocketSession, role string, txID int64, message string) {
+	if session == nil {
+		return
+	}
+	var conn *Connection
+	if role == "scene" {
+		conn = session.Scene
+	} else {
+		conn = session.Global
+	}
+	if conn == nil {
+		return
+	}
+	transport, ok := conn.GetTransport().(Transport)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), WebSocketWriteTimeout())
+	defer cancel()
+	_ = transport.WriteError(ctx, txID, errors.New(message))
 }
