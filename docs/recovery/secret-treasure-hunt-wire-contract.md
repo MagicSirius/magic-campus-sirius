@@ -94,3 +94,17 @@ Support: `sthPlayIsInGroup`, `getSTHScoreRank`, `getSTHSpeedRank`, `getFriendOnl
 Auto-play: `autoPlaySecretTreasureHunt`, `stopAutoPlaySecretTreasureHunt`, `getSecretTreasureHuntLiJiGold`, `AutoPlaySecretTreasureHuntLiJi`, `autoSecretTeasureHuntComplete`.
 
 No prices, reward quantities, dice grants, or eligibility limits are inferred in this document.
+
+
+## Panel-entry and purchase gates recovered from ActionScript
+
+- Opening the activity icon calls `canEnterTreasureHunt` without a responder.
+- The panel itself calls `sthPlayIsInGroup` with a responder. Its callback expects an object containing `openflag` and `group`. If `openflag` is false, the client displays “event not open”; if `group` is false, it displays “group status cannot enter”.
+- Even when those flags pass, the client refuses entry when the current line ID is not `0`. Only after all checks does it initialize the board and make the panel visible.
+- The current Sirius backlog handler for `sthPlayIsInGroup` returns boolean `false`, not the required object. This is a confirmed protocol mismatch and independently prevents the panel from opening.
+- Normal dice purchase uses `buySecTreaHuntSZ(1, count)`; special-dice purchase uses `buySecTreaHuntSZ(2, count)`. The client-side alert caps the selectable quantity using `50 - allSZBuyNum`.
+- When the player has no normal dice, the client first checks `check.pt`. If false, it prompts and then calls `setSTHIfCheck(1, 1)` or `setSTHIfCheck(1, 0)`; if true, it requests one normal die with `buySecTreaHuntSZ(1, 1)`.
+- The same preference mechanism is used by the special-dice prompt with type `2`.
+- Auto-play sends `autoPlaySecretTreasureHunt(count)`; stop sends `stopAutoPlaySecretTreasureHunt()`; completion sends `autoSecretTeasureHuntComplete()` (the client RPC spelling contains this typo).
+
+These findings define payload shape and client gates only. They do not establish the event calendar, line assignment policy, group eligibility rules, currency cost, or dice grants. The `sthPlayIsInGroup` mismatch should be fixed only after those server-side rules are confirmed.

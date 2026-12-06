@@ -28,6 +28,8 @@ type State struct {
 
 func NewState() *State {
 	return &State{
+		AtGridNum:       1,
+		CanPlay:         true,
 		Check:           map[string]bool{},
 		NullGridMapData: map[int]int{},
 		HaveGo:          []int{},
