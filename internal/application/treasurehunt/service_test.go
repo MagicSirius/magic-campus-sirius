@@ -3,6 +3,7 @@ package treasurehunt
 import (
 	"context"
 	"testing"
+	"time"
 
 	domainfeature "mcgame-server/internal/domain/statfeature"
 )
@@ -80,4 +81,27 @@ func TestSetAutoBuyPreferenceRejectsInvalidDieType(t *testing.T) {
         t.Fatal("expected invalid die type error")
     }
     if len(repo.states) != 0 { t.Fatal("invalid preference must not be persisted") }
+}
+
+func TestLoadDailyPreservesPurchasedDice(t *testing.T) {
+	repo := &memoryFeatureRepo{states: map[int64]map[string]*domainfeature.CharacterFeatureState{}}
+	svc := NewService(repo)
+	ctx := context.Background()
+	now := time.Date(2026,12,6,18,0,0,0,time.UTC)
+	initial, err := svc.LoadDaily(ctx, 1, now)
+	if err != nil { t.Fatal(err) }
+	next, _, err := PlanPurchase(initial, now, 1, 3, 60)
+	if err != nil { t.Fatal(err) }
+	if err := svc.Save(ctx, 1, next); err != nil { t.Fatal(err) }
+	if _, err := svc.SetAutoBuyPreference(ctx, 1, 2, true); err != nil { t.Fatal(err) }
+	got, err := svc.LoadDaily(ctx, 1, now)
+	if err != nil { t.Fatal(err) }
+	if got.PTSZNum != 28 || got.AllSZBuyNum != 3 || !got.Check["xy"] {
+		t.Fatalf("refresh lost purchased dice or preferences: %#v", got)
+	}
+	got, err = svc.LoadDaily(ctx, 1, now.Add(24*time.Hour))
+	if err != nil { t.Fatal(err) }
+	if got.PTSZNum != 25 || got.XYSZNum != 2 || got.AllSZBuyNum != 0 || !got.Check["xy"] {
+		t.Fatalf("rollover failed: %#v", got)
+	}
 }

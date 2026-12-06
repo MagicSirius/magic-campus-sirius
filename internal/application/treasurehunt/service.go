@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	domainfeature "mcgame-server/internal/domain/statfeature"
 )
@@ -115,4 +116,31 @@ func (s *Service) SetAutoBuyPreference(ctx context.Context, charID int64, dieTyp
         return nil, fmt.Errorf("treasure hunt: save auto-buy preference: %w", err)
     }
     return state, nil
+}
+
+ // LoadDaily holds the same character lock throughout read, reset and write.
+func (s *Service) LoadDaily(ctx context.Context, charID int64, now time.Time) (*State, error) {
+	if s == nil || s.repo == nil || charID <= 0 {
+		return nil, fmt.Errorf("treasure hunt: invalid persistence request")
+	}
+	unlock := s.lockForCharacter(charID)
+	defer unlock()
+	states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
+	if err != nil { return nil, err }
+	state := NewState()
+	for _, item := range states {
+		if item != nil && item.FeatureKey == domainfeature.FeatureSecretTreasureHunt {
+			state, err = FromMap(item.State)
+			if err != nil { return nil, err }
+			break
+		}
+	}
+	previous := state.DailyResetDate
+	if err := state.ApplyDailyReset(now); err != nil { return nil, err }
+	if previous != state.DailyResetDate {
+		if err := s.repo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+			CharacterID: charID, FeatureKey: domainfeature.FeatureSecretTreasureHunt, State: state.ToMap(),
+		}); err != nil { return nil, err }
+	}
+	return state, nil
 }

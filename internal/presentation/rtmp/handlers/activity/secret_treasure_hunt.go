@@ -38,22 +38,9 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 		requestContext = context.Background()
 	}
 
-	state, err := h.treasureHuntSvc.Load(requestContext, charID)
+	state, err := h.treasureHuntSvc.LoadDaily(requestContext, charID, time.Now())
 	if err != nil {
 		h.logger.Error("getSecretTreasureHuntData: failed to load state",
-			zap.Int64("character_id", charID), zap.Error(err))
-		return nil, err
-	}
-	if err := state.ApplyDailyReset(time.Now()); err != nil {
-		return nil, err
-	}
-	if err := state.Validate(); err != nil {
-		return nil, err
-	}
-	// Persist the initialized state on first open so subsequent requests always
-	// restore the same start position and explicit checkbox defaults.
-	if err := h.treasureHuntSvc.Save(requestContext, charID, state); err != nil {
-		h.logger.Error("getSecretTreasureHuntData: failed to initialize state",
 			zap.Int64("character_id", charID), zap.Error(err))
 		return nil, err
 	}
