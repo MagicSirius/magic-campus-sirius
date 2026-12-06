@@ -162,7 +162,7 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 		}
 		req, args, err := DecodeWebSocketRPCRequest(payload)
 		if err != nil {
-			g.writeProtocolError(ws, "invalid request")
+			g.writeSessionProtocolError(session, "invalid request")
 			return
 		}
 		if err := g.router.Route(session, req, args); err != nil {
