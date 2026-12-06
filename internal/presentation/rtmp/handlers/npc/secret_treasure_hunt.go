@@ -49,15 +49,19 @@ func (h *Handler) handleSecretTreasureHuntNPCAction(ctx *rtmp.RPCContext, charac
         if funcID == "receive_speed_ranking_reward" {
             rankingType = "speed"
         }
+        var grantedItem *domainitem.Item
         result, err := h.statFeatureRepo.RedeemSecretTreasureHuntReward(
             ctx.Context,
             characterID,
             rankingType,
             func(txCtx context.Context, charID int64, packageID int) error {
-                _, grantErr := h.itemService.AddItemToSlot(
+                added, grantErr := h.itemService.AddItemToSlot(
                     txCtx, charID, packageID,
                     domainitem.ItemTypeConsumable, 1, false, domainitem.SlotTypeBag,
                 )
+                if grantErr == nil {
+                    grantedItem = added
+                }
                 return grantErr
             },
         )
@@ -74,6 +78,21 @@ func (h *Handler) handleSecretTreasureHuntNPCAction(ctx *rtmp.RPCContext, charac
             message = "Esta premiação já foi resgatada anteriormente."
         } else if result.Granted {
             message = fmt.Sprintf("Premiação do ranking recebida! Sua posição: %d. O pacote %d foi enviado à sua bolsa.", result.Rank, result.PackageID)
+            if grantedItem != nil {
+                itemName := ""
+                itemKind := 0
+                if h.gameData != nil {
+                    if template := h.gameData.GetItem(result.PackageID); template != nil {
+                        itemName = template.Name
+                        itemKind = int(template.Kind)
+                    }
+                }
+                _ = ctx.Connection.SendCallback("onAddItem", map[string]interface{}{
+                    "i": result.PackageID, "q": 1, "s": "", "c": grantedItem.ColorCode,
+                    "t": 28, "n": itemName, "tt": itemKind,
+                })
+                _ = ctx.Connection.SendCallback("onAddCharactorSlot", grantedItem.ToDTO())
+            }
         } else {
             message = "Não foi possível confirmar sua elegibilidade para esta premiação."
         }
