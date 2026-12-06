@@ -600,6 +600,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	shopService := appshop.NewService()
 	shopService.SetCharacterRepository(characterRepo)
+	shopService.SetTransactionRunner(gameDb)
 	shopService.SetGameDataManager(gameDataManager)
 	shopService.SetItemService(itemService)
 	shopService.SetVIPShopRepository(postgres.NewVIPShopRepository(gameDb))
