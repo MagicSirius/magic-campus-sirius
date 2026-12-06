@@ -441,3 +441,37 @@ Em `internal/application/magiccrystal/service.go`, `persist` salva primeiro o fe
 **Critério de aceite:** cada operação econômica termina com exatamente um resultado possível: (a) débito + consumo + recompensa + estado persistidos juntos; ou (b) rollback completo, sem alteração em nenhum deles. Repetição da mesma requisição não pode duplicar itens nem cobrar duas vezes.
 
 **Situação:** auditoria estática concluída; não foram feitas correções de código, migrations, alterações no banco ou deploy. Próxima etapa de implementação deve começar por loja comum/sistema/multi e VIP, por afetarem diretamente a economia e o risco de duplicação de itens.
+
+
+### 9.19 Continuação — viabilidade de transação compartilhada e bloqueios para correção segura
+
+Foi feita uma segunda leitura dos adapters para determinar se basta envolver os métodos atuais em `BEGIN/COMMIT`. **Não basta:** há métodos que ignoram o contexto transacional e usam diretamente `r.db.pool`.
+
+#### Bloqueio técnico confirmado
+
+- `internal/infrastructure/persistence/postgres/transaction_context.go` oferece somente `queryRow(ctx, fallback, ...)`, que reconhece `pgx.Tx` no contexto.
+- `PetRepository.Save` usa `queryRow`, por isso participa da transação compartilhada usada por `MovePetEquipment`.
+- `ItemRepository.Create`, `Update`, `Delete` e outros métodos ainda chamam diretamente `r.db.pool.QueryRow/Exec`; portanto, passar um contexto com tx não os torna transacionais automaticamente.
+- `CharacterRepository.Update` também usa diretamente `r.db.pool.QueryRow` para `update_character_full`, e as rotinas de moedas/progressão precisam ser auditadas e adaptadas ao mesmo executor.
+- `item.Service.AddItemWithBindAndColor` faz leitura de pilhas, atualizações de stack e criação de itens por várias chamadas ao repositório. Uma transação externa só será real quando **todas** essas chamadas usarem o mesmo executor/tx.
+
+Assim, não se deve adicionar apenas `Begin/Commit` em `ShopService` e declarar a compra atômica: no estado atual, parte das gravações escaparia da transação.
+
+#### Próximo incremento de implementação (sem deploy)
+
+1. Generalizar o contexto de transação no pacote PostgreSQL com interfaces mínimas para `QueryRow`, `Exec` e `Query`, preservando fallback para pool quando não houver tx.
+2. Adaptar primeiro os métodos de inventário usados por `AddItemWithBindAndColor`: consulta de pilhas, `UpdateStack`, busca de slot livre e `Create`. Garantir que o caminho de leitura também veja as alterações não confirmadas da própria transação.
+3. Adaptar `CharacterRepository.Update` e todas as rotinas auxiliares que atualizam moedas/class progress para usarem o mesmo executor transacional.
+4. Expor uma Unit of Work PostgreSQL com callback que injeta o contexto transacional, e injetá-la em `ShopService` sem acoplar a camada application a pgx.
+5. Criar testes de integração com rollback forçado após: (a) atualização de pilha, (b) criação de novo slot, (c) débito de moeda. O resultado esperado em todos os casos é saldo e inventário idênticos ao snapshot anterior.
+6. Só então envolver `BuyItem`, `BuySystemItem` e `BuySystemItemMulti` na Unit of Work. Manter o contrato Flash e a política de desconto/vinculação sem mudanças.
+
+#### Salvaguardas para o primeiro PR
+
+- Não modificar funções SQL públicas nem schemas nessa etapa, a menos que os testes provem necessidade.
+- Não alterar preços, descontos globais, tipos de moeda, vínculo por moeda, limite de slots, quantidade ou payloads Flash.
+- Não fazer backfill nem tocar em personagens existentes.
+- Não executar compras reais, grants ou operações em personagens de teste.
+- Sem merge e sem deploy até CI + revisão do diff + testes de integração.
+
+**Status atualizado:** desenho transacional detalhado; implementação ainda não iniciada. A primeira alteração de código deve ser a camada de executor transacional compartilhado e seus testes, não uma mudança pontual em apenas um método de compra.
