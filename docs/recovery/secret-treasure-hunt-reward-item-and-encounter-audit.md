@@ -127,3 +127,16 @@ However, `internal/presentation/rtmp/handlers/npc/npc_script.go` groups all four
 The client panel has two leaderboard read calls (`getSTHScoreRank` and `getSTHSpeedRank`), but no dedicated claim-reward RPC was found. The existing claim entry points are NPC dialogue functions, so implementation should extend the existing `NpcScript` dialogue dispatch rather than inventing a new client RPC.
 
 The exact historical server-side dialogue script, claim-window timezone/cadence, and eligibility semantics are still not recovered. Keep both claim actions disabled until the authoritative period and finalized ranking rows exist. When implemented, the claim must verify the caller's character against a finalized ranking snapshot, select the correct package (5290–5297), deliver through the standard item-award pipeline, and atomically transition the claim ledger to granted so retries cannot duplicate rewards.
+
+
+## 8. NPC 2351 safe dialogue implementation (2026-12-06)
+
+Branch `feat/secret-treasure-hunt-npc-safe-dialogue` replaces the generic placeholder response for the four NPC actions with an explicit safe-state handler:
+- `secret_realm_guide` now describes the two ranking categories and the verified package tiers/contents.
+- `enter_secret_realm` clearly reports that entry is not enabled.
+- `receive_ranking_reward` and `receive_speed_ranking_reward` clearly report that claims remain disabled until a valid finalized ranking is published.
+- Unknown NPC function IDs are not intercepted by this handler.
+
+Tests cover all four actions, fail-closed responses, unknown-action pass-through, and all eight package IDs. This is intentionally a dialogue/guide step only. It does not create event periods, calculate score/time, create ranking snapshots, grant package items, or mark claims as paid. It avoids presenting an invented weekly schedule/timezone as current policy.
+
+The production persistence tables remain empty and there is no atomic transaction joining the claim ledger to the existing item-award/inventory pipeline. Therefore reward claims must remain disabled; enabling them before transactional delivery would risk duplicate or lost rewards.
