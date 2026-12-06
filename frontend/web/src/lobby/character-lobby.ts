@@ -95,6 +95,11 @@ export class SiriusCharacterLobby {
     }
   }
 
+  rpc<T = unknown>(method: string, args: unknown[] = []): Promise<T> {
+    if (!this.session) return Promise.reject(new Error("Lobby session is not connected."));
+    return this.session.gateway.rpc<T>("scene", method, args);
+  }
+
   async selectCharacter(characterId: number | string): Promise<void> {
     if (!this.session) throw new Error("Conecte ao lobby antes de selecionar um personagem.");
     const id = String(characterId);
