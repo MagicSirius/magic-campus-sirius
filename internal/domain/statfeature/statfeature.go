@@ -34,6 +34,7 @@ const (
 	FeaturePetPVE          = "pet_pve"
 	FeatureDecoHole        = "deco_hole"
 	FeatureMysteryTreasure = "mystery_treasure"
+	FeatureSecretTreasureHunt = "secret_treasure_hunt"
 	FeatureMount           = "mount"
 	FeaturePetSoul         = "pet_soul"
 	FeatureLotto           = "lotto"
