@@ -2,10 +2,13 @@
 """Patch the Secret Treasure Hunt line gate for Sirius gateway line ID 1."""
 from pathlib import Path
 import argparse
+import re
 import sys
 
-OLD = "if (Number(_core.lineInfo.id) != 0)"
-NEW = "if (Number(_core.lineInfo.id) != 1)"
+GATE = re.compile(
+    r"if\\s*\\(\\s*Number\\s*\\(\\s*_core\\.lineInfo\\.id\\s*\\)\\s*!=\\s*(?P<line>[01])\\s*\\)",
+    re.MULTILINE,
+)
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -13,15 +16,17 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     text = args.source.read_text(encoding="utf-8-sig")
+    matches = list(GATE.finditer(text))
+    if len(matches) != 1:
+        print(f"Expected exactly one Secret Treasure Hunt line gate, found {len(matches)}", file=sys.stderr)
+        return 1
     if args.check:
-        if OLD in text or text.count(NEW) != 1:
-            print("Expected exactly one Secret Treasure Hunt gate for line ID 1", file=sys.stderr)
+        if matches[0].group("line") != "1":
+            print("Secret Treasure Hunt gate still rejects Sirius channel ID 1", file=sys.stderr)
             return 1
     else:
-        if text.count(OLD) != 1:
-            print(f"Expected exactly one ID-0 gate, found {text.count(OLD)}", file=sys.stderr)
-            return 1
-        args.source.write_text(text.replace(OLD, NEW), encoding="utf-8")
+        text = GATE.sub("if(Number(_core.lineInfo.id) != 1)", text, count=1)
+        args.source.write_text(text, encoding="utf-8")
     print(f"Secret Treasure Hunt channel gate verified: {args.source}")
     return 0
 
