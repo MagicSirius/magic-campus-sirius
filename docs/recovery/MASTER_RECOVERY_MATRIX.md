@@ -140,3 +140,49 @@ Toda divergência deve ser resolvida por comparação por ID, campo, regra e dep
 **Ainda não concluído:** varredura automatizada atual do HEAD, teste dos handlers no cliente, consulta ao Supabase de produção e comparação direta com MC.LEZI.
 
 **Nenhuma alteração de runtime, migration, Supabase ou Railway foi realizada nesta consolidação.**
+
+
+## 9. Auditoria de reconciliação do HEAD — primeira passada (2026-12-06)
+
+Esta seção registra inspeção direta de arquivos do branch padrão após a criação da matriz. É evidência mais recente que o relatório `docs/details.md` (2026-05-16), mas ainda não substitui testes end-to-end.
+
+### 9.1 Achados confirmados no código
+
+| Área | Evidência atual | Classificação corrigida |
+|---|---|---|
+| Montaria vestível | `handlers/mount/dress.go` define `RegisterRiding`; `cmd/gameserver/main.go` chama `mountHandler.RegisterRiding(dispatcher, petHandler.BeginMounting, nil)` depois de registrar os handlers de mount. Há teste `handlers/mount/dress_test.go` para dress próprio e fallback de pet. | Não classificar como ausente. Roteador está ligado; falta QA de aparência ao desmontar, pois `SetDismountAppearance` pode permanecer sem provider e emitir defaults "0". |
+| Selo de pedra | `handlers/stoneseal/handler.go` registra get/set/remove/remove-all/swap/bore/succinct; nota de pesquisa descreve serviço, persistência JSONB, custos e testes. | Operações presentes; validar no cliente e verificar atomicidade (nota diz que sequência consume/deduct/save não é transacional). |
+| Medalha | `handlers/medal/handler.go` registra getMedalInfo/moveMedal/arrangeMedalBag/upMedal/breakMedal. `handlers/activity/handler.go` registra initEMPanel/levelUpEMedal/levelUpEMedalByGold. | Não classificar todo o sistema como ausente. O push de concessão `updateMedalInBag` continua explicitamente fora de escopo; verificar os demais callbacks e o fluxo de aquisição. |
+| Guilda e construções | `handlers/guild/handler.go` registra clickBuild/execBuildFunc/constructBuild/finishCreate/finishUpgrade/resetConstruction/createGuildBuildings, guildLevelUp, developSkill e operações de membro/banco. | Construções e progressão possuem handlers; não são ausência total. Falta validar regra, persistência e execução em jogo. |
+| Rune | `handlers/rune/handler.go` registra oito RPCs: getRuneBagData, exchangeRune, runeMove, arrangeRuneBag, runeSet, runeRemove, runeUpLvl, runeResolve. `application/rune/service.go` possui estado persistente de rune/chip bag. | Operações registradas, mas nota técnica afirma que `exchangeRune` é no-op por falta de tabela de conversão. Inspecionar os demais métodos e testar os slots. |
+| Ranking | `handlers/ranking/handler.go` registra `rankGet` e `getRankList`; `rank_get.go` valida seis categorias, mas retorna estrutura vazia; `GetRankList` é stub. | Handler existe, dados/consulta real não existem. |
+| Guild info/list | `handlers/stub/handler.go` registra getGuildInfo e getGuildList como no-op. `cmd/gameserver/main.go` registra guild handler (linha ~587) e stub handler depois (linha ~849); stub vence por ser último registro. | Sobrescrita confirmada. É uma lacuna real de dispatcher, não ausência de pacote de guilda. Corrigir apenas após teste de registro e implementação de payload compatível. |
+| Correio e leilão | `handlers/stub/handler.go` ainda registra addMail/getMail/auctionSearch/closeAuction como no-op. Nenhum handler de correio/leilão foi localizado nesta passada. | Lacuna real de operações centrais; priorizar investigação de protocolo e transações antes de implementar. |
+| Efeitos de itens | `application/item/service.go` ainda contém `phase4Stubs` para 15 tipos: 510, 511, 514, 515, 517, 518, 519, 521, 522, 523, 524, 525, 527, 551, 552. | Ausência confirmada no código atual consultado. O stub evita consumir item; manter esse comportamento seguro até implementar cada efeito. |
+
+### 9.2 Falsos positivos corrigidos na matriz
+
+- **Montarias:** relatório antigo dizia RPCs não registrados. O roteador atual está ligado em `main.go` e possui teste unitário. Não reimplementar.
+- **Medalhas:** o relatório antigo dizia que todo o sistema não estava registrado. A bolsa e evolução básica têm handlers; o que falta é fluxo de concessão server-side e QA.
+- **Selo de pedra:** o relatório antigo dizia não registrado. Há sete RPCs registrados e serviço de persistência.
+- **Construções de guilda:** o relatório antigo classificava clickBuild/execBuildFunc como ausentes. Ambos aparecem registrados junto às operações de construção e conclusão.
+- **Runas:** o relatório antigo dizia que todas as operações estavam ausentes. Oito RPCs estão registrados; entretanto, exchangeRune permanece documentado como no-op e a implementação dos mutadores exige validação individual.
+
+### 9.3 Sobrescritas e no-op confirmados
+
+1. `getGuildInfo` e `getGuildList`: stub registrado depois do guild handler; resposta final é no-op.
+2. `getRankList`: ranking handler registra depois do stub, mas sua própria implementação também retorna nil (no-op).
+3. `addMail`, `getMail`, `auctionSearch`, `closeAuction`: permanecem no stub handler.
+4. `rankGet`: aceita seis categorias, mas devolve dados vazios por não haver fonte de ranking modelada.
+5. `exchangeRune`: RPC registrado, porém a nota de implementação descreve retorno sem conversão até que a tabela de taxas seja modelada.
+
+### 9.4 Próximos alvos de auditoria (não executar correções ainda)
+
+- Comparar todas as chamadas `dispatcher.Register` e calcular o vencedor por nome, incluindo aliases e registradores condicionais.
+- Extrair os RPCs do cliente e gerar diff automatizado com o mapa final do dispatcher; classificar cada ausência em: nunca registrado, sobrescrito por stub, handler no-op, handler real.
+- Inspecionar individualmente os oito métodos de rune e seus testes.
+- Inspecionar os serviços de guilda/construção e as funções SQL chamadas por cada mutação.
+- Inspecionar as 15 famílias `phase4Stubs` contra os dados de itens e arquivos ActionScript, sem remover os stubs.
+- Reconciliar o estado atual de correio/leilão e ranking com possíveis branches/commits posteriores antes de abrir plano de implementação.
+
+**Resultado desta passada:** foram identificadas lacunas reais e corrigidos falsos positivos relevantes. Nenhum código de runtime, migration, dado do Supabase ou configuração Railway foi alterado.
