@@ -149,21 +149,9 @@ func (r *StatFeatureRepository) RedeemSecretTreasureHuntReward(
             return fmt.Errorf("rank %d is not eligible for a Secret Treasure Hunt reward", rank)
         }
 
-        packageID := 0
-        if rankingType == "score" {
-            switch rank {
-            case 1: packageID = 5290
-            case 2: packageID = 5291
-            case 3: packageID = 5292
-            default: packageID = 5293
-            }
-        } else {
-            switch rank {
-            case 1: packageID = 5294
-            case 2: packageID = 5295
-            case 3: packageID = 5296
-            default: packageID = 5297
-            }
+        packageID, ok := secretTreasureHuntPackageID(rankingType, rank)
+        if !ok {
+            return fmt.Errorf("rank %d is not eligible for ranking type %s", rank, rankingType)
         }
 
         var claimID int64
@@ -220,4 +208,28 @@ func (r *StatFeatureRepository) RedeemSecretTreasureHuntReward(
         return nil, err
     }
     return result, nil
+}
+
+
+func secretTreasureHuntPackageID(rankingType string, rank int) (int, bool) {
+    if rank < 1 || rank > 10 {
+        return 0, false
+    }
+    if rankingType == "score" {
+        switch rank {
+        case 1: return 5290, true
+        case 2: return 5291, true
+        case 3: return 5292, true
+        default: return 5293, true
+        }
+    }
+    if rankingType == "speed" {
+        switch rank {
+        case 1: return 5294, true
+        case 2: return 5295, true
+        case 3: return 5296, true
+        default: return 5297, true
+        }
+    }
+    return 0, false
 }
