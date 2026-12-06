@@ -1,6 +1,9 @@
 package postgres
 
-import "testing"
+import (
+    "fmt"
+    "testing"
+)
 
 func TestSecretTreasureHuntPackageSelection(t *testing.T) {
     tests := []struct {
@@ -24,7 +27,7 @@ func TestSecretTreasureHuntPackageSelection(t *testing.T) {
         {"unknown", 1, 0, false},
     }
     for _, tt := range tests {
-        t.Run(tt.rankingType+"/"+string(rune('0'+tt.rank)), func(t *testing.T) {
+        t.Run(fmt.Sprintf("%s/%d", tt.rankingType, tt.rank), func(t *testing.T) {
             got, ok := secretTreasureHuntPackageID(tt.rankingType, tt.rank)
             if got != tt.want || ok != tt.ok {
                 t.Fatalf("secretTreasureHuntPackageID(%q, %d) = (%d, %v), want (%d, %v)", tt.rankingType, tt.rank, got, ok, tt.want, tt.ok)
