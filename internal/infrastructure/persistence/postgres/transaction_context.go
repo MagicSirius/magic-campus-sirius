@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"sync"
 
 	"github.com/jackc/pgx/v5"
@@ -92,6 +93,22 @@ func (db *Database) RunInTransaction(ctx context.Context, fn func(context.Contex
 	if err := tx.Commit(ctx); err != nil { return err }
 	runAfterCommit(state)
 	return nil
+}
+
+// RunInCharacterTransaction serializes balance-changing operations for one
+// character by locking the canonical character row for the lifetime of the
+// shared transaction. Nested calls reuse the outer transaction and lock.
+func (db *Database) RunInCharacterTransaction(ctx context.Context, characterID int64, fn func(context.Context) error) error {
+	if characterID <= 0 { return errors.New("invalid character id") }
+	return db.RunInTransaction(ctx, func(txCtx context.Context) error {
+		var lockedID int64
+		if err := queryRow(txCtx, db.pool,
+			"select id from player.characters where id = $1 for update", characterID,
+		).Scan(&lockedID); err != nil {
+			return err
+		}
+		return fn(txCtx)
+	})
 }
 
 var _ transactionExecutor = (*pgxpool.Pool)(nil)
