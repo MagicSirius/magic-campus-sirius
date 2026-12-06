@@ -3,6 +3,7 @@ package activity
 import (
 	"context"
 	"fmt"
+	"time"
 
 	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
 	"mcgame-server/internal/infrastructure/rtmp"
@@ -41,6 +42,9 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 	if err != nil {
 		h.logger.Error("getSecretTreasureHuntData: failed to load state",
 			zap.Int64("character_id", charID), zap.Error(err))
+		return nil, err
+	}
+	if err := state.ApplyDailyReset(time.Now()); err != nil {
 		return nil, err
 	}
 	if err := state.Validate(); err != nil {
