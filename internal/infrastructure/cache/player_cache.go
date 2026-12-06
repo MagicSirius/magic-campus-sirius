@@ -963,9 +963,9 @@ func (c *PlayerCache) GetHotStateIDs() []int64 {
 // InvalidatePlayer drops committed snapshots so the next read reloads the
 // authoritative PostgreSQL state instead of serving a stale in-memory/Redis copy.
 func (c *PlayerCache) InvalidatePlayer(ctx context.Context, charID int64) {
-	c.mu.Lock()
-	delete(c.activeSessions, charID)
-	c.mu.Unlock()
+	// Keep the live PlayerData session: evicting it could discard unrelated
+	// dirty character state. Callers must reconcile committed item changes in
+	// the active session after commit; only persisted Redis snapshots are evicted.
 	_ = c.deleteFromRedis(ctx, charID)
 	if c.warmLoader != nil {
 		_ = c.warmLoader.DeleteFromRedis(ctx, charID)
