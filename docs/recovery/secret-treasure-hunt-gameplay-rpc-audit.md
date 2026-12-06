@@ -73,3 +73,13 @@ The board export has 103 sequential cells. The event table and board export are 
 ## Explicit non-goals
 
 Do not invent reward quantities, drop probabilities, dice prices, daily limits, battle mechanics, event schedule, or group requirements. Do not activate this event or deploy gameplay code based only on the client UI.
+
+## Cross-reference found in achievement data
+
+The exported achievement catalogue also contains eight entries (IDs 6401–6408) named for **Mạo Hiểm Bí Cảnh**:
+
+- IDs 6401–6404 describe Top 10, third place, second place, and first place by event reward points.
+- IDs 6405–6408 describe completing one event round within 30, 20, 10, and 5 minutes.
+- Their requirement records use achievement types 60 (ranking) and 59 (timed completion).
+
+This is useful evidence that the original activity tracked a score-based ranking and elapsed completion time. It does not reveal the scoring formula, ranking period/tie-break rules, when a round starts/ends, how the achievement hooks are fired, or whether the current server's generic achievement engine recognizes these event-specific types. Those pieces remain unverified and must be recovered before wiring rankings or completion awards.
