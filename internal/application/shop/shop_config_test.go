@@ -77,3 +77,15 @@ func TestMarketCatalogScopeDoesNotDisableNPCDiscount(t *testing.T) {
 		t.Errorf("NPC price = %d, want 600", got)
 	}
 }
+
+
+func TestBulkPurchaseUsesIntegralMarketPointPrice(t *testing.T) {
+	market := &models.ShopSlotTemplate{Sid: 70, Point: 350}
+	npc := &models.ShopSlotTemplate{Sid: 7, Point: 350}
+	if got := applySlotCurrencyDiscount(market, int64(market.Point), character.CurrencyExPoint); got != 350 {
+		t.Errorf("market point price = %d, want 350", got)
+	}
+	if got := applySlotCurrencyDiscount(npc, int64(npc.Point), character.CurrencyExPoint); got != 210 {
+		t.Errorf("NPC point price = %d, want 210", got)
+	}
+}

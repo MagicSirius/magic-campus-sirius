@@ -791,7 +791,7 @@ func (s *shopService) buySystemItemMultiInTransaction(ctx context.Context, chara
 
 		if shopSlot.Point > 0 {
 			// The Shop "Diem" tab uses exchange points (exPoint), not Honor.
-			unitPrice := applyShopCurrencyDiscount(int64(shopSlot.Point), character.CurrencyExPoint)
+			unitPrice := applySlotCurrencyDiscount(shopSlot, int64(shopSlot.Point), character.CurrencyExPoint)
 			cost, err = calculateShopTotal(unitPrice, req.Amount)
 			if err != nil { return nil, err }
 			totalPoint += cost
