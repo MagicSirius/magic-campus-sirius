@@ -3,6 +3,8 @@ export interface SpriteAnimation {
   frameHeight: number;
   frameCount: number;
   frameRate: number;
+  /** Optional per-frame durations from the audited legacy timeline, in ms. */
+  frameDurationsMs?: number[];
   loop: boolean;
   columns: number;
   rows: number;
@@ -61,7 +63,10 @@ export class SpriteSheetPlayer {
           animation.frameCount > animation.columns * animation.rows ||
           animation.frameWidth * animation.columns > image.naturalWidth ||
           animation.frameHeight * animation.rows > image.naturalHeight ||
-          !Number.isFinite(animation.frameRate) || animation.frameRate <= 0) {
+          !Number.isFinite(animation.frameRate) || animation.frameRate <= 0 ||
+          (animation.frameDurationsMs !== undefined &&
+            (animation.frameDurationsMs.length !== animation.frameCount ||
+             animation.frameDurationsMs.some((duration) => !Number.isFinite(duration) || duration <= 0)))) {
         throw new Error("Invalid sprite animation metadata: " + name);
       }
     }
@@ -79,10 +84,11 @@ export class SpriteSheetPlayer {
 
   update(deltaMs: number): void {
     if (!this.definition || !Number.isFinite(deltaMs) || deltaMs <= 0) return;
-    const frameDuration = 1000 / this.definition.frameRate;
     this.elapsed += Math.min(deltaMs, 250);
-    while (this.elapsed >= frameDuration) {
-      this.elapsed -= frameDuration;
+    const durationForCurrentFrame = () =>
+      this.definition!.frameDurationsMs?.[this.frameIndex] ?? 1000 / this.definition!.frameRate;
+    while (this.elapsed >= durationForCurrentFrame()) {
+      this.elapsed -= durationForCurrentFrame();
       if (this.frameIndex + 1 < this.definition.frameCount) {
         this.frameIndex += 1;
       } else if (this.definition.loop) {
