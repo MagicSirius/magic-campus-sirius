@@ -11,6 +11,7 @@ export interface MapChunkDefinition {
   row: number;
   col: number;
   filename: string;
+  assetId?: string;
   width?: number;
   height?: number;
 }
@@ -23,6 +24,7 @@ export interface WorldActor {
   width: number;
   height: number;
   imageUrl?: string;
+  assetId?: string;
   label?: string;
   direction?: number;
 }
