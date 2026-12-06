@@ -211,7 +211,7 @@ func (h *Handler) registerLegacyActivityBacklogHandlers(dispatcher *rtmp.RPCDisp
 		return legacyStarterResponse{response: map[string]interface{}{}}
 	})
 	register("sthPlayIsInGroup", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
-		return legacyStarterResponse{response: false}
+		return legacyStarterResponse{response: secretTreasureHuntEntryGatePayload()}
 	})
 	register("loadFlopRank", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
 		return legacyStarterResponse{response: map[string]interface{}{"rank": []interface{}{}, "myRank": -1}}

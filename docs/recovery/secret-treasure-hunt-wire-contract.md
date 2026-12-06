@@ -103,6 +103,6 @@ Before the panel calls `getSecretTreasureHuntData`, `showPanel()` calls `sthPlay
 - The client also rejects entry when the current line ID is nonzero.
 - `group=false` displays “group state cannot enter” and prevents opening.
 
-The current Go registration is a legacy placeholder returning a boolean `false`, which does not match this object contract. Its actual event schedule and group eligibility rules have not yet been verified. Do not replace it with unconditional `true` values: that could bypass intended event or group restrictions. This is a known blocker to exposing the new initial-state RPC through the normal panel flow.
+The Go registration now returns the required object shape `{openflag: false, group: false}` (PR #441), so the Flash callback receives the fields it expects. Both flags intentionally remain false: the original event schedule and group eligibility rules have not yet been verified. Do not replace them with unconditional `true` values, which could bypass intended event or group restrictions. The gate therefore remains closed and blocks the new initial-state RPC from the normal panel flow until authoritative rules are recovered.
 
 The separate `canEnterTreasureHunt` RPC is called from the generic `TREASURE_HUNT` activity entry and is not the same callback as `sthPlayIsInGroup` used by the Secret Treasure Hunt panel.
