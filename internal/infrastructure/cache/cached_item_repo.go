@@ -23,6 +23,8 @@ func NewCachedItemRepository(cache *PlayerCache, delegate item.Repository) *Cach
 }
 
 func (r *CachedItemRepository) FindByID(ctx context.Context, id int64) (*item.Item, error) {
+	if postgres.IsInTransaction(ctx) { return r.delegate.FindByID(ctx, id) }
+
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
 		if it := data.GetItem(id); it != nil {
@@ -35,6 +37,8 @@ func (r *CachedItemRepository) FindByID(ctx context.Context, id int64) (*item.It
 }
 
 func (r *CachedItemRepository) FindByCharacterID(ctx context.Context, charID int64) ([]*item.Item, error) {
+	if postgres.IsInTransaction(ctx) { return r.delegate.FindByCharacterID(ctx, charID) }
+
 	if data := r.cache.GetPlayer(charID); data != nil {
 		return data.GetItems(), nil
 	}
@@ -54,6 +58,8 @@ func (r *CachedItemRepository) FindByCharacterID(ctx context.Context, charID int
 }
 
 func (r *CachedItemRepository) FindByCharacterAndSlotType(ctx context.Context, charID int64, slotType item.SlotType) ([]*item.Item, error) {
+	if postgres.IsInTransaction(ctx) { return r.delegate.FindByCharacterAndSlotType(ctx, charID, slotType) }
+
 	if data := r.cache.GetPlayer(charID); data != nil {
 		items := data.GetItems()
 		var result []*item.Item
@@ -82,6 +88,8 @@ func (r *CachedItemRepository) FindByCharacterAndSlotType(ctx context.Context, c
 }
 
 func (r *CachedItemRepository) FindBySlot(ctx context.Context, charID int64, slotType item.SlotType, slotIndex int) (*item.Item, error) {
+	if postgres.IsInTransaction(ctx) { return r.delegate.FindBySlot(ctx, charID, slotType, slotIndex) }
+
 	if data := r.cache.GetPlayer(charID); data != nil {
 		items := data.GetItems()
 		for _, it := range items {
@@ -270,6 +278,8 @@ func (r *CachedItemRepository) UpdateStack(ctx context.Context, id int64, stackC
 }
 
 func (r *CachedItemRepository) FindFirstEmptySlot(ctx context.Context, charID int64, slotType item.SlotType, maxSlots int) (int, error) {
+	if postgres.IsInTransaction(ctx) { return r.delegate.FindFirstEmptySlot(ctx, charID, slotType, maxSlots) }
+
 	if data := r.cache.GetPlayer(charID); data != nil {
 		items := data.GetItems()
 		occupied := make(map[int]bool)
@@ -308,6 +318,8 @@ func (r *CachedItemRepository) FindFirstEmptySlot(ctx context.Context, charID in
 }
 
 func (r *CachedItemRepository) CountBySlotType(ctx context.Context, charID int64, slotType item.SlotType) (int, error) {
+	if postgres.IsInTransaction(ctx) { return r.delegate.CountBySlotType(ctx, charID, slotType) }
+
 	if data := r.cache.GetPlayer(charID); data != nil {
 		items := data.GetItems()
 		count := 0
