@@ -2,6 +2,8 @@ package activity
 
 import (
 	"testing"
+
+	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
 )
 
 func TestSecretTreasureHuntEntryGateFailsClosedByDefault(t *testing.T) {
@@ -38,5 +40,22 @@ func TestSecretTreasureHuntEntryGateRejectsOtherValues(t *testing.T) {
 				t.Fatalf("unexpected open gate for value %q: %#v", value, payload)
 			}
 		})
+	}
+}
+
+func TestSecretTreasureHuntPanelTestStateIsNonPlayable(t *testing.T) {
+	state := apptreasurehunt.NewState()
+	state.PTSZNum = 25
+	state.XYSZNum = 2
+	state.AllSZBuyNum = 9
+	state.CanPlay = true
+	state.Play = true
+
+	got := secretTreasureHuntPanelTestState(state)
+	if got.PTSZNum != 0 || got.XYSZNum != 0 || got.AllSZBuyNum != 0 {
+		t.Fatalf("test state retained dice: normal=%d special=%d purchased=%d", got.PTSZNum, got.XYSZNum, got.AllSZBuyNum)
+	}
+	if got.CanPlay || got.Play {
+		t.Fatalf("test state must be non-playable: canPlay=%v play=%v", got.CanPlay, got.Play)
 	}
 }
