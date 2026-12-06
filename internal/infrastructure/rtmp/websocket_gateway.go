@@ -146,7 +146,7 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 	}
 	if err := session.Bootstrap(bootstrap); err != nil {
 		g.logger.Info("WebSocket token bootstrap rejected", zap.Error(err))
-		g.writeProtocolError(ws, "authentication failed")
+		g.writeSessionProtocolError(session, "authentication failed")
 		return
 	}
 
