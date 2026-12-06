@@ -1,0 +1,74 @@
+# Bí Cảnh — reward item IDs and encounter-source audit
+
+Status: documentation-only. Static catalogue evidence was found; no reward grants, drop tables, battle handlers, or production settings were changed.
+
+## 1. Ranking reward item templates recovered
+
+The item-template seed contains eight dedicated Secret Treasure Hunt ranking gift packs. Their names/descriptions explicitly identify both ranking categories.
+
+| Item ID | PT-BR interpretation | Catalogue description |
+|---:|---|---|
+| 5290 | Pacote campeão — ranking de pontos | Rank 1 score reward |
+| 5291 | Pacote 2º lugar — ranking de pontos | Rank 2 score reward |
+| 5292 | Pacote 3º lugar — ranking de pontos | Rank 3 score reward |
+| 5293 | Pacote Top 10 — ranking de pontos | Top 10 score reward |
+| 5294 | Pacote campeão — ranking de velocidade | Rank 1 speed reward |
+| 5295 | Pacote 2º lugar — ranking de velocidade | Rank 2 speed reward |
+| 5296 | Pacote 3º lugar — ranking de velocidade | Rank 3 speed reward |
+| 5297 | Pacote Top 10 — ranking de velocidade | Top 10 speed reward |
+
+Source: `supabase/seeds/data_tbl_item_template.sql`, records 5290–5297.
+
+This is strong evidence that the source dataset contains separate reward packs for the two leaderboards, and that the reward system distinguishes 1st/2nd/3rd/Top-10 tiers. It does **not** prove these packs' internal contents, claim timing, bind behavior at grant time, or whether the 2015 official announcement's exact reward quantities are identical to this data revision.
+
+The 2015 MC.Lezi announcement independently lists rewards for both weekly score and fastest-round rankings. Do not assign historical quantities to these item IDs until the pack contents are recovered from authoritative package-award data.
+
+## 2. Real Soul Crystal consumable IDs found
+
+The same item-template seed contains a sequence of consumables that convert into the Real Soul Crystal currency:
+
+| Item ID | Name | Explicit item description |
+|---:|---|---|
+| 5298 | Kết Tinh Thần Dụ Nhỏ | Opens to grant 100 Real Soul Crystals |
+| 5299 | Kết Tinh Thần Dụ Trung | Opens to grant 200 Real Soul Crystals |
+| 5300 | Kết Tinh Thần Dụ Lớn | Opens to grant 300 Real Soul Crystals |
+| 5301 | Kết Tinh Thần Dụ Cực Lớn | Opens to grant 400 Real Soul Crystals |
+| 5302 | Kết Tinh Thần Dụ Siêu Lớn | Opens to grant 500 Real Soul Crystals |
+
+The server currency descriptor identifies this currency as `realSoulCrystal` / “Kết Tinh Thần Dụ” (`internal/domain/character/currency_keys.go`). These are concrete IDs for the reward family named in the Secret Treasure Hunt chest tooltips. However, the static catalogue does not prove that the event's small/medium/large chest directly grants one of these five consumables; the client callback only transports a single item-template ID and the event drop mapping remains missing.
+
+## 3. Special encounter NPC rows are placeholders, not combat definitions
+
+The event type catalogue maps the three “Ô Đại Thánh” variants to NPC IDs 2348, 2349, and 2350. The NPC seed rows show:
+
+- 2348 — Độc Dịch Thú
+- 2349 — U Ảo
+- 2350 — Tư Tế Bí Cảnh
+
+All three are NPC type 29 display/presentation records on virtual map 999. Their `scriptOff` values are NULL and their `skill` values are empty. The event NPC rows 2335–2347 for silver, minigame, EXP, spring, traps, chests, transfer, and battle marker are likewise type-29 presentation records, not battle scripts.
+
+A search of the exported `data_tbl_npc_creature` found no assignments for NPC IDs 2348–2350. The exported `TBL_NPC_PLAN` is empty. Therefore the available Sirius export does not tell us what creatures, skills, loot plans, or combat scripts the three special-creature cells should launch.
+
+Important: the label “Ô Đại Thánh” and the NPC sprite/name are not enough to infer the encounter opponent or its battle outcome. Do not wire these NPC IDs directly into the normal NPC battle flow.
+
+## 4. What this establishes and what remains missing
+
+| Area | Newly established | Still missing |
+|---|---|---|
+| Score ranking prizes | IDs 5290–5293 and tier labels | Pack contents, claim protocol, eligibility/window |
+| Speed ranking prizes | IDs 5294–5297 and tier labels | Pack contents, claim protocol, tie-break |
+| Chest reward family | Crystal consumables 5298–5302 and amounts 100–500 | Which chest grants which item, materials IDs/weights |
+| Special creature cells | NPC display IDs and names 2348–2350 | Actual battle opponents, skills, scripts, outcomes, drops |
+| Silver/EXP/traps | Presentation NPCs only | Amounts, timers, probabilities, authoritative effects |
+
+## 5. Next technical search
+
+1. Find the actual package-content table/seed or item-use script that expands item templates 5290–5297.
+2. Cross-reference item templates 5298–5302 with event-specific plan/award records, if any exist in another export or runtime source.
+3. Search the Lezi historical site for later Bí Cảnh announcements that identify changes to ranking rewards or activity rules.
+4. Locate server-side event scripts or runtime traces for callback types 4–8, 10, 12, and 14–17.
+5. Keep the entry gate closed and do not implement guessed rewards or encounters.
+
+## Scope
+
+Research/documentation only. No code handlers, SQL migrations, player inventories, currency balances, rankings, or production services were changed.
