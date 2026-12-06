@@ -1,0 +1,111 @@
+# Secret Treasure Hunt — board distribution and achievement integration audit
+
+Status: evidence-only follow-up to the merged RPC contract audit. No gameplay behavior, achievement progress, or production data changed.
+
+## Board layout: all 103 cells
+
+The exported `TBL_MEVENT_MAP` has 103 sequential rows. Counting its `meventId` values against `TBL_MEVENT_TYPE.id` gives:
+
+| Cell definition (record ID) | Client meaning | Count on board | Cell positions |
+|---:|---|---:|---|
+| 1 | Start | 1 | 1 |
+| 3 | Ordinary path | 67 | 2–102 (see source table for exact positions) |
+| 4 | Small chest | 6 | 8, 24, 40, 62, 79, 95 |
+| 5 | Medium chest | 5 | 16, 32, 54, 76, 87 |
+| 6 | Large chest | 1 | 103 |
+| 8 | Special creature variant 1 | 4 | 5, 28, 59, 83 |
+| 9 | Special creature variant 2 | 4 | 12, 36, 66, 91 |
+| 10 | Special creature variant 3 | 4 | 20, 44, 70, 99 |
+| 11 | Spatial transfer | 2 | 49, 57 |
+| 13 | Minigame (tooltip says not open) | 1 | 23 |
+| 15 | Spring / return to start | 4 | 14, 34, 64, 90 |
+| 16 | Trap variant | 1 | 6 |
+| 17 | Trap variant | 1 | 18 |
+| 18 | Trap variant | 1 | 39 |
+| 19 | Trap variant | 1 | 88 |
+
+Important distinctions:
+- Record IDs 8–10 are three separate NPC/cell variants but all send callback type 8.
+- The map contains no row referencing cell definition 14 (the EXP cell), despite that definition existing in `TBL_MEVENT_TYPE`. It must not be treated as a reachable board event unless another runtime override/source proves otherwise.
+- The six hard-coded `haveGo` special positions found in the client (14, 34, 49, 57, 64, 90) correspond exactly to the four spring cells and two transfer cells. This is a client rendering exception, not proof of reward or movement rules.
+- The board contains one large chest at the final cell 103. The meaning of reaching/landing on this cell and whether it completes a run still require server-side confirmation.
+
+## Achievement data cross-reference
+
+The eight achievement templates 6401–6408 are all category/type `507`:
+- 6401–6404: score ranking achievements (Top 10, 3rd, 2nd, 1st).
+- 6405–6408: finish-time achievements (30, 20, 10, 5 minutes).
+
+Their requirement rows:
+- 6401–6404 use requirement type `60`.
+- 6405–6408 use requirement type `59`.
+
+## Current server integration gap
+
+A review of `internal/application/achievement/service.go` shows explicit event handlers for:
+- character level milestones (achievement category 101),
+- arena wins (401),
+- boss kills / grouped boss achievements (501),
+- quest completion (504),
+- pet species collection (201).
+
+There is no handler for category `507`, no event hook for a Secret Treasure Hunt round start/end, no score-ranking update, and no elapsed-time completion update. The current service's snapshot loader can display persisted progress generically, but it does not calculate these event-specific requirements. Therefore the eight entries can exist in static game data while never being earned through the current event flow.
+
+The source service's handlers also do not dispatch generic achievement progress solely by inspecting every requirement type; progress is updated by explicit event-specific code. The existence of requirement types 59/60 in the data is not sufficient to make them operational.
+
+## Implementation prerequisites
+
+1. Recover the authoritative server scoring formula and score persistence model.
+2. Define the authoritative run lifecycle: start timestamp, valid finish condition, abandonment, disconnect/reconnect, and one-time completion.
+3. Recover ranking scope and period, score tie-breaker, and eligibility rules.
+4. Implement an idempotent round-finalization event that persists score/time before updating achievements.
+5. Verify title/achievement reward claim semantics for IDs 6401–6408; do not assume the `award` field grants an item or title automatically.
+6. Test duplicate finalization, concurrent requests, reconnect, abandoned runs, and boundary times around 5/10/20/30 minutes.
+7. Keep the event entry gate closed until event schedule and group eligibility are authoritative.
+
+## Evidence boundaries
+
+The board counts and positions are direct counts of the exported `TBL_MEVENT_MAP`. The achievement IDs, categories, descriptions, and requirement types are direct reads of `TBL_ACHIEVEMENT` and `TBL_ACHIEVEMENT_REQUIRE`. The server integration inventory is based on the current `internal/application/achievement/service.go`. None of these sources supplies the missing scoring, ranking, timing, or run-completion rules.
+
+## NPC placeholder records do not contain encounter scripts
+
+The NPC export rows referenced by the event catalogue (IDs 2335–2350) are type `29` placeholder/display records on virtual map `999`. They provide labels and resource codes for the event cells, but their `scriptOff` and `skill` fields are empty. The three special-creature cell records reference NPC IDs 2348–2350, but those rows are not battle definitions. Likewise, the chest, silver, EXP, spring, trap, and transfer NPC rows are presentation placeholders.
+
+Consequently, the NPC rows cannot be used to reconstruct combat opponents, random rewards, currency amounts, or trap timing. Those rules must come from the original server-side event implementation or another authoritative event script/config source.
+
+
+## Sirius implementation status (server-side)
+
+A direct source inspection after the client audit found these current components:
+
+| Component | Current implementation | Status |
+|---|---|---|
+| `getSecretTreasureHuntData` | Registered RTMP handler loads persisted state and sends `onGetData(data, canPlay, autoPlay)` | Initial snapshot only |
+| State persistence | `internal/application/treasurehunt/Service` reads/writes `FeatureSecretTreasureHunt` in character feature-state storage | Persistence only |
+| Initial state | `AtGridNum=1`, zero dice, empty visited cells and overrides, can play=true | Safe placeholder defaults |
+| `sthPlayIsInGroup` | Legacy handler returns `{openflag:false, group:false}` | Intentionally closed |
+| Movement / roll | No registered implementation found for `SecretTreasureHuntGo` or `SecretTreasureHuntGoXY` | Missing |
+| Post-animation sync | No registered implementation found for `afterSTHPlayerStop` | Missing |
+| Dice purchase / checkbox | No registered implementation found for `buySecTreaHuntSZ` or `setSTHIfCheck` | Missing |
+| Results / ranking | No registered implementation found for `getSTHScoreRank`, `getSTHSpeedRank`, or result callbacks | Missing |
+| Help / penalty release | No registered implementation found for friend-help or gold-release RPCs | Missing |
+| Automatic play | No registered implementation found for the auto-play RPC family | Missing |
+| Achievement integration | No category-507 event hook for ranking or completion time | Missing |
+
+The current `State.Validate` checks board position, dice non-negativity, the 50-purchase display bound, penalty code range, visited cells, and override cell IDs. These are data-shape checks only. They do not implement turn resolution, random events, dice purchase, reward grants, timers, score calculation, or leaderboard persistence.
+
+The legacy backlog registration is deliberately a compatibility layer for older activity RPCs; it does not register the Secret Treasure Hunt gameplay methods. Do not mistake the working initial payload for a working activity.
+
+## Safe next implementation boundary
+
+The next code change should not guess game rules. First obtain authoritative scoring/reward/penalty/schedule data. Then implement the server as a transactional state machine with:
+- server-generated dice rolls and movement;
+- server-owned position and visited-cell state;
+- one-time processing of a landed cell;
+- idempotent `afterSTHPlayerStop` handling;
+- atomic reward and dice updates;
+- explicit penalty expiry and validated release/help flows;
+- authoritative finalization and leaderboard snapshots;
+- category-507 achievement updates only after verified score/time criteria.
+
+Until then, keep `sthPlayIsInGroup` closed. The existing zero-dice initial state is not permission to create a free-play loop, and enabling entry without movement handlers would expose a nonfunctional panel.
