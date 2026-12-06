@@ -7,8 +7,8 @@ import sys
 
 PATTERN = re.compile(r"Number\(\s*_arg_1\.id\s*\)\s*\+\s*1")
 FIXED = re.compile(r"Number\(\s*_arg_1\.id\s*\)")
-SPECIAL_AUCTION = "if (_arg_1.auction)"
-SPECIAL_GUILD = "if (_arg_1.guild)"
+SPECIAL_AUCTION = re.compile(r"if\\s*\\(\\s*param1\\.auction\\s*\\)")
+SPECIAL_GUILD = re.compile(r"if\\s*\\(\\s*param1\\.guild\\s*\\)")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -29,7 +29,7 @@ def main() -> int:
         if old_count != 1:
             print(f"Expected exactly one id+1 expression, found {old_count}", file=sys.stderr)
             return 1
-        if SPECIAL_AUCTION not in text or SPECIAL_GUILD not in text:
+        if not SPECIAL_AUCTION.search(text) or not SPECIAL_GUILD.search(text):
             print("Auction/guild special-channel branches are missing", file=sys.stderr)
             return 1
         text, count = PATTERN.subn("Number(_arg_1.id)", text)
