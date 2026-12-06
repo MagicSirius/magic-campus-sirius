@@ -5,10 +5,11 @@ import argparse
 import re
 import sys
 
-PATTERN = re.compile(r"Number\(\s*_arg_1\.id\s*\)\s*\+\s*1")
-FIXED = re.compile(r"Number\(\s*_arg_1\.id\s*\)")
-SPECIAL_AUCTION = re.compile(r"if\\s*\\(\\s*param1\\.auction\\s*\\)")
-SPECIAL_GUILD = re.compile(r"if\\s*\\(\\s*param1\\.guild\\s*\\)")
+# FFDec exports this class using the parameter name "param1".
+PATTERN = re.compile(r"Number\(\s*param1\.id\s*\)\s*\+\s*1")
+FIXED = re.compile(r"Number\(\s*param1\.id\s*\)")
+SPECIAL_AUCTION = re.compile(r"if\s*\(\s*param1\.auction\s*\)")
+SPECIAL_GUILD = re.compile(r"if\s*\(\s*param1\.guild\s*\)")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -27,12 +28,12 @@ def main() -> int:
             return 1
     else:
         if old_count != 1:
-            print(f"Expected exactly one id+1 expression, found {old_count}", file=sys.stderr)
+            print(f"Expected exactly one param1.id + 1 expression, found {old_count}", file=sys.stderr)
             return 1
         if not SPECIAL_AUCTION.search(text) or not SPECIAL_GUILD.search(text):
             print("Auction/guild special-channel branches are missing", file=sys.stderr)
             return 1
-        text, count = PATTERN.subn("Number(_arg_1.id)", text)
+        text, count = PATTERN.subn("Number(param1.id)", text)
         if count != 1:
             print(f"Expected one replacement, performed {count}", file=sys.stderr)
             return 1
