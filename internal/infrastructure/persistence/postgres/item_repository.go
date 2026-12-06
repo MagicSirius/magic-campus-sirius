@@ -30,7 +30,7 @@ func NewItemRepository(db *Database) *ItemRepository {
 func (r *ItemRepository) FindByID(ctx context.Context, id int64) (*item.Item, error) {
 	it := &item.Item{}
 	var propertiesJSON []byte
-	err := r.db.pool.QueryRow(ctx, "select * from player.get_character_item_by_id($1)", id).Scan(
+	err := queryRow(ctx, r.db.pool, "select * from player.get_character_item_by_id($1)", id).Scan(
 		&it.ID, &it.CharacterID, &it.TemplateID, &it.ItemType, &it.SlotType, &it.SlotIndex,
 		&it.StackCount, &it.IsBound, &it.Durability, &it.MaxDurability, &it.EnchantLevel,
 		&it.StarLevel, &it.ColorCode, &propertiesJSON, &it.CreatedAt, &it.UpdatedAt,
@@ -55,7 +55,7 @@ func (r *ItemRepository) FindByID(ctx context.Context, id int64) (*item.Item, er
 }
 
 func (r *ItemRepository) FindByCharacterID(ctx context.Context, charID int64) ([]*item.Item, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.get_character_items_by_character($1)", charID)
+	rows, err := query(ctx, r.db.pool, "select * from player.get_character_items_by_character($1)", charID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to find items by character ID")
 	}
@@ -65,7 +65,7 @@ func (r *ItemRepository) FindByCharacterID(ctx context.Context, charID int64) ([
 }
 
 func (r *ItemRepository) FindByCharacterAndSlotType(ctx context.Context, charID int64, slotType item.SlotType) ([]*item.Item, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.get_character_items_by_slot_type($1, $2)", charID, slotType)
+	rows, err := query(ctx, r.db.pool, "select * from player.get_character_items_by_slot_type($1, $2)", charID, slotType)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to find items by slot type")
 	}
@@ -77,7 +77,7 @@ func (r *ItemRepository) FindByCharacterAndSlotType(ctx context.Context, charID 
 func (r *ItemRepository) FindBySlot(ctx context.Context, charID int64, slotType item.SlotType, slotIndex int) (*item.Item, error) {
 	it := &item.Item{}
 	var propertiesJSON []byte
-	err := r.db.pool.QueryRow(ctx, "select * from player.get_character_item_by_slot($1, $2, $3)", charID, slotType, slotIndex).Scan(
+	err := queryRow(ctx, r.db.pool, "select * from player.get_character_item_by_slot($1, $2, $3)", charID, slotType, slotIndex).Scan(
 		&it.ID, &it.CharacterID, &it.TemplateID, &it.ItemType, &it.SlotType, &it.SlotIndex,
 		&it.StackCount, &it.IsBound, &it.Durability, &it.MaxDurability, &it.EnchantLevel,
 		&it.StarLevel, &it.ColorCode, &propertiesJSON, &it.CreatedAt, &it.UpdatedAt,
@@ -115,7 +115,7 @@ func (r *ItemRepository) Create(ctx context.Context, it *item.Item) error {
 	it.CreatedAt = now
 	it.UpdatedAt = now
 
-	err = r.db.pool.QueryRow(ctx,
+	err = queryRow(ctx, r.db.pool,
 		"select player.create_character_item($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, $15)",
 		it.CharacterID, it.TemplateID, it.ItemType, it.SlotType, it.SlotIndex,
 		it.StackCount, it.IsBound, it.Durability, it.MaxDurability, it.EnchantLevel,
@@ -138,7 +138,7 @@ func (r *ItemRepository) Update(ctx context.Context, it *item.Item) error {
 	it.UpdatedAt = time.Now()
 
 	var updated bool
-	err = r.db.pool.QueryRow(ctx,
+	err = queryRow(ctx, r.db.pool,
 		"select player.update_character_item($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14)",
 		it.ID,
 		it.TemplateID, it.ItemType, it.SlotType, it.SlotIndex,
@@ -160,7 +160,7 @@ func (r *ItemRepository) Update(ctx context.Context, it *item.Item) error {
 
 func (r *ItemRepository) Delete(ctx context.Context, id int64) error {
 	var deleted bool
-	if err := r.db.pool.QueryRow(ctx, "select player.delete_character_item($1)", id).Scan(&deleted); err != nil {
+	if err := queryRow(ctx, r.db.pool, "select player.delete_character_item($1)", id).Scan(&deleted); err != nil {
 		return pkgerrors.Wrap(err, "failed to delete item")
 	}
 
@@ -322,7 +322,7 @@ func (r *ItemRepository) moveItemsInTransaction(ctx context.Context, tx pgx.Tx, 
 
 func (r *ItemRepository) UpdateStack(ctx context.Context, id int64, stackCount int) error {
 	var updated bool
-	if err := r.db.pool.QueryRow(ctx, "select player.update_character_item_stack($1, $2, $3)", id, stackCount, time.Now()).Scan(&updated); err != nil {
+	if err := queryRow(ctx, r.db.pool, "select player.update_character_item_stack($1, $2, $3)", id, stackCount, time.Now()).Scan(&updated); err != nil {
 		return pkgerrors.Wrap(err, "failed to update stack")
 	}
 
@@ -334,7 +334,7 @@ func (r *ItemRepository) UpdateStack(ctx context.Context, id int64, stackCount i
 }
 
 func (r *ItemRepository) FindFirstEmptySlot(ctx context.Context, charID int64, slotType item.SlotType, maxSlots int) (int, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.get_character_item_slot_indexes($1, $2)", charID, slotType)
+	rows, err := query(ctx, r.db.pool, "select * from player.get_character_item_slot_indexes($1, $2)", charID, slotType)
 	if err != nil {
 		return -1, pkgerrors.Wrap(err, "failed to find occupied slots")
 	}
