@@ -73,3 +73,46 @@ func TestWebSocketSessionBootstrapRejectsMismatchedCredentialsBeforeAuth(t *test
 	if called { t.Fatal("authentication must not run for mismatched credentials") }
 	if got := server.ConnectionCount(); got != 0 { t.Fatalf("expected allocated connections cleaned up, got %d", got) }
 }
+
+
+func TestWebSocketSessionBootstrapAcceptsWebsiteSessionToken(t *testing.T) {
+	logger := zap.NewNop()
+	dispatcher := NewRPCDispatcher(logger)
+	dispatcher.Register("onConnectAuth", func(ctx *RPCContext, args []interface{}) (interface{}, error) {
+		if len(args) != 6 || args[2] != "opaque-session-token" || args[4] != "sirius_token" {
+			t.Fatalf("website token must use the explicit legacy session marker: %#v", args)
+		}
+		ctx.Connection.SetSession("validated-session", "account-portal", "portal-user")
+		return nil, nil
+	})
+	server := NewServer(config.RTMPConfig{}, logger, dispatcher)
+	session, err := server.NewWebSocketSession(&fakeWebSocketMessageConn{})
+	if err != nil { t.Fatal(err) }
+	defer session.Close()
+
+	req := WebSocketBootstrapRequest{
+		Global: GlobalBootstrapRequest{ConnectType:"G", Password:"opaque-session-token", BySession:"sirius_token"},
+		Scene: SceneBootstrapRequest{ConnectType:"G", Password:"opaque-session-token", BySession:"sirius_token", LineID:1},
+	}
+	if err := session.Bootstrap(req); err != nil { t.Fatalf("website token bootstrap failed: %v", err) }
+	if session.Global.GetSession().Username != "portal-user" || session.Scene.GetSession().AccountID != "account-portal" {
+		t.Fatal("website token should derive username and account only from server authentication")
+	}
+}
+
+func TestWebSocketSessionBootstrapRejectsDifferentWebsiteTokens(t *testing.T) {
+	logger := zap.NewNop()
+	dispatcher := NewRPCDispatcher(logger)
+	called := false
+	dispatcher.Register("onConnectAuth", func(ctx *RPCContext, args []interface{}) (interface{}, error) { called = true; return nil, nil })
+	server := NewServer(config.RTMPConfig{}, logger, dispatcher)
+	session, err := server.NewWebSocketSession(&fakeWebSocketMessageConn{})
+	if err != nil { t.Fatal(err) }
+	req := WebSocketBootstrapRequest{
+		Global: GlobalBootstrapRequest{ConnectType:"G", Password:"token-a", BySession:"sirius_token"},
+		Scene: SceneBootstrapRequest{ConnectType:"G", Password:"token-b", BySession:"sirius_token", LineID:1},
+	}
+	if err := session.Bootstrap(req); err == nil { t.Fatal("different website tokens must be rejected") }
+	if called { t.Fatal("mismatched tokens must be rejected before authentication") }
+	if got := server.ConnectionCount(); got != 0 { t.Fatalf("failed bootstrap leaked %d connections", got) }
+}
