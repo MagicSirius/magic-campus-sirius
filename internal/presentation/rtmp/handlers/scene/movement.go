@@ -92,6 +92,7 @@ func (h *Handler) UpdatePosition(ctx *rtmp.RPCContext, args []interface{}) (inte
 		"id":         characterID,
 		"x":          x,
 		"y":          y,
+		"direction":  dir,
 		"route":      [][]int{{x, y}},
 	}
 	h.attachGroupMovementState(ctx.Context, characterID, posUpdate)
