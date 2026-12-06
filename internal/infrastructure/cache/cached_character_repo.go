@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"mcgame-server/internal/domain/character"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 
 	"github.com/google/uuid"
 )
