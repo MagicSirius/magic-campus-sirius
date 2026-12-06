@@ -23,7 +23,6 @@ export interface WorldActor {
   y: number;
   width: number;
   height: number;
-  imageUrl?: string;
   assetId?: string;
   label?: string;
   direction?: number;
@@ -212,7 +211,7 @@ export class SiriusMapRenderer {
   }
 
   private drawActor(ctx: CanvasRenderingContext2D, actor: WorldActor): void {
-    const url = actor.imageUrl ?? this.resolver.actor?.(actor);
+    const url = this.resolver.actor?.(actor);
     if (url) {
       const image = this.getActorImage(url);
       if (image?.complete && image.naturalWidth) {
