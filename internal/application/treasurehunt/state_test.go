@@ -1,6 +1,6 @@
 package treasurehunt
 
-import "testing"
+import ("testing"; "time")
 
 func TestStateRoundTrip(t *testing.T) {
 	in := &State{AtGridNum: 37, PTSZNum: 4, XYSZNum: 2, AllSZBuyNum: 3,
@@ -27,4 +27,29 @@ func TestRejectInvalidCellOverride(t *testing.T) {
 	s.AtGridNum = 1
 	s.NullGridMapData[2] = 20
 	if err := s.Validate(); err == nil { t.Fatal("expected invalid cell type") }
+}
+
+func TestDailyResetGrantsFreeDiceAndResetsPurchaseLimitAtBrasiliaMidnight(t *testing.T) {
+	loc, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil { t.Fatal(err) }
+	state := NewState()
+	state.PTSZNum = 0
+	state.XYSZNum = 0
+	state.AllSZBuyNum = 50
+	beforeMidnight := time.Date(2026, 12, 6, 23, 59, 0, 0, loc)
+	if err := state.ApplyDailyReset(beforeMidnight); err != nil { t.Fatal(err) }
+	if state.PTSZNum != DailyFreeNormalDice || state.XYSZNum != DailyFreeSpecialDice || state.AllSZBuyNum != 0 {
+		t.Fatalf("daily quotas not initialized: %#v", state)
+	}
+	state.PTSZNum = 7
+	state.XYSZNum = 1
+	state.AllSZBuyNum = 4
+	if err := state.ApplyDailyReset(beforeMidnight.Add(30*time.Second)); err != nil { t.Fatal(err) }
+	if state.PTSZNum != 7 || state.XYSZNum != 1 || state.AllSZBuyNum != 4 {
+		t.Fatalf("same-day refresh unexpectedly reset balances: %#v", state)
+	}
+	if err := state.ApplyDailyReset(time.Date(2026, 12, 7, 0, 0, 0, 0, loc)); err != nil { t.Fatal(err) }
+	if state.PTSZNum != 25 || state.XYSZNum != 2 || state.AllSZBuyNum != 0 {
+		t.Fatalf("midnight reset incorrect: %#v", state)
+	}
 }
