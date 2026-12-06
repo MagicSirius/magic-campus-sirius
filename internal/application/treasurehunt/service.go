@@ -81,6 +81,15 @@ func (s *Service) SetAutoBuyPreference(ctx context.Context, charID int64, dieTyp
     unlock := s.lockForCharacter(charID)
     defer unlock()
 
+    if repo, ok := s.repo.(atomicStateRepository); ok {
+        return repo.MutateTreasureHuntState(ctx, charID, func(state *State) error {
+            key := "pt"
+            if dieType == 2 { key = "xy" }
+            state.Check[key] = enabled
+            return nil
+        })
+    }
+
     states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
     if err != nil {
         return nil, fmt.Errorf("treasure hunt: load state for preference update: %w", err)
@@ -125,6 +134,11 @@ func (s *Service) LoadDaily(ctx context.Context, charID int64, now time.Time) (*
 	}
 	unlock := s.lockForCharacter(charID)
 	defer unlock()
+	if repo, ok := s.repo.(atomicStateRepository); ok {
+		return repo.MutateTreasureHuntState(ctx, charID, func(state *State) error {
+			return state.ApplyDailyReset(now)
+		})
+	}
 	states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
 	if err != nil { return nil, err }
 	state := NewState()
@@ -143,4 +157,8 @@ func (s *Service) LoadDaily(ctx context.Context, charID int64, now time.Time) (*
 		}); err != nil { return nil, err }
 	}
 	return state, nil
+}
+
+type atomicStateRepository interface {
+	MutateTreasureHuntState(context.Context, int64, func(*State) error) (*State, error)
 }
