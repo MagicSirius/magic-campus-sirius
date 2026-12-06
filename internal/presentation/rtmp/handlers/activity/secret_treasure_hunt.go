@@ -3,6 +3,7 @@ package activity
 import (
 	"context"
 	"fmt"
+	appactivity "mcgame-server/internal/application/activity"
 	"time"
 
 	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
@@ -108,4 +109,55 @@ func parseSTHCheckboxValue(value interface{}) (bool, bool) {
         if v == "1" { return true, true }
     }
     return false, false
+}
+
+
+// BuySecTreaHuntSZ buys normal or special dice. Gold debit, dice balance and
+// Diamond EXP are committed together by the PostgreSQL repository.
+func (h *Handler) BuySecTreaHuntSZ(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if h.treasureHuntSvc == nil || h.premiumService == nil {
+		return nil, fmt.Errorf("secret treasure hunt: purchase services unavailable")
+	}
+	_, charID, err := h.characterID(ctx, "buySecTreaHuntSZ")
+	if err != nil { return nil, err }
+	if len(args) < 2 { return nil, fmt.Errorf("buySecTreaHuntSZ: expected die type and quantity") }
+	dieType, ok := parseIntArg(args[0])
+	if !ok || (dieType != 1 && dieType != 2) { return nil, fmt.Errorf("buySecTreaHuntSZ: invalid die type") }
+	quantity, ok := parseIntArg(args[1])
+	if !ok || quantity < 1 || quantity > apptreasurehunt.MaxDicePurchases { return nil, fmt.Errorf("buySecTreaHuntSZ: invalid quantity") }
+
+	requestContext := ctx.Context
+	if requestContext == nil { requestContext = context.Background() }
+	var pmChange *appactivity.PMExpChange
+	state, _, err := h.treasureHuntSvc.PurchaseDice(requestContext, charID, dieType, quantity,
+		func(txCtx context.Context, characterID int64, goldSpent int64) error {
+			change, grantErr := h.premiumService.ChangePMExp(txCtx, characterID, goldSpent)
+			if grantErr != nil { return grantErr }
+			if change == nil || change.Delta != goldSpent {
+				return fmt.Errorf("secret treasure hunt: Diamond EXP grant mismatch")
+			}
+			pmChange = change
+			return nil
+		})
+	if err != nil {
+		h.logger.Warn("buySecTreaHuntSZ rejected", zap.Int64("character_id", charID), zap.Int("die_type", dieType), zap.Int("quantity", quantity), zap.Error(err))
+		return nil, err
+	}
+	if ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onSetSecTreaHuntSZnum", map[string]interface{}{
+			"pt": state.PTSZNum, "xy": state.XYSZNum, "all": state.AllSZBuyNum,
+			"check": map[string]bool{"pt": state.Check["pt"], "xy": state.Check["xy"]},
+		})
+		if pmChange != nil {
+			_ = ctx.Connection.SendCallback("addOrMinusPmExp", map[string]interface{}{
+				"type": 1, "pnt": pmChange.Delta, "pmLevel": pmChange.PMLevel, "nExp": pmChange.PMExp,
+			})
+			if pmChange.PMLevel != pmChange.PreviousPMLevel {
+				_ = ctx.Connection.SendCallback("updateScenePmLevel", map[string]interface{}{
+					"cid": charID, "pmLevel": pmChange.PMLevel,
+				})
+			}
+		}
+	}
+	return nil, nil
 }
