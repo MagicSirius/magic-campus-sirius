@@ -144,6 +144,15 @@ func (s *Service) updateSecretTreasureHuntAchievement(ctx context.Context, charI
                 nextRequirement.CompletedAt = &now
             }
         }
+        if nextRequirement.Target <= 0 {
+            nextRequirement.Target = 1
+        }
+        if nextRequirement.Progress <= 0 {
+            nextRequirement.Progress = 1
+        }
+        if nextRequirement.CompletedAt == nil {
+            nextRequirement.CompletedAt = &now
+        }
         if _, err := s.repo.UpsertRequirementProgress(ctx, nextRequirement); err != nil {
             return fmt.Errorf("update Secret Treasure Hunt requirement %d: %w", requirement.ID, err)
         }
