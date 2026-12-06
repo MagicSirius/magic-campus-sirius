@@ -424,3 +424,19 @@ func TestPlayerData_DeleteItemWithoutDirty(t *testing.T) {
 		t.Fatalf("expected no pending database deletes, got %v", snapshot.DeletedItems)
 	}
 }
+
+
+func TestPlayerData_CommittedInventorySyncClearsPendingDelete(t *testing.T) {
+	data := NewPlayerData(1)
+	data.AddItemWithoutDirty(&item.Item{ID: 100, CharacterID: 1})
+	data.DeleteItem(100)
+
+	data.SetItemWithoutDirty(&item.Item{ID: 100, CharacterID: 1, StackCount: 3})
+	snapshot := data.GetDirtySnapshot()
+	if len(snapshot.DeletedItems) != 0 {
+		t.Fatalf("expected committed re-add to clear pending delete, got %v", snapshot.DeletedItems)
+	}
+	if len(snapshot.DirtyItems) != 0 {
+		t.Fatalf("expected committed re-add not to mark item dirty, got %d", len(snapshot.DirtyItems))
+	}
+}
