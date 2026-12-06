@@ -5,8 +5,8 @@ import argparse
 import re
 import sys
 
-PATTERN = re.compile(r"Number\\(\\s*_arg_1\\.id\\s*\\)\\s*\\+\\s*1")
-FIXED = re.compile(r"Number\\(\\s*_arg_1\\.id\\s*\\)")
+PATTERN = re.compile(r"Number\(\s*_arg_1\.id\s*\)\s*\+\s*1")
+FIXED = re.compile(r"Number\(\s*_arg_1\.id\s*\)")
 SPECIAL_AUCTION = "if (_arg_1.auction)"
 SPECIAL_GUILD = "if (_arg_1.guild)"
 
