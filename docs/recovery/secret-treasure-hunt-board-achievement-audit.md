@@ -179,3 +179,14 @@ invented here. Before enabling claims, implement a single transactional grant pa
 that writes the inventory reward and marks the claim granted atomically (or uses a
 durable outbox/idempotency protocol if inventory persistence is not in the same DB
 transaction).
+
+
+## Read-only leaderboard RPC proposal (2026-12-06)
+
+Branch `feat/secret-treasure-hunt-ranking-rpc` adds two database read functions:
+- `player.get_secret_treasure_hunt_score_rank()` returns finalized score snapshot rows as JSON objects with Flash fields `rank`, `name`, `score`.
+- `player.get_secret_treasure_hunt_speed_rank()` returns finalized speed snapshot rows as JSON objects with Flash fields `rank`, `name`, `time` (seconds).
+
+Both functions read only the most recently finalized period, order by the already persisted `rank_position`, return an empty JSON array when no finalized period exists, and are executable only by `service_role`. They do not calculate rankings, choose winners, mutate state, or expose draft/open/closed periods.
+
+This is a DB RPC layer only; the RTMP handler registration and application repository/service integration remain a separate step. The migration must not be applied until its PR passes CI and is merged.
