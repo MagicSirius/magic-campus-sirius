@@ -72,3 +72,58 @@ Important: the label “Ô Đại Thánh” and the NPC sprite/name are not enou
 ## Scope
 
 Research/documentation only. No code handlers, SQL migrations, player inventories, currency balances, rankings, or production services were changed.
+
+
+## 6. Package contents verified against live Supabase (2026-12-06)
+
+The production `data.data_tbl_item_award` rows for item IDs 5290–5297 were queried directly. This resolves the prior uncertainty about package contents. All rows have `rate=100` and `payload.guaranteed=true`.
+
+The five guaranteed reward components are:
+- Award type 35, award ID 227: 200 or 100 units of the game currency `realSoulCrystal` (currency ID 227; confirmed in `internal/domain/character/character.go`). This is a currency award, not item-template 227.
+- Award type 29, item 4979: Contract Stone.
+- Award type 29, item 4913: Chaos Magic Crystal.
+- Award type 29, item 4841: Infinite Dust.
+- Award type 29, item 4758: Divine Realm Crystal.
+
+Verified package matrix:
+
+| Package | Category / place | Real Soul Crystal | Contract Stone | Chaos Magic Crystal | Infinite Dust | Divine Realm Crystal |
+|---:|---|---:|---:|---:|---:|---:|
+| 5290 | Score — 1st | 200 | 35 | 35 | 35 | 5 |
+| 5291 | Score — 2nd | 200 | 30 | 30 | 30 | 3 |
+| 5292 | Score — 3rd | 100 | 25 | 25 | 25 | 2 |
+| 5293 | Score — Top 10 | 100 | 20 | 20 | 20 | — |
+| 5294 | Speed — 1st | 200 | 35 | 35 | 35 | 5 |
+| 5295 | Speed — 2nd | 200 | 30 | 30 | 30 | 3 |
+| 5296 | Speed — 3rd | 100 | 25 | 25 | 25 | 2 |
+| 5297 | Speed — Top 10 | 100 | 20 | 20 | 20 | — |
+
+The quantities match the 2015 MC.Lezi announcement exactly. The item-award data independently confirms the same tier schedule for both ranking categories. This confirms package contents and currency semantics; it does not establish that the 2015 weekly schedule or eligibility remained active in the 2020 client revision.
+
+## 7. Claim NPC identified; dialogue actions are still stubs
+
+A targeted query of the live production `data.data_tbl_npc` by East Xuan City map ID 9 found the exact NPC:
+
+| Field | Verified value |
+|---|---|
+| NPC ID | **2351** |
+| PT-BR name | Emissário do Reino Secreto |
+| Map | 9 (Dongxuan / East Xuan City) |
+| Coordinates | 987, 961 |
+| NPC type | 1 |
+| Resource code | `2060090000010` |
+| `func_info`, `qid`, `script_off` | NULL |
+
+This corrects the earlier search conclusion: the NPC row does exist. The prior name search missed it because the PT-BR name was not among the search terms. The board-cell NPCs 2335–2350 remain separate presentation placeholders.
+
+The current server already has an NPC menu branch for ID 2351 in `internal/presentation/rtmp/handlers/npc/npc_click.go`, with four options:
+- `enter_secret_realm`
+- `receive_ranking_reward`
+- `receive_speed_ranking_reward`
+- `secret_realm_guide`
+
+However, `internal/presentation/rtmp/handlers/npc/npc_script.go` groups all four function IDs into a placeholder response: “Este recurso ainda está em desenvolvimento.” Therefore the menu is wired, but none of these actions currently performs the real event behavior or reward redemption.
+
+The client panel has two leaderboard read calls (`getSTHScoreRank` and `getSTHSpeedRank`), but no dedicated claim-reward RPC was found. The existing claim entry points are NPC dialogue functions, so implementation should extend the existing `NpcScript` dialogue dispatch rather than inventing a new client RPC.
+
+The exact historical server-side dialogue script, claim-window timezone/cadence, and eligibility semantics are still not recovered. Keep both claim actions disabled until the authoritative period and finalized ranking rows exist. When implemented, the claim must verify the caller's character against a finalized ranking snapshot, select the correct package (5290–5297), deliver through the standard item-award pipeline, and atomically transition the claim ledger to granted so retries cannot duplicate rewards.
