@@ -153,3 +153,18 @@ Branch `feat/secret-treasure-hunt-reward-eligibility` adds `player.get_secret_tr
 - Returns structured eligibility/reason, period, rank, category, and package ID.
 
 The function is `STABLE`, read-only, `SECURITY DEFINER` with a fixed search path, and executable only by `service_role`. It does not reserve a claim, create a claim row, mutate rankings, or grant inventory. This is deliberately a separate eligibility-read step; redemption still requires a single transaction that locks the character, inserts/locks the unique claim row, adds package contents via the standard item-award pipeline, and marks the claim granted only after every award succeeds. The current item grant service's ordinary call alone is not sufficient evidence of atomicity.
+
+
+## 10. Atomic NPC reward redemption implementation (2026-12-06)
+
+Branch `feat/secret-treasure-hunt-atomic-reward-claim` adds the transactional redemption path and wires it to NPC 2351:
+- `StatFeatureRepository.RedeemSecretTreasureHuntReward` acquires the canonical character row lock with `RunInCharacterTransaction`.
+- It selects the latest finalized period, verifies the character's persisted rank in the requested category, and maps only positions 1–10 to the already verified package IDs 5290–5297.
+- It inserts the unique `pending` claim row, invokes the supplied package grant callback using the same transaction context, and changes the claim to `granted` only after the item grant succeeds.
+- Any grant/ledger error rolls back both the inventory mutation and claim reservation. A repeated granted claim returns `AlreadyClaimed`; a pending claim is rejected without a second grant.
+- NPC 2351 grants the package template itself through the normal `ItemService.AddItemToSlot` pipeline (type 550 templates are stored as ordinary consumable inventory items), then sends the Flash `onAddItem` and `onAddCharactorSlot` callbacks after the transaction returns successfully.
+- The handler verifies the package template is loaded before writing and logs rejected attempts.
+
+The standard cached item repository detects the shared PostgreSQL transaction context, writes to the underlying repository in that transaction, and defers cache updates until commit. This is the basis for keeping the claim ledger and package-item insertion atomic.
+
+This does not activate the event calendar or manufacture ranking rows. Production currently has no finalized period and no ranking rows, so the claim path rejects all players until authoritative finalized snapshots are present. The event-entry action remains closed. No live player inventory or claim rows were modified during this implementation.
