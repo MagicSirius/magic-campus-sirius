@@ -211,13 +211,7 @@ func (h *Handler) registerLegacyActivityBacklogHandlers(dispatcher *rtmp.RPCDisp
 		return legacyStarterResponse{response: map[string]interface{}{}}
 	})
 	register("sthPlayIsInGroup", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
-		// The Flash client reads both fields from an object. Keep this gate
-		// closed until the original event schedule and party eligibility rules
-		// are recovered; never bypass them with unconditional true values.
-		return legacyStarterResponse{response: map[string]interface{}{
-			"openflag": false,
-			"group":    false,
-		}}
+		return legacyStarterResponse{response: secretTreasureHuntEntryGatePayload()}
 	})
 	register("loadFlopRank", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
 		return legacyStarterResponse{response: map[string]interface{}{"rank": []interface{}{}, "myRank": -1}}
