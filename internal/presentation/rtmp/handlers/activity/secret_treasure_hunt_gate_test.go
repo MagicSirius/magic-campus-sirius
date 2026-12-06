@@ -1,18 +1,61 @@
 package activity
 
-import "testing"
+import (
+	"testing"
 
-func TestSecretTreasureHuntEntryGateMatchesFlashContractAndFailsClosed(t *testing.T) {
+	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
+)
+
+func TestSecretTreasureHuntEntryGateFailsClosedByDefault(t *testing.T) {
+	t.Setenv("SIRIUS_SECRET_TREASURE_HUNT_TEST_MODE", "")
 	payload := secretTreasureHuntEntryGatePayload()
 	if len(payload) != 2 {
 		t.Fatalf("entry gate has %d fields, want exactly openflag and group: %#v", len(payload), payload)
 	}
-	open, ok := payload["openflag"].(bool)
-	if !ok || open {
-		t.Fatalf("openflag = %#v, want bool(false) until schedule rules are verified", payload["openflag"])
+	for _, key := range []string{"openflag", "group"} {
+		value, ok := payload[key].(bool)
+		if !ok || value {
+			t.Fatalf("%s = %#v, want bool(false) by default", key, payload[key])
+		}
 	}
-	group, ok := payload["group"].(bool)
-	if !ok || group {
-		t.Fatalf("group = %#v, want bool(false) until party rules are verified", payload["group"])
+}
+
+func TestSecretTreasureHuntEntryGateOpensOnlyInExplicitTestMode(t *testing.T) {
+	t.Setenv("SIRIUS_SECRET_TREASURE_HUNT_TEST_MODE", "true")
+	payload := secretTreasureHuntEntryGatePayload()
+	for _, key := range []string{"openflag", "group"} {
+		value, ok := payload[key].(bool)
+		if !ok || !value {
+			t.Fatalf("%s = %#v, want bool(true) in explicit panel test mode", key, payload[key])
+		}
+	}
+}
+
+func TestSecretTreasureHuntEntryGateRejectsOtherValues(t *testing.T) {
+	for _, value := range []string{"1", "yes", "TRUE-ish", "false", ""} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("SIRIUS_SECRET_TREASURE_HUNT_TEST_MODE", value)
+			payload := secretTreasureHuntEntryGatePayload()
+			if payload["openflag"] != false || payload["group"] != false {
+				t.Fatalf("unexpected open gate for value %q: %#v", value, payload)
+			}
+		})
+	}
+}
+
+func TestSecretTreasureHuntPanelTestStateIsNonPlayable(t *testing.T) {
+	state := apptreasurehunt.NewState()
+	state.PTSZNum = 25
+	state.XYSZNum = 2
+	state.AllSZBuyNum = 9
+	state.CanPlay = true
+	state.Play = true
+
+	got := secretTreasureHuntPanelTestState(state)
+	if got.PTSZNum != 0 || got.XYSZNum != 0 || got.AllSZBuyNum != 0 {
+		t.Fatalf("test state retained dice: normal=%d special=%d purchased=%d", got.PTSZNum, got.XYSZNum, got.AllSZBuyNum)
+	}
+	if got.CanPlay || got.Play {
+		t.Fatalf("test state must be non-playable: canPlay=%v play=%v", got.CanPlay, got.Play)
 	}
 }
