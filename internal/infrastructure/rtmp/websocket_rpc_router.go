@@ -75,7 +75,7 @@ func (r *WebSocketRPCRouter) Route(session *WebSocketSession, req WebSocketRPCRe
 	if state == nil || state.AccountID == "" {
 		return errors.New("authentication required")
 	}
-	if req.Connection == "scene" && state.AccountID != session.Global.GetSession().AccountID {
+	if req.Connection == "scene" && (session.Global == nil || session.Global.GetSession() == nil || state.AccountID != session.Global.GetSession().AccountID) {
 		return errors.New("scene account does not match authenticated global account")
 	}
 	if req.Method == "onConnectAuth" || req.Method == "sendCharList" || req.Method == "chooseCharactor" {
