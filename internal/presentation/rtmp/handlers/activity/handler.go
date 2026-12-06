@@ -195,6 +195,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("enterPubRoom", h.EnterPubRoom)
 	dispatcher.Register("getTXKCData", h.GetTXKCData)
 	dispatcher.Register("getSecretTreasureHuntData", h.GetSecretTreasureHuntData)
+	dispatcher.Register("setSTHIfCheck", h.SetSTHIfCheck)
 	dispatcher.Register("getSTHScoreRank", h.GetSTHScoreRank)
 	dispatcher.Register("getSTHSpeedRank", h.GetSTHSpeedRank)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
