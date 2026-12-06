@@ -125,8 +125,8 @@ func (r *CachedItemRepository) Create(ctx context.Context, it *item.Item) error 
 		if err := r.delegate.Create(ctx, it); err != nil { return err }
 		itemCopy := *it
 		postgres.AfterCommit(ctx, func() {
-			if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.SetItem(&itemCopy) }
-			if r.cache.warmLoader != nil { _ = r.cache.warmLoader.DeleteFromRedis(context.Background(), itemCopy.CharacterID) }
+			if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.SetItemWithoutDirty(&itemCopy) }
+			r.cache.InvalidatePlayer(context.Background(), itemCopy.CharacterID)
 		})
 		return nil
 	}
@@ -231,8 +231,8 @@ func (r *CachedItemRepository) Delete(ctx context.Context, id int64) error {
 		if it != nil {
 			itemCopy := *it
 			postgres.AfterCommit(ctx, func() {
-				if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.DeleteItem(itemCopy.ID) }
-				if r.cache.warmLoader != nil { _ = r.cache.warmLoader.DeleteFromRedis(context.Background(), itemCopy.CharacterID) }
+				if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.DeleteItemWithoutDirty(itemCopy.ID) }
+				r.cache.InvalidatePlayer(context.Background(), itemCopy.CharacterID)
 			})
 		}
 		return nil
