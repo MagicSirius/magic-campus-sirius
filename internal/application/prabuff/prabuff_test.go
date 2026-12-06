@@ -148,7 +148,7 @@ func TestState_ToPersistHasAll16Keys(t *testing.T) {
 }
 
 func TestGetMagicArrayData_ElementByPraType(t *testing.T) {
-	char := &domainchar.Character{ID: 1, Gold: 500, ElementPoint: 111, YijieElement: 222}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, Gold: 500, ElementPoint: 111, YijieElement: 222}
 	svc, _ := newTestService(char)
 	ctx := context.Background()
 
@@ -169,7 +169,7 @@ func TestGetMagicArrayData_ElementByPraType(t *testing.T) {
 }
 
 func TestAddPracticeExp_DeductsElementAndGainsExp(t *testing.T) {
-	char := &domainchar.Character{ID: 1, ElementPoint: 100}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 100}
 	svc, charRepo := newTestService(char)
 	ctx := context.Background()
 
@@ -192,7 +192,7 @@ func TestAddPracticeExp_DeductsElementAndGainsExp(t *testing.T) {
 }
 
 func TestAddPracticeExp_GoldPath(t *testing.T) {
-	char := &domainchar.Character{ID: 1, Gold: 100, ElementPoint: 100}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, Gold: 100, ElementPoint: 100}
 	svc, charRepo := newTestService(char)
 	ctx := context.Background()
 
@@ -208,7 +208,7 @@ func TestAddPracticeExp_GoldPath(t *testing.T) {
 }
 
 func TestAddPracticeExp_YijieElementForPetTracks(t *testing.T) {
-	char := &domainchar.Character{ID: 1, YijieElement: 100, ElementPoint: 100}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, YijieElement: 100, ElementPoint: 100}
 	svc, charRepo := newTestService(char)
 	ctx := context.Background()
 
@@ -224,7 +224,7 @@ func TestAddPracticeExp_YijieElementForPetTracks(t *testing.T) {
 }
 
 func TestAddPracticeExp_LevelUpAcrossThresholds(t *testing.T) {
-	char := &domainchar.Character{ID: 1, ElementPoint: 1000}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 1000}
 	svc, _ := newTestService(char)
 	ctx := context.Background()
 	seed := defaultState()
@@ -246,7 +246,7 @@ func TestAddPracticeExp_LevelUpAcrossThresholds(t *testing.T) {
 }
 
 func TestAddPracticeExp_MaxLevel(t *testing.T) {
-	char := &domainchar.Character{ID: 1, ElementPoint: 1000}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 1000}
 	svc, _ := newTestService(char)
 	ctx := context.Background()
 	seed := defaultState()
@@ -259,14 +259,14 @@ func TestAddPracticeExp_MaxLevel(t *testing.T) {
 }
 
 func TestAddPracticeExp_InsufficientElement(t *testing.T) {
-	svc, _ := newTestService(&domainchar.Character{ID: 1, ElementPoint: 5})
+	svc, _ := newTestService(&domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 5})
 	if _, err := svc.AddPracticeExp(context.Background(), 1, 1, false); !errors.Is(err, ErrInsufficientElement) {
 		t.Fatalf("want ErrInsufficientElement, got %v", err)
 	}
 }
 
 func TestValidation_InvalidPraType(t *testing.T) {
-	svc, _ := newTestService(&domainchar.Character{ID: 1, ElementPoint: 100})
+	svc, _ := newTestService(&domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 100})
 	ctx := context.Background()
 	if _, err := svc.GetMagicArrayData(ctx, 1, 0); !errors.Is(err, ErrInvalidPraType) {
 		t.Fatalf("praType 0: want ErrInvalidPraType, got %v", err)
@@ -302,7 +302,7 @@ func TestApplyCrit_Formula(t *testing.T) {
 }
 
 func TestAddPracticeExp_CritDoublesGainAndExp(t *testing.T) {
-	char := &domainchar.Character{ID: 1, ElementPoint: 100}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 100}
 	svc, _ := newTestServiceSeed(char, critSeed)
 	ctx := context.Background()
 
@@ -323,7 +323,7 @@ func TestAddPracticeExp_CritDoublesGainAndExp(t *testing.T) {
 }
 
 func TestAddPracticeExp_CritCanCrossLevelThreshold(t *testing.T) {
-	char := &domainchar.Character{ID: 1, ElementPoint: 100}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 100}
 	svc, _ := newTestServiceSeed(char, critSeed)
 	ctx := context.Background()
 	seed := defaultState()
@@ -348,7 +348,7 @@ func TestAddPracticeExp_CritCanCrossLevelThreshold(t *testing.T) {
 }
 
 func TestGetMagicArrayData_CarriesNoCritFields(t *testing.T) {
-	char := &domainchar.Character{ID: 1, Gold: 10, ElementPoint: 50}
+	char := &domainchar.Character{ID: 1, RebirthExp: 1, Gold: 10, ElementPoint: 50}
 	svc, _ := newTestService(char)
 	data, err := svc.GetMagicArrayData(context.Background(), 1, 1)
 	if err != nil {
@@ -367,7 +367,7 @@ func TestAddPracticeExp_CritInvariantOverManySeeds(t *testing.T) {
 	critCount := 0
 	const runs = 400
 	for seed := int64(0); seed < runs; seed++ {
-		char := &domainchar.Character{ID: 1, ElementPoint: 100}
+		char := &domainchar.Character{ID: 1, RebirthExp: 1, ElementPoint: 100}
 		svc, _ := newTestServiceSeed(char, seed)
 		wire, err := svc.AddPracticeExp(ctx, 1, 1, false)
 		if err != nil {
@@ -389,5 +389,24 @@ func TestAddPracticeExp_CritInvariantOverManySeeds(t *testing.T) {
 	}
 	if critCount == 0 || critCount == runs {
 		t.Fatalf("crit fired %d/%d times — RNG path looks degenerate", critCount, runs)
+	}
+}
+
+func TestMatrixRequiresRebirth(t *testing.T) {
+	char := &domainchar.Character{ID: 1, Gold: 100, ElementPoint: 100, YijieElement: 100}
+	svc, _ := newTestService(char)
+	ctx := context.Background()
+	for praType := 1; praType <= 8; praType++ {
+		if _, err := svc.GetMagicArrayData(ctx, 1, praType); !errors.Is(err, ErrRebirthRequired) {
+			t.Fatalf("read track %d: got %v", praType, err)
+		}
+		for _, gold := range []bool{false, true} {
+			if _, err := svc.AddPracticeExp(ctx, 1, praType, gold); !errors.Is(err, ErrRebirthRequired) {
+				t.Fatalf("upgrade track %d: got %v", praType, err)
+			}
+		}
+	}
+	if char.Gold != 100 || char.ElementPoint != 100 || char.YijieElement != 100 {
+		t.Fatal("blocked upgrades must not spend currency")
 	}
 }
