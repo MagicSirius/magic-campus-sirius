@@ -84,7 +84,6 @@ func (g *WebSocketGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	server := websocket.Server{
 		Handshake: func(config *websocket.Config, req *http.Request) error {
-			config.MaxPayloadBytes = webSocketMaxEnvelopeSize
 			if !g.origins.Allows(req.Header.Get("Origin")) {
 				return fmt.Errorf("origin not allowed")
 			}
@@ -105,6 +104,10 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 	var authPayload []byte
 	if err := websocket.Message.Receive(ws, &authPayload); err != nil {
 		g.logger.Debug("WebSocket auth frame rejected", zap.Error(err))
+		return
+	}
+	if len(authPayload) == 0 || len(authPayload) > webSocketMaxEnvelopeSize {
+		g.writeProtocolError(ws, "invalid authentication frame")
 		return
 	}
 	var auth webSocketAuthFrame
@@ -149,6 +152,10 @@ func (g *WebSocketGateway) handleConnection(ws *websocket.Conn) {
 	for {
 		var payload []byte
 		if err := websocket.Message.Receive(ws, &payload); err != nil {
+			return
+		}
+		if len(payload) == 0 || len(payload) > webSocketMaxEnvelopeSize {
+			g.writeProtocolError(ws, "invalid request")
 			return
 		}
 		req, args, err := DecodeWebSocketRPCRequest(payload)
