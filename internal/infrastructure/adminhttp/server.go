@@ -323,6 +323,7 @@ func (s *Server) handleValidateSession(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de acesso indisponível."})
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	token := strings.TrimSpace(r.URL.Query().Get("token"))
 	if len(token) != 64 {
 		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Link inválido ou redefinido. Entre no portal para gerar outro."})
@@ -355,7 +356,6 @@ func (s *Server) handleValidateSession(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Conta indisponível para entrar no jogo."})
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
 	s.writeJSON(w, http.StatusOK, map[string]interface{}{
 		"ok": true, "username": session.Username, "gameToken": session.ID,
 		"expiresAt": session.ExpiresAt.UTC().Format(time.RFC3339),
