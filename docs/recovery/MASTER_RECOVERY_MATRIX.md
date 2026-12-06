@@ -325,3 +325,44 @@ Esta passada confrontou handlers Go e pontos de consumo ActionScript. A presenç
 Há quatro incompatibilidades de resposta explicitamente comprovadas nos painéis/fluxos consultados (`getDailyOnlineAct`, `auctionSearch`, `getLimitTimeShop`, `submitAddict`), duas rotas de guilda que terminam no stub apesar de handler real, e um ranking geral que ainda retorna nil. Em paralelo, compras, recompensas, pet e vida profissional já possuem mecanismos de callback implementados; devem ser validados por contrato e persistência, não reescritos por presunção.
 
 A cobertura integral de todos os listeners `CallBack.as`/`CallBackGlobal.as` ainda não foi fechada. Este resultado é um lote focado em fluxos com evidência direta, não um percentual global de callbacks. Nenhum código funcional, migration ou ambiente de produção foi alterado.
+
+
+### 9.16 Lote — conferência direta do Supabase de produção (somente leitura)
+
+Projeto consultado: `ikjqpgejmqljiqmogmhy` (Magic Campus Sirius), status `ACTIVE_HEALTHY`, PostgreSQL 17.12. A lista de migrations aplicadas chega a `20261205105023_special_gift_no_overlap`; portanto, o banco não está parado no snapshot de abril usado por alguns documentos antigos.
+
+#### Persistência: evidência de schema e dados
+
+- A divisão do personagem em tabelas funcionais está aplicada: `characters`, `character_progression`, `character_attributes`, `character_wallet`, `character_resources`, `character_life_skills` e `character_feature_states` existem com colunas e defaults coerentes com a migração de split.
+- O schema atual contém `character_items`, `character_pets`, `character_skills`, `character_runes`, `character_mounts`, `character_flyers`, `character_stat_features` e `pet_stat_features`. Logo, a ausência de uma migration nova por sistema não pode ser inferida só pelo nome de feature: vários sistemas reutilizam JSONB feature-state ou tabelas compartilhadas.
+- A estimativa do catálogo do Postgres no momento da consulta mostrou registros em personagens, itens, mascotes, habilidades, conquistas, daily act e feature-state. Esses valores são estimativas de catálogo (reltuples), não contagens exatas nem prova de integridade linha-a-linha.
+- `character_progression` contém `level/experience/rebirth_*/awaken_*/soul_*/class_rank/quest_n`; `character_attributes` guarda atributos-base e pontos; `character_wallet` guarda moedas principais; `character_resources` guarda vigor/movimento/atividade/slots; `character_life_skills` guarda cinco progressões de profissão. A estrutura está persistida em tabelas dedicadas.
+- Despertar tem migration específica `20261130113107_fix_awaken_progression_persistence` e repository chama `player.upsert_character_awaken_progression`; isso confirma a correção estrutural de persistência, mas não substitui teste funcional de gravar → reler → relogar.
+- Soul progression usa `player.upsert_character_soul_progression`; feature states usam `player.upsert_character_feature_state` e `player.upsert_pet_feature_state`. Montaria, Soul e outros sistemas declaram explicitamente persistência em `character_feature_states`/tabela de pet. Não duplicar schema sem necessidade.
+- A migration `20261205105023_special_gift_no_overlap` está aplicada; `special_gift_campaign` e `special_gift_claim` existem. O estado consultado não prova campanhas ativas: as estimativas de linhas não estavam atualizadas e não foi executada contagem exata nem leitura de dados de campanha.
+
+#### Achado crítico de segurança — corrigindo o alerta genérico do catálogo
+
+A primeira listagem do Supabase emitiu advisory dizendo que 44 tabelas estavam com RLS desativado. A inspeção SQL detalhada refinou esse aviso:
+
+- Há **195 tabelas** nos schemas `player`, `data`, `shop` e `public` consultados; **44 estão com RLS desativado**.
+- Destas, somente **4 tabelas** têm grants diretos de tabela a `anon`/ `authenticated`: `public.game_tuning`, `public.gateway_config`, `public.gm_settings` e `public.server_settings`. As quatro permitem SELECT, INSERT, UPDATE e DELETE para `anon`, não têm políticas RLS e estão diretamente expostas pelo schema `public` padrão. Isto é uma vulnerabilidade confirmada de alta gravidade.
+- As outras 40 tabelas com RLS desligado não apresentaram grants diretos a anon/authenticated na checagem de privilégios; muitas aparecem apenas com `service_role` ou sem grants. Portanto, **não afirmar que todas as 44 estão publicamente acessíveis**. Ainda assim, manter RLS desligado é risco de defesa em profundidade e exige revisar grants por tabela.
+- Foram encontrados privilégios EXECUTE para `anon` em **105 funções** no total: 81 em `player`, 8 em `data`, 13 em `public` e 3 em `shop`. Os schemas `player` e `data` têm USAGE concedido a anon/authenticated; a exposição HTTP/PostgREST desses schemas depende da lista de schemas expostos na configuração do projeto, que não foi possível confirmar via SQL nesta passada. Não assumir que os 81 RPCs de player estejam publicados até conferir a configuração da API.
+- No schema `public`, foram confirmadas funções mutáveis com EXECUTE para `anon`: `set_kv_setting`, `delete_kv_setting`, `upsert_gateway_config` e `delete_gateway_config`. A definição de `set_kv_setting` permite alterar `server_settings`, `game_tuning` e `gm_settings`; as funções não verificam `is_admin()`. `is_admin()` é security definer e verifica email fixo `admin@gmail.com`, mas isso não protege as funções mutáveis que não o chamam.
+- A migration `20260418185152_restrict_function_execute.sql` declara a intenção de restringir funções customizadas a `service_role`, porém as permissões atuais mostram dezenas de funções posteriores/ausentes da lista de revoke com EXECUTE concedido a PUBLIC (logo anon/authenticated). Isso indica que a política de grants não está sendo aplicada de forma abrangente às funções criadas após aquela migration, ou que funções existentes mantiveram grants default. É necessário gerar reconciliação completa de ACLs por função.
+- A consulta de configuração `current_setting('pgrst.db_schemas', true)` retornou NULL; isso não prova quais schemas o Supabase API expõe, pois a configuração pode estar fora do banco/definida no serviço. Confirmar no API Settings antes de classificar os schemas customizados como alcançáveis via REST/RPC.
+
+**Não executar a correção automática de RLS ou REVOKE nesta auditoria.** Habilitar RLS sem políticas pode quebrar o painel e o servidor se houver acesso por API; revogar EXECUTE de funções pode interromper o jogo se algum cliente legítimo as chamar diretamente. Primeiro mapear o uso, definir políticas e grants mínimos, depois preparar migration revisável e plano de rollback.
+
+#### 9.17 Próximos testes de persistência (ainda não executados)
+
+1. Para cada feature-state: gravar por serviço, buscar com repository, reconstruir sessão e confirmar igualdade do estado.
+2. Para personagem: atualizar progression/attributes/wallet/resources/life_skills em chamadas independentes; verificar que `CharacterRepository.Update` não sobrescreve tabelas split com valores antigos ou defaults.
+3. Para itens e moedas: executar fluxo em transação, confirmar débito/consumo/crédito atômicos, reiniciar/relogar e conferir vínculo, quantidade, slots e moeda.
+4. Para mascotes: persistir atributos, experiência, habilidades, vida, equipamento e feature JSON; reler por ID e por dono.
+5. Para itens de asa: distinguir `character_flyers` (posse/equipamento de voador) de atributos/penas/slots de asa. A existência de `character_flyers` não prova persistência do sistema de penas/forja de asas.
+6. Para sistemas sem linhas (leilão/mails/arena etc.), usar testes isolados e fixtures controladas; não criar dados em produção durante a auditoria.
+7. Para segurança: listar schemas expostos no Supabase API Settings; comparar ACL de todas as funções com a migration de revoke; revogar anon/auth de funções mutáveis e tabelas sensíveis somente após validar consumidores e desenhar policies.
+
+**Resultado deste lote:** confirmação direta de migrations aplicadas e tabelas persistentes centrais; correção de um falso positivo do advisory (44 RLS-off, mas só 4 com grants diretos anon/auth); e vulnerabilidade crítica confirmada nas quatro tabelas de configuração pública e em funções mutáveis de configuração executáveis por anon. Nenhum dado, ACL, policy, migration, código ou configuração de produção foi alterado.
