@@ -872,3 +872,32 @@ func newPremiumPMRightManager(t *testing.T, rights ...models.PmRightTemplate) *g
 	}
 	return manager
 }
+
+
+func TestGrantDailyLoginPMExp_VIPFourOrHigherGets2000AndUsesBrasiliaDate(t *testing.T) {
+	// 02:59 UTC is 23:59 in Brasilia on the previous calendar day.
+	now := time.Date(2026, 12, 7, 2, 59, 0, 0, time.UTC)
+	char := domainchar.NewCharacter(uuid.New(), "pm-vip4-daily", 1, 0)
+	char.ID = 4104
+	char.VIPType = 4
+	expiresAt := now.Add(30 * dayDuration)
+	char.VIPExpiresAt = &expiresAt
+	char.PMExp = 100
+	charRepo := newPremiumTestCharacterRepo(char)
+	service := NewPremiumService(charRepo, nil, nil)
+	currentNow := now
+	service.SetNowFunc(func() time.Time { return currentNow })
+
+	first, err := service.GrantDailyLoginPMExp(context.Background(), char.ID)
+	if err != nil { t.Fatal(err) }
+	if first == nil || first.Delta != 2000 { t.Fatalf("first reward = %#v, want 2000", first) }
+	second, err := service.GrantDailyLoginPMExp(context.Background(), char.ID)
+	if err != nil { t.Fatal(err) }
+	if second != nil { t.Fatalf("same Brasilia day granted twice: %#v", second) }
+
+	// 03:00 UTC is 00:00 in Brasilia: the next daily reward becomes available.
+	currentNow = time.Date(2026, 12, 7, 3, 0, 0, 0, time.UTC)
+	third, err := service.GrantDailyLoginPMExp(context.Background(), char.ID)
+	if err != nil { t.Fatal(err) }
+	if third == nil || third.Delta != 2000 { t.Fatalf("midnight reward = %#v, want 2000", third) }
+}
