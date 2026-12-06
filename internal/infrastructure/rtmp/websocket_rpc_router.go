@@ -78,8 +78,17 @@ func (r *WebSocketRPCRouter) Route(session *WebSocketSession, req WebSocketRPCRe
 	if req.Connection == "scene" && (session.Global == nil || session.Global.GetSession() == nil || state.AccountID != session.Global.GetSession().AccountID) {
 		return errors.New("scene account does not match authenticated global account")
 	}
-	if req.Method == "onConnectAuth" || req.Method == "sendCharList" || req.Method == "chooseCharactor" {
-		return errors.New("bootstrap methods cannot be invoked through browser RPC")
+	switch req.Method {
+	case "onConnectAuth", "sendCharList", "icl":
+		return errors.New("authentication and character-list bootstrap methods cannot be invoked through browser RPC")
+	case "getLineInfo":
+		if req.Connection != "global" {
+			return errors.New("getLineInfo is only available on the global connection")
+		}
+	case "chooseCharactor":
+		if req.Connection != "scene" {
+			return errors.New("chooseCharactor is only available on the scene connection")
+		}
 	}
 	return conn.HandleRPCRequest(req.Method, req.TransactionID, args)
 }
