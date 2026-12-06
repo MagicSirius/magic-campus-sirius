@@ -21,9 +21,10 @@ func (s *WebSocketSession) Bootstrap(req WebSocketBootstrapRequest) error {
 	if s == nil || s.Global == nil || s.Scene == nil {
 		return errors.New("websocket logical connections are unavailable")
 	}
-	if req.Global.Username == "" || req.Scene.Username == "" ||
-		req.Global.Username != req.Scene.Username ||
-		req.Global.Password == "" || req.Scene.Password == "" {
+	tokenBootstrap := req.Global.BySession == "sirius_token" && req.Scene.BySession == "sirius_token"
+	if req.Global.Password == "" || req.Scene.Password == "" ||
+		req.Global.Password != req.Scene.Password ||
+		(!tokenBootstrap && (req.Global.Username == "" || req.Scene.Username == "" || req.Global.Username != req.Scene.Username)) {
 		_ = s.Close()
 		return errors.New("global and scene bootstrap credentials must match")
 	}
