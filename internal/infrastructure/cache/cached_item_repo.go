@@ -121,6 +121,15 @@ func (r *CachedItemRepository) FindEquipped(ctx context.Context, charID int64) (
 }
 
 func (r *CachedItemRepository) Create(ctx context.Context, it *item.Item) error {
+	if postgres.IsInTransaction(ctx) {
+		if err := r.delegate.Create(ctx, it); err != nil { return err }
+		itemCopy := *it
+		postgres.AfterCommit(ctx, func() {
+			if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.SetItem(&itemCopy) }
+			if r.cache.warmLoader != nil { _ = r.cache.warmLoader.DeleteFromRedis(context.Background(), itemCopy.CharacterID) }
+		})
+		return nil
+	}
 	// First attempt: direct creation
 	err := r.delegate.Create(ctx, it)
 	if err == nil {
@@ -187,6 +196,15 @@ func shouldTrackWarmInventorySlot(slotType item.SlotType, slotIndex int) bool {
 }
 
 func (r *CachedItemRepository) Update(ctx context.Context, it *item.Item) error {
+	if postgres.IsInTransaction(ctx) {
+		if err := r.delegate.Update(ctx, it); err != nil { return err }
+		itemCopy := *it
+		postgres.AfterCommit(ctx, func() {
+			if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.SetItem(&itemCopy) }
+			if r.cache.warmLoader != nil { _ = r.cache.warmLoader.DeleteFromRedis(context.Background(), itemCopy.CharacterID) }
+		})
+		return nil
+	}
 	if data := r.cache.GetPlayer(it.CharacterID); data != nil {
 		data.SetItem(it)
 		if r.cache.warmLoader != nil && shouldTrackWarmInventorySlot(it.SlotType, it.SlotIndex) {
@@ -206,6 +224,19 @@ func (r *CachedItemRepository) Update(ctx context.Context, it *item.Item) error 
 }
 
 func (r *CachedItemRepository) Delete(ctx context.Context, id int64) error {
+	if postgres.IsInTransaction(ctx) {
+		it, err := r.delegate.FindByID(ctx, id)
+		if err != nil { return err }
+		if err := r.delegate.Delete(ctx, id); err != nil { return err }
+		if it != nil {
+			itemCopy := *it
+			postgres.AfterCommit(ctx, func() {
+				if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.DeleteItem(itemCopy.ID) }
+				if r.cache.warmLoader != nil { _ = r.cache.warmLoader.DeleteFromRedis(context.Background(), itemCopy.CharacterID) }
+			})
+		}
+		return nil
+	}
 	var foundInCache bool
 
 	r.cache.mu.RLock()
@@ -265,6 +296,20 @@ func (r *CachedItemRepository) MoveItem(ctx context.Context, id int64, slotType 
 }
 
 func (r *CachedItemRepository) UpdateStack(ctx context.Context, id int64, stackCount int) error {
+	if postgres.IsInTransaction(ctx) {
+		it, err := r.delegate.FindByID(ctx, id)
+		if err != nil { return err }
+		if err := r.delegate.UpdateStack(ctx, id, stackCount); err != nil { return err }
+		if it != nil {
+			itemCopy := *it
+			itemCopy.StackCount = stackCount
+			postgres.AfterCommit(ctx, func() {
+				if data := r.cache.GetPlayer(itemCopy.CharacterID); data != nil { data.SetItem(&itemCopy) }
+				if r.cache.warmLoader != nil { _ = r.cache.warmLoader.DeleteFromRedis(context.Background(), itemCopy.CharacterID) }
+			})
+		}
+		return nil
+	}
 	r.cache.mu.RLock()
 	for _, data := range r.cache.activeSessions {
 		if it := data.GetItem(id); it != nil {
