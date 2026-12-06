@@ -162,3 +162,20 @@ func (s *Service) LoadDaily(ctx context.Context, charID int64, now time.Time) (*
 type atomicStateRepository interface {
 	MutateTreasureHuntState(context.Context, int64, func(*State) error) (*State, error)
 }
+
+type dicePurchaseRepository interface {
+	PurchaseTreasureHuntDice(context.Context, int64, int, int, func(context.Context, int64, int64) error) (*State, int64, error)
+}
+
+// PurchaseDice executes wallet debit, dice state update and Diamond EXP grant
+// through one PostgreSQL transaction supplied by the persistence repository.
+func (s *Service) PurchaseDice(ctx context.Context, charID int64, dieType, quantity int, grantDiamondExp func(context.Context, int64, int64) error) (*State, int64, error) {
+	if s == nil || s.repo == nil || charID <= 0 || grantDiamondExp == nil {
+		return nil, 0, fmt.Errorf("treasure hunt: purchase service unavailable")
+	}
+	repo, ok := s.repo.(dicePurchaseRepository)
+	if !ok {
+		return nil, 0, fmt.Errorf("treasure hunt: atomic purchase repository unavailable")
+	}
+	return repo.PurchaseTreasureHuntDice(ctx, charID, dieType, quantity, grantDiamondExp)
+}

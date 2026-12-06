@@ -161,7 +161,7 @@ func (r *CharacterRepository) loadCharacterCurrencies(ctx context.Context, char 
 		return
 	}
 
-	rows, err := r.db.pool.Query(ctx, "select * from player.get_character_currencies($1)", char.ID)
+	rows, err := query(ctx, r.db.pool, "select * from player.get_character_currencies($1)", char.ID)
 	if err != nil {
 		return
 	}
@@ -186,7 +186,7 @@ func (r *CharacterRepository) loadCharacterClassProgress(ctx context.Context, ch
 
 	var classRank int16
 	var questN int32
-	if err := r.db.pool.QueryRow(ctx, "select class_rank, quest_n from player.get_character_class_progress($1)", char.ID).Scan(&classRank, &questN); err != nil {
+	if err := queryRow(ctx, r.db.pool, "select class_rank, quest_n from player.get_character_class_progress($1)", char.ID).Scan(&classRank, &questN); err != nil {
 		return
 	}
 	char.ClassRank = int(classRank)

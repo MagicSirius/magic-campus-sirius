@@ -30,7 +30,7 @@ func (r *AccountRepository) FindByID(ctx context.Context, id uuid.UUID) (*auth.A
 	var email, banReason, secondaryPassword *string
 	var banExpiry, lastLogin *time.Time
 
-	err := r.db.pool.QueryRow(ctx, "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where id = $1", id).Scan(
+	err := r.db.pool.QueryRow(ctx,  "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where id = $1", id).Scan(
 		&account.ID,
 		&account.Username,
 		&account.PasswordHash,
@@ -74,7 +74,7 @@ func (r *AccountRepository) FindByUsername(ctx context.Context, username string)
 	var email, banReason, secondaryPassword *string
 	var banExpiry, lastLogin *time.Time
 
-	err := r.db.pool.QueryRow(ctx, "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where username = $1", username).Scan(
+	err := r.db.pool.QueryRow(ctx,  "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where username = $1", username).Scan(
 		&account.ID,
 		&account.Username,
 		&account.PasswordHash,
@@ -115,7 +115,7 @@ func (r *AccountRepository) FindByUsername(ctx context.Context, username string)
 
 func (r *AccountRepository) Create(ctx context.Context, account *auth.Account) error {
 	var created bool
-	err := r.db.pool.QueryRow(ctx,
+	err := r.db.pool.QueryRow(ctx, 
 		"select public.create_account($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
 		account.ID,
 		account.Username,
@@ -140,7 +140,7 @@ func (r *AccountRepository) Create(ctx context.Context, account *auth.Account) e
 
 func (r *AccountRepository) Update(ctx context.Context, account *auth.Account) error {
 	var updated bool
-	err := r.db.pool.QueryRow(ctx,
+	err := r.db.pool.QueryRow(ctx, 
 		"select public.update_account($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
 		account.ID,
 		account.Username,
@@ -168,7 +168,7 @@ func (r *AccountRepository) Update(ctx context.Context, account *auth.Account) e
 
 func (r *AccountRepository) ExistsByUsername(ctx context.Context, username string) (bool, error) {
 	var exists bool
-	err := r.db.pool.QueryRow(ctx, "select public.account_exists_by_username($1)", username).Scan(&exists)
+	err := r.db.pool.QueryRow(ctx,  "select public.account_exists_by_username($1)", username).Scan(&exists)
 	if err != nil {
 		return false, pkgerrors.Wrap(err, "failed to check username existence")
 	}
