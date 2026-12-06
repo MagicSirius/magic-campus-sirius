@@ -1,0 +1,37 @@
+name: Prototype classic musician overlay
+on:
+  push:
+    branches: [audit/musician-swf-structure]
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build isolated overlay
+        run: |
+          python3 - <<'PY'
+          import pathlib, hashlib, shutil, json, zlib
+          root=pathlib.Path('frontend/s/res')
+          normal='ff25826914665dc4620c39fb661f8224'
+          classic='20420f6a07e0f7ef7d5b8e5785bfd5e8'
+          out=pathlib.Path('prototype')
+          target=out/'overlay/s/res'/normal
+          backup=out/'rollback/s/res'/normal
+          for p in (target,backup): p.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(root/classic,target)
+          shutil.copyfile(root/normal,backup)
+          for p in (target,backup):
+              b=p.read_bytes()
+              assert b[:3]==b'CWS'
+              assert len(zlib.decompress(b[8:]))+8==int.from_bytes(b[4:8],'little')
+          assert target.read_bytes()==(root/classic).read_bytes()
+          assert backup.read_bytes()==(root/normal).read_bytes()
+          (out/'manifest.json').write_text(json.dumps({'scope':'isolated test only; affects all users of normal male musician resource if deployed','resource_code':2050070000006,'target':normal,'classic_source':classic,'overlay_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'rollback_sha256':hashlib.sha256(backup.read_bytes()).hexdigest()},indent=2))
+          print((out/'manifest.json').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-classic-musician-overlay
+          path: prototype/
