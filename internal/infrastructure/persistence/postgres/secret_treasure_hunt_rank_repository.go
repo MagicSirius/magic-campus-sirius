@@ -54,6 +54,7 @@ func (r *StatFeatureRepository) GetSecretTreasureHuntSpeedRank(ctx context.Conte
 type SecretTreasureHuntRewardEligibility struct {
     Eligible    bool   `json:"eligible"`
     Claimed     bool   `json:"claimed"`
+    ClaimStatus string `json:"claim_status,omitempty"`
     Reason      string `json:"reason"`
     PeriodID    int64  `json:"period_id,omitempty"`
     Rank        int    `json:"rank,omitempty"`
