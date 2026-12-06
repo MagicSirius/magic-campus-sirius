@@ -1,0 +1,142 @@
+# Magic Campus Sirius — Matriz Central de Recuperação
+
+**Data de consolidação:** 2026-12-06  
+**Escopo:** inventário documental e reconciliação inicial entre cliente Flash, handlers Go, serviços, tabelas e notas de pesquisa.  
+**Tipo de alteração:** somente documentação. Nenhum código de jogo, migration, dado de Supabase ou configuração Railway foi alterado por esta consolidação.
+
+> **Regra de evidência:** existência de tabela, tela ou RPC no cliente não comprova funcionalidade operacional. Cada item deve ser classificado separadamente como: catálogo encontrado, handler registrado, serviço implementado, persistência confirmada, teste automatizado e validação dentro do cliente. "Implementado" neste documento significa evidência no código/documentação, não confirmação em produção.
+
+## 1. Fontes e limitações
+
+Fontes principais consultadas:
+- `docs/details.md` — inventário amplo do cliente e do servidor, com data interna de geração **2026-05-16**.
+- `docs/database/INDEX.md` e arquivos `docs/database/details/TBL_*.md` — catálogo e contagens da exportação de dados.
+- `docs/memory/stat-feature-foundation.md` — notas posteriores sobre integração de sistemas de atributos, RPCs, login e pendências.
+- `docs/memory/daily-act.md` — contrato e produtores do painel de atividades.
+- Código em `internal/application/**`, `internal/presentation/rtmp/handlers/**`, `internal/presentation/rtmp/dispatcher.go` e `internal/application/item/service.go`.
+
+**Limitação importante:** a documentação `docs/details.md` tem data de maio de 2026 e contém listas que entram em conflito com notas de pesquisa mais recentes. Por isso, não deve ser usada isoladamente como estado atual. A matriz abaixo registra as divergências e exige inspeção do registro final do dispatcher e dos testes antes de qualquer correção.
+
+Não foi possível, nesta rodada, comprovar a comparação direta com o MC.LEZI nem consultar o banco de produção. Quantidades do catálogo são contagens da exportação/documentação, não contagens garantidas do banco ativo.
+
+## 2. Visão geral do inventário técnico
+
+| Indicador documentado | Valor | Interpretação |
+|---|---:|---|
+| RPCs distintos referenciados pelo cliente Flash | ~878 | Superfície outbound estimada no inventário de maio |
+| Callbacks inbound | ~250 | Estimativa documental |
+| RPCs registrados no servidor | ~525 | Valor do inventário de maio; requer atualização |
+| Pacotes de handlers | 33 | Valor do inventário de maio |
+| Fallbacks silenciosos | 24 | Valor do inventário de maio; requer nova contagem |
+| Tipos de efeito de item em stub | 15 | Lista em `phase4Stubs` documentada |
+
+Esses indicadores não são diretamente comparáveis: um RPC pode ter alias, ser sobrescrito por registro posterior ou ser implementado por um caminho diferente. A regra do dispatcher é **last registration wins**; portanto, a busca por nome precisa verificar a ordem real de registro.
+
+## 3. Matriz por domínio
+
+Legenda:
+- **Código presente:** serviço/handler localizado em documentação ou inventário.
+- **Parcial:** há operações, mas faltam fluxos, dados ou integração.
+- **Stub/ausente:** fallback sem operação efetiva ou RPC não registrado.
+- **QA pendente:** precisa ser testado no cliente Flash e em persistência.
+- **Não comparado:** ainda não confrontado com MC.LEZI.
+
+| Domínio | Evidência/catalogação | Lacunas e validações prioritárias |
+|---|---|---|
+| Autenticação e personagens | Login, criação/seleção, troca de linha e senha secundária documentados | Bloqueio por tentativas, nonce/token de sessão, auditoria de falhas; revisar senha secundária padrão sem bloquear contas existentes |
+| Mundo, mapas e movimento | 209 mapas documentados; transporte e sincronização de cena descritos | Cruzar portais, destinos, coordenadas, instâncias e requisitos; validar no cliente |
+| Combate e recompensas | Motor de combate e tabelas de loot de chefes documentados | Regressão de tickets, moedas, drops, EXP, grupo e encerramento de batalha |
+| Personagem e atributos | Refatoração de stats, normalização de pontos e sincronização Final* documentadas | Validar HP/MP/ATK/DEF/velocidade, retroatividade e consistência pós-relogin |
+| Itens, inventário e equipamentos | 76 RPCs de item no inventário de maio; bolsas, banco, equipamentos e modificações | 15 tipos de efeito ainda documentados em `phase4Stubs`; confirmar quais permanecem stub no HEAD atual |
+| Habilidades e progressão de classe | Skills normais e life skills descritas como implementadas | Validar livros, aprendizagem, rank, atalhos, requisitos e efeitos percentuais |
+| Agricultura/fazenda | Fazenda, plantio, vigor, estágios visuais e colheita documentados | Outras profissões (pesca, ervas, culinária, alquimia, armas ocultas, costura) não comprovadas por esta fonte; `newCook`/`newMedicine` listados como ausentes em maio |
+| Pets e evolução | Sistema de pets, arena, talentos, pedras, fada e evolução descritos em notas técnicas | Confirmar operações de captura/contrato, evolução, bônus, habilidades, persistência e wire do cliente |
+| Enciclopédia de mascotes | `TBL_CREATURE_HANDBOOK`: 92 registros na exportação | Confirmar ativação, contador, bônus e habilidades por coleção; comparar cadeias com cliente e MC.LEZI |
+| Medalhas | Serviço e estado de medalhas aparecem nas notas de stat-feature | **Divergência:** `docs/details.md` lista medalhas como não registradas; notas posteriores descrevem serviço/handlers reais e remoção de stub conflitante. Verificar dispatcher final e testes antes de classificar |
+| Runas | Notas posteriores descrevem bolsa, chips e operações de encaixe; `exchangeRune` já foi implementado em uma etapa posterior segundo a nota de serviço | **Divergência:** inventário de maio lista todas como não registradas. Verificar HEAD atual, registro efetivo, persistência dos encaixes e conversão |
+| Pedras de selo | Notas posteriores descrevem cálculo do bloco de atributos e operações de painel | **Divergência:** inventário de maio lista como não registradas. Verificar handlers, wire, dados de login e QA |
+| PRS / almas | Notas posteriores registram coleta, chips, árvore e aparências com implementação progressiva | Atualizar lista de RPCs, validar limites diários, custo, persistência e callbacks |
+| Hắc Diệu Thạch | Serviço e quatro RPCs documentados como implementados | Validar pontos gratuitos, pagamento alternativo, reset e atributos no cliente |
+| Formação mágica (Pra Buff) | Serviço de oito trilhas, até nível 30, e estado de login documentados | Bônus de combate, limites por renascimento e calibração de custos ainda aparecem como pendências |
+| Despertar | Pontos e habilidades de despertar documentados | Validar limites, redução, requisitos, bônus e retroatividade |
+| Estrelas / instância zodiacal | Seis RPCs de estrelas e três da instância descritos como implementados | QA do cliente, tentativas diárias, pontuação e recompensas |
+| Montarias | Tabelas e código de aparência/equipamento encontrados | **Divergência:** notas de maio dizem não registrado; nota posterior diz roteador ainda adiado e `beginMounting` permanece no handler de pet. Confirmar discriminador pet x montaria e preservar montaria de pet |
+| Asas | Catálogo, penas, encaixes, cores e atributos presentes no projeto | Operações de evolução e efeitos de item precisam ser confrontados com o estado atual; não presumir concluído |
+| Guarda-roupa e receitas | 93 itens de catálogo de guarda-roupa e operações de dress documentadas; receitas/chips | Validar extração, transformação em lote, fragmentos, anúncios e persistência |
+| Mặc Ý Tụ Cẩm | Catálogo de conjuntos e níveis encontrado em investigação anterior | Resposta inicial vazia/fixa documentada; recuperar estado persistente e operações de fabricação/evolução |
+| Coração dos Monstros | Quatro tabelas catalogadas na investigação anterior | Operações do cliente e servidor ainda precisam ser cruzadas; não classificar como funcional |
+| Medalha de Explorador | 100 níveis e serviço de evolução documentados em nota posterior | Validar pontuação, limites, bônus e recompensas |
+| Conquistas e títulos | 604 conquistas, 739 requisitos e 472 títulos na exportação consultada | Recompensas secundárias em texto livre não estruturadas; progresso retroativo e anúncios precisam QA |
+| Atividades diárias | 44 registros na exportação; serviço e cinco tiers documentados | Produtor confirmado na nota: login tarefa 29; tarefas 1–28 e 30 ainda precisam ser ligadas às atividades de origem |
+| Festivais/eventos | 32 registros de festival e 84 IDs de atividade citados | Validar janela temporal, resgate único, reset, premiação e handlers |
+| Minijogos/loterias/tesouro | RPCs de cliente catalogados | Vários grupos listados como não registrados no inventário de maio; confirmar se houve implementação posterior |
+| Instâncias/labirintos | 85 mapas classificados como instâncias na exportação consultada | Cruzar os oito labirintos, regras de entrada/saída, tickets, recuperação, primeira conclusão e reset |
+| Guildas | Serviços de criação, associação, contribuição e guerra documentados | `getGuildInfo`/`getGuildList` conflitavam com stub em inventário antigo; construções e habilidades de guilda incompletas |
+| Casamento/social | Amizade, bloqueio, tutor, irmandade e proposta/aceitação de casamento documentados | Cerimônia, anéis, intimidade e fluxo NPC de tutor incompletos |
+| Comércio direto | Sete operações de trade descritas | Testar vinculação, desconexão, cancelamento, atomicidade e duplicação |
+| Leilão/correio | Estruturas de tabelas e RPCs de cliente identificadas | Inventário de maio lista operações como stub; prioridade para transação atômica, anexos e idempotência |
+| Rankings | Categorias de ranking identificadas | `getRankList` documentado como stub/lista vazia; ranking geral e de guilda precisam implementação/validação |
+| Administração/GM | APIs de painel e ações administrativas documentadas | Cobertura de permissões, auditoria antes/depois, tentativas negadas e segregação ADM/GM |
+| Segurança e integridade | Comparação em tempo constante e migração de hash documentadas | Rate limit/login lockout, sessão assinada, nonce, trilha de auditoria e idempotência entre subsistemas |
+| Correio de suporte/denúncias | RPCs de atendimento identificados | `callGm`/chat GM e anti-addiction aparecem como stub/ausentes no inventário de maio |
+
+## 4. Divergências que precisam ser resolvidas antes de abrir correções
+
+1. **Documento antigo x notas posteriores:** `docs/details.md` é datado de 2026-05-16; `docs/memory/stat-feature-foundation.md` registra mudanças posteriores. Não reutilizar a lista antiga de RPCs ausentes sem conferir o código atual.
+2. **Registro final do dispatcher:** como o último registro sobrescreve o anterior, localizar cada RPC em todos os registradores e verificar a ordem de `Register`.
+3. **Montarias:** distinguir montaria vestível de montaria de pet; não substituir o handler compartilhado sem discriminação comprovada.
+4. **Medalhas/runas/pedras de selo/PRS:** conferir handlers e serviços mais recentes, pois notas posteriores contradizem a tabela de stubs antiga.
+5. **Efeitos de itens:** confirmar no `phase4Stubs` atual os 15 tipos antes de implementar. O comportamento seguro atual é não consumir item quando não suportado.
+6. **Fazenda x profissões:** agricultura implementada não comprova as sete famílias profissionais.
+7. **Conquistas:** painel e resgate de título não comprovam entrega de todas as recompensas secundárias.
+8. **Banco ativo e MC.LEZI:** contagens de exportação não comprovam o conteúdo do Supabase atual nem a equivalência com a Lezi.
+
+## 5. Prioridade sugerida para a recuperação
+
+| Ordem | Frente | Critério de saída |
+|---:|---|---|
+| P0 | Reconciliação do estado real do código | Inventário novo dos handlers, stubs, effect stubs e ordem de registro |
+| P0 | Integridade econômica | Testes de atomicidade/idempotência para loja, trade, correio, leilão e recompensas |
+| P0 | Segurança de conta e administração | Rate limit, sessão, permissões e auditoria definidos sem quebrar contas existentes |
+| P1 | Conteúdo central ausente | Recuperar operações de instâncias, labirintos, profissões e eventos |
+| P1 | Sistemas de personagem | Validar atributos, despertar, alma, runas, medalhas, asas e montarias |
+| P1 | Sistemas sociais | Guildas, casamento, tutor, leilão, correio e rankings |
+| P2 | Conteúdo complementar | Minijogos, loterias, transformações e sistemas sazonais |
+| P2 | Comparação MC.LEZI | Comparação de dados e regras com preservação das melhorias Sirius/PT-BR |
+
+## 6. Checklist obrigatório por sistema
+
+- [ ] Referência original identificada no cliente/dados MC.LEZI.
+- [ ] Catálogo e IDs conferidos.
+- [ ] RPC outbound do cliente identificado.
+- [ ] Handler final registrado e não sobrescrito por stub.
+- [ ] Serviço de domínio implementado.
+- [ ] Persistência e migration verificadas.
+- [ ] Custos, moedas, vínculo e limites conferidos.
+- [ ] Callbacks e atualização em tempo real conferidos.
+- [ ] Testes unitários e integração aprovados.
+- [ ] Teste no cliente Flash aprovado.
+- [ ] Persistência após relog/reinício validada.
+- [ ] Regressão de economia, itens, atributos e missões aprovada.
+- [ ] CI aprovada antes do merge.
+- [ ] Deploy e smoke test aprovados depois do merge.
+
+## 7. Regra de preservação
+
+A recuperação não deve substituir indiscriminadamente o banco ou os arquivos do Sirius pelos dados da Lezi. Preservar:
+- traduções PT-BR;
+- correções de economia e vinculação;
+- rebalanceamentos aprovados;
+- correções de missões e progressão;
+- melhorias de inventário, pets, asas e equipamentos;
+- sistemas já confirmados no cliente.
+
+Toda divergência deve ser resolvida por comparação por ID, campo, regra e dependência, com decisão explícita de manter, mesclar ou reconstruir.
+
+## 8. Estado desta consolidação
+
+**Concluído:** criação da matriz documental inicial e registro das divergências mais importantes.
+
+**Ainda não concluído:** varredura automatizada atual do HEAD, teste dos handlers no cliente, consulta ao Supabase de produção e comparação direta com MC.LEZI.
+
+**Nenhuma alteração de runtime, migration, Supabase ou Railway foi realizada nesta consolidação.**
