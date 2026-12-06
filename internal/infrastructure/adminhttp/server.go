@@ -319,8 +319,8 @@ func (s *Server) handleValidateSession(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusMethodNotAllowed, map[string]interface{}{"ok": false, "message": "Método não permitido."})
 		return
 	}
-	if s.authService == nil || s.staffRoleDB == nil {
-		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de acesso indisponível."})
+	if s.authService == nil {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de sessão indisponível."})
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -341,6 +341,10 @@ func (s *Server) handleValidateSession(w http.ResponseWriter, r *http.Request) {
 
 	// Persistent portal tokens are never stored in plaintext. Only their SHA-256
 	// digest is kept in accounts, so a database read cannot reveal a playable link.
+	if s.staffRoleDB == nil {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"ok": false, "message": "Validação de link permanente indisponível."})
+		return
+	}
 	var accountID, username string
 	err := s.staffRoleDB.QueryRow(r.Context(),
 		`SELECT id::text, username FROM public.accounts WHERE portal_access_token_hash = $1`,
