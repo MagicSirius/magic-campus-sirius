@@ -32,6 +32,13 @@ func IsInTransaction(ctx context.Context) bool {
 	return ok
 }
 
+// transactionFromContext returns the transaction already owned by the caller.
+// It must not be committed by a nested repository operation.
+func transactionFromContext(ctx context.Context) (pgx.Tx, bool) {
+	tx, ok := ctx.Value(transactionContextKey{}).(pgx.Tx)
+	return tx, ok
+}
+
 // AfterCommit schedules cache/index side effects only after the outer transaction commits.
 // It returns false when ctx is not backed by a transaction.
 func AfterCommit(ctx context.Context, callback func()) bool {
