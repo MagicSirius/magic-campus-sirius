@@ -137,7 +137,7 @@ getDailyOnlineAct getActivityInfo   inInstanceMap     onlineReport
 | **Hide-and-seek / two-same / magic-power / speed minigames** | `hideAndSeek`, `TwoSame`, `magicPower`, `speed` | Not registered |
 | **Summer games** | `summerGameDiabetes`, `summerGameHorseRace`, `summerGameMonopoly`, `summerGameWasteland` | Not registered |
 | **DOTA mode** | `dotaPlayerVSNPC`, `dotaGotoMap`, `dotaGetLossAward`, `dotaGetPanelData`, `dotaGetRankAward`, `dotaGetWinAward` | Not registered |
-| **Secret treasure hunt** | `canEnterTreasureHunt`, `SecretTreasureHuntGo`, `SecretTreasureHuntGoXY`, `autoPlaySecretTreasureHunt`, `STHForHelp`, `setSTHIfCheck`, `autoSecretTeasureHuntComplete` (note typo) | Not registered |
+| **Secret treasure hunt** | `getSecretTreasureHuntData` (initial state only), `sthPlayIsInGroup` (wire-shape compatibility gate only); movement, dice purchase, cell resolution, auto-play, help, cancellation, and rankings remain missing | Partial — initial state is persisted and returned via `onGetData`; entry gate intentionally closed pending original schedule/group rules; gameplay RPCs are not registered |
 | **Mystery treasure** | `makeMysTre`, `mysTreObjResolve` | Not registered |
 | **Find back / recover companions** | `findBackXuanShangFree`, `findBackXuanShangByBanner`, `findBackXueYuan`, `findBackXiuXing`, `findBackPanJun`, `findBackFeiMo`, `findBackChongWu` | Not registered |
 | **PVP rooms** | `createPVPRoom`, `initPVPRoom`, `leavePVPRoom`, `addPVPGroup`, `leftPVPGroup`, `PVPKickByLeader`, `updatePVPGroupLimit`, `updatePVPGroupPass`, `readyOrStartPVP`, `assassinate` | Partial — `pkInvite/Resp/Action/Leave/Ready/Surrender` exist, but room mgmt RPCs missing |
