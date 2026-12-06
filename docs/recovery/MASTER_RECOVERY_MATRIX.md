@@ -219,3 +219,22 @@ O dispatcher também aplica rate-limit antes de localizar/executar o handler e r
 - Não usar `docs/details.md` como fotografia do HEAD: o arquivo declara geração em 2026-05-16, enquanto existem implementações documentadas e arquivos atuais posteriores.
 
 **Resultado da segunda passada:** seis famílias anteriormente classificadas como ausentes têm handlers atuais; asas permanece uma lacuna comprovada; cinco grandes famílias de conteúdo mundial/competitivo permanecem sob confirmação final. Nenhuma alteração funcional foi feita.
+
+
+### 9.8 Revisão dos candidatos do levantamento RPC de 2026-11-29
+
+Foram rechecados os três candidatos daquele relatório e dois pontos de controle adicionais:
+
+| Método | Resultado atual comprovado | Classificação |
+|---|---|---|
+| `cancelPetFollow` | `handlers/pet/handler.go` registra `CancelPetFollow`; implementação em `management.go`. | Falso positivo antigo; handler existe. |
+| `createGuildBuildings` | `handlers/guild/handler.go` registra `CreateGuildBuildings`; implementação em `guild/buildings.go`. | Falso positivo antigo; pertence ao handler de guilda, não ao de cena. |
+| `getDailyOnlineAct` | Presente na lista ativa de `handlers/stub/handler.go`; a chamada explícita do cliente está em `docs/client/system/Core.as`. | Lacuna real: cliente chama método e servidor responde pelo stub no-op. |
+| `checkLimitWingEffect` | `handlers/item/handler.go` registra `CheckLimitWingEffect`; implementação em `item/misc.go`. | Coberto; não confundir com o sistema de evolução de asas, que permanece ausente. |
+| `getTodayOnlineTime` | Registrado primeiro em auth com retorno escalar 0; activity registra depois e retorna objeto `{t,f}`, lendo o serviço de atividade diária. | Colisão intencional/efetiva com last-registration-wins; a implementação de activity prevalece. Manter teste para impedir regressão na ordem. |
+
+O relatório `docs/research/2026-11-29_client-server-rpc-compatibility-audit.md` deve ser tratado como linha de base histórica: os candidatos `cancelPetFollow` e `createGuildBuildings` já foram resolvidos no código, enquanto `getDailyOnlineAct` permanece um no-op real.
+
+### 9.9 Escopo e limite de cobertura do cruzamento
+
+A inspeção atual confirmou a regra last-registration-wins e corrigiu candidatos concretos, mas ainda não é um diff matemático integral de todos os ~878 nomes do cliente. A busca de código do GitHub é adequada para localizar referências e handlers, porém não substitui a extração local completa dos arquivos ActionScript nem a enumeração sintática de cada chamada dinâmica. A próxima etapa técnica precisa produzir dois inventários reprodutíveis (cliente e servidor), resolver duplicidades pela ordem de composição de `main.go` e comparar os conjuntos antes de declarar percentuais finais de cobertura.
