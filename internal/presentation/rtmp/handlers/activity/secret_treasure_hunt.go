@@ -2,6 +2,9 @@ package activity
 
 import (
 	"context"
+	"fmt"
+
+	"go.uber.org/zap"
 
 	"mcgame-server/internal/infrastructure/rtmp"
 )
@@ -14,7 +17,7 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 		return nil, err
 	}
 	if h.treasureHuntSvc == nil {
-		return nil, errTreasureHuntUnavailable
+		return nil, fmt.Errorf("secret treasure hunt service unavailable")
 	}
 
 	requestContext := ctx.Context
