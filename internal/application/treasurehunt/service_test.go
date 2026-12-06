@@ -42,3 +42,42 @@ func TestServiceRejectsInvalidStateWithoutWriting(t *testing.T) {
 	if err == nil { t.Fatal("expected validation error") }
 	if len(repo.states) != 0 { t.Fatal("invalid state must not be persisted") }
 }
+
+
+func TestSetAutoBuyPreferencePreservesOtherState(t *testing.T) {
+    repo := &memoryFeatureRepo{states: map[int64]map[string]*domainfeature.CharacterFeatureState{}}
+    svc := NewService(repo)
+    ctx := context.Background()
+    initial := &State{
+        AtGridNum: 29, PTSZNum: 3, XYSZNum: 2, AllSZBuyNum: 4,
+        Check: map[string]bool{"pt": false, "xy": false},
+        NullGridMapData: map[int]int{12: 8}, HaveGo: []int{2, 12},
+    }
+    if err := svc.Save(ctx, 7001, initial); err != nil { t.Fatal(err) }
+
+    updated, err := svc.SetAutoBuyPreference(ctx, 7001, 2, true)
+    if err != nil { t.Fatal(err) }
+    if !updated.Check["xy"] || updated.Check["pt"] {
+        t.Fatalf("unexpected checkbox state: %#v", updated.Check)
+    }
+    if updated.AtGridNum != 29 || updated.PTSZNum != 3 || updated.XYSZNum != 2 ||
+        updated.AllSZBuyNum != 4 || updated.NullGridMapData[12] != 8 ||
+        len(updated.HaveGo) != 2 || updated.HaveGo[1] != 12 {
+        t.Fatalf("preference update damaged gameplay state: %#v", updated)
+    }
+
+    restored, err := svc.Load(ctx, 7001)
+    if err != nil { t.Fatal(err) }
+    if !restored.Check["xy"] || restored.AtGridNum != 29 {
+        t.Fatalf("preference was not persisted: %#v", restored)
+    }
+}
+
+func TestSetAutoBuyPreferenceRejectsInvalidDieType(t *testing.T) {
+    repo := &memoryFeatureRepo{states: map[int64]map[string]*domainfeature.CharacterFeatureState{}}
+    svc := NewService(repo)
+    if _, err := svc.SetAutoBuyPreference(context.Background(), 7001, 3, true); err == nil {
+        t.Fatal("expected invalid die type error")
+    }
+    if len(repo.states) != 0 { t.Fatal("invalid preference must not be persisted") }
+}

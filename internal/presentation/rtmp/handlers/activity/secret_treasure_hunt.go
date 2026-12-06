@@ -60,3 +60,61 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 		zap.Uint32("conn_id", ctx.ConnID), zap.Int64("character_id", charID))
 	return nil, nil
 }
+
+
+// SetSTHIfCheck persists the client's normal/special-die auto-buy preference.
+func (h *Handler) SetSTHIfCheck(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+    if h.treasureHuntSvc == nil {
+        return nil, fmt.Errorf("secret treasure hunt: service unavailable")
+    }
+    _, charID, err := h.characterID(ctx, "setSTHIfCheck")
+    if err != nil {
+        return nil, err
+    }
+    if len(args) < 2 {
+        return nil, fmt.Errorf("setSTHIfCheck: expected die type and checkbox value")
+    }
+    dieType, ok := parseIntArg(args[0])
+    if !ok || (dieType != 1 && dieType != 2) {
+        return nil, fmt.Errorf("setSTHIfCheck: invalid die type")
+    }
+    enabled, ok := parseSTHCheckboxValue(args[1])
+    if !ok {
+        return nil, fmt.Errorf("setSTHIfCheck: invalid checkbox value")
+    }
+
+    requestContext := ctx.Context
+    if requestContext == nil {
+        requestContext = context.Background()
+    }
+    state, err := h.treasureHuntSvc.SetAutoBuyPreference(requestContext, charID, dieType, enabled)
+    if err != nil {
+        h.logger.Error("setSTHIfCheck: failed to persist checkbox preference",
+            zap.Int64("character_id", charID), zap.Int("die_type", dieType), zap.Error(err))
+        return nil, err
+    }
+    h.sendActivityCallback(ctx, "onSetSecTreaHuntIfCheck", map[string]interface{}{
+        "pt": state.Check["pt"],
+        "xy": state.Check["xy"],
+    })
+    return nil, nil
+}
+
+func parseSTHCheckboxValue(value interface{}) (bool, bool) {
+    switch v := value.(type) {
+    case bool:
+        return v, true
+    case int:
+        if v == 0 || v == 1 { return v == 1, true }
+    case int32:
+        if v == 0 || v == 1 { return v == 1, true }
+    case int64:
+        if v == 0 || v == 1 { return v == 1, true }
+    case float64:
+        if v == 0 || v == 1 { return v == 1, true }
+    case string:
+        if v == "0" { return false, true }
+        if v == "1" { return true, true }
+    }
+    return false, false
+}
