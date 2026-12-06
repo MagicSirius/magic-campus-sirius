@@ -94,3 +94,15 @@ Support: `sthPlayIsInGroup`, `getSTHScoreRank`, `getSTHSpeedRank`, `getFriendOnl
 Auto-play: `autoPlaySecretTreasureHunt`, `stopAutoPlaySecretTreasureHunt`, `getSecretTreasureHuntLiJiGold`, `AutoPlaySecretTreasureHuntLiJi`, `autoSecretTeasureHuntComplete`.
 
 No prices, reward quantities, dice grants, or eligibility limits are inferred in this document.
+
+
+## Panel entry gate still unresolved
+
+Before the panel calls `getSecretTreasureHuntData`, `showPanel()` calls `sthPlayIsInGroup`. The Flash callback `ifShowPanel` expects an object with both `openflag` and `group`:
+- `openflag=false` displays “event not open” and prevents opening.
+- The client also rejects entry when the current line ID is nonzero.
+- `group=false` displays “group state cannot enter” and prevents opening.
+
+The current Go registration is a legacy placeholder returning a boolean `false`, which does not match this object contract. Its actual event schedule and group eligibility rules have not yet been verified. Do not replace it with unconditional `true` values: that could bypass intended event or group restrictions. This is a known blocker to exposing the new initial-state RPC through the normal panel flow.
+
+The separate `canEnterTreasureHunt` RPC is called from the generic `TREASURE_HUNT` activity entry and is not the same callback as `sthPlayIsInGroup` used by the Secret Treasure Hunt panel.
