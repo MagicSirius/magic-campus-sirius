@@ -66,3 +66,9 @@ The source service's handlers also do not dispatch generic achievement progress 
 ## Evidence boundaries
 
 The board counts and positions are direct counts of the exported `TBL_MEVENT_MAP`. The achievement IDs, categories, descriptions, and requirement types are direct reads of `TBL_ACHIEVEMENT` and `TBL_ACHIEVEMENT_REQUIRE`. The server integration inventory is based on the current `internal/application/achievement/service.go`. None of these sources supplies the missing scoring, ranking, timing, or run-completion rules.
+
+## NPC placeholder records do not contain encounter scripts
+
+The NPC export rows referenced by the event catalogue (IDs 2335–2350) are type `29` placeholder/display records on virtual map `999`. They provide labels and resource codes for the event cells, but their `scriptOff` and `skill` fields are empty. The three special-creature cell records reference NPC IDs 2348–2350, but those rows are not battle definitions. Likewise, the chest, silver, EXP, spring, trap, and transfer NPC rows are presentation placeholders.
+
+Consequently, the NPC rows cannot be used to reconstruct combat opponents, random rewards, currency amounts, or trap timing. Those rules must come from the original server-side event implementation or another authoritative event script/config source.
