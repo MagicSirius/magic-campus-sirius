@@ -8,8 +8,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -871,6 +873,46 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		}
 	}()
 
+	// The browser gateway is opt-in and uses a dedicated HTTP listener.
+	// It stays completely disabled unless every required setting is explicit.
+	var webSocketHTTPServer *http.Server
+	var webSocketErr chan error
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("MCGAME_WEBSOCKET_ENABLED")), "true") {
+		addr := strings.TrimSpace(os.Getenv("MCGAME_WEBSOCKET_ADDR"))
+		origins := splitCSV(os.Getenv("MCGAME_WEBSOCKET_ORIGINS"))
+		globalRPCs := splitCSV(os.Getenv("MCGAME_WEBSOCKET_GLOBAL_RPCS"))
+		sceneRPCs := splitCSV(os.Getenv("MCGAME_WEBSOCKET_SCENE_RPCS"))
+		if addr == "" || len(origins) == 0 || len(globalRPCs) == 0 || len(sceneRPCs) == 0 {
+			log.Fatal("WebSocket gateway enabled but required address, origins, or RPC allow-lists are missing")
+		}
+		gateway, err := rtmp.NewWebSocketGateway(
+			rtmpServer,
+			rtmp.WebSocketOriginPolicy{Allowed: origins},
+			cfg.Gateway.LineID,
+			rtmp.NewWebSocketRPCRouter(rtmp.NewWebSocketRPCPolicy(globalRPCs, sceneRPCs)),
+			log,
+		)
+		if err != nil {
+			log.Fatal("Failed to configure WebSocket gateway", zap.Error(err))
+		}
+		mux := http.NewServeMux()
+		mux.Handle("/ws/game", gateway)
+		webSocketHTTPServer = &http.Server{
+			Addr:              addr,
+			Handler:           mux,
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		webSocketErr = make(chan error, 1)
+		go func() {
+			log.Info("Browser WebSocket gateway starting", zap.String("address", addr), zap.Int("line_id", cfg.Gateway.LineID))
+			if err := webSocketHTTPServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				webSocketErr <- err
+			}
+		}()
+	} else {
+		log.Info("Browser WebSocket gateway disabled (MCGAME_WEBSOCKET_ENABLED is not true)")
+	}
+
 	log.Info("Monolith server started",
 		zap.String("rtmp_address", cfg.RTMP.Address()),
 		zap.String("admin_http_address", cfg.AdminHTTP.Address()))
@@ -885,6 +927,8 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 		log.Error("Server error", zap.Error(err))
 	case err := <-adminErr:
 		log.Error("Admin HTTP server error", zap.Error(err))
+	case err := <-webSocketErr:
+		log.Error("Browser WebSocket gateway error", zap.Error(err))
 	}
 
 	log.Info("Shutting down server...")
@@ -897,6 +941,11 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	}
 
 	adminServer.Stop()
+	if webSocketHTTPServer != nil {
+		if err := webSocketHTTPServer.Shutdown(ctx); err != nil {
+			log.Error("Error stopping browser WebSocket gateway", zap.Error(err))
+		}
+	}
 
 	if err := authDb.HealthCheck(ctx); err != nil {
 		log.Warn("Auth database health check failed on shutdown", zap.Error(err))
@@ -1022,4 +1071,17 @@ func (a *playerCacheLoaderAdapter) LoadHotState(ctx context.Context, charID int6
 
 func (a *playerCacheLoaderAdapter) SaveAndEvictHotState(ctx context.Context, charID int64) error {
 	return a.cache.SaveAndEvictHotState(ctx, charID)
+}
+
+
+// splitCSV parses explicit comma-separated environment allow-lists.
+func splitCSV(value string) []string {
+	parts := strings.Split(value, ",")
+	result := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if value := strings.TrimSpace(part); value != "" {
+			result = append(result, value)
+		}
+	}
+	return result
 }
