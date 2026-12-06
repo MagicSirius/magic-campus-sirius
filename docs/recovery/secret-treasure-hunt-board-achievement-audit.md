@@ -109,3 +109,40 @@ The next code change should not guess game rules. First obtain authoritative sco
 - category-507 achievement updates only after verified score/time criteria.
 
 Until then, keep `sthPlayIsInGroup` closed. The existing zero-dice initial state is not permission to create a free-play loop, and enabling entry without movement handlers would expose a nonfunctional panel.
+
+
+## Reward, leaderboard, and finish-panel evidence from Flash data
+
+A second pass through `TBL_MEVENT_TYPE.json`, `SecretTreasureHuntPanel.as`, `SecretTreasureHuntEnd.as`, and the referenced NPC rows confirms these additional client-visible contracts:
+
+### Chest tooltip contents (not server reward tables)
+
+| Cell definition | Tooltip-described possible contents | What is not known |
+|---:|---|---|
+| 4 — small chest | Randomly: 100 Kết Tinh Thần Dụ and level-4 materials | Item IDs, selection weights, whether the full list is exhaustive |
+| 5 — medium chest | Randomly: 100 Kết Tinh Thần Dụ, level-5 materials, and Tinh Hồn Linh Giáp | Item IDs, selection weights, quantity rules |
+| 6 — large chest | A large amount of Kết Tinh Thần Dụ, high-grade gems, and high-grade Tẩy Tủy Đan | Exact quantities, item IDs, probability distribution |
+
+The tooltip is descriptive client text only. It does not define a drop table or guarantee that every listed family is awarded. The result callback passes a single item-template ID for chest callbacks 4, 5, and 6. In manual mode, callback type 6 opens `SecretTreasureHuntEnd`, sets its `itemNum` to that ID, and disables the manual/special/auto movement controls. The end panel displays that one item and offers only “go again” and “exit” actions. This supports the interpretation that type 6 is the terminal reward presentation, but the server's actual finish condition and reward grant still need confirmation.
+
+Other cell tooltip evidence:
+- Silver cell (callback type 10): randomly grants an unspecified amount of silver notes.
+- EXP cell (callback type 12): randomly grants an unspecified amount of EXP. However, no row in the exported 103-cell board references the EXP definition (record ID 14), so it is not reachable on the static board as exported.
+- Minigame cell: tooltip explicitly says the feature is not open.
+- Special creature tooltips are narrative descriptions only; no opponent ID, combat script, battle result contract, or reward table is embedded there.
+
+### Leaderboard response shape exposed by the client
+
+The Flash panel assigns the RPC response arrays directly to two DataGrid providers. Its declared fields are:
+- Score leaderboard: `rank`, `name`, `score`.
+- Speed leaderboard: `rank`, `name`, `time`; the displayed time header is in seconds.
+
+This confirms the presentation fields, but not ranking scope, number of rows, score calculation, time precision, reset period, or tie-break policy. The client has separate RPCs (`getSTHScoreRank` and `getSTHSpeedRank`) and separate callbacks (`onGetSTHScoreRank` and `onGetSTHSpeedRank`).
+
+### NPC rows are presentation-only for this activity
+
+NPC IDs 2335–2350 are all type 29 placeholder/display entries on virtual map 999. For the special-creature NPCs 2348–2350, the exported `scriptOff` and `skill` fields are empty; the same is true for the chest and other event-cell NPC placeholders. Their sprite/resource codes, names, and ambient dialogue do not define encounter logic or rewards.
+
+### Updated evidence boundary
+
+We can now recover the client-visible reward families, the one-item finish-panel payload, and leaderboard column names. We still cannot safely implement: item selection, quantities, odds, score accumulation, speed timer start/stop, leaderboard storage/reset, special-creature battles, or finalization. Those require an authoritative server event script/config or runtime trace. Keep all gameplay RPCs and the event gate unchanged until those sources are obtained.
