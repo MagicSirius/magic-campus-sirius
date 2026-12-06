@@ -52,6 +52,7 @@ type ShopService interface {
 	SetVIPShopRepository(repo VIPShopRepository)
 	SetLogger(logger *zap.Logger)
 	SetPMExperienceService(service PMExperienceGrantor)
+	SetTransactionRunner(runner TransactionRunner)
 }
 
 type shopService struct {
