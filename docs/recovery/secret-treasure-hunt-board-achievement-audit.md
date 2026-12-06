@@ -146,3 +146,36 @@ NPC IDs 2335–2350 are all type 29 placeholder/display entries on virtual map 9
 ### Updated evidence boundary
 
 We can now recover the client-visible reward families, the one-item finish-panel payload, and leaderboard column names. We still cannot safely implement: item selection, quantities, odds, score accumulation, speed timer start/stop, leaderboard storage/reset, special-creature battles, or finalization. Those require an authoritative server event script/config or runtime trace. Keep all gameplay RPCs and the event gate unchanged until those sources are obtained.
+
+
+## Persistence foundation PR — ranking and claims (2026-12-06)
+
+Branch `feat/secret-treasure-hunt-rankings-claims` adds migration
+`20261206150000_secret_treasure_hunt_rankings_claims.sql` with four service-role-only
+tables:
+
+- `player.secret_treasure_hunt_periods`: explicit period key, start/end timestamps,
+  lifecycle status, and finalization timestamp. No schedule is seeded because the
+  authoritative event calendar has not been recovered.
+- `player.secret_treasure_hunt_runs`: server-owned run identity, character, period,
+  lifecycle, score, and elapsed seconds. Constraints reject negative scores and
+  invalid completed-run records.
+- `player.secret_treasure_hunt_rankings`: separate immutable score/speed snapshots,
+  unique by period/ranking position and by period/character/ranking type. Score rows
+  store only score; speed rows store only seconds, matching the two Flash grids.
+- `player.secret_treasure_hunt_reward_claims`: one claim per character, period, and
+  ranking type; reward IDs are constrained to the recovered 5290–5297 package range.
+  A unique claim key and pending/granted state provide the persistence boundary for
+  a future idempotent inventory grant.
+
+All four tables enable RLS, revoke access from public/anon/authenticated, and grant
+only the service role. Sequence grants are scoped to the four identity sequences.
+
+This is schema groundwork only. The migration is committed to the feature branch and
+has **not** been applied to production. No periods, runs, rankings, or claims are
+seeded. The existing event gate remains closed. No score formula, ranking scope,
+tie-break rule, period cadence, eligibility rule, or package-to-rank mapping is
+invented here. Before enabling claims, implement a single transactional grant path
+that writes the inventory reward and marks the claim granted atomically (or uses a
+durable outbox/idempotency protocol if inventory persistence is not in the same DB
+transaction).
