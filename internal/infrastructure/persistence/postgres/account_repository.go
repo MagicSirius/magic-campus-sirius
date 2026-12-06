@@ -30,7 +30,7 @@ func (r *AccountRepository) FindByID(ctx context.Context, id uuid.UUID) (*auth.A
 	var email, banReason, secondaryPassword *string
 	var banExpiry, lastLogin *time.Time
 
-	err := r.db.pool.QueryRow(ctx, "select * from public.get_account_by_id($1)", id).Scan(
+	err := r.db.pool.QueryRow(ctx, "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where id = $1", id).Scan(
 		&account.ID,
 		&account.Username,
 		&account.PasswordHash,
@@ -74,7 +74,7 @@ func (r *AccountRepository) FindByUsername(ctx context.Context, username string)
 	var email, banReason, secondaryPassword *string
 	var banExpiry, lastLogin *time.Time
 
-	err := r.db.pool.QueryRow(ctx, "select * from public.get_account_by_username($1)", username).Scan(
+	err := r.db.pool.QueryRow(ctx, "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where username = $1", username).Scan(
 		&account.ID,
 		&account.Username,
 		&account.PasswordHash,
