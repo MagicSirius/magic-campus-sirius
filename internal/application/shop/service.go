@@ -427,7 +427,7 @@ func (s *shopService) BuySystemItem(ctx context.Context, characterID int64, shop
 		return s.buySystemItemInTransaction(ctx, characterID, shopSlotID, amount)
 	}
 	var result *BuyResult
-	err := s.txRunner.RunInTransaction(ctx, func(txCtx context.Context) error {
+	err := s.txRunner.RunInCharacterTransaction(ctx, characterID, func(txCtx context.Context) error {
 		var err error
 		result, err = s.buySystemItemInTransaction(txCtx, characterID, shopSlotID, amount)
 		return err
@@ -707,7 +707,7 @@ func (s *shopService) BuySystemItemMulti(ctx context.Context, characterID int64,
 		return s.buySystemItemMultiInTransaction(ctx, characterID, purchases)
 	}
 	var result *BuySystemItemMultiResult
-	err := s.txRunner.RunInTransaction(ctx, func(txCtx context.Context) error {
+	err := s.txRunner.RunInCharacterTransaction(ctx, characterID, func(txCtx context.Context) error {
 		var err error
 		result, err = s.buySystemItemMultiInTransaction(txCtx, characterID, purchases)
 		return err
