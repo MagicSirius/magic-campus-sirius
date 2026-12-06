@@ -61,3 +61,58 @@ func (s *Service) Save(ctx context.Context, charID int64, state *State) error {
 	}); err != nil { return fmt.Errorf("treasure hunt: save state: %w", err) }
 	return nil
 }
+
+
+// SetAutoBuyPreference persists the player's per-die auto-purchase checkbox.
+// It performs load/modify/upsert under one per-character service lock so two
+// simultaneous checkbox changes cannot overwrite one another in this process.
+func (s *Service) SetAutoBuyPreference(ctx context.Context, charID int64, dieType int, enabled bool) (*State, error) {
+    if s == nil || s.repo == nil {
+        return nil, fmt.Errorf("treasure hunt: persistence repository unavailable")
+    }
+    if charID <= 0 {
+        return nil, fmt.Errorf("treasure hunt: invalid character id")
+    }
+    if dieType != 1 && dieType != 2 {
+        return nil, fmt.Errorf("treasure hunt: invalid die type %d", dieType)
+    }
+
+    unlock := s.lockForCharacter(charID)
+    defer unlock()
+
+    states, err := s.repo.ListCharacterFeatureStates(ctx, charID)
+    if err != nil {
+        return nil, fmt.Errorf("treasure hunt: load state for preference update: %w", err)
+    }
+
+    state := NewState()
+    for _, stored := range states {
+        if stored != nil && stored.FeatureKey == domainfeature.FeatureSecretTreasureHunt {
+            state, err = FromMap(stored.State)
+            if err != nil {
+                return nil, err
+            }
+            break
+        }
+    }
+    if state.Check == nil {
+        state.Check = map[string]bool{"pt": false, "xy": false}
+    }
+    key := "pt"
+    if dieType == 2 {
+        key = "xy"
+    }
+    state.Check[key] = enabled
+
+    if err := state.Validate(); err != nil {
+        return nil, err
+    }
+    if err := s.repo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
+        CharacterID: charID,
+        FeatureKey: domainfeature.FeatureSecretTreasureHunt,
+        State: state.ToMap(),
+    }); err != nil {
+        return nil, fmt.Errorf("treasure hunt: save auto-buy preference: %w", err)
+    }
+    return state, nil
+}
