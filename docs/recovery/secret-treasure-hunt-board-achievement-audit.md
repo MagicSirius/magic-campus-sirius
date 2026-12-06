@@ -210,3 +210,19 @@ empty result.
 Production database status: both read RPCs are deployed. Direct privilege checks
 confirm service_role can execute them and authenticated cannot. No event period
 has been seeded and the event remains inactive.
+
+
+## Achievement milestone hooks (2026-12-06)
+
+Production data was queried directly for achievement IDs 6401–6408. All eight are enabled, catalogue type 507, and each has exactly one requirement:
+- 6401–6404: requirement type 60; descriptions specify Top 10, 3rd, 2nd, and 1st in score ranking.
+- 6405–6408: requirement type 59; descriptions specify completing one run within 30, 20, 10, and 5 minutes.
+- The `award` values are 10, 20, 30, and 40 achievement points by tier. Structured reward columns are NULL; these rows do not define item grants.
+
+Branch `feat/secret-treasure-hunt-achievement-hooks` adds two event-facing achievement service methods:
+- `OnSecretTreasureHuntScoreRanked(ctx, characterID, rank)` evaluates the type-60 placement descriptions.
+- `OnSecretTreasureHuntFinished(ctx, characterID, elapsedSeconds)` evaluates the type-59 minute thresholds.
+
+Both methods update the per-requirement and parent achievement progress, preserve claim state, and use the existing unlock notification flow. Repeated events do not re-announce already completed achievements. Unknown/multi-requirement templates are skipped rather than assigned guessed semantics. Unit tests cover 3rd-place qualification, cumulative time thresholds, duplicate events, and invalid values.
+
+Important: these hooks are not yet connected to a Secret Treasure Hunt finalizer. They must only be called after a trusted server-side period ranking or completed run has been finalized. Since the version-matched server implementation remains unavailable, no timer or ranking calculation is inferred and the event gate stays closed.
