@@ -83,3 +83,38 @@ The exported achievement catalogue also contains eight entries (IDs 6401–6408)
 - Their requirement records use achievement types 60 (ranking) and 59 (timed completion).
 
 This is useful evidence that the original activity tracked a score-based ranking and elapsed completion time. It does not reveal the scoring formula, ranking period/tie-break rules, when a round starts/ends, how the achievement hooks are fired, or whether the current server's generic achievement engine recognizes these event-specific types. Those pieces remain unverified and must be recovered before wiring rankings or completion awards.
+
+
+## Achievement catalogue cross-check — verified fields and server gap
+
+The database seed and PT-BR translation migration confirm eight enabled category-507 achievements (kind 5):
+
+| Achievement ID | PT-BR name | PT-BR condition | Requirement row | Requirement type |
+|---:|---|---|---:|---:|
+| 6401 | Novato Audaz | Top 10 em pontos de recompensa | 726 | 60 |
+| 6402 | Guerreiro Destemido | 3º lugar em pontos de recompensa | 727 | 60 |
+| 6403 | Elite Audaz | 2º lugar em pontos de recompensa | 728 | 60 |
+| 6404 | Rei da Aventura | 1º lugar em pontos de recompensa | 729 | 60 |
+| 6405 | Aventura Veloz | Completar 1 partida em até 30 minutos | 730 | 59 |
+| 6406 | Aventura Expressa | Completar 1 partida em até 20 minutos | 731 | 59 |
+| 6407 | Extremamente Perigoso | Completar 1 partida em até 10 minutos | 732 | 59 |
+| 6408 | Vento a Favor | Completar 1 partida em até 5 minutos | 733 | 59 |
+
+Verified source fields:
+- All eight achievement rows use category/type 507, kind 5, and are enabled.
+- The four ranking achievements use requirement type 60; the four time achievements use requirement type 59.
+- Their requirement rows currently have num=0 and show_type=1; numeric completion thresholds are not encoded in those requirement rows.
+- Achievement definition rows carry award values 10, 20, 30, and 40 by tier. These are catalogue achievement-award fields, not the activity's leaderboard score thresholds.
+- The PT-BR migration changes only text fields, preserving IDs and rule fields.
+
+## Compatibility check against Sirius achievement engine
+
+The generic achievement service currently subscribes to the event bus and implements specific handlers for level-up, arena battle wins, and monster kills. The event bus exposes listeners for those events plus item, quest, gear, login, and pet-contract events. There is no Secret Treasure Hunt completion/ranking event or listener interface, and the achievement service has no handler for category 507 or requirement types 59/60.
+
+Consequently, the eight achievement records are present in game data and translated, but the current server has no verified mechanism to complete them. Type 59 needs an authoritative round start/end timestamp and completion definition; type 60 needs the official event score, ranking window, rank tie-break, and Top-10 eligibility rule. Do not update achievement progress with guessed values.
+
+## Newly confirmed recovery priority
+
+Before gameplay implementation, recover: (1) the definition of one completed round and timer start/stop; (2) how event reward points are accumulated and when ranking is finalized; (3) whether rank achievements are granted immediately, at event reset, or by a separate reward claim; and (4) whether rankings are global, per server, or per group, including tie-break rules.
+
+Until those rules are recovered, keep achievement progress for IDs 6401–6408 untouched and keep the entry gate closed.
