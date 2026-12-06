@@ -152,3 +152,18 @@ Not yet implemented:
 - `buySecTreaHuntSZ(typeNum, quantity)` is still not registered.
 - No Gold deduction or purchase has been enabled. The next change must use a database-atomic wallet + feature-state transaction, validate positive quantity, price, shared 50-purchase cap, and available unbound Gold, and return the exact Flash callbacks.
 - No movement or dice consumption is enabled by this change.
+
+
+## Atomic dice purchase + Diamond EXP integration (2026-12-06)
+
+The Flash RPC `buySecTreaHuntSZ(typeNum, quantity)` is registered:
+- `typeNum=1`: normal die, 20 unbound Gold each.
+- `typeNum=2`: special die, 50 unbound Gold each.
+- Shared purchased-dice limit remains 50 per `America/Sao_Paulo` day.
+- Quantity must be a positive integer; insufficient unbound Gold or a reached daily cap rejects the purchase.
+
+The PostgreSQL purchase now runs under `RunInCharacterTransaction` and performs wallet debit, feature-state update and the existing `PremiumService.ChangePMExp` call using the same transaction context. Thus a failure in any of the three operations rolls back all three. The PM experience grant equals the actual unbound Gold cost, with no daily spend-to-EXP cap; the daily VIP login reward remains a separate entitlement (VIP 1=500, VIP 2=1000, VIP 3+=2000).
+
+To make the shared transaction real across repositories, account reads/updates and character currency/class-progress hydration now use transaction-aware query helpers. After commit the handler sends the verified Flash callbacks `onSetSecTreaHuntSZnum`, `addOrMinusPmExp` and, when applicable, `updateScenePmLevel`.
+
+The purchase RPC must still be validated by CI and in a staging game session before production use. No live player balances were changed while preparing this change.
