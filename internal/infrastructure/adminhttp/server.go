@@ -300,6 +300,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Password: passwordForGameClient,
 		IPAddress: r.RemoteAddr,
 	})
+	// Older portal accounts may have BCrypt(password) stored directly, while
+	// game-client-compatible accounts use BCrypt(MD5(password)) or legacy MD5.
+	// Try the established game-client representation first, then the raw portal
+	// password only for a credential mismatch. This preserves existing hashes
+	// and does not change the Flash client's authentication contract.
+	if pkgerrors.Is(err, pkgerrors.ErrInvalidCredentials) {
+		resp, err = s.authService.Login(r.Context(), &appauth.LoginRequest{
+			Username: input.Username,
+			Password: input.Password,
+			IPAddress: r.RemoteAddr,
+		})
+	}
 	if err != nil {
 		s.writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "message": "Login ou senha incorretos, ou conta indisponível."})
 		return
