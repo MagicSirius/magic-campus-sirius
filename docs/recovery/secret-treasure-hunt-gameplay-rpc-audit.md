@@ -130,3 +130,25 @@ The Flash RPC `setSTHIfCheck(typeNum, value)` is now registered and persisted:
 - Per-character in-process locking protects the load/modify/upsert sequence; this preference operation does not authorize or perform dice purchases.
 
 Dice purchase and movement remain blocked. The client UI's 50-count display is not sufficient evidence of server pricing, inventory item IDs, reset cadence, or purchase entitlement. Movement must not consume dice until authoritative acquisition paths and cross-process atomic state transitions are recovered.
+
+
+## Daily dice economy rules supplied by server owner (2026-12-06)
+
+Confirmed configuration:
+- 25 free normal dice per Brazil-local day.
+- 2 free special dice per Brazil-local day.
+- Extra normal die: 20 unbound Gold.
+- Extra special die: 50 unbound Gold.
+- Shared cap: 50 purchased dice per Brazil-local day, across both types.
+- Daily reset: 00:00 in `America/Sao_Paulo`.
+
+Implemented in this change:
+- Daily quota constants and persisted local reset date (`sthDailyResetDate`).
+- Initial panel load grants the daily free balances and clears the shared purchase counter once the local date changes.
+- Reopening the panel on the same local date preserves remaining dice and purchase count.
+- Unit coverage for first grant, same-day idempotence, and midnight rollover.
+
+Not yet implemented:
+- `buySecTreaHuntSZ(typeNum, quantity)` is still not registered.
+- No Gold deduction or purchase has been enabled. The next change must use a database-atomic wallet + feature-state transaction, validate positive quantity, price, shared 50-purchase cap, and available unbound Gold, and return the exact Flash callbacks.
+- No movement or dice consumption is enabled by this change.

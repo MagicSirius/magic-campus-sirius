@@ -6,11 +6,16 @@ package treasurehunt
 import (
 	"fmt"
 	"strconv"
+	"time"
 )
 
 const (
 	BoardCellCount   = 103
 	MaxDicePurchases = 50
+	DailyFreeNormalDice = 25
+	DailyFreeSpecialDice = 2
+	NormalDieGoldPrice = 20
+	SpecialDieGoldPrice = 50
 )
 
 type State struct {
@@ -24,6 +29,7 @@ type State struct {
 	Play            bool            `json:"play"`
 	CanPlay         bool            `json:"canPlay"`
 	PenaltyType     int             `json:"type"`
+	DailyResetDate  string          `json:"sthDailyResetDate"`
 }
 
 func NewState() *State {
@@ -95,6 +101,7 @@ func (s *State) ToMap() map[string]interface{} {
 		"play":            s.Play,
 		"canPlay":         s.CanPlay,
 		"type":            s.PenaltyType,
+		"sthDailyResetDate": s.DailyResetDate,
 	}
 }
 
@@ -114,6 +121,7 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 		s.CanPlay = value
 	}
 	s.PenaltyType = intValue(raw["type"])
+	if value, ok := raw["sthDailyResetDate"].(string); ok { s.DailyResetDate = value }
 
 	if values, ok := raw["check"].(map[string]interface{}); ok {
 		for key, value := range values {
@@ -158,4 +166,25 @@ func intValue(value interface{}) int {
 	default:
 		return 0
 	}
+}
+
+// ApplyDailyReset initializes daily free dice and the purchase allowance in
+// the Sirius business timezone. A new local date starts a fresh balance.
+func (s *State) ApplyDailyReset(now time.Time) error {
+	if s == nil {
+		return fmt.Errorf("treasure hunt: nil state")
+	}
+	loc, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		return fmt.Errorf("treasure hunt: load business timezone: %w", err)
+	}
+	day := now.In(loc).Format("2006-01-02")
+	if s.DailyResetDate == day {
+		return nil
+	}
+	s.PTSZNum = DailyFreeNormalDice
+	s.XYSZNum = DailyFreeSpecialDice
+	s.AllSZBuyNum = 0
+	s.DailyResetDate = day
+	return s.Validate()
 }
