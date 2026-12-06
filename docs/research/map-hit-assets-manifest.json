@@ -1,0 +1,2099 @@
+{
+  "generatedFrom": "TBL_MAP.json + GamePredef.as + UrlUtil.as + frontend/s/res tree",
+  "algorithm": "MD5 of resource/<getResUrlNoHash(resCode)>/MAP_HIT_NEW.swf; map 1 confirmed against SWF ClassBytes",
+  "totalMaps": 209,
+  "matchedMaps": 209,
+  "uniqueHitTestAssets": 122,
+  "entries": [
+    {
+      "id": 1,
+      "name": "Xuất Vân Thôn",
+      "type": 2,
+      "resCode": "1015015000001",
+      "resourceBase": "scene/SCENE_FOLDER_000001",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf",
+      "hashedFile": "4081417bc8ccedcb4dadcdacc73615f4",
+      "assetPresent": true
+    },
+    {
+      "id": 2,
+      "name": "Đông Xuất Vân",
+      "type": 2,
+      "resCode": "1015015000002",
+      "resourceBase": "scene/SCENE_FOLDER_000002",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000002/MAP_HIT_NEW.swf",
+      "hashedFile": "c237fec775b15b0b5c2c184878816c95",
+      "assetPresent": true
+    },
+    {
+      "id": 3,
+      "name": "Vân Đài",
+      "type": 2,
+      "resCode": "1015015000003",
+      "resourceBase": "scene/SCENE_FOLDER_000003",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000003/MAP_HIT_NEW.swf",
+      "hashedFile": "66624b210b567f6e32ce14b4859b81cf",
+      "assetPresent": true
+    },
+    {
+      "id": 4,
+      "name": "Thiện Tĩnh Địa",
+      "type": 2,
+      "resCode": "1015015000004",
+      "resourceBase": "scene/SCENE_FOLDER_000004",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000004/MAP_HIT_NEW.swf",
+      "hashedFile": "90fbbaa2845fcc0d8a08ce85ebd6ca31",
+      "assetPresent": true
+    },
+    {
+      "id": 5,
+      "name": "Lê Dương Thôn",
+      "type": 2,
+      "resCode": "1015015000005",
+      "resourceBase": "scene/SCENE_FOLDER_000005",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000005/MAP_HIT_NEW.swf",
+      "hashedFile": "503a228af40fe53d839a10159474a932",
+      "assetPresent": true
+    },
+    {
+      "id": 6,
+      "name": "Lê Dương Nam",
+      "type": 2,
+      "resCode": "1015015000006",
+      "resourceBase": "scene/SCENE_FOLDER_000006",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000006/MAP_HIT_NEW.swf",
+      "hashedFile": "d885e48c55806e541412bbe2f589886b",
+      "assetPresent": true
+    },
+    {
+      "id": 7,
+      "name": "Quân Cổ Đạo",
+      "type": 2,
+      "resCode": "1015015000007",
+      "resourceBase": "scene/SCENE_FOLDER_000007",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000007/MAP_HIT_NEW.swf",
+      "hashedFile": "87cdbe15dd08078ae24f0f45d198ceea",
+      "assetPresent": true
+    },
+    {
+      "id": 8,
+      "name": "Tháp Khắc Nguyên",
+      "type": 2,
+      "resCode": "1015015000008",
+      "resourceBase": "scene/SCENE_FOLDER_000008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000008/MAP_HIT_NEW.swf",
+      "hashedFile": "5e2df752b3560f97ea2b8987e3335adf",
+      "assetPresent": true
+    },
+    {
+      "id": 9,
+      "name": "Đông Huyền Thành",
+      "type": 2,
+      "resCode": "1015015000009",
+      "resourceBase": "scene/SCENE_FOLDER_000009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000009/MAP_HIT_NEW.swf",
+      "hashedFile": "0c66ff6b0971480f9b2152ea8117c886",
+      "assetPresent": true
+    },
+    {
+      "id": 10,
+      "name": "Tinh Linh Thành",
+      "type": 2,
+      "resCode": "1015015000010",
+      "resourceBase": "scene/SCENE_FOLDER_000010",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000010/MAP_HIT_NEW.swf",
+      "hashedFile": "8b998ea62fde0caa676ca60010a7b37a",
+      "assetPresent": true
+    },
+    {
+      "id": 11,
+      "name": "Linh Vũ Tộc",
+      "type": 2,
+      "resCode": "1015015000011",
+      "resourceBase": "scene/SCENE_FOLDER_000011",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000011/MAP_HIT_NEW.swf",
+      "hashedFile": "74b3a993036a238edaf2fd6286158c9f",
+      "assetPresent": true
+    },
+    {
+      "id": 12,
+      "name": "Bàn Địa Tộc",
+      "type": 2,
+      "resCode": "1015015000012",
+      "resourceBase": "scene/SCENE_FOLDER_000012",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000012/MAP_HIT_NEW.swf",
+      "hashedFile": "182fa593453fa32355488a00a8722b33",
+      "assetPresent": true
+    },
+    {
+      "id": 13,
+      "name": "Liêu Vân Tộc",
+      "type": 2,
+      "resCode": "1015015000013",
+      "resourceBase": "scene/SCENE_FOLDER_000013",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000013/MAP_HIT_NEW.swf",
+      "hashedFile": "04838ee157fbb10c1156a81df309fa63",
+      "assetPresent": true
+    },
+    {
+      "id": 14,
+      "name": "Hư Không Mạc",
+      "type": 2,
+      "resCode": "1015015000014",
+      "resourceBase": "scene/SCENE_FOLDER_000014",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000014/MAP_HIT_NEW.swf",
+      "hashedFile": "38dbedcebf026bb3ab09dea85ee8907b",
+      "assetPresent": true
+    },
+    {
+      "id": 15,
+      "name": "Lê Dương Bắc",
+      "type": 2,
+      "resCode": "1015015000015",
+      "resourceBase": "scene/SCENE_FOLDER_000015",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000015/MAP_HIT_NEW.swf",
+      "hashedFile": "c112094b48521c9c4995569c1ba9000e",
+      "assetPresent": true
+    },
+    {
+      "id": 16,
+      "name": "Ngọc Phong Lâm",
+      "type": 2,
+      "resCode": "1015015000016",
+      "resourceBase": "scene/SCENE_FOLDER_000016",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000016/MAP_HIT_NEW.swf",
+      "hashedFile": "7cf791d438397b01f518f0e3e3dca999",
+      "assetPresent": true
+    },
+    {
+      "id": 17,
+      "name": "Lê Dương Đảo",
+      "type": 2,
+      "resCode": "1015015000017",
+      "resourceBase": "scene/SCENE_FOLDER_000017",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000017/MAP_HIT_NEW.swf",
+      "hashedFile": "05cb55109c155d4c29a407abd286784a",
+      "assetPresent": true
+    },
+    {
+      "id": 18,
+      "name": "Kỳ Thạch Địa",
+      "type": 2,
+      "resCode": "1015015000018",
+      "resourceBase": "scene/SCENE_FOLDER_000018",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000018/MAP_HIT_NEW.swf",
+      "hashedFile": "75d2d798fb022eaf4848dfda04136ecd",
+      "assetPresent": true
+    },
+    {
+      "id": 19,
+      "name": "Linh Lan",
+      "type": 2,
+      "resCode": "1015015000019",
+      "resourceBase": "scene/SCENE_FOLDER_000019",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000019/MAP_HIT_NEW.swf",
+      "hashedFile": "e1b30864ddebcbaba4f9848aba517616",
+      "assetPresent": true
+    },
+    {
+      "id": 21,
+      "name": "Chỉ Phong Cốc",
+      "type": 2,
+      "resCode": "1015015000021",
+      "resourceBase": "scene/SCENE_FOLDER_000021",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000021/MAP_HIT_NEW.swf",
+      "hashedFile": "9077a5237a87abeb3f6bebaa6db5dc12",
+      "assetPresent": true
+    },
+    {
+      "id": 22,
+      "name": "Tuyết Lâm",
+      "type": 2,
+      "resCode": "1015015000022",
+      "resourceBase": "scene/SCENE_FOLDER_000022",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000022/MAP_HIT_NEW.swf",
+      "hashedFile": "3df4103e36a41a650151ebaed232bfd6",
+      "assetPresent": true
+    },
+    {
+      "id": 25,
+      "name": "Lưu Hỏa Tộc",
+      "type": 2,
+      "resCode": "1015015000025",
+      "resourceBase": "scene/SCENE_FOLDER_000025",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000025/MAP_HIT_NEW.swf",
+      "hashedFile": "7a6b13c44d3fc7ebcf010de617ada947",
+      "assetPresent": true
+    },
+    {
+      "id": 26,
+      "name": "Quang Bình Nguyên",
+      "type": 2,
+      "resCode": "1015015000026",
+      "resourceBase": "scene/SCENE_FOLDER_000026",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000026/MAP_HIT_NEW.swf",
+      "hashedFile": "a498e364a6c255f62401477f2f1bd639",
+      "assetPresent": true
+    },
+    {
+      "id": 27,
+      "name": "Trầm Thụy Lâm",
+      "type": 2,
+      "resCode": "1015015000027",
+      "resourceBase": "scene/SCENE_FOLDER_000027",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000027/MAP_HIT_NEW.swf",
+      "hashedFile": "634a8c50f67668599a6fa5fc1184d9bd",
+      "assetPresent": true
+    },
+    {
+      "id": 28,
+      "name": "Vân Lộc Sơn",
+      "type": 2,
+      "resCode": "1015015000028",
+      "resourceBase": "scene/SCENE_FOLDER_000028",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000028/MAP_HIT_NEW.swf",
+      "hashedFile": "239ef98199a96291231f65b826702410",
+      "assetPresent": true
+    },
+    {
+      "id": 31,
+      "name": "Tiên Lạp Thành",
+      "type": 2,
+      "resCode": "1015015000031",
+      "resourceBase": "scene/SCENE_FOLDER_000031",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000031/MAP_HIT_NEW.swf",
+      "hashedFile": "e16174c2fced8ecb7d2b672a54cb3cf1",
+      "assetPresent": true
+    },
+    {
+      "id": 32,
+      "name": "Thiên Khung Tộc",
+      "type": 2,
+      "resCode": "1015015000032",
+      "resourceBase": "scene/SCENE_FOLDER_000032",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000032/MAP_HIT_NEW.swf",
+      "hashedFile": "34c52f042e3a3ef8549199264bd4da21",
+      "assetPresent": true
+    },
+    {
+      "id": 33,
+      "name": "Lạp Tuyết Địa",
+      "type": 2,
+      "resCode": "1015015000033",
+      "resourceBase": "scene/SCENE_FOLDER_000033",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000033/MAP_HIT_NEW.swf",
+      "hashedFile": "bb877dc022884c6bb409c748b0d34a14",
+      "assetPresent": true
+    },
+    {
+      "id": 34,
+      "name": "Anh Vũ Cảnh",
+      "type": 2,
+      "resCode": "1015015000034",
+      "resourceBase": "scene/SCENE_FOLDER_000034",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000034/MAP_HIT_NEW.swf",
+      "hashedFile": "287f52d4930b372bca5253b26ed78478",
+      "assetPresent": true
+    },
+    {
+      "id": 55,
+      "name": "Điêu Linh Thôn",
+      "type": 2,
+      "resCode": "1015015000055",
+      "resourceBase": "scene/SCENE_FOLDER_000055",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000055/MAP_HIT_NEW.swf",
+      "hashedFile": "bb27bc1cb8f181431199b6d31a5a00ad",
+      "assetPresent": true
+    },
+    {
+      "id": 101,
+      "name": "Đấu Trường Đoạt Bảo",
+      "type": 2,
+      "resCode": "1015015000054",
+      "resourceBase": "scene/SCENE_FOLDER_000054",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000054/MAP_HIT_NEW.swf",
+      "hashedFile": "acf17ef06dd30cecd09bd46b801b2e51",
+      "assetPresent": true
+    },
+    {
+      "id": 38,
+      "name": "Bàng Bối Thành",
+      "type": 2,
+      "resCode": "1015015000038",
+      "resourceBase": "scene/SCENE_FOLDER_000038",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000038/MAP_HIT_NEW.swf",
+      "hashedFile": "6ce616c61161a9282d6119a06cc51591",
+      "assetPresent": true
+    },
+    {
+      "id": 39,
+      "name": "Huyền Lâm Tộc",
+      "type": 2,
+      "resCode": "1015015000039",
+      "resourceBase": "scene/SCENE_FOLDER_000039",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000039/MAP_HIT_NEW.swf",
+      "hashedFile": "62a55d55cb22d272c4e8fb210153feb5",
+      "assetPresent": true
+    },
+    {
+      "id": 40,
+      "name": "Thiên Lục Châu",
+      "type": 2,
+      "resCode": "1015015000040",
+      "resourceBase": "scene/SCENE_FOLDER_000040",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000040/MAP_HIT_NEW.swf",
+      "hashedFile": "b6f02b894e9e015b472246ba6ede0c55",
+      "assetPresent": true
+    },
+    {
+      "id": 41,
+      "name": "Kỵ Bình Nguyên",
+      "type": 2,
+      "resCode": "1015015000041",
+      "resourceBase": "scene/SCENE_FOLDER_000041",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000041/MAP_HIT_NEW.swf",
+      "hashedFile": "e002341ed2d4d7f7f199c6abc981efcf",
+      "assetPresent": true
+    },
+    {
+      "id": 102,
+      "name": "Nơi Thi Câu Cá",
+      "type": 2,
+      "resCode": "1015015000067",
+      "resourceBase": "scene/SCENE_FOLDER_000067",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000067/MAP_HIT_NEW.swf",
+      "hashedFile": "45740e3fc447249799d9dfd230bf0119",
+      "assetPresent": true
+    },
+    {
+      "id": 71,
+      "name": "Thiên Đường Thần Thánh",
+      "type": 2,
+      "resCode": "1015015000071",
+      "resourceBase": "scene/SCENE_FOLDER_000071",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000071/MAP_HIT_NEW.swf",
+      "hashedFile": "52d19fd2a85270afaf1f499dc4c21e8c",
+      "assetPresent": true
+    },
+    {
+      "id": 42,
+      "name": "Cổ Đạo",
+      "type": 2,
+      "resCode": "1015015000042",
+      "resourceBase": "scene/SCENE_FOLDER_000042",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000042/MAP_HIT_NEW.swf",
+      "hashedFile": "f1d2c5d8cb09eb7e6c0382c64ff75b54",
+      "assetPresent": true
+    },
+    {
+      "id": 2000,
+      "name": "Cạnh Kỹ Trường",
+      "type": 2,
+      "resCode": "1015015002000",
+      "resourceBase": "scene/SCENE_FOLDER_002000",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_002000/MAP_HIT_NEW.swf",
+      "hashedFile": "930eb717a9d11fcbedbf94c447a9473f",
+      "assetPresent": true
+    },
+    {
+      "id": 2001,
+      "name": "Tầng 1 Mê Huyễn Động",
+      "type": 2,
+      "resCode": "1015015140001",
+      "resourceBase": "scene/SCENE_FOLDER_140001",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140001/MAP_HIT_NEW.swf",
+      "hashedFile": "d0137ab1195032dd6eaecc1e22ea7890",
+      "assetPresent": true
+    },
+    {
+      "id": 500,
+      "name": "Tầng 1 Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140100",
+      "resourceBase": "scene/SCENE_FOLDER_140100",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140100/MAP_HIT_NEW.swf",
+      "hashedFile": "3b1e2e31d84dfa6ad802fad379df8925",
+      "assetPresent": true
+    },
+    {
+      "id": 501,
+      "name": "Tầng 2 Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140101",
+      "resourceBase": "scene/SCENE_FOLDER_140101",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140101/MAP_HIT_NEW.swf",
+      "hashedFile": "feaaa55e983005daa5cdd8244504f3b7",
+      "assetPresent": true
+    },
+    {
+      "id": 502,
+      "name": "Tầng 3 Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140102",
+      "resourceBase": "scene/SCENE_FOLDER_140102",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140102/MAP_HIT_NEW.swf",
+      "hashedFile": "affd161a2f9cbdc2495baabb8e25d52b",
+      "assetPresent": true
+    },
+    {
+      "id": 503,
+      "name": "Tầng 4 Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140103",
+      "resourceBase": "scene/SCENE_FOLDER_140103",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140103/MAP_HIT_NEW.swf",
+      "hashedFile": "2fd067ebc0b2c32065094f8b3d3f4fb9",
+      "assetPresent": true
+    },
+    {
+      "id": 504,
+      "name": "Tầng 5 Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140104",
+      "resourceBase": "scene/SCENE_FOLDER_140104",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140104/MAP_HIT_NEW.swf",
+      "hashedFile": "09ef1eab8cd1109cd1bf7208da3ddf37",
+      "assetPresent": true
+    },
+    {
+      "id": 140105,
+      "name": "Mật Đạo 2",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 140106,
+      "name": "Mật Đạo 1",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 2002,
+      "name": "Tầng 2 Mê Huyễn Động",
+      "type": 2,
+      "resCode": "1015015140002",
+      "resourceBase": "scene/SCENE_FOLDER_140002",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140002/MAP_HIT_NEW.swf",
+      "hashedFile": "63719d07ebcbcbd840cb7671988a9cc8",
+      "assetPresent": true
+    },
+    {
+      "id": 29,
+      "name": "Mê Quang Tự",
+      "type": 2,
+      "resCode": "1015015000029",
+      "resourceBase": "scene/SCENE_FOLDER_000029",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000029/MAP_HIT_NEW.swf",
+      "hashedFile": "633e2e0566327c505cd2342d8d5748ca",
+      "assetPresent": true
+    },
+    {
+      "id": 23,
+      "name": "Phục Ma Cốc",
+      "type": 2,
+      "resCode": "1015015000023",
+      "resourceBase": "scene/SCENE_FOLDER_000023",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000023/MAP_HIT_NEW.swf",
+      "hashedFile": "b529fffada433b01ca426b769019abdc",
+      "assetPresent": true
+    },
+    {
+      "id": 37,
+      "name": "Cổ Thành",
+      "type": 2,
+      "resCode": "1015015000037",
+      "resourceBase": "scene/SCENE_FOLDER_000037",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000037/MAP_HIT_NEW.swf",
+      "hashedFile": "85cf54888652b7a5b4d145a390b55415",
+      "assetPresent": true
+    },
+    {
+      "id": 24,
+      "name": "Hộ Chi Địa",
+      "type": 2,
+      "resCode": "1015015000024",
+      "resourceBase": "scene/SCENE_FOLDER_000024",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000024/MAP_HIT_NEW.swf",
+      "hashedFile": "a45140a99ef464932e897549d60c44c4",
+      "assetPresent": true
+    },
+    {
+      "id": 51,
+      "name": "Bảo Tàng Mật Thất",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 52,
+      "name": "Tầng 50 Trấn Ma Tháp",
+      "type": 2,
+      "resCode": "1015015000048",
+      "resourceBase": "scene/SCENE_FOLDER_000048",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000048/MAP_HIT_NEW.swf",
+      "hashedFile": "5b641f0e2131ad572c89d884876e500d",
+      "assetPresent": true
+    },
+    {
+      "id": 49,
+      "name": "Bang Hội",
+      "type": 2,
+      "resCode": "1015015000049",
+      "resourceBase": "scene/SCENE_FOLDER_000049",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000049/MAP_HIT_NEW.swf",
+      "hashedFile": "fc9007b172ea0e7334dd77f5849423ab",
+      "assetPresent": true
+    },
+    {
+      "id": 50,
+      "name": "Khoáng Động",
+      "type": 2,
+      "resCode": "1015015000050",
+      "resourceBase": "scene/SCENE_FOLDER_000050",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000050/MAP_HIT_NEW.swf",
+      "hashedFile": "548d549334f350ff5b13431dd742c5dd",
+      "assetPresent": true
+    },
+    {
+      "id": 43,
+      "name": "Đoạn Cốc",
+      "type": 2,
+      "resCode": "1015015000043",
+      "resourceBase": "scene/SCENE_FOLDER_000043",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000043/MAP_HIT_NEW.swf",
+      "hashedFile": "2b127c5f12fcf7de0f44638ce1c2f69e",
+      "assetPresent": true
+    },
+    {
+      "id": 45,
+      "name": "Tử Mộng Cảnh",
+      "type": 2,
+      "resCode": "1015015000045",
+      "resourceBase": "scene/SCENE_FOLDER_000045",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000045/MAP_HIT_NEW.swf",
+      "hashedFile": "aca44ed646319e4e64b44d5bfdcf92ef",
+      "assetPresent": true
+    },
+    {
+      "id": 48,
+      "name": "Trấn Ma Tháp",
+      "type": 2,
+      "resCode": "1015015000048",
+      "resourceBase": "scene/SCENE_FOLDER_000048",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000048/MAP_HIT_NEW.swf",
+      "hashedFile": "5b641f0e2131ad572c89d884876e500d",
+      "assetPresent": true
+    },
+    {
+      "id": 46,
+      "name": "Kiếm Hồn Cảnh",
+      "type": 2,
+      "resCode": "1015015000045",
+      "resourceBase": "scene/SCENE_FOLDER_000045",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000045/MAP_HIT_NEW.swf",
+      "hashedFile": "aca44ed646319e4e64b44d5bfdcf92ef",
+      "assetPresent": true
+    },
+    {
+      "id": 36,
+      "name": "Thần Di Cảnh",
+      "type": 2,
+      "resCode": "1015015000036",
+      "resourceBase": "scene/SCENE_FOLDER_000036",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000036/MAP_HIT_NEW.swf",
+      "hashedFile": "93b112353e577d04e70954698dc3c76c",
+      "assetPresent": true
+    },
+    {
+      "id": 20,
+      "name": "Thánh Ước Địa",
+      "type": 2,
+      "resCode": "1015015000020",
+      "resourceBase": "scene/SCENE_FOLDER_000020",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000020/MAP_HIT_NEW.swf",
+      "hashedFile": "bd96ebcfa3bf693004896433c2628fe6",
+      "assetPresent": true
+    },
+    {
+      "id": 30,
+      "name": "Quyến Cố Thành",
+      "type": 2,
+      "resCode": "1015015000030",
+      "resourceBase": "scene/SCENE_FOLDER_000030",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000030/MAP_HIT_NEW.swf",
+      "hashedFile": "262ecd9a4abc8edde9524bd8c6c4ca85",
+      "assetPresent": true
+    },
+    {
+      "id": 505,
+      "name": "Tầng 1 Lục Tiên Cảnh",
+      "type": 2,
+      "resCode": "1015015140105",
+      "resourceBase": "scene/SCENE_FOLDER_140105",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140105/MAP_HIT_NEW.swf",
+      "hashedFile": "28e93797ffe2b5ce03841c11b7e19223",
+      "assetPresent": true
+    },
+    {
+      "id": 506,
+      "name": "Tầng 2 Lục Tiên Cảnh",
+      "type": 2,
+      "resCode": "1015015140106",
+      "resourceBase": "scene/SCENE_FOLDER_140106",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140106/MAP_HIT_NEW.swf",
+      "hashedFile": "b95fb78305b5ba45c6b73a4e5c2f29cb",
+      "assetPresent": true
+    },
+    {
+      "id": 507,
+      "name": "Tầng 3 Lục Tiên Cảnh",
+      "type": 2,
+      "resCode": "1015015140107",
+      "resourceBase": "scene/SCENE_FOLDER_140107",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140107/MAP_HIT_NEW.swf",
+      "hashedFile": "e8f6815f41a3419920b3408aa7e0c7b3",
+      "assetPresent": true
+    },
+    {
+      "id": 508,
+      "name": "Tầng 4 Lục Tiên Cảnh",
+      "type": 2,
+      "resCode": "1015015140108",
+      "resourceBase": "scene/SCENE_FOLDER_140108",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140108/MAP_HIT_NEW.swf",
+      "hashedFile": "64c6b45acfc1541ab2edd5879e40b49c",
+      "assetPresent": true
+    },
+    {
+      "id": 509,
+      "name": "Tầng 5 Lục Tiên Cảnh",
+      "type": 2,
+      "resCode": "1015015140109",
+      "resourceBase": "scene/SCENE_FOLDER_140109",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140109/MAP_HIT_NEW.swf",
+      "hashedFile": "51c31477bf5d0f07687377c92fc074c9",
+      "assetPresent": true
+    },
+    {
+      "id": 47,
+      "name": "Không Gian Ma Chiến",
+      "type": 2,
+      "resCode": "1015015000045",
+      "resourceBase": "scene/SCENE_FOLDER_000045",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000045/MAP_HIT_NEW.swf",
+      "hashedFile": "aca44ed646319e4e64b44d5bfdcf92ef",
+      "assetPresent": true
+    },
+    {
+      "id": 510,
+      "name": "Tầng 1 Lang Huyệt Động",
+      "type": 2,
+      "resCode": "1015015140110",
+      "resourceBase": "scene/SCENE_FOLDER_140110",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140110/MAP_HIT_NEW.swf",
+      "hashedFile": "926a2abc77ac531aaee32f7738a54f15",
+      "assetPresent": true
+    },
+    {
+      "id": 511,
+      "name": "Tầng 2 Lang Huyệt Động",
+      "type": 2,
+      "resCode": "1015015140111",
+      "resourceBase": "scene/SCENE_FOLDER_140111",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140111/MAP_HIT_NEW.swf",
+      "hashedFile": "92af241822ccff4b5f858f68fb380b25",
+      "assetPresent": true
+    },
+    {
+      "id": 512,
+      "name": "Tầng 3 Lang Huyệt Động",
+      "type": 2,
+      "resCode": "1015015140112",
+      "resourceBase": "scene/SCENE_FOLDER_140112",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140112/MAP_HIT_NEW.swf",
+      "hashedFile": "7ac1ddd2264e95d5d2eaef3217375164",
+      "assetPresent": true
+    },
+    {
+      "id": 513,
+      "name": "Tầng 3 Lang Huyệt Động",
+      "type": 2,
+      "resCode": "1015015140113",
+      "resourceBase": "scene/SCENE_FOLDER_140113",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140113/MAP_HIT_NEW.swf",
+      "hashedFile": "c979747ff4622957e477379ed47a8636",
+      "assetPresent": true
+    },
+    {
+      "id": 514,
+      "name": "Tầng 4 Lang Huyệt Động",
+      "type": 2,
+      "resCode": "1015015140114",
+      "resourceBase": "scene/SCENE_FOLDER_140114",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140114/MAP_HIT_NEW.swf",
+      "hashedFile": "690c5b05a28673cd6106b9f3e1305adf",
+      "assetPresent": true
+    },
+    {
+      "id": 53,
+      "name": "Tân Tuyết Địa",
+      "type": 2,
+      "resCode": "1015015000035",
+      "resourceBase": "scene/SCENE_FOLDER_000035",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000035/MAP_HIT_NEW.swf",
+      "hashedFile": "6dc62e57113c7d59aa22fc59bc1b9948",
+      "assetPresent": true
+    },
+    {
+      "id": 44,
+      "name": "Đăng Vân Địa",
+      "type": 2,
+      "resCode": "1015015000044",
+      "resourceBase": "scene/SCENE_FOLDER_000044",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000044/MAP_HIT_NEW.swf",
+      "hashedFile": "d57f81b72cbcc8e6f42b6c61bddfec04",
+      "assetPresent": true
+    },
+    {
+      "id": 140104,
+      "name": "Mật Đạo 3",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 54,
+      "name": "Chiến Trường Bang Hội",
+      "type": 2,
+      "resCode": "1015015000054",
+      "resourceBase": "scene/SCENE_FOLDER_000054",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000054/MAP_HIT_NEW.swf",
+      "hashedFile": "acf17ef06dd30cecd09bd46b801b2e51",
+      "assetPresent": true
+    },
+    {
+      "id": 515,
+      "name": "Ảo Ma Tháp",
+      "type": 2,
+      "resCode": "1015015000048",
+      "resourceBase": "scene/SCENE_FOLDER_000048",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000048/MAP_HIT_NEW.swf",
+      "hashedFile": "5b641f0e2131ad572c89d884876e500d",
+      "assetPresent": true
+    },
+    {
+      "id": 56,
+      "name": "Mị Hoặc Lâm",
+      "type": 2,
+      "resCode": "1015015000056",
+      "resourceBase": "scene/SCENE_FOLDER_000056",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000056/MAP_HIT_NEW.swf",
+      "hashedFile": "c1fc4b495206a27471c1be97a013687e",
+      "assetPresent": true
+    },
+    {
+      "id": 35,
+      "name": "Băng Tuyết Nguyên",
+      "type": 2,
+      "resCode": "1015015000035",
+      "resourceBase": "scene/SCENE_FOLDER_000035",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000035/MAP_HIT_NEW.swf",
+      "hashedFile": "6dc62e57113c7d59aa22fc59bc1b9948",
+      "assetPresent": true
+    },
+    {
+      "id": 517,
+      "name": "Tầng 1 Liệt Diễm Thâm Uyên",
+      "type": 2,
+      "resCode": "1015015140119",
+      "resourceBase": "scene/SCENE_FOLDER_140119",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140119/MAP_HIT_NEW.swf",
+      "hashedFile": "7fa7be7ef75104ac8e22abae8392ba41",
+      "assetPresent": true
+    },
+    {
+      "id": 518,
+      "name": "Tầng 2 Liệt Diễm Thâm Uyên",
+      "type": 2,
+      "resCode": "1015015140120",
+      "resourceBase": "scene/SCENE_FOLDER_140120",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140120/MAP_HIT_NEW.swf",
+      "hashedFile": "ccbe7499cdef0853ea3b0978c65914d3",
+      "assetPresent": true
+    },
+    {
+      "id": 519,
+      "name": "Tầng 3 Liệt Diễm Thâm Uyên",
+      "type": 2,
+      "resCode": "1015015140121",
+      "resourceBase": "scene/SCENE_FOLDER_140121",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140121/MAP_HIT_NEW.swf",
+      "hashedFile": "ebf7cddabcd98bfadd47d016072424cf",
+      "assetPresent": true
+    },
+    {
+      "id": 520,
+      "name": "Tầng 4 Liệt Diễm Thâm Uyên",
+      "type": 2,
+      "resCode": "1015015140122",
+      "resourceBase": "scene/SCENE_FOLDER_140122",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140122/MAP_HIT_NEW.swf",
+      "hashedFile": "0c83cc22cb64337bcb484493612ee9aa",
+      "assetPresent": true
+    },
+    {
+      "id": 516,
+      "name": "Tầng 1 Không Gian Đa Chiều",
+      "type": 2,
+      "resCode": "1015015140115",
+      "resourceBase": "scene/SCENE_FOLDER_140115",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140115/MAP_HIT_NEW.swf",
+      "hashedFile": "49b5cc53e26851a7592d25c741ab74ce",
+      "assetPresent": true
+    },
+    {
+      "id": 57,
+      "name": "Nông Trường Số 1",
+      "type": 2,
+      "resCode": "1015015000057",
+      "resourceBase": "scene/SCENE_FOLDER_000057",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000057/MAP_HIT_NEW.swf",
+      "hashedFile": "786e16871592d14b79966baa80c8443d",
+      "assetPresent": true
+    },
+    {
+      "id": 59,
+      "name": "Giác Đấu Đông Huyền",
+      "type": 2,
+      "resCode": "1015015000054",
+      "resourceBase": "scene/SCENE_FOLDER_000054",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000054/MAP_HIT_NEW.swf",
+      "hashedFile": "acf17ef06dd30cecd09bd46b801b2e51",
+      "assetPresent": true
+    },
+    {
+      "id": 58,
+      "name": "Nông Trường Số 2",
+      "type": 2,
+      "resCode": "1015015000057",
+      "resourceBase": "scene/SCENE_FOLDER_000057",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000057/MAP_HIT_NEW.swf",
+      "hashedFile": "786e16871592d14b79966baa80c8443d",
+      "assetPresent": true
+    },
+    {
+      "id": 61,
+      "name": "Tử Tức Đảo",
+      "type": 2,
+      "resCode": "1015015000061",
+      "resourceBase": "scene/SCENE_FOLDER_000061",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000061/MAP_HIT_NEW.swf",
+      "hashedFile": "96c731999eb90a6939cebf95b1b6d34d",
+      "assetPresent": true
+    },
+    {
+      "id": 60,
+      "name": "Chiến Trường Achilles",
+      "type": 2,
+      "resCode": "1015015000058",
+      "resourceBase": "scene/SCENE_FOLDER_000058",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000058/MAP_HIT_NEW.swf",
+      "hashedFile": "9167f10bf2ac603ee6eb5391f03ed0f6",
+      "assetPresent": true
+    },
+    {
+      "id": 63,
+      "name": "Lễ Đường Hôn Lễ Cao Cấp",
+      "type": 2,
+      "resCode": "1015015000063",
+      "resourceBase": "scene/SCENE_FOLDER_000063",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000063/MAP_HIT_NEW.swf",
+      "hashedFile": "929a5cfdb9df0598b153c3029e143d6e",
+      "assetPresent": true
+    },
+    {
+      "id": 62,
+      "name": "Bản đồ mới ++2",
+      "type": 2,
+      "resCode": "1015015000062",
+      "resourceBase": "scene/SCENE_FOLDER_000062",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000062/MAP_HIT_NEW.swf",
+      "hashedFile": "5b26114c1c11d5e9bf6c4828463d3e35",
+      "assetPresent": true
+    },
+    {
+      "id": 64,
+      "name": "Lễ Đường Hôn Lễ Thông Thường",
+      "type": 2,
+      "resCode": "1015015000064",
+      "resourceBase": "scene/SCENE_FOLDER_000064",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000064/MAP_HIT_NEW.swf",
+      "hashedFile": "bb054ac04ebde67f19b663d30ad1581b",
+      "assetPresent": true
+    },
+    {
+      "id": 65,
+      "name": "Lễ Đường Hôn Lễ Quý Giá",
+      "type": 2,
+      "resCode": "1015015000065",
+      "resourceBase": "scene/SCENE_FOLDER_000065",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000065/MAP_HIT_NEW.swf",
+      "hashedFile": "7f437fa0df30363bae34d2eddaf216bf",
+      "assetPresent": true
+    },
+    {
+      "id": 66,
+      "name": "Khu Hoang Mạc",
+      "type": 2,
+      "resCode": "1015015000014",
+      "resourceBase": "scene/SCENE_FOLDER_000014",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000014/MAP_HIT_NEW.swf",
+      "hashedFile": "38dbedcebf026bb3ab09dea85ee8907b",
+      "assetPresent": true
+    },
+    {
+      "id": 67,
+      "name": "Vĩnh Dạ Cảng",
+      "type": 2,
+      "resCode": "1015015000066",
+      "resourceBase": "scene/SCENE_FOLDER_000066",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000066/MAP_HIT_NEW.swf",
+      "hashedFile": "9789b12f4f61a933a3c745ace13d9d5d",
+      "assetPresent": true
+    },
+    {
+      "id": 68,
+      "name": "Phong Bạo Cốc",
+      "type": 2,
+      "resCode": "1015015000068",
+      "resourceBase": "scene/SCENE_FOLDER_000068",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000068/MAP_HIT_NEW.swf",
+      "hashedFile": "b6e500ee69184d15827b4a2caf4bb0c0",
+      "assetPresent": true
+    },
+    {
+      "id": 69,
+      "name": "Phụ Bản Quỷ Hút Máu",
+      "type": 2,
+      "resCode": "1015015000069",
+      "resourceBase": "scene/SCENE_FOLDER_000069",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000069/MAP_HIT_NEW.swf",
+      "hashedFile": "11b85209216cbe6db9bee9ebcbec8f28",
+      "assetPresent": true
+    },
+    {
+      "id": 70,
+      "name": "Mã Thạch Tuyết",
+      "type": 2,
+      "resCode": "1015015000070",
+      "resourceBase": "scene/SCENE_FOLDER_000070",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000070/MAP_HIT_NEW.swf",
+      "hashedFile": "d26d71237da9781551699f41abe9cc81",
+      "assetPresent": true
+    },
+    {
+      "id": 72,
+      "name": "Đấu Trường Bánh Kem",
+      "type": 2,
+      "resCode": "1015015000035",
+      "resourceBase": "scene/SCENE_FOLDER_000035",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000035/MAP_HIT_NEW.swf",
+      "hashedFile": "6dc62e57113c7d59aa22fc59bc1b9948",
+      "assetPresent": true
+    },
+    {
+      "id": 2004,
+      "name": "Tầng 4 Mê Huyễn Động",
+      "type": 2,
+      "resCode": "1015015140007",
+      "resourceBase": "scene/SCENE_FOLDER_140007",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140007/MAP_HIT_NEW.swf",
+      "hashedFile": "e7fbe3ff3f06a6db6d5db041131f7b35",
+      "assetPresent": true
+    },
+    {
+      "id": 2003,
+      "name": "Tầng 3 Mê Huyễn Động",
+      "type": 2,
+      "resCode": "1015015140005",
+      "resourceBase": "scene/SCENE_FOLDER_140005",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140005/MAP_HIT_NEW.swf",
+      "hashedFile": "b4ca1d3f285ecc28cb2fe37739102d4f",
+      "assetPresent": true
+    },
+    {
+      "id": 521,
+      "name": "Tầng 1 Thế Giới Hải Dương",
+      "type": 2,
+      "resCode": "1015015140123",
+      "resourceBase": "scene/SCENE_FOLDER_140123",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140123/MAP_HIT_NEW.swf",
+      "hashedFile": "642243a3c86a56c9a155fbeb4a9cb468",
+      "assetPresent": true
+    },
+    {
+      "id": 522,
+      "name": "Tầng 2 Thế Giới Hải Dương",
+      "type": 2,
+      "resCode": "1015015140124",
+      "resourceBase": "scene/SCENE_FOLDER_140124",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140124/MAP_HIT_NEW.swf",
+      "hashedFile": "45ac57c3f7b7fb357adcdfa81b3db284",
+      "assetPresent": true
+    },
+    {
+      "id": 523,
+      "name": "Tầng 3 Thế Giới Hải Dương",
+      "type": 2,
+      "resCode": "1015015140125",
+      "resourceBase": "scene/SCENE_FOLDER_140125",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140125/MAP_HIT_NEW.swf",
+      "hashedFile": "77f7fefb310f8832f5f2f41bf32a6542",
+      "assetPresent": true
+    },
+    {
+      "id": 524,
+      "name": "Tầng 4 Thế Giới Hải Dương",
+      "type": 2,
+      "resCode": "1015015140126",
+      "resourceBase": "scene/SCENE_FOLDER_140126",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140126/MAP_HIT_NEW.swf",
+      "hashedFile": "8aa226c89cf098f37949c409d3cb06e6",
+      "assetPresent": true
+    },
+    {
+      "id": 525,
+      "name": "Thành Phố Chìm",
+      "type": 2,
+      "resCode": "1015015140127",
+      "resourceBase": "scene/SCENE_FOLDER_140127",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140127/MAP_HIT_NEW.swf",
+      "hashedFile": "f266536ba03a1f5b910fe1abf692be5c",
+      "assetPresent": true
+    },
+    {
+      "id": 526,
+      "name": "Quỷ Môn Quan",
+      "type": 2,
+      "resCode": "1015015000014",
+      "resourceBase": "scene/SCENE_FOLDER_000014",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000014/MAP_HIT_NEW.swf",
+      "hashedFile": "38dbedcebf026bb3ab09dea85ee8907b",
+      "assetPresent": true
+    },
+    {
+      "id": 527,
+      "name": "Học Viện Đông Huyền",
+      "type": 2,
+      "resCode": "1015015140128",
+      "resourceBase": "scene/SCENE_FOLDER_140128",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140128/MAP_HIT_NEW.swf",
+      "hashedFile": "cb84d0ab2ac272d9d2bc539fce06f96b",
+      "assetPresent": true
+    },
+    {
+      "id": 528,
+      "name": "Đảo Thần Bí",
+      "type": 2,
+      "resCode": "1015015000061",
+      "resourceBase": "scene/SCENE_FOLDER_000061",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000061/MAP_HIT_NEW.swf",
+      "hashedFile": "96c731999eb90a6939cebf95b1b6d34d",
+      "assetPresent": true
+    },
+    {
+      "id": 2005,
+      "name": "Chu Ma Điện",
+      "type": 2,
+      "resCode": "1015015140129",
+      "resourceBase": "scene/SCENE_FOLDER_140129",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140129/MAP_HIT_NEW.swf",
+      "hashedFile": "94655ec5eabfee61ff6efb5282c02996",
+      "assetPresent": true
+    },
+    {
+      "id": 529,
+      "name": "Đông Võ Đài Đông Huyền",
+      "type": 2,
+      "resCode": "1015015000054",
+      "resourceBase": "scene/SCENE_FOLDER_000054",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000054/MAP_HIT_NEW.swf",
+      "hashedFile": "acf17ef06dd30cecd09bd46b801b2e51",
+      "assetPresent": true
+    },
+    {
+      "id": 530,
+      "name": "Tây Võ Đài Đông Huyền",
+      "type": 2,
+      "resCode": "1015015000054",
+      "resourceBase": "scene/SCENE_FOLDER_000054",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000054/MAP_HIT_NEW.swf",
+      "hashedFile": "acf17ef06dd30cecd09bd46b801b2e51",
+      "assetPresent": true
+    },
+    {
+      "id": 2006,
+      "name": "Địa Ngục Dung Nham",
+      "type": 2,
+      "resCode": "1015015140130",
+      "resourceBase": "scene/SCENE_FOLDER_140130",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140130/MAP_HIT_NEW.swf",
+      "hashedFile": "820c625acfd3a78aa823d9eb07be47ec",
+      "assetPresent": true
+    },
+    {
+      "id": 73,
+      "name": "Chiến Trường Dũng Sĩ",
+      "type": 2,
+      "resCode": "1015015000054",
+      "resourceBase": "scene/SCENE_FOLDER_000054",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000054/MAP_HIT_NEW.swf",
+      "hashedFile": "acf17ef06dd30cecd09bd46b801b2e51",
+      "assetPresent": true
+    },
+    {
+      "id": 531,
+      "name": "Tầng 5 Thế Giới Hải Dương",
+      "type": 2,
+      "resCode": "1015015140123",
+      "resourceBase": "scene/SCENE_FOLDER_140123",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140123/MAP_HIT_NEW.swf",
+      "hashedFile": "642243a3c86a56c9a155fbeb4a9cb468",
+      "assetPresent": true
+    },
+    {
+      "id": 2010,
+      "name": "Tầng 1 Sào Huyệt Cương Thi",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 2007,
+      "name": "Mê Trận",
+      "type": 2,
+      "resCode": "1015015002007",
+      "resourceBase": "scene/SCENE_FOLDER_002007",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_002007/MAP_HIT_NEW.swf",
+      "hashedFile": "473962670d3445280e2393dc6f5fe62b",
+      "assetPresent": true
+    },
+    {
+      "id": 2008,
+      "name": "Mê Trận",
+      "type": 2,
+      "resCode": "1015015002008",
+      "resourceBase": "scene/SCENE_FOLDER_002008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_002008/MAP_HIT_NEW.swf",
+      "hashedFile": "feb359773cf9ffea4df9798924f1d589",
+      "assetPresent": true
+    },
+    {
+      "id": 2009,
+      "name": "Mê Trận",
+      "type": 2,
+      "resCode": "1015015002009",
+      "resourceBase": "scene/SCENE_FOLDER_002009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_002009/MAP_HIT_NEW.swf",
+      "hashedFile": "34c630554fe283e851a505351470adf0",
+      "assetPresent": true
+    },
+    {
+      "id": 2011,
+      "name": "Tầng 2 Sào Huyệt Cương Thi",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 2012,
+      "name": "Tầng 3 Sào Huyệt Cương Thi",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 2015,
+      "name": "Chiến Trường Vĩnh Dạ",
+      "type": 2,
+      "resCode": "1015015000066",
+      "resourceBase": "scene/SCENE_FOLDER_000066",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000066/MAP_HIT_NEW.swf",
+      "hashedFile": "9789b12f4f61a933a3c745ace13d9d5d",
+      "assetPresent": true
+    },
+    {
+      "id": 2014,
+      "name": "Vân Đài Trong Mộng",
+      "type": 2,
+      "resCode": "1015015140131",
+      "resourceBase": "scene/SCENE_FOLDER_140131",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140131/MAP_HIT_NEW.swf",
+      "hashedFile": "ef0709c6b61174b44c85fb4e0281c2b2",
+      "assetPresent": true
+    },
+    {
+      "id": 2013,
+      "name": "Xuất Vân Trong Mộng",
+      "type": 2,
+      "resCode": "1015015140128",
+      "resourceBase": "scene/SCENE_FOLDER_140128",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140128/MAP_HIT_NEW.swf",
+      "hashedFile": "cb84d0ab2ac272d9d2bc539fce06f96b",
+      "assetPresent": true
+    },
+    {
+      "id": 532,
+      "name": "Hội Trường Phân Chia",
+      "type": 2,
+      "resCode": "1015015000071",
+      "resourceBase": "scene/SCENE_FOLDER_000071",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000071/MAP_HIT_NEW.swf",
+      "hashedFile": "52d19fd2a85270afaf1f499dc4c21e8c",
+      "assetPresent": true
+    },
+    {
+      "id": 75,
+      "name": "Đấu Trường Tranh Bá",
+      "type": 2,
+      "resCode": "1015015000058",
+      "resourceBase": "scene/SCENE_FOLDER_000058",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000058/MAP_HIT_NEW.swf",
+      "hashedFile": "9167f10bf2ac603ee6eb5391f03ed0f6",
+      "assetPresent": true
+    },
+    {
+      "id": 533,
+      "name": "Ký Ức Tinh Linh Thành",
+      "type": 2,
+      "resCode": "1015015000010",
+      "resourceBase": "scene/SCENE_FOLDER_000010",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000010/MAP_HIT_NEW.swf",
+      "hashedFile": "8b998ea62fde0caa676ca60010a7b37a",
+      "assetPresent": true
+    },
+    {
+      "id": 534,
+      "name": "Sào Huyệt Vua Người Tuyết",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 557,
+      "name": "Ào Cảnh Tầng 20",
+      "type": 2,
+      "resCode": "1015015000031",
+      "resourceBase": "scene/SCENE_FOLDER_000031",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000031/MAP_HIT_NEW.swf",
+      "hashedFile": "e16174c2fced8ecb7d2b672a54cb3cf1",
+      "assetPresent": true
+    },
+    {
+      "id": 556,
+      "name": "Ào Cảnh Tầng 19",
+      "type": 2,
+      "resCode": "1015015000043",
+      "resourceBase": "scene/SCENE_FOLDER_000043",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000043/MAP_HIT_NEW.swf",
+      "hashedFile": "2b127c5f12fcf7de0f44638ce1c2f69e",
+      "assetPresent": true
+    },
+    {
+      "id": 555,
+      "name": "Ào Cảnh Tầng 18",
+      "type": 2,
+      "resCode": "1015015000071",
+      "resourceBase": "scene/SCENE_FOLDER_000071",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000071/MAP_HIT_NEW.swf",
+      "hashedFile": "52d19fd2a85270afaf1f499dc4c21e8c",
+      "assetPresent": true
+    },
+    {
+      "id": 554,
+      "name": "Ào Cảnh Tầng 17",
+      "type": 2,
+      "resCode": "1015015000066",
+      "resourceBase": "scene/SCENE_FOLDER_000066",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000066/MAP_HIT_NEW.swf",
+      "hashedFile": "9789b12f4f61a933a3c745ace13d9d5d",
+      "assetPresent": true
+    },
+    {
+      "id": 553,
+      "name": "Ào Cảnh Tầng 16",
+      "type": 2,
+      "resCode": "1015015000038",
+      "resourceBase": "scene/SCENE_FOLDER_000038",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000038/MAP_HIT_NEW.swf",
+      "hashedFile": "6ce616c61161a9282d6119a06cc51591",
+      "assetPresent": true
+    },
+    {
+      "id": 552,
+      "name": "Ào Cảnh Tầng 15",
+      "type": 2,
+      "resCode": "1015015140127",
+      "resourceBase": "scene/SCENE_FOLDER_140127",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140127/MAP_HIT_NEW.swf",
+      "hashedFile": "f266536ba03a1f5b910fe1abf692be5c",
+      "assetPresent": true
+    },
+    {
+      "id": 551,
+      "name": "Ào Cảnh Tầng 14",
+      "type": 2,
+      "resCode": "1015015000037",
+      "resourceBase": "scene/SCENE_FOLDER_000037",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000037/MAP_HIT_NEW.swf",
+      "hashedFile": "85cf54888652b7a5b4d145a390b55415",
+      "assetPresent": true
+    },
+    {
+      "id": 550,
+      "name": "Ào Cảnh Tầng 13",
+      "type": 2,
+      "resCode": "1015015000036",
+      "resourceBase": "scene/SCENE_FOLDER_000036",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000036/MAP_HIT_NEW.swf",
+      "hashedFile": "93b112353e577d04e70954698dc3c76c",
+      "assetPresent": true
+    },
+    {
+      "id": 549,
+      "name": "Ào Cảnh Tầng 12",
+      "type": 2,
+      "resCode": "1015015000030",
+      "resourceBase": "scene/SCENE_FOLDER_000030",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000030/MAP_HIT_NEW.swf",
+      "hashedFile": "262ecd9a4abc8edde9524bd8c6c4ca85",
+      "assetPresent": true
+    },
+    {
+      "id": 548,
+      "name": "Ào Cảnh Tầng 11",
+      "type": 2,
+      "resCode": "1015015000033",
+      "resourceBase": "scene/SCENE_FOLDER_000033",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000033/MAP_HIT_NEW.swf",
+      "hashedFile": "bb877dc022884c6bb409c748b0d34a14",
+      "assetPresent": true
+    },
+    {
+      "id": 547,
+      "name": "Ào Cảnh Tầng 10",
+      "type": 2,
+      "resCode": "1015015000026",
+      "resourceBase": "scene/SCENE_FOLDER_000026",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000026/MAP_HIT_NEW.swf",
+      "hashedFile": "a498e364a6c255f62401477f2f1bd639",
+      "assetPresent": true
+    },
+    {
+      "id": 546,
+      "name": "Ào Cảnh Tầng 9",
+      "type": 2,
+      "resCode": "1015015000024",
+      "resourceBase": "scene/SCENE_FOLDER_000024",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000024/MAP_HIT_NEW.swf",
+      "hashedFile": "a45140a99ef464932e897549d60c44c4",
+      "assetPresent": true
+    },
+    {
+      "id": 545,
+      "name": "Ào Cảnh Tầng 8",
+      "type": 2,
+      "resCode": "1015015000010",
+      "resourceBase": "scene/SCENE_FOLDER_000010",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000010/MAP_HIT_NEW.swf",
+      "hashedFile": "8b998ea62fde0caa676ca60010a7b37a",
+      "assetPresent": true
+    },
+    {
+      "id": 544,
+      "name": "Ào Cảnh Tầng 7",
+      "type": 2,
+      "resCode": "1015015000020",
+      "resourceBase": "scene/SCENE_FOLDER_000020",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000020/MAP_HIT_NEW.swf",
+      "hashedFile": "bd96ebcfa3bf693004896433c2628fe6",
+      "assetPresent": true
+    },
+    {
+      "id": 543,
+      "name": "Ào Cảnh Tầng 6",
+      "type": 2,
+      "resCode": "1015015000019",
+      "resourceBase": "scene/SCENE_FOLDER_000019",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000019/MAP_HIT_NEW.swf",
+      "hashedFile": "e1b30864ddebcbaba4f9848aba517616",
+      "assetPresent": true
+    },
+    {
+      "id": 542,
+      "name": "Ào Cảnh Tầng 5",
+      "type": 2,
+      "resCode": "1015015000007",
+      "resourceBase": "scene/SCENE_FOLDER_000007",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000007/MAP_HIT_NEW.swf",
+      "hashedFile": "87cdbe15dd08078ae24f0f45d198ceea",
+      "assetPresent": true
+    },
+    {
+      "id": 541,
+      "name": "Ào Cảnh Tầng 4",
+      "type": 2,
+      "resCode": "1015015000009",
+      "resourceBase": "scene/SCENE_FOLDER_000009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000009/MAP_HIT_NEW.swf",
+      "hashedFile": "0c66ff6b0971480f9b2152ea8117c886",
+      "assetPresent": true
+    },
+    {
+      "id": 540,
+      "name": "Ào Cảnh Tầng 3",
+      "type": 2,
+      "resCode": "1015015000017",
+      "resourceBase": "scene/SCENE_FOLDER_000017",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000017/MAP_HIT_NEW.swf",
+      "hashedFile": "05cb55109c155d4c29a407abd286784a",
+      "assetPresent": true
+    },
+    {
+      "id": 539,
+      "name": "Ào Cảnh Tầng 2",
+      "type": 2,
+      "resCode": "1015015000015",
+      "resourceBase": "scene/SCENE_FOLDER_000015",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000015/MAP_HIT_NEW.swf",
+      "hashedFile": "c112094b48521c9c4995569c1ba9000e",
+      "assetPresent": true
+    },
+    {
+      "id": 538,
+      "name": "Ào Cảnh Tầng 1",
+      "type": 2,
+      "resCode": "1015015000003",
+      "resourceBase": "scene/SCENE_FOLDER_000003",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000003/MAP_HIT_NEW.swf",
+      "hashedFile": "66624b210b567f6e32ce14b4859b81cf",
+      "assetPresent": true
+    },
+    {
+      "id": 537,
+      "name": "Phòng Chờ 3",
+      "type": 2,
+      "resCode": "1015015140129",
+      "resourceBase": "scene/SCENE_FOLDER_140129",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140129/MAP_HIT_NEW.swf",
+      "hashedFile": "94655ec5eabfee61ff6efb5282c02996",
+      "assetPresent": true
+    },
+    {
+      "id": 536,
+      "name": "Phòng Chờ 2",
+      "type": 2,
+      "resCode": "1015015140129",
+      "resourceBase": "scene/SCENE_FOLDER_140129",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140129/MAP_HIT_NEW.swf",
+      "hashedFile": "94655ec5eabfee61ff6efb5282c02996",
+      "assetPresent": true
+    },
+    {
+      "id": 535,
+      "name": "Phòng Chờ 1",
+      "type": 2,
+      "resCode": "1015015140129",
+      "resourceBase": "scene/SCENE_FOLDER_140129",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140129/MAP_HIT_NEW.swf",
+      "hashedFile": "94655ec5eabfee61ff6efb5282c02996",
+      "assetPresent": true
+    },
+    {
+      "id": 77,
+      "name": "Phòng Trò Chuyện",
+      "type": 2,
+      "resCode": "1015015000071",
+      "resourceBase": "scene/SCENE_FOLDER_000071",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000071/MAP_HIT_NEW.swf",
+      "hashedFile": "52d19fd2a85270afaf1f499dc4c21e8c",
+      "assetPresent": true
+    },
+    {
+      "id": 76,
+      "name": "Quảng Trường Kỳ Thạch",
+      "type": 2,
+      "resCode": "1015015140132",
+      "resourceBase": "scene/SCENE_FOLDER_140132",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140132/MAP_HIT_NEW.swf",
+      "hashedFile": "8388bccc37a5faebf28efd010fb8f013",
+      "assetPresent": true
+    },
+    {
+      "id": 576,
+      "name": "Tầng 15 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 575,
+      "name": "Tầng 14 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 574,
+      "name": "Tầng 13 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 573,
+      "name": "Tầng 12 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 572,
+      "name": "Tầng 11 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 571,
+      "name": "Tầng 10 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 570,
+      "name": "Tầng 9 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 569,
+      "name": "Tầng 8 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 568,
+      "name": "Tầng 7 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140008",
+      "resourceBase": "scene/SCENE_FOLDER_140008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140008/MAP_HIT_NEW.swf",
+      "hashedFile": "760f5caa814c2e644ebd55295e49ab29",
+      "assetPresent": true
+    },
+    {
+      "id": 567,
+      "name": "Tầng 6 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 566,
+      "name": "Tầng 5 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 565,
+      "name": "Tầng 4 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 564,
+      "name": "Tầng 3 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 563,
+      "name": "Tầng 2 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 562,
+      "name": "Tầng 1 Không Gian Mê Đồ",
+      "type": 2,
+      "resCode": "1015015140009",
+      "resourceBase": "scene/SCENE_FOLDER_140009",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140009/MAP_HIT_NEW.swf",
+      "hashedFile": "91a6e91d881c7e7530a6805d174de0ea",
+      "assetPresent": true
+    },
+    {
+      "id": 561,
+      "name": "Không Gian Dũng Khí",
+      "type": 2,
+      "resCode": "1015015000058",
+      "resourceBase": "scene/SCENE_FOLDER_000058",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000058/MAP_HIT_NEW.swf",
+      "hashedFile": "9167f10bf2ac603ee6eb5391f03ed0f6",
+      "assetPresent": true
+    },
+    {
+      "id": 560,
+      "name": "Không Gian Vận Mệnh",
+      "type": 2,
+      "resCode": "1015015140122",
+      "resourceBase": "scene/SCENE_FOLDER_140122",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140122/MAP_HIT_NEW.swf",
+      "hashedFile": "0c83cc22cb64337bcb484493612ee9aa",
+      "assetPresent": true
+    },
+    {
+      "id": 559,
+      "name": "Không Gian Tín Niệm",
+      "type": 2,
+      "resCode": "1015015000043",
+      "resourceBase": "scene/SCENE_FOLDER_000043",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000043/MAP_HIT_NEW.swf",
+      "hashedFile": "2b127c5f12fcf7de0f44638ce1c2f69e",
+      "assetPresent": true
+    },
+    {
+      "id": 558,
+      "name": "Không Gian Luân Hồi",
+      "type": 2,
+      "resCode": "1015015140115",
+      "resourceBase": "scene/SCENE_FOLDER_140115",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140115/MAP_HIT_NEW.swf",
+      "hashedFile": "49b5cc53e26851a7592d25c741ab74ce",
+      "assetPresent": true
+    },
+    {
+      "id": 78,
+      "name": "Chiến Trường Tula",
+      "type": 2,
+      "resCode": "1015015140133",
+      "resourceBase": "scene/SCENE_FOLDER_140133",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140133/MAP_HIT_NEW.swf",
+      "hashedFile": "f20969c8ef0cb23f907b5bd821795e2f",
+      "assetPresent": true
+    },
+    {
+      "id": 577,
+      "name": "Tầng 2 Không Gian Đa Chiều",
+      "type": 2,
+      "resCode": "1015015000045",
+      "resourceBase": "scene/SCENE_FOLDER_000045",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000045/MAP_HIT_NEW.swf",
+      "hashedFile": "aca44ed646319e4e64b44d5bfdcf92ef",
+      "assetPresent": true
+    },
+    {
+      "id": 87,
+      "name": "Ảo Địa Tiêu Trừ",
+      "type": 2,
+      "resCode": "1015015140142",
+      "resourceBase": "scene/SCENE_FOLDER_140142",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140142/MAP_HIT_NEW.swf",
+      "hashedFile": "95dfc4b2d27e2fe40eee38336a766f8b",
+      "assetPresent": true
+    },
+    {
+      "id": 86,
+      "name": "Hành Lang Vô Tận  - Luân Hồi",
+      "type": 2,
+      "resCode": "1015015140141",
+      "resourceBase": "scene/SCENE_FOLDER_140141",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140141/MAP_HIT_NEW.swf",
+      "hashedFile": "b3766a0f7b98eeb1d9ca798788f08d0e",
+      "assetPresent": true
+    },
+    {
+      "id": 85,
+      "name": "Hành Lang Vô Tận  - Thâm Uyên",
+      "type": 2,
+      "resCode": "1015015140140",
+      "resourceBase": "scene/SCENE_FOLDER_140140",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140140/MAP_HIT_NEW.swf",
+      "hashedFile": "3e14aeb6edf3d0850f4e63e9766563c8",
+      "assetPresent": true
+    },
+    {
+      "id": 84,
+      "name": "Hành Lang Vô Tận  - Địa Ngục",
+      "type": 2,
+      "resCode": "1015015140139",
+      "resourceBase": "scene/SCENE_FOLDER_140139",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140139/MAP_HIT_NEW.swf",
+      "hashedFile": "fffa7f3160a6ada514368a4c1419a93d",
+      "assetPresent": true
+    },
+    {
+      "id": 83,
+      "name": "Hành Lang Vô Tận  - Đoạn Không",
+      "type": 2,
+      "resCode": "1015015140138",
+      "resourceBase": "scene/SCENE_FOLDER_140138",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140138/MAP_HIT_NEW.swf",
+      "hashedFile": "5a8dba3a0f9d0f577f9c0de7c1542e89",
+      "assetPresent": true
+    },
+    {
+      "id": 82,
+      "name": "Hành Lang Vô Tận  - Quyết Định",
+      "type": 2,
+      "resCode": "1015015140137",
+      "resourceBase": "scene/SCENE_FOLDER_140137",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140137/MAP_HIT_NEW.swf",
+      "hashedFile": "d4cd3e71094286d3a5f5da08b32c62eb",
+      "assetPresent": true
+    },
+    {
+      "id": 81,
+      "name": "Hành Lang Vô Tận  - Băng Lửa",
+      "type": 2,
+      "resCode": "1015015140136",
+      "resourceBase": "scene/SCENE_FOLDER_140136",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140136/MAP_HIT_NEW.swf",
+      "hashedFile": "668dd0b56517e2e5a858469c8a347d24",
+      "assetPresent": true
+    },
+    {
+      "id": 80,
+      "name": "Hành Lang Vô Tận  - Hỏa Diệm",
+      "type": 2,
+      "resCode": "1015015140135",
+      "resourceBase": "scene/SCENE_FOLDER_140135",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140135/MAP_HIT_NEW.swf",
+      "hashedFile": "482ac67578492808a48d58c84f77d0ca",
+      "assetPresent": true
+    },
+    {
+      "id": 79,
+      "name": "Hành Lang Vô Tận  - Khởi Trình",
+      "type": 2,
+      "resCode": "1015015140134",
+      "resourceBase": "scene/SCENE_FOLDER_140134",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140134/MAP_HIT_NEW.swf",
+      "hashedFile": "1353b2e17dd76c670e7fe74324f35e2e",
+      "assetPresent": true
+    },
+    {
+      "id": 110,
+      "name": "Huyết Sắc Cổ Bích",
+      "type": 2,
+      "resCode": "1015015000110",
+      "resourceBase": "scene/SCENE_FOLDER_000110",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000110/MAP_HIT_NEW.swf",
+      "hashedFile": "adc244bca1aa9e662fce12d3f3a02f9a",
+      "assetPresent": true
+    },
+    {
+      "id": 580,
+      "name": "Ác Ma Đảo",
+      "type": 2,
+      "resCode": "1015015140146",
+      "resourceBase": "scene/SCENE_FOLDER_140146",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140146/MAP_HIT_NEW.swf",
+      "hashedFile": "757eed83139ef6c638d202c8ce15b803",
+      "assetPresent": true
+    },
+    {
+      "id": 579,
+      "name": "Thế Giới Chân Lý",
+      "type": 2,
+      "resCode": "1015015140145",
+      "resourceBase": "scene/SCENE_FOLDER_140145",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140145/MAP_HIT_NEW.swf",
+      "hashedFile": "05aae1c71e0371e9c30de14d14fb1954",
+      "assetPresent": true
+    },
+    {
+      "id": 578,
+      "name": "Rừng Rậm Số",
+      "type": 2,
+      "resCode": "1015015140144",
+      "resourceBase": "scene/SCENE_FOLDER_140144",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140144/MAP_HIT_NEW.swf",
+      "hashedFile": "48acf81cfe0a08f57dc2f17808035a95",
+      "assetPresent": true
+    },
+    {
+      "id": 88,
+      "name": "Thiên Không Thành",
+      "type": 2,
+      "resCode": "1015015140143",
+      "resourceBase": "scene/SCENE_FOLDER_140143",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140143/MAP_HIT_NEW.swf",
+      "hashedFile": "28fdc8071508ac2084d507f165edcfc7",
+      "assetPresent": true
+    },
+    {
+      "id": 581,
+      "name": "Hàng Lang Nguyên Tố",
+      "type": 2,
+      "resCode": "1015015140134",
+      "resourceBase": "scene/SCENE_FOLDER_140134",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140134/MAP_HIT_NEW.swf",
+      "hashedFile": "1353b2e17dd76c670e7fe74324f35e2e",
+      "assetPresent": true
+    },
+    {
+      "id": 582,
+      "name": "Vùng Đất Cạm Bẫy",
+      "type": 2,
+      "resCode": "1015015002008",
+      "resourceBase": "scene/SCENE_FOLDER_002008",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_002008/MAP_HIT_NEW.swf",
+      "hashedFile": "feb359773cf9ffea4df9798924f1d589",
+      "assetPresent": true
+    },
+    {
+      "id": 583,
+      "name": "Không Gian Bí Mật",
+      "type": 2,
+      "resCode": "1015015140129",
+      "resourceBase": "scene/SCENE_FOLDER_140129",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140129/MAP_HIT_NEW.swf",
+      "hashedFile": "94655ec5eabfee61ff6efb5282c02996",
+      "assetPresent": true
+    },
+    {
+      "id": 584,
+      "name": "Hành Lang Nguy Hiểm",
+      "type": 2,
+      "resCode": "1015015000068",
+      "resourceBase": "scene/SCENE_FOLDER_000068",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000068/MAP_HIT_NEW.swf",
+      "hashedFile": "b6e500ee69184d15827b4a2caf4bb0c0",
+      "assetPresent": true
+    },
+    {
+      "id": 585,
+      "name": "Tiểu Đảo Cô Lập",
+      "type": 2,
+      "resCode": "1015015140122",
+      "resourceBase": "scene/SCENE_FOLDER_140122",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140122/MAP_HIT_NEW.swf",
+      "hashedFile": "0c83cc22cb64337bcb484493612ee9aa",
+      "assetPresent": true
+    },
+    {
+      "id": 586,
+      "name": "Tháp Trí Tuệ",
+      "type": 2,
+      "resCode": "1015015000048",
+      "resourceBase": "scene/SCENE_FOLDER_000048",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000048/MAP_HIT_NEW.swf",
+      "hashedFile": "5b641f0e2131ad572c89d884876e500d",
+      "assetPresent": true
+    },
+    {
+      "id": 587,
+      "name": "Không Gian Tĩnh Mịch",
+      "type": 2,
+      "resCode": "1015015000050",
+      "resourceBase": "scene/SCENE_FOLDER_000050",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000050/MAP_HIT_NEW.swf",
+      "hashedFile": "548d549334f350ff5b13431dd742c5dd",
+      "assetPresent": true
+    },
+    {
+      "id": 588,
+      "name": "Thủ Vệ Viễn Cổ",
+      "type": 2,
+      "resCode": "1015015000045",
+      "resourceBase": "scene/SCENE_FOLDER_000045",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_000045/MAP_HIT_NEW.swf",
+      "hashedFile": "aca44ed646319e4e64b44d5bfdcf92ef",
+      "assetPresent": true
+    },
+    {
+      "id": 150001,
+      "name": "Thách Đấu Tốc Độ",
+      "type": 2,
+      "resCode": "1015015150001",
+      "resourceBase": "scene/SCENE_FOLDER_150001",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_150001/MAP_HIT_NEW.swf",
+      "hashedFile": "d43c93f903485ff0444b2825f2a7a108",
+      "assetPresent": true
+    },
+    {
+      "id": 604,
+      "name": "Tầng 5 Sự kiện Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140104",
+      "resourceBase": "scene/SCENE_FOLDER_140104",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140104/MAP_HIT_NEW.swf",
+      "hashedFile": "09ef1eab8cd1109cd1bf7208da3ddf37",
+      "assetPresent": true
+    },
+    {
+      "id": 603,
+      "name": "Tầng 4 Sự kiện Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140103",
+      "resourceBase": "scene/SCENE_FOLDER_140103",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140103/MAP_HIT_NEW.swf",
+      "hashedFile": "2fd067ebc0b2c32065094f8b3d3f4fb9",
+      "assetPresent": true
+    },
+    {
+      "id": 602,
+      "name": "Tầng 3 Sự kiện Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140102",
+      "resourceBase": "scene/SCENE_FOLDER_140102",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140102/MAP_HIT_NEW.swf",
+      "hashedFile": "affd161a2f9cbdc2495baabb8e25d52b",
+      "assetPresent": true
+    },
+    {
+      "id": 600,
+      "name": "Tầng 1 Sự kiện Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140100",
+      "resourceBase": "scene/SCENE_FOLDER_140100",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140100/MAP_HIT_NEW.swf",
+      "hashedFile": "3b1e2e31d84dfa6ad802fad379df8925",
+      "assetPresent": true
+    },
+    {
+      "id": 601,
+      "name": "Tầng 2 Sự kiện Kho Báu Đại Mạc",
+      "type": 2,
+      "resCode": "1015015140101",
+      "resourceBase": "scene/SCENE_FOLDER_140101",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_140101/MAP_HIT_NEW.swf",
+      "hashedFile": "feaaa55e983005daa5cdd8244504f3b7",
+      "assetPresent": true
+    },
+    {
+      "id": 150002,
+      "name": "Trả Lời Ăn Ý",
+      "type": 2,
+      "resCode": "1015015150002",
+      "resourceBase": "scene/SCENE_FOLDER_150002",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_150002/MAP_HIT_NEW.swf",
+      "hashedFile": "62c28dcf7d5cb7d234eda1c4738338de",
+      "assetPresent": true
+    },
+    {
+      "id": 150003,
+      "name": "Huấn Luyện Cân Bằng",
+      "type": 2,
+      "resCode": "1015015150003",
+      "resourceBase": "scene/SCENE_FOLDER_150003",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_150003/MAP_HIT_NEW.swf",
+      "hashedFile": "4a23ed527beb0f1da2b24aca7e5ff739",
+      "assetPresent": true
+    },
+    {
+      "id": 150004,
+      "name": "Hộp Quà Bí Ẩn",
+      "type": 2,
+      "resCode": "1015015150001",
+      "resourceBase": "scene/SCENE_FOLDER_150001",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_150001/MAP_HIT_NEW.swf",
+      "hashedFile": "d43c93f903485ff0444b2825f2a7a108",
+      "assetPresent": true
+    },
+    {
+      "id": 150005,
+      "name": "Bắn Tỉa Chuẩn Xác",
+      "type": 2,
+      "resCode": "1015015150002",
+      "resourceBase": "scene/SCENE_FOLDER_150002",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_150002/MAP_HIT_NEW.swf",
+      "hashedFile": "62c28dcf7d5cb7d234eda1c4738338de",
+      "assetPresent": true
+    },
+    {
+      "id": 150006,
+      "name": "Kiểm Tra Chiến Lực",
+      "type": 2,
+      "resCode": "1015015150003",
+      "resourceBase": "scene/SCENE_FOLDER_150003",
+      "hitTestLogicalPath": "resource/scene/SCENE_FOLDER_150003/MAP_HIT_NEW.swf",
+      "hashedFile": "4a23ed527beb0f1da2b24aca7e5ff739",
+      "assetPresent": true
+    }
+  ]
+}
