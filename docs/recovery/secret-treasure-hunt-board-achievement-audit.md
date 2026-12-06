@@ -72,3 +72,40 @@ The board counts and positions are direct counts of the exported `TBL_MEVENT_MAP
 The NPC export rows referenced by the event catalogue (IDs 2335–2350) are type `29` placeholder/display records on virtual map `999`. They provide labels and resource codes for the event cells, but their `scriptOff` and `skill` fields are empty. The three special-creature cell records reference NPC IDs 2348–2350, but those rows are not battle definitions. Likewise, the chest, silver, EXP, spring, trap, and transfer NPC rows are presentation placeholders.
 
 Consequently, the NPC rows cannot be used to reconstruct combat opponents, random rewards, currency amounts, or trap timing. Those rules must come from the original server-side event implementation or another authoritative event script/config source.
+
+
+## Sirius implementation status (server-side)
+
+A direct source inspection after the client audit found these current components:
+
+| Component | Current implementation | Status |
+|---|---|---|
+| `getSecretTreasureHuntData` | Registered RTMP handler loads persisted state and sends `onGetData(data, canPlay, autoPlay)` | Initial snapshot only |
+| State persistence | `internal/application/treasurehunt/Service` reads/writes `FeatureSecretTreasureHunt` in character feature-state storage | Persistence only |
+| Initial state | `AtGridNum=1`, zero dice, empty visited cells and overrides, can play=true | Safe placeholder defaults |
+| `sthPlayIsInGroup` | Legacy handler returns `{openflag:false, group:false}` | Intentionally closed |
+| Movement / roll | No registered implementation found for `SecretTreasureHuntGo` or `SecretTreasureHuntGoXY` | Missing |
+| Post-animation sync | No registered implementation found for `afterSTHPlayerStop` | Missing |
+| Dice purchase / checkbox | No registered implementation found for `buySecTreaHuntSZ` or `setSTHIfCheck` | Missing |
+| Results / ranking | No registered implementation found for `getSTHScoreRank`, `getSTHSpeedRank`, or result callbacks | Missing |
+| Help / penalty release | No registered implementation found for friend-help or gold-release RPCs | Missing |
+| Automatic play | No registered implementation found for the auto-play RPC family | Missing |
+| Achievement integration | No category-507 event hook for ranking or completion time | Missing |
+
+The current `State.Validate` checks board position, dice non-negativity, the 50-purchase display bound, penalty code range, visited cells, and override cell IDs. These are data-shape checks only. They do not implement turn resolution, random events, dice purchase, reward grants, timers, score calculation, or leaderboard persistence.
+
+The legacy backlog registration is deliberately a compatibility layer for older activity RPCs; it does not register the Secret Treasure Hunt gameplay methods. Do not mistake the working initial payload for a working activity.
+
+## Safe next implementation boundary
+
+The next code change should not guess game rules. First obtain authoritative scoring/reward/penalty/schedule data. Then implement the server as a transactional state machine with:
+- server-generated dice rolls and movement;
+- server-owned position and visited-cell state;
+- one-time processing of a landed cell;
+- idempotent `afterSTHPlayerStop` handling;
+- atomic reward and dice updates;
+- explicit penalty expiry and validated release/help flows;
+- authoritative finalization and leaderboard snapshots;
+- category-507 achievement updates only after verified score/time criteria.
+
+Until then, keep `sthPlayIsInGroup` closed. The existing zero-dice initial state is not permission to create a free-play loop, and enabling entry without movement handlers would expose a nonfunctional panel.
