@@ -232,7 +232,7 @@ func TestDatabaseRunInTransaction_CommitRollbackAndNestedCallbacks(t *testing.T)
 		if !AfterCommit(txCtx, func() { callbacks++ }) {
 			t.Fatal("expected after-commit callback to be registered")
 		}
-		if _, err := pool.Exec(txCtx, "insert into public.transaction_context_test(id, value) values ($1, 'rollback')", id); err != nil {
+		if _, err := exec(txCtx, pool, "insert into public.transaction_context_test(id, value) values ($1, 'rollback')", id); err != nil {
 			return err
 		}
 		return sentinel
@@ -262,7 +262,7 @@ func TestDatabaseRunInTransaction_CommitRollbackAndNestedCallbacks(t *testing.T)
 			if !AfterCommit(nestedCtx, func() { callbacks++ }) {
 				t.Fatal("expected nested callback to reuse outer callback queue")
 			}
-			_, err := pool.Exec(nestedCtx, "insert into public.transaction_context_test(id, value) values ($1, 'commit')", id)
+			_, err := exec(nestedCtx, pool, "insert into public.transaction_context_test(id, value) values ($1, 'commit')", id)
 			return err
 		})
 	})
