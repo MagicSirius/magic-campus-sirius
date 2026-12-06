@@ -20,7 +20,7 @@ begin
     if p_character_id is null or p_character_id <= 0 then
         raise exception 'invalid_character_id';
     end if;
-    if p_ranking_type not in ('score', 'speed') then
+    if p_ranking_type is null or p_ranking_type not in ('score', 'speed') then
         raise exception 'invalid_ranking_type';
     end if;
 
