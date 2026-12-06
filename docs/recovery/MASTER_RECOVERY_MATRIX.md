@@ -186,3 +186,36 @@ Esta seção registra inspeção direta de arquivos do branch padrão após a cr
 - Reconciliar o estado atual de correio/leilão e ranking com possíveis branches/commits posteriores antes de abrir plano de implementação.
 
 **Resultado desta passada:** foram identificadas lacunas reais e corrigidos falsos positivos relevantes. Nenhum código de runtime, migration, dado do Supabase ou configuração Railway foi alterado.
+
+
+### 9.5 Segundo cruzamento — revisão de lacunas antigas contra o código atual
+
+O inventário `docs/details.md` mistura snapshots antigos com informações posteriores. As linhas abaixo foram verificadas diretamente nos handlers atuais e na composição de `cmd/gameserver/main.go`; portanto, a classificação antiga deve ser substituída.
+
+| Família citada como ausente em `docs/details.md` | Evidência atual | Classificação de reconciliação |
+|---|---|---|
+| Pedras de talento pet | `handlers/pettalent/handler.go` registra 9 RPCs: initTalentPanelData, upTalentSlotLv, arrangeTalentBag, resetTalentSlot, breakTalentStone, fillTalentStone, takeOffTalentStone, moveStoneBagToBag, upTalentStone. `main.go` registra o handler. | Implementação e registro presentes; não é lacuna de ausência. Validar operações no cliente. |
+| Alma / Soul Gem | `handlers/soul/handler.go` registra openBag, lockSoul, soulLevelUp, putInToExp, transformExp, preySoul, exchangeSoul, putSoulToBag, openPetSoulBag, moveSoul. Serviço documenta persistência de personagem e pet. `main.go` registra o handler. | Implementação e registro presentes; lista antiga de RPCs estava incompleta/desatualizada. Validar callbacks e persistência. |
+| PRS / Alma Verdadeira do Pet | `handlers/prs/handler.go` registra 14 operações, incluindo initPRSPanel, addSoulTreeLvl, replace/cancel/activate, move/exchange, coletas e swaps. | Grande parte recuperada e registrada. Não marcar o sistema inteiro como ausente; ainda verificar explicitamente as operações marcadas DEFERRED na documentação de serviço e tabelas de coleta. |
+| Despertar | `handlers/awaken/handler.go` registra awakening, ensureBuyAwaken, addAwakenPoint e reduceAwakenPoint. Serviço e handler possuem fluxo de evolução e atualização de atributos. | Implementação presente. Não confundir com lacunas antigas do relatório que listavam apenas parte do fluxo. Exige QA de probabilidades, consumo e bônus. |
+| Pedra de talento pet / Pedra pet | `handlers/petstone/handler.go` registra initPetStonePanel, composePetStone, absorbPetStone, resolvePetStone, petStoneSet, removePetStone, getPetStoneByEid, changePetStoneEnergy. | Implementação e registro presentes; não é ausência total. |
+| Fadas | `handlers/fairy/handler.go` registra 12 RPCs de painel, crescimento, habilidades, estado e recursos. | Implementação e registro presentes; não é ausência total. |
+| Asas | Pesquisa dedicada de 2026-12-02 examinou os fontes Flash e não encontrou handlers Go para addWingFeather/addWingHole/addWingStar/wingJoin/featherUpdate etc.; item type 518 segue em phase4Stubs. | Lacuna confirmada no levantamento especializado; manter pendente. |
+| Labirinto e Trials | Buscas por grupos de RPCs não localizaram handlers Go atuais; só referências ao catálogo antigo `docs/details.md`. | Forte indício de ausência, mas requer busca por aliases/nomes alternativos e revisão de eventuais registradores genéricos antes de fechar. |
+| World boss e bloody battle | As buscas por RPCs de world boss localizaram apenas comentários de stubs antigos, não handlers ativos. | Forte indício de ausência; conferir aliases, eventos agendados e tabelas antes de encerrar. |
+| MCZD / Monster Challenge Zone | Não foram encontrados handlers atuais para startFightMCZD/getMCZDConf/getMCZDData/MCZDAddMoreTime/replayMCZDFight. | Forte indício de ausência; conferir variações de caixa/nomes alternativos e integração de combate. |
+
+### 9.6 Comportamento importante do dispatcher
+
+A implementação atual de `RPCDispatcher.Register` faz atribuição direta `d.handlers[method] = handler`. Portanto, **o último registrador vence silenciosamente**. Não há erro de duplicidade nem alerta. Isso confirma o risco encontrado para `getGuildInfo`/ `getGuildList` e exige que o diff automatizado seja baseado na ordem real de chamadas em `cmd/gameserver/main.go`, não apenas na existência textual de um `Register`.
+
+O dispatcher também aplica rate-limit antes de localizar/executar o handler e registra argumentos completos em métodos não quiet. Isso deve ser incluído na matriz de comportamento e na futura revisão de segurança; não alterar nesta etapa.
+
+### 9.7 Correções de classificação prioritárias desta passada
+
+- Remover da lista de "não registrados" as famílias Pet Talent, Soul Gem, PRS, Awakening, Pet Stone e Fairy, substituindo por status de implementação presente + QA/pendências específicas.
+- Manter asas como lacuna confirmada, apoiada por pesquisa dedicada dos fontes Flash e pelo stub do item type 518.
+- Não declarar labirinto, Trials, World Boss, Bloody Battle ou MCZD como ausência definitiva até excluir aliases e registradores alternativos.
+- Não usar `docs/details.md` como fotografia do HEAD: o arquivo declara geração em 2026-05-16, enquanto existem implementações documentadas e arquivos atuais posteriores.
+
+**Resultado da segunda passada:** seis famílias anteriormente classificadas como ausentes têm handlers atuais; asas permanece uma lacuna comprovada; cinco grandes famílias de conteúdo mundial/competitivo permanecem sob confirmação final. Nenhuma alteração funcional foi feita.
