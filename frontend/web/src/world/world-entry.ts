@@ -84,11 +84,11 @@ export class SiriusWorldEntry {
       this.update({ status: "loading-scene", playerData, mapId });
 
       // SceneLogin derives the authoritative map from the authenticated character.
-      await this.lobby["session"].gateway.rpc("scene", "sceneLogin", []);
+      await this.lobby.rpc("sceneLogin", []);
       await Promise.all([
-        this.lobby["session"].gateway.rpc("scene", "createNpcs", []),
-        this.lobby["session"].gateway.rpc("scene", "createBoss", []),
-        this.lobby["session"].gateway.rpc("scene", "createChars", []),
+        this.lobby.rpc("createNpcs", []),
+        this.lobby.rpc("createBoss", []),
+        this.lobby.rpc("createChars", []),
       ]);
       const required = ["onSceneLogin", "onCreateCharactor", "onCreateNpcs", "onCreateBoss", "onCreateChars"];
       const missing = required.filter((method) => !this.sceneCallbacks.has(method));
