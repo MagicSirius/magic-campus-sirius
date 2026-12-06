@@ -61,13 +61,20 @@ func (s *PremiumService) GrantDailyLoginPMExp(ctx context.Context, characterID i
 	}
 
 	delta := pmDailyLoginExpReward[char.VIPType]
+	if char.VIPType >= 3 {
+		delta = 2000
+	}
 	if delta <= 0 {
 		return nil, nil
 	}
 
 	// Use the server-local calendar date (including year) so the daily reward
 	// resets exactly at local midnight and cannot collide across years.
-	currentDay := now.Format("2006-01-02")
+	loc, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		return nil, err
+	}
+	currentDay := now.In(loc).Format("2006-01-02")
 	if pmDailyLoginGrantedToday(char.PMProcessData, currentDay) {
 		return nil, nil
 	}
