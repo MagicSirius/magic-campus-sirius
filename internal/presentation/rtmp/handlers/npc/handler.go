@@ -23,6 +23,7 @@ import (
 	questhandler "mcgame-server/internal/presentation/rtmp/handlers/quest"
 	redisstore "mcgame-server/internal/infrastructure/persistence/redis"
 	"mcgame-server/internal/infrastructure/rtmp"
+	"mcgame-server/internal/infrastructure/persistence/postgres"
 
 	"go.uber.org/zap"
 )
@@ -41,6 +42,7 @@ type Handler struct {
 	guildService        *appguild.Service
 	groupService        *appgroup.Service
 	itemService         *appitem.Service
+	statFeatureRepo     *postgres.StatFeatureRepository
 	petService          *apppet.Service
 	skillService        *appskill.Service
 	fairyService        *appfairy.Service
@@ -94,6 +96,10 @@ func (h *Handler) SetGuildService(guildService *appguild.Service) {
 
 func (h *Handler) SetItemService(itemService *appitem.Service) {
 	h.itemService = itemService
+}
+
+func (h *Handler) SetStatFeatureRepository(repo *postgres.StatFeatureRepository) {
+	h.statFeatureRepo = repo
 }
 
 func (h *Handler) SetPetService(petService *apppet.Service) {
