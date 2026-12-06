@@ -11,6 +11,44 @@ import (
 
 const globalShopDiscountPercent int64 = 40
 
+// These are the catalog shops rendered by the Flash SystemShopPanel.
+// Their reference prices are already the intended full prices and must not
+// receive the Sirius-wide NPC-shop discount. The Hot/Discount/New/Limit
+// lists are status-based views over these same shop slots.
+var marketCatalogShopIDs = map[int]struct{}{
+	35: {}, // Scrolls
+	36: {}, // Jewels
+	65: {}, // Treasures
+	66: {}, // Materials
+	67: {}, // Pets
+	70: {}, // Points
+	81: {}, // Books
+	88: {}, // Fashion
+	89: {}, // Flyers
+}
+
+func isMarketCatalogSlot(slot *models.ShopSlotTemplate) bool {
+	if slot == nil {
+		return false
+	}
+	_, ok := marketCatalogShopIDs[int(slot.Sid)]
+	return ok
+}
+
+func applySlotCurrencyDiscount(slot *models.ShopSlotTemplate, base int64, currencyType int) int64 {
+	if isMarketCatalogSlot(slot) {
+		return base
+	}
+	return applyShopCurrencyDiscount(base, currencyType)
+}
+
+func applySlotSpecialCurrencyDiscount(slot *models.ShopSlotTemplate, base int64, currencyType int) int64 {
+	if isMarketCatalogSlot(slot) {
+		return base
+	}
+	return applyShopSpecialCurrencyDiscount(base, currencyType)
+}
+
 // applyGlobalShopDiscount applies the Sirius-wide 40% reduction to a positive
 // price. Integer arithmetic is intentional: the displayed and charged values
 // must be identical. A positive item never becomes free due to rounding.
@@ -70,15 +108,15 @@ func shopSlotClientDTO(slot *models.ShopSlotTemplate, shopType int) map[string]i
 		// -1 is the Flash client sentinel for unlimited availability.
 		"currentAmount": -1,
 		"shopType":      shopType,
-		"gold":     applyShopCurrencyDiscount(baseGold, 4),
+		"gold":     applySlotCurrencyDiscount(slot, baseGold, 4),
 		"gt":       int(slot.Gt),
 		"itemId":   int(slot.ItemID),
-		"money":    applyShopCurrencyDiscount(baseMoney, 2),
-		"pNum1":    applyShopSpecialCurrencyDiscount(pNum1, int(slot.PType1)),
-		"pNum2":    applyShopSpecialCurrencyDiscount(pNum2, int(slot.PType2)),
+		"money":    applySlotCurrencyDiscount(slot, baseMoney, 2),
+		"pNum1":    applySlotSpecialCurrencyDiscount(slot, pNum1, int(slot.PType1)),
+		"pNum2":    applySlotSpecialCurrencyDiscount(slot, pNum2, int(slot.PType2)),
 		"pType1":   int(slot.PType1),
 		"pType2":   int(slot.PType2),
-		"point":    applyShopCurrencyDiscount(basePoint, character.CurrencyExPoint),
+		"point":    applySlotCurrencyDiscount(slot, basePoint, character.CurrencyExPoint),
 		"position": int(slot.Position),
 		// priceAll remains the original reference/bulk-buy field. It is not
 		// the per-item amount charged by BuyItem.

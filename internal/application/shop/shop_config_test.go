@@ -46,3 +46,34 @@ func TestShopSlotClientDTOShowsDiscountedPrices(t *testing.T) {
 		t.Fatalf("bulk/reference price = %v, want original 1000", dto["priceAll"])
 	}
 }
+
+
+func TestMarketCatalogPricesRemainIntegral(t *testing.T) {
+	slot := &models.ShopSlotTemplate{
+		ID: 99, Sid: 65, Gold: 350, Money: 245, Point: 44,
+		PType1: float64(character.CurrencyExPoint), PNum1: 202,
+		PType2: float64(character.CurrencyArenaPoint), PNum2: 14,
+	}
+	dto := shopSlotClientDTO(slot, 1)
+	for field, want := range map[string]int64{
+		"gold": 350, "money": 245, "point": 44, "pNum1": 202, "pNum2": 14,
+	} {
+		if got, ok := dto[field].(int64); !ok || got != want {
+			t.Errorf("%s = %v, want integral price %d", field, dto[field], want)
+		}
+	}
+	if got := applySlotCurrencyDiscount(slot, 350, 4); got != 350 {
+		t.Errorf("market purchase price = %d, want 350", got)
+	}
+}
+
+func TestMarketCatalogScopeDoesNotDisableNPCDiscount(t *testing.T) {
+	market := &models.ShopSlotTemplate{Sid: 88}
+	npc := &models.ShopSlotTemplate{Sid: 7}
+	if got := applySlotCurrencyDiscount(market, 1000, 4); got != 1000 {
+		t.Errorf("market price = %d, want 1000", got)
+	}
+	if got := applySlotCurrencyDiscount(npc, 1000, 4); got != 600 {
+		t.Errorf("NPC price = %d, want 600", got)
+	}
+}

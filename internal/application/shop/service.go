@@ -295,7 +295,7 @@ func (s *shopService) buyItemInTransaction(ctx context.Context, characterID int6
 	if shopSlot.PType1 > 0 {
 		// --- SPECIAL CURRENCY LOGIC (PType1) ---
 		currencyType = int(shopSlot.PType1)
-		unitPrice := applyShopSpecialCurrencyDiscount(int64(shopSlot.PNum1), currencyType)
+		unitPrice := applySlotSpecialCurrencyDiscount(shopSlot, int64(shopSlot.PNum1), currencyType)
 		cost, err = calculateShopTotal(unitPrice, amount)
 		if err != nil { return nil, err }
 
@@ -315,7 +315,7 @@ func (s *shopService) buyItemInTransaction(ctx context.Context, characterID int6
 			currencyType = 3
 		}
 
-		unitPrice := applyShopCurrencyDiscount(int64(shopGold), currencyType)
+		unitPrice := applySlotCurrencyDiscount(shopSlot, int64(shopGold), currencyType)
 		cost, err = calculateShopTotal(unitPrice, amount)
 		if err != nil { return nil, err }
 
@@ -342,7 +342,7 @@ func (s *shopService) buyItemInTransaction(ctx context.Context, characterID int6
 			currencyType = 1
 		}
 
-		unitPrice := applyShopCurrencyDiscount(int64(shopMoney), currencyType)
+		unitPrice := applySlotCurrencyDiscount(shopSlot, int64(shopMoney), currencyType)
 		cost, err = calculateShopTotal(unitPrice, amount)
 		if err != nil { return nil, err }
 
@@ -368,7 +368,7 @@ func (s *shopService) buyItemInTransaction(ctx context.Context, characterID int6
 	// 3a. Calculate Cost for PType2 (Secondary Cost)
 	if shopSlot.PType2 > 0 {
 		currencyType2 := int(shopSlot.PType2)
-		unitPrice2 := applyShopSpecialCurrencyDiscount(int64(shopSlot.PNum2), currencyType2)
+		unitPrice2 := applySlotSpecialCurrencyDiscount(shopSlot, int64(shopSlot.PNum2), currencyType2)
 		cost2, err := calculateShopTotal(unitPrice2, amount)
 		if err != nil { return nil, err }
 
@@ -504,7 +504,7 @@ func (s *shopService) buySystemItemInTransaction(ctx context.Context, characterI
 	if shopSlot.Point > 0 {
 		// The Shop "Diem" tab charges exchange points (exPoint), not Honor.
 		currencyType = character.CurrencyExPoint
-		unitPrice := applyShopCurrencyDiscount(int64(shopSlot.Point), character.CurrencyExPoint)
+		unitPrice := applySlotCurrencyDiscount(shopSlot, int64(shopSlot.Point), character.CurrencyExPoint)
 		cost, err = calculateShopTotal(unitPrice, amount)
 		if err != nil { return nil, err }
 		if cost <= 0 || cost > int64(char.ExPoint) {
@@ -526,7 +526,7 @@ func (s *shopService) buySystemItemInTransaction(ctx context.Context, characterI
 			currencyType = 3
 		}
 
-		costPerItem := applyShopCurrencyDiscount(int64(shopSlot.Gold), currencyType)
+		costPerItem := applySlotCurrencyDiscount(shopSlot, int64(shopSlot.Gold), currencyType)
 		cost, err = calculateShopTotal(costPerItem, amount)
 		if err != nil { return nil, err }
 
@@ -798,7 +798,7 @@ func (s *shopService) buySystemItemMultiInTransaction(ctx context.Context, chara
 			pType = character.CurrencyExPoint
 		} else {
 			// Gold Item
-			unitPrice := applyShopCurrencyDiscount(int64(shopSlot.Gold), goldType)
+			unitPrice := applySlotCurrencyDiscount(shopSlot, int64(shopSlot.Gold), goldType)
 			cost, err = calculateShopTotal(unitPrice, req.Amount)
 			if err != nil { return nil, err }
 			if goldType == 3 {
