@@ -385,3 +385,42 @@ func TestPlayerData_DeleteRemovesDirtyFlag(t *testing.T) {
 		t.Error("deleted item should be tracked")
 	}
 }
+
+
+func TestPlayerData_SetItemWithoutDirty(t *testing.T) {
+	data := NewPlayerData(1)
+	data.SetItem(&item.Item{ID: 100, CharacterID: 1, StackCount: 2})
+	data.ClearDirty()
+
+	committed := &item.Item{ID: 100, CharacterID: 1, StackCount: 5}
+	data.SetItemWithoutDirty(committed)
+
+	if got := data.GetItem(100); got == nil || got.StackCount != 5 {
+		t.Fatalf("expected committed stack count 5, got %#v", got)
+	}
+	if data.IsDirty() {
+		t.Fatal("committed cache update must not be marked dirty")
+	}
+	if snapshot := data.GetDirtySnapshot(); len(snapshot.DirtyItems) != 0 {
+		t.Fatalf("expected no dirty items, got %d", len(snapshot.DirtyItems))
+	}
+}
+
+func TestPlayerData_DeleteItemWithoutDirty(t *testing.T) {
+	data := NewPlayerData(1)
+	data.SetItem(&item.Item{ID: 100, CharacterID: 1})
+	data.ClearDirty()
+
+	data.DeleteItemWithoutDirty(100)
+
+	if data.GetItem(100) != nil {
+		t.Fatal("expected item removed from cache")
+	}
+	if data.IsDirty() {
+		t.Fatal("committed cache deletion must not be marked dirty")
+	}
+	snapshot := data.GetDirtySnapshot()
+	if len(snapshot.DeletedItems) != 0 {
+		t.Fatalf("expected no pending database deletes, got %v", snapshot.DeletedItems)
+	}
+}
