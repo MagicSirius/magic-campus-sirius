@@ -131,7 +131,7 @@ func (c *Connection) BootstrapScene(req SceneBootstrapRequest) error {
 	if c == nil {
 		return fmt.Errorf("nil logical connection")
 	}
-	if req.Username == "" || req.Password == "" {
+	if req.Password == "" || (req.BySession != "sirius_token" && req.Username == "") {
 		return NewConnectionCloseError(ErrLoginFailed, "credentials required")
 	}
 	if req.LineID < 0 {
