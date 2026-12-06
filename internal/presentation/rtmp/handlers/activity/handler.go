@@ -17,6 +17,7 @@ import (
 	appexplorermedal "mcgame-server/internal/application/explorermedal"
 	appitem "mcgame-server/internal/application/item"
 	apppet "mcgame-server/internal/application/pet"
+	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
@@ -63,6 +64,7 @@ type Handler struct {
 	gameData         *gamedata.Manager
 	explorerMedalSvc *appexplorermedal.Service
 	ppveService      *apppet.PPVEService
+	treasureHuntSvc  *apptreasurehunt.Service
 	logger           *zap.Logger
 	rewardStates     sync.Map
 	specialGiftOffers sync.Map
@@ -144,6 +146,10 @@ func (h *Handler) SetPPVEService(service *apppet.PPVEService) {
 	h.ppveService = service
 }
 
+func (h *Handler) SetTreasureHuntService(service *apptreasurehunt.Service) {
+	h.treasureHuntSvc = service
+}
+
 func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("bossDailyGetData", h.BossDailyGetData)
 	dispatcher.Register("bossDailyBattle", h.BossDailyBattle)
@@ -191,6 +197,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("getHMTXLSData", h.GetHMTXLSData)
 	dispatcher.Register("enterPubRoom", h.EnterPubRoom)
 	dispatcher.Register("getTXKCData", h.GetTXKCData)
+	dispatcher.Register("getSecretTreasureHuntData", h.GetSecretTreasureHuntData)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
 }
 
