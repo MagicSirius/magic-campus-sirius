@@ -9,27 +9,26 @@ import (
 )
 
 const (
-	BoardCellCount = 103
+	BoardCellCount  = 103
 	MaxDicePurchases = 50
 )
 
 type State struct {
-	AtGridNum      int          `json:"atGridNum"`
-	PTSZNum        int          `json:"ptSZnum"`
-	XYSZNum        int          `json:"xySZnum"`
-	AllSZBuyNum    int          `json:"allSZBuyNum"`
-	Check          map[string]bool `json:"check"`
-	NullGridMapData map[int]int  `json:"nullGridMapData"`
-	Play           bool         `json:"play"`
-	CanPlay        bool         `json:"canPlay"`
-	PenaltyType    int          `json:"type"`
+	AtGridNum       int            `json:"atGridNum"`
+	PTSZNum         int            `json:"ptSZnum"`
+	XYSZNum         int            `json:"xySZnum"`
+	AllSZBuyNum     int            `json:"allSZBuyNum"`
+	Check           map[string]bool `json:"check"`
+	NullGridMapData map[int]int    `json:"nullGridMapData"`
+	Play            bool           `json:"play"`
+	CanPlay         bool           `json:"canPlay"`
+	PenaltyType     int            `json:"type"`
 }
 
 func NewState() *State {
 	return &State{
 		Check: map[string]bool{},
 		NullGridMapData: map[int]int{},
-		CanPlay: true,
 	}
 }
 
