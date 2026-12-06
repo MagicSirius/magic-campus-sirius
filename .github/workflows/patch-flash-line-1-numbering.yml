@@ -118,8 +118,8 @@ jobs:
           VERIFIED=work/verify/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as
           test -s "$VERIFIED"
           python3 tools/flash-language/patch_line_numbering.py "$VERIFIED" --check
-          grep -Fq 'if (_arg_1.auction)' "$VERIFIED"
-          grep -Fq 'if (_arg_1.guild)' "$VERIFIED"
+          grep -Eq 'if\\s*\\(\\s*param1\\.auction\\s*\\)' "$VERIFIED"
+          grep -Eq 'if\\s*\\(\\s*param1\\.guild\\s*\\)' "$VERIFIED"
           echo "Compiled Flash line selector verified; guild and auction labels remain."
 
       - name: Re-encrypt verified game payload
