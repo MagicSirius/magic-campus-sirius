@@ -9,7 +9,6 @@ import (
     "time"
 
     domainachievement "mcgame-server/internal/domain/achievement"
-    "mcgame-server/internal/gamedata/models"
 )
 
 var (
