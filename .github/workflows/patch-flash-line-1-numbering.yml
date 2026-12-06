@@ -94,6 +94,8 @@ jobs:
             -export script work/export work/game-original.swf
           SOURCE=work/export/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as
           test -s "$SOURCE"
+          echo "--- Exported LineSelectCanvas source expressions ---"
+          grep -n -E -C 3 'SERVER_NAME|_arg_1\\.id|Number\\(' "$SOURCE" | head -160 || true
           python3 tools/flash-language/patch_line_numbering.py "$SOURCE"
           mkdir -p work/import/scripts/com/qeedoo/ui/view/compFore
           cp "$SOURCE" work/import/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as
