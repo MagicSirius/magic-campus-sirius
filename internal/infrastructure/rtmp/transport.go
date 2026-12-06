@@ -1,8 +1,9 @@
 // Open-sourced by BaoLT
 
-// Transport abstracts the byte-level protocol that carries an RPC session.
-// RTMPTransport (AMF0 over RTMPE) is the only implementation.
-// Handlers and the dispatcher never see this interface.
+// Transport abstracts outbound RPC messages for a logical game connection.
+// RTMPTransport (AMF0 over RTMPE) remains the production implementation;
+// inbound adapters decode their wire format and call Connection.HandleRPCRequest.
+// Handlers and the dispatcher never see transport-specific details.
 package rtmp
 
 import (
