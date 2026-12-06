@@ -193,42 +193,34 @@ func (r *ItemRepository) MoveItems(ctx context.Context, moves []item.SlotMove) e
 	if len(moves) == 0 {
 		return nil
 	}
-	tx, err := r.db.pool.Begin(ctx)
-	if err != nil {
-		return pkgerrors.Wrap(err, "failed to begin item move transaction")
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := r.moveItemsInTransaction(ctx, tx, moves); err != nil {
-		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return pkgerrors.Wrap(err, "failed to commit item move transaction")
-	}
-	return nil
+	return r.db.RunInTransaction(ctx, func(txCtx context.Context) error {
+		tx, ok := transactionFromContext(txCtx)
+		if !ok {
+			return pkgerrors.ErrSystemError
+		}
+		return r.moveItemsInTransaction(txCtx, tx, moves)
+	})
 }
 
-// MovePetEquipment commits item movements and the pet record update in the
-// same PostgreSQL transaction. PetRepository.Save participates through ctx.
+// MovePetEquipment joins an existing transaction when supplied by the caller.
+// Otherwise it creates one shared transaction for item movements and pet save.
 func (r *ItemRepository) MovePetEquipment(ctx context.Context, moves []item.SlotMove, savePet func(context.Context) error) error {
 	if len(moves) == 0 || savePet == nil {
 		return pkgerrors.ErrSystemError
 	}
-	tx, err := r.db.pool.Begin(ctx)
-	if err != nil {
-		return pkgerrors.Wrap(err, "failed to begin pet equipment transaction")
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := r.moveItemsInTransaction(ctx, tx, moves); err != nil {
-		return err
-	}
-	txCtx := contextWithTransaction(ctx, tx)
-	if err := savePet(txCtx); err != nil {
-		return pkgerrors.Wrap(err, "failed to save pet in equipment transaction")
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return pkgerrors.Wrap(err, "failed to commit pet equipment transaction")
-	}
-	return nil
+	return r.db.RunInTransaction(ctx, func(txCtx context.Context) error {
+		tx, ok := transactionFromContext(txCtx)
+		if !ok {
+			return pkgerrors.ErrSystemError
+		}
+		if err := r.moveItemsInTransaction(txCtx, tx, moves); err != nil {
+			return err
+		}
+		if err := savePet(txCtx); err != nil {
+			return pkgerrors.Wrap(err, "failed to save pet in equipment transaction")
+		}
+		return nil
+	})
 }
 
 func (r *ItemRepository) moveItemsInTransaction(ctx context.Context, tx pgx.Tx, moves []item.SlotMove) error {
