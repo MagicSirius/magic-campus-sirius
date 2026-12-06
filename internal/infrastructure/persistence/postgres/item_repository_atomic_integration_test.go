@@ -206,3 +206,82 @@ func TestItemRepositoryMovePetEquipment_SharesPetSaveTransaction(t *testing.T) {
 		t.Fatalf("shared commit state: item=(%d,%d), pet item=%d; want pet-equipped/1001 and 7101", slotType, slotIndex, equippedItemID)
 	}
 }
+
+
+func TestDatabaseRunInTransaction_CommitRollbackAndNestedCallbacks(t *testing.T) {
+	pool, ctx := openDisposablePostgres(t)
+	if _, err := pool.Exec(ctx, `create table if not exists public.transaction_context_test (
+		id bigint primary key,
+		value text not null
+	)`); err != nil {
+		t.Fatalf("create transaction test table: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), "drop table if exists public.transaction_context_test")
+	})
+
+	db := &Database{pool: pool, logger: zap.NewNop()}
+	id := time.Now().UnixNano()
+	sentinel := errors.New("force rollback")
+	var callbacks int
+
+	err := db.RunInTransaction(ctx, func(txCtx context.Context) error {
+		if !IsInTransaction(txCtx) {
+			t.Fatal("callback context is not marked transactional")
+		}
+		if !AfterCommit(txCtx, func() { callbacks++ }) {
+			t.Fatal("expected after-commit callback to be registered")
+		}
+		if _, err := pool.Exec(txCtx, "insert into public.transaction_context_test(id, value) values ($1, 'rollback')", id); err != nil {
+			return err
+		}
+		return sentinel
+	})
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("RunInTransaction() error = %v, want sentinel", err)
+	}
+	if callbacks != 0 {
+		t.Fatalf("rollback executed %d after-commit callbacks, want 0", callbacks)
+	}
+	var count int
+	if err := pool.QueryRow(ctx, "select count(*) from public.transaction_context_test where id = $1", id).Scan(&count); err != nil {
+		t.Fatalf("count rolled-back row: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("rollback left %d rows, want 0", count)
+	}
+
+	err = db.RunInTransaction(ctx, func(txCtx context.Context) error {
+		if !AfterCommit(txCtx, func() { callbacks++ }) {
+			t.Fatal("expected outer callback to be registered")
+		}
+		return db.RunInTransaction(txCtx, func(nestedCtx context.Context) error {
+			if !IsInTransaction(nestedCtx) {
+				t.Fatal("nested callback lost transaction context")
+			}
+			if !AfterCommit(nestedCtx, func() { callbacks++ }) {
+				t.Fatal("expected nested callback to reuse outer callback queue")
+			}
+			_, err := pool.Exec(nestedCtx, "insert into public.transaction_context_test(id, value) values ($1, 'commit')", id)
+			return err
+		})
+	})
+	if err != nil {
+		t.Fatalf("RunInTransaction() commit error = %v", err)
+	}
+	if callbacks != 2 {
+		t.Fatalf("successful nested transaction ran %d callbacks, want 2", callbacks)
+	}
+	if err := pool.QueryRow(ctx, "select count(*) from public.transaction_context_test where id = $1", id).Scan(&count); err != nil {
+		t.Fatalf("count committed row: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("commit left %d rows, want 1", count)
+	}
+	if IsInTransaction(ctx) {
+		t.Fatal("original context unexpectedly became transactional")
+	}
+	if AfterCommit(ctx, func() {}) {
+		t.Fatal("AfterCommit outside transaction should return false")
+	}
+}
