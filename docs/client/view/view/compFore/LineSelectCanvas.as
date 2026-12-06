@@ -752,7 +752,7 @@ package com.qeedoo.ui.view.compFore
                 }
                 else
                 {
-                    _local_2 = ((GamePredef.SERVER_NAME + (Number(_arg_1.id) + 1)) + Language.MINIMAPCANVAS_S[5]);
+                    _local_2 = ((GamePredef.SERVER_NAME + Number(_arg_1.id)) + Language.MINIMAPCANVAS_S[5]);
                 };
             };
             if (_arg_1.status == SERVER_STATUS_OFF)
