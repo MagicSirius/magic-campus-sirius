@@ -514,3 +514,31 @@ Não prosseguir para BuyItem/BuySystemItem até:
 5. Criar testes com Postgres real ou testcontainer para commit/rollback, cache quente/frio e concorrência.
 
 **Resultado:** a CI principal da base está aprovada, mas foi identificado um bloqueio arquitetural adicional no cache. Nenhuma nova alteração funcional foi realizada nesta continuação; sem merge/deploy e sem operações em personagens reais.
+
+
+### 9.21 Continuação — sincronização limpa do cache após commit e testes unitários
+
+Foram corrigidos dois efeitos colaterais que a primeira versão dos callbacks pós-commit ainda poderia introduzir:
+
+1. Os callbacks usavam `SetItem` e `DeleteItem`, métodos que marcam os itens como dirty/deleted para persistência posterior. Como a operação já foi confirmada no PostgreSQL, isso poderia agendar uma segunda gravação/exclusão no próximo flush. Foram criados `SetItemWithoutDirty` e `DeleteItemWithoutDirty`, usados somente após commit.
+2. Uma sincronização confirmada pode encontrar um ID ainda presente em `deletedItems` por uma mutação anterior. Os métodos limpos agora removem também esse marcador pendente, evitando que o flush futuro tente excluir um item já reintroduzido/atualizado.
+
+Também foi corrigida a consulta `CountBySlotType` do adapter PostgreSQL para usar `queryRow` e respeitar o executor transacional, em vez de acessar diretamente o pool.
+
+#### Testes adicionados
+
+Em `internal/infrastructure/cache/player_data_test.go`:
+- `TestPlayerData_SetItemWithoutDirty`: atualização confirmada não cria dirty write.
+- `TestPlayerData_DeleteItemWithoutDirty`: exclusão confirmada não cria nova exclusão pendente.
+- `TestPlayerData_CommittedInventorySyncClearsPendingDelete`: sincronização limpa remove marcador de exclusão obsoleto.
+
+Esses são testes unitários de dirty tracking; ainda não substituem testes de integração PostgreSQL/Redis com rollback real e cache quente/frio.
+
+#### CI observada
+
+- CI #47618446408 (commit anterior): estava em execução com Go tests/vet e dashboard typecheck/build; foi cancelada quando commits seguintes chegaram e dispararam novas execuções.
+- CI #47618499406 (commit `08897a7b1f14332cc0035b71554ca1959a76c20f`): pendente na última consulta.
+- Export Awakening #47618492715: em execução na última consulta.
+- Build Flash PT-BR independente #47618498423: falhou novamente; precisa de investigação separada e não é o job Go/dashboard da CI principal.
+
+**Estado:** sincronização pós-commit e dirty tracking reforçados; validação unitária via CI ainda pendente; testes de integração e transações reais ainda não executados. Não houve merge, deploy, alteração de schema ou operação em personagens reais.
