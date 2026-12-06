@@ -57,6 +57,34 @@ The client handles these event type codes in `onSetSecTreaHuntPlayStop(type, val
 
 These are UI contracts only. They do not prove the reward amounts, battle outcomes, item selection, or server-side semantics. Other cell effects remain to be recovered from authoritative data or the original server implementation.
 
+## Full 19-record cell catalogue
+
+The game-data export distinguishes record ID from the numeric `type` sent to the result callback. IDs 8, 9 and 10 are three NPC variants that share type 8.
+
+| Record ID | Vietnamese name | Callback type | Grounded category from table tooltip |
+|---:|---|---:|---|
+| 1 | Điểm đầu | 1 | Start marker |
+| 2 | Điểm cuối | 2 | End marker |
+| 3 | Điểm giữa | 3 | Path marker |
+| 4 | Bảo rương nhỏ | 4 | Small chest; tooltip mentions a random item |
+| 5 | Bảo rương trung | 5 | Medium chest; tooltip mentions random items |
+| 6 | Bảo rương lớn | 6 | Large chest; tooltip mentions random items |
+| 7 | Ô đấu | 7 | Battle cell |
+| 8 | Ô Đại Thánh | 8 | Special creature cell |
+| 9 | Ô Đại Thánh | 8 | Special creature cell variant |
+| 10 | Ô Đại Thánh | 8 | Special creature cell variant |
+| 11 | Chuyển trận | 9 | Spatial transfer |
+| 12 | Ô bạc | 10 | Silver-note reward |
+| 13 | Minigame | 11 | Tooltip explicitly says feature is not open |
+| 14 | Ô Exp | 12 | Experience reward |
+| 15 | Ô lò xo | 13 | Return to start |
+| 16 | Bẫy 1 - Kẹp | 14 | Immobilizing trap |
+| 17 | Bẫy 1 - Bẫy | 15 | Immobilizing trap |
+| 18 | Bẫy 3 - Trói Cương Thi | 16 | Immobilizing trap |
+| 19 | Bẫy 4 - Bắt Alien | 17 | Immobilizing trap |
+
+The categories above are translations/paraphrases of the exported Vietnamese tooltips, not a claim about exact reward values or durations. The original export is `docs/database/game_data/TBL_MEVENT_TYPE.json`.
+
 ## Related RPC names found in the client
 
 Core: `getSecretTreasureHuntData`, `SecretTreasureHuntGo`, `SecretTreasureHuntGoXY`, `afterSTHPlayerStop`, `buySecTreaHuntSZ`, `setSTHIfCheck`.
