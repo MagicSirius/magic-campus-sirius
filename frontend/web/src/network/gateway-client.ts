@@ -138,6 +138,7 @@ export class SiriusGatewayClient {
           type: "rpc",
           connection,
           requestId,
+          transactionId: this.requestSequence,
           method,
           payload: args,
         }));
