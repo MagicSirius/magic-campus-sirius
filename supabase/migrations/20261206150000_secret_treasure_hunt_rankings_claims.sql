@@ -112,7 +112,11 @@ grant select, insert, update, delete on player.secret_treasure_hunt_periods,
     player.secret_treasure_hunt_rankings,
     player.secret_treasure_hunt_reward_claims to service_role;
 
-grant usage, select on all sequences in schema player to service_role;
+grant usage, select on sequence
+    player.secret_treasure_hunt_periods_id_seq,
+    player.secret_treasure_hunt_runs_id_seq,
+    player.secret_treasure_hunt_rankings_id_seq,
+    player.secret_treasure_hunt_reward_claims_id_seq to service_role;
 
 create policy secret_treasure_hunt_periods_service
     on player.secret_treasure_hunt_periods for all to service_role
