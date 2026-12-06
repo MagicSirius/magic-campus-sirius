@@ -112,6 +112,7 @@ func (p *PlayerData) SetItemWithoutDirty(it *item.Item) {
 	defer p.mu.Unlock()
 	p.Items[it.ID] = it
 	delete(p.dirtyItems, it.ID)
+	p.removePendingItemDeleteLocked(it.ID)
 }
 
 // DeleteItemWithoutDirty removes an item already deleted in the database without
@@ -121,6 +122,17 @@ func (p *PlayerData) DeleteItemWithoutDirty(id int64) {
 	defer p.mu.Unlock()
 	delete(p.Items, id)
 	delete(p.dirtyItems, id)
+	p.removePendingItemDeleteLocked(id)
+}
+
+func (p *PlayerData) removePendingItemDeleteLocked(id int64) {
+	kept := p.deletedItems[:0]
+	for _, deletedID := range p.deletedItems {
+		if deletedID != id {
+			kept = append(kept, deletedID)
+		}
+	}
+	p.deletedItems = kept
 }
 
 func (p *PlayerData) GetItem(id int64) *item.Item {
