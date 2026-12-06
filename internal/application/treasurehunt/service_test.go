@@ -32,7 +32,7 @@ func TestServicePersistsStatePerCharacter(t *testing.T) {
 	if got.AtGridNum != 22 || got.PTSZNum != 5 || got.NullGridMapData[22] != 8 { t.Fatalf("unexpected restored state: %#v", got) }
 	other, err := svc.Load(ctx, 1002)
 	if err != nil { t.Fatal(err) }
-	if other.AtGridNum != 0 || other.PTSZNum != 0 { t.Fatalf("state leaked between characters: %#v", other) }
+	if other.AtGridNum != 1 || other.PTSZNum != 0 || !other.CanPlay || other.Check["pt"] || other.Check["xy"] { t.Fatalf("state leaked between characters: %#v", other) }
 }
 
 func TestServiceRejectsInvalidStateWithoutWriting(t *testing.T) {
