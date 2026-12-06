@@ -1,3 +1,5 @@
+import type { SpriteSheetPlayer } from "./sprite-sheet-player";
+
 export interface WorldMapDefinition {
   id: number;
   name: string;
@@ -63,6 +65,8 @@ export class SiriusMapRenderer {
   private cameraX = 0;
   private cameraY = 0;
   private frame = 0;
+  private lastAnimationTime?: number;
+  private readonly animatedActors = new Map<string, SpriteSheetPlayer>();
   private destroyed = false;
   private dragging = false;
   private lastPointer?: { x: number; y: number };
@@ -107,6 +111,9 @@ export class SiriusMapRenderer {
           actor.width <= 0 || actor.height <= 0) continue;
       this.actors.set(String(actor.id), { ...actor });
     }
+    for (const id of this.animatedActors.keys()) {
+      if (!this.actors.has(id)) this.animatedActors.delete(id);
+    }
     this.render();
   }
 
@@ -117,7 +124,22 @@ export class SiriusMapRenderer {
     this.render();
   }
 
+  /** Attach an already loaded, approved sprite player to an existing actor. */
+  setActorAnimation(id: string | number, player?: SpriteSheetPlayer): void {
+    this.assertAlive();
+    const key = String(id);
+    if (!this.actors.has(key)) throw new Error("Unknown actor: " + key);
+    if (player) {
+      if (!player.isLoaded || !player.getFrame()) throw new Error("Sprite player must be loaded and playing.");
+      this.animatedActors.set(key, player);
+    } else {
+      this.animatedActors.delete(key);
+    }
+    this.render();
+  }
+
   removeActor(id: string | number): void {
+    this.animatedActors.delete(String(id));
     this.actors.delete(String(id));
     this.render();
   }
@@ -148,8 +170,16 @@ export class SiriusMapRenderer {
 
   render(): void {
     if (this.destroyed) return;
-    cancelAnimationFrame(this.frame);
-    this.frame = requestAnimationFrame(() => this.draw());
+    if (this.frame) return;
+    this.frame = requestAnimationFrame((now) => {
+      this.frame = 0;
+      const delta = this.lastAnimationTime === undefined ? 0 : now - this.lastAnimationTime;
+      this.lastAnimationTime = now;
+      for (const player of new Set(this.animatedActors.values())) player.update(delta);
+      this.draw();
+      if (this.animatedActors.size && this.map) this.render();
+      else this.lastAnimationTime = undefined;
+    });
   }
 
   destroy(): void {
@@ -157,6 +187,7 @@ export class SiriusMapRenderer {
     cancelAnimationFrame(this.frame);
     this.clearChunks();
     this.actors.clear();
+    this.animatedActors.clear();
     this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
     this.canvas.removeEventListener("pointermove", this.handlePointerMove);
     this.canvas.removeEventListener("pointerup", this.handlePointerUp);
@@ -211,6 +242,11 @@ export class SiriusMapRenderer {
   }
 
   private drawActor(ctx: CanvasRenderingContext2D, actor: WorldActor): void {
+    const player = this.animatedActors.get(String(actor.id));
+    if (player?.getFrame()) {
+      player.draw(ctx, actor.x, actor.y, actor.width, actor.height);
+      return;
+    }
     const url = this.resolver.actor?.(actor);
     if (url) {
       const image = this.getActorImage(url);
