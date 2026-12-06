@@ -107,7 +107,7 @@ export class SiriusCharacterLobby {
       this.update({ status: "entering-game" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Não foi possível selecionar o personagem.";
-      this.update({ status: "ready", error });
+      this.update({ status: "ready", error: message });
       throw new Error(message);
     }
   }
