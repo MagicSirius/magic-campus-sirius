@@ -29,6 +29,7 @@ type State struct {
 	Play            bool            `json:"play"`
 	CanPlay         bool            `json:"canPlay"`
 	PenaltyType     int             `json:"type"`
+	PenaltyID       string          `json:"sthPenaltyId"`
 	DailyResetDate  string          `json:"sthDailyResetDate"`
 }
 
@@ -101,6 +102,7 @@ func (s *State) ToMap() map[string]interface{} {
 		"play":            s.Play,
 		"canPlay":         s.CanPlay,
 		"type":            s.PenaltyType,
+		"sthPenaltyId": s.PenaltyID,
 		"sthDailyResetDate": s.DailyResetDate,
 	}
 }
@@ -121,6 +123,7 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 		s.CanPlay = value
 	}
 	s.PenaltyType = intValue(raw["type"])
+	s.PenaltyID, _ = raw["sthPenaltyId"].(string)
 	if value, ok := raw["sthDailyResetDate"].(string); ok { s.DailyResetDate = value }
 
 	if values, ok := raw["check"].(map[string]interface{}); ok {
