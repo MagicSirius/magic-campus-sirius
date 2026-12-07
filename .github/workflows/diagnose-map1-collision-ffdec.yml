@@ -785,6 +785,247 @@ jobs:
                       w.writerow([row["map_id"],row["hash"],"needs_review",0,"",str(e)])
           PY
 
+      - name: Validate original dimensions of extracted collision masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, struct, zlib
+          from pathlib import Path
+          def u30(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  if not byte & 0x80:
+                      return value, pos
+                  shift += 7
+                  if shift > 35:
+                      raise ValueError("invalid ABC u30")
+
+          def s32(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  shift += 7
+                  if not byte & 0x80:
+                      if shift < 32 and byte & 0x40:
+                          value |= -(1 << shift)
+                      return value, pos
+                  if shift > 35:
+                      raise ValueError("invalid ABC s32")
+
+          def parse_abc(data):
+              pos = 4
+              def read_u():
+                  nonlocal pos
+                  value, pos = u30(data, pos)
+                  return value
+              def read_traits():
+                  nonlocal pos
+                  count = read_u()
+                  traits = []
+                  for _ in range(count):
+                      name = read_u()
+                      kind_attr = data[pos]
+                      pos += 1
+                      kind, attrs = kind_attr & 15, kind_attr >> 4
+                      if kind in (0, 6):
+                          slot, typ, value = read_u(), read_u(), read_u()
+                          value_kind = data[pos] if value else None
+                          if value:
+                              pos += 1
+                          traits.append((kind, name, slot, typ, value, value_kind))
+                      elif kind in (1, 2, 3):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      elif kind in (4, 5):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      else:
+                          raise ValueError(f"unknown ABC trait kind {kind}")
+                      if attrs & 4:
+                          md_count = read_u()
+                          for _ in range(md_count):
+                              read_u()
+                  return traits
+              pos_holder = [pos]
+              # ABC constant pool
+              int_count = read_u()
+              ints = [0]
+              for _ in range(1, int_count):
+                  v, pos = s32(data, pos); ints.append(v)
+                  pos_holder[0] = pos
+              uint_count = read_u()
+              uints = [0]
+              for _ in range(1, uint_count):
+                  v, pos = u30(data, pos); uints.append(v)
+                  pos_holder[0] = pos
+              double_count = read_u()
+              doubles = [float("nan")]
+              for _ in range(1, double_count):
+                  doubles.append(struct.unpack("<d", data[pos:pos+8])[0]); pos += 8
+                  pos_holder[0] = pos
+              string_count = read_u()
+              strings = [""]
+              for _ in range(1, string_count):
+                  length = read_u()
+                  strings.append(data[pos:pos+length].decode("utf-8", "replace"))
+                  pos += length; pos_holder[0] = pos
+              ns_count = read_u()
+              namespaces = [None]
+              for _ in range(1, ns_count):
+                  kind = data[pos]; pos += 1
+                  namespaces.append((kind, read_u())); pos_holder[0] = pos
+              nss_count = read_u()
+              for _ in range(1, nss_count):
+                  count = read_u()
+                  for _ in range(count): read_u()
+              mn_count = read_u()
+              multinames = [None]
+              for _ in range(1, mn_count):
+                  kind = data[pos]; pos += 1
+                  if kind in (7, 13):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (15, 16):
+                      multinames.append((kind, read_u()))
+                  elif kind in (17, 18):
+                      multinames.append((kind,))
+                  elif kind in (9, 14):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (27, 28):
+                      multinames.append((kind, read_u()))
+                  elif kind == 29:
+                      base, count = read_u(), read_u()
+                      multinames.append((kind, base, [read_u() for _ in range(count)]))
+                  else:
+                      raise ValueError(f"unknown ABC multiname kind {kind}")
+                  pos_holder[0] = pos
+              def mn_name(index):
+                  item = multinames[index]
+                  if item and item[0] in (7, 13):
+                      return strings[item[2]]
+                  return ""
+              # method_info
+              method_count = read_u()
+              for _ in range(method_count):
+                  param_count = read_u(); read_u()
+                  for _ in range(param_count): read_u()
+                  read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8:
+                      option_count = read_u()
+                      for _ in range(option_count):
+                          read_u(); pos += 1
+                  if flags & 128:
+                      for _ in range(param_count): read_u()
+                  pos_holder[0] = pos
+              # metadata
+              metadata_count = read_u()
+              for _ in range(metadata_count):
+                  read_u(); count = read_u()
+                  for _ in range(count * 2): read_u()
+              # instance_info and class_info
+              class_count = read_u()
+              instances = []
+              for _ in range(class_count):
+                  name, super_name = read_u(), read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8: read_u()
+                  interface_count = read_u()
+                  for _ in range(interface_count): read_u()
+                  iinit = read_u()
+                  traits = read_traits()
+                  pos_holder[0] = pos
+                  instances.append((name, super_name, iinit, traits))
+              class_infos = []
+              for _ in range(class_count):
+                  cinit = read_u()
+                  traits = read_traits()
+                  pos_holder[0] = pos
+                  class_infos.append((cinit, traits))
+              script_count = read_u()
+              for _ in range(script_count):
+                  read_u(); read_traits(); pos_holder[0] = pos
+              bodies = {}
+              body_count = read_u()
+              for _ in range(body_count):
+                  method = read_u()
+                  for _ in range(4): read_u()
+                  code_len = read_u()
+                  code = data[pos:pos+code_len]; pos += code_len
+                  exception_count = read_u()
+                  for _ in range(exception_count):
+                      for _ in range(5): read_u()
+                  read_traits(); pos_holder[0] = pos
+                  bodies[method] = code
+              return strings, multinames, doubles, instances, bodies, mn_name
+
+
+          def dimensions_for(p):
+              b = p.read_bytes()
+              if b[:3] == b"CWS":
+                  b = b"FWS"+b[3:8]+zlib.decompress(b[8:])
+              if b[:3] != b"FWS":
+                  raise ValueError("unsupported SWF")
+              pos = 8 + ((5+4*(b[8]>>3)+7)//8)+4
+              matches = []
+              while pos+2 <= len(b):
+                  tag = int.from_bytes(b[pos:pos+2],"little")
+                  pos += 2
+                  kind,size = tag>>6,tag&63
+                  if size==63:
+                      size=int.from_bytes(b[pos:pos+4],"little")
+                      pos+=4
+                  payload=b[pos:pos+size]
+                  pos+=size
+                  if kind not in (72,82):
+                      continue
+                  if kind==82:
+                      payload=payload[payload.index(b"\x00",4)+1:]
+                  strings,multinames,doubles,instances,bodies,mn_name=parse_abc(payload)
+                  for name,super_name,ctor,traits in instances:
+                      if not mn_name(name).startswith("ClassBytes"):
+                          continue
+                      code=bodies.get(ctor,b"")
+                      dims={}
+                      for offset,op in enumerate(code):
+                          if op!=0x2f:
+                              continue
+                          try:
+                              vi,end=u30(code,offset+1)
+                              if end<len(code) and code[end]==0x61:
+                                  pi,_=u30(code,end+1)
+                                  prop=mn_name(pi)
+                                  if prop in ("width","height"):
+                                      dims[prop]=int(doubles[vi])
+                          except (IndexError,ValueError):
+                              continue
+                      if set(dims)=={"width","height"}:
+                          matches.append((dims["width"],dims["height"]))
+              if len(matches)!=1:
+                  raise ValueError(f"expected one ClassBytes dimension pair, got {matches}")
+              return matches[0]
+          with Path("work/report/all-map-dimension-validation.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","width","height","actual_bytes","expected_bytes","status","detail"])
+              for row in csv.DictReader(Path("work/report/all-map-payload-extraction.csv").open()):
+                  mid=row["map_id"]
+                  try:
+                      if row["status"]!="payload_extracted":
+                          raise ValueError("payload not extracted")
+                      width,height=dimensions_for(Path("frontend/s/res")/row["hash"])
+                      if width<=0 or height<=0:
+                          raise ValueError("invalid dimensions")
+                      actual=(Path("work/all-map-masks")/(mid+".bin")).stat().st_size
+                      expected=(width*(height+1)+7)//8
+                      w.writerow([mid,width,height,actual,expected,"validated" if actual==expected else "length_mismatch",""])
+                  except Exception as e:
+                      w.writerow([mid,"","","","","needs_review",str(e)])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
