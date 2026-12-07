@@ -7,7 +7,6 @@ import (
 	"sync"
 	"testing"
 
-	"mcgame-server/internal/application/treasurehunt"
 
 	"go.uber.org/zap"
 )
