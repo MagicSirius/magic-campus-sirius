@@ -1186,6 +1186,7 @@ jobs:
           maps={int(r["id"]):r for r in records("TBL_MAP")}
           items={int(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE")}
           templates={int(r["id"]):r for r in records("TBL_SCENEITEM_TEMPLATE")}
+          portal_template_ids={int(r["id"]) for r in templates.values() if num(r.get("type"))==3 and num(r.get("kind"))==20} | {38}
           dims={int(r["map_id"]):r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
           restored={(3471,44):3472,(3472,21):3471,(1723,2001):1728,(1728,2002):1723}
           cache={}
@@ -1216,7 +1217,7 @@ jobs:
               for gid,r in items.items():
                   tid=num(r.get("tid"))
                   t=templates.get(tid,{})
-                  if tid!=38 and not (num(t.get("type"))==3 and num(t.get("kind"))==20): continue
+                  if tid not in portal_template_ids: continue
                   mid,x,y=map(num,(r.get("posMapId"),r.get("posX"),r.get("posY")))
                   source=bit(mid,x,y)
                   did=dest(gid,r)
