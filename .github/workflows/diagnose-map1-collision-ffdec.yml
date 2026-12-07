@@ -203,6 +203,39 @@ jobs:
             echo "No ClassBytes symbol exported by FFDec; inspect SWF symbols/tags in the FFDec log." >> work/report/map1-classbytes-search.txt
           fi
 
+      - name: Decompress and validate map 1 collision bitset
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import zlib, math
+          files = list(Path("work/map1-binarydata-export").glob("*ClassBytes*.bin"))
+          if len(files) != 1:
+              raise SystemExit(f"Expected exactly one ClassBytes binaryData export, found {len(files)}")
+          compressed = files[0].read_bytes()
+          raw = zlib.decompress(compressed)
+          Path("work/map1-mask-decompressed.bin").write_bytes(raw)
+          width, height = 2000, 1500
+          expected = math.ceil(width * height / 8)
+          report = [
+              f"source={files[0]}",
+              f"compression=zlib",
+              f"compressed_bytes={len(compressed)}",
+              f"decompressed_bytes={len(raw)}",
+              f"map_table_width={width}",
+              f"map_table_height={height}",
+              f"expected_bytes_from_map_table_dimensions={expected}",
+              f"length_matches_map_table_dimensions={len(raw) == expected}",
+              f"trailing_or_extra_bytes={len(raw) - expected}",
+              f"first_32_bytes={raw[:32].hex()}",
+              f"last_32_bytes={raw[-32:].hex()}",
+          ]
+          Path("work/report/map1-mask-analysis.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          if len(raw) < expected:
+              raise SystemExit("Collision bitset is shorter than map table dimensions require")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
@@ -216,6 +249,7 @@ jobs:
             work/map1-class-export
             work/map1-class-pcode-export
             work/map1-binarydata-export
+            work/map1-mask-decompressed.bin
             work/map1-symbolclass-export
             work/map1-fla-export
           if-no-files-found: error
