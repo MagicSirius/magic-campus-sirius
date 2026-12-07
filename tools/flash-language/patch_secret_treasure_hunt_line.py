@@ -6,7 +6,7 @@ import re
 import sys
 
 GATE = re.compile(
-    r"if\\s*\\(\\s*Number\\s*\\(\\s*_core\\.lineInfo\\.id\\s*\\)\\s*!=\\s*(?P<line>[01])\\s*\\)",
+    r"if\s*\(\s*Number\s*\(\s*_core\.lineInfo\.id\s*\)\s*!=\s*(?P<line>[01])\s*\)",
     re.MULTILINE,
 )
 
