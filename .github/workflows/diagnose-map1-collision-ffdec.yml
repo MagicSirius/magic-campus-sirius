@@ -1034,6 +1034,47 @@ jobs:
                       w.writerow([mid,"","","","","needs_review",str(e)])
           PY
 
+      - name: Render original collision masks and classify storage layouts
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, struct, zlib, binascii
+          from pathlib import Path
+          out=Path("work/all-map-previews")
+          out.mkdir(exist_ok=True)
+          def chunk(kind,data):
+              body=kind+data
+              return struct.pack(">I",len(data))+body+struct.pack(">I",binascii.crc32(body)&0xffffffff)
+          lookup=[bytes(255 if v&(1<<i) else 0 for i in range(8)) for v in range(256)]
+          with Path("work/report/all-map-layouts.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","width","height","layout","raw_bytes","missing_grid_bits","walkable_pixels","status"])
+              for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open()):
+                  mid=r["map_id"]
+                  try:
+                      width,height=int(r["width"]),int(r["height"])
+                      raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                      total=width*(height+1)
+                      inclusive=(total+7)//8
+                      exclusive=(width*height+7)//8
+                      layout={inclusive:"inclusive",inclusive+1:"inclusive_extra_byte",exclusive:"exclusive",exclusive+1:"exclusive_extra_byte"}.get(len(raw),"unknown")
+                      if layout=="unknown":
+                          raise ValueError("unrecognized length")
+                      pixels=b"".join(map(lookup.__getitem__,raw))[:total]
+                      missing=max(0,total-len(pixels))
+                      pixels+=bytes(missing)
+                      compressor=zlib.compressobj(6)
+                      compressed=bytearray()
+                      for y in range(height+1):
+                          compressed.extend(compressor.compress(b"\x00"+pixels[y*width:(y+1)*width]))
+                      compressed.extend(compressor.flush())
+                      png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height+1,8,0,0,0,0))+chunk(b"IDAT",compressed)+chunk(b"IEND",b"")
+                      (out/(mid+".png")).write_bytes(png)
+                      w.writerow([mid,width,height,layout,len(raw),missing,pixels.count(255),"rendered"])
+                  except Exception as e:
+                      w.writerow([mid,"","","","","","",str(e)])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
@@ -1041,6 +1082,7 @@ jobs:
           path: |
             work/report
             work/all-map-masks
+            work/all-map-previews
             work/export
             work/map1
             work/map1-export
