@@ -10,7 +10,9 @@ func (s *State) ResolvePathRoll(rollID string, cellType int) error {
  r:=s.PendingRoll
  if r==nil || rollID=="" || r.ID!=rollID { return fmt.Errorf("treasure hunt: stale or missing roll") }
  if !s.CanPlay || s.PenaltyType!=0 || s.PenaltyID!="" { return fmt.Errorf("treasure hunt: movement blocked") }
- if cellType!=3 || r.Destination==BoardCellCount { return fmt.Errorf("treasure hunt: cell resolution unavailable") }
+ effective,err:=s.CellEventID(r.Destination)
+ if err!=nil { return err }
+ if cellType!=3 || effective!=3 || r.Destination==BoardCellCount { return fmt.Errorf("treasure hunt: cell resolution unavailable") }
  s.AtGridNum=r.Destination
  s.PendingRoll=nil
  return nil
