@@ -728,12 +728,70 @@ jobs:
           Path("work/report/all-map-collision-summary.json").write_text(json.dumps({"records":len(records),"statuses":counts,"note":"Candidate paths use map 1 verified prefix only; SWF signature does not validate collision contents."},indent=2))
           PY
 
+      - name: Extract binary collision payloads for all candidate maps
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, struct, zlib, hashlib
+          from pathlib import Path
+          out = Path("work/all-map-masks")
+          out.mkdir(exist_ok=True)
+          def extract(p):
+              b = p.read_bytes()
+              declared = int.from_bytes(b[4:8],"little")
+              if b[:3] == b"CWS":
+                  b = b"FWS"+b[3:8]+zlib.decompress(b[8:])
+              if b[:3] != b"FWS" or len(b) != declared:
+                  raise ValueError("unsupported signature or length mismatch")
+              pos = 8 + ((5 + 4*(b[8] >> 3) + 7)//8) + 4
+              candidates = []
+              while pos+2 <= len(b):
+                  tag = int.from_bytes(b[pos:pos+2],"little")
+                  pos += 2
+                  kind, size = tag >> 6, tag & 63
+                  if size == 63:
+                      size = int.from_bytes(b[pos:pos+4],"little")
+                      pos += 4
+                  if pos+size > len(b):
+                      raise ValueError("truncated tag")
+                  payload = b[pos:pos+size]
+                  pos += size
+                  if kind == 87 and len(payload)>6:
+                      try:
+                          raw = zlib.decompress(payload[6:])
+                          if raw:
+                              candidates.append(raw)
+                      except zlib.error:
+                          pass
+                  if kind == 0:
+                      break
+              if len(candidates)!=1:
+                  raise ValueError(f"expected one decompressible binary tag, got {len(candidates)}")
+              return candidates[0]
+          rows = list(csv.DictReader(Path("work/report/all-map-collision-inventory.csv").open(encoding="utf-8")))
+          with Path("work/report/all-map-payload-extraction.csv").open("w",newline="",encoding="utf-8") as f:
+              w = csv.writer(f)
+              w.writerow(["map_id","hash","status","bytes","sha256","detail"])
+              for row in rows:
+                  try:
+                      if row["status"]!="swf_candidate":
+                          raise ValueError(row["status"])
+                      raw = extract(Path("frontend/s/res")/row["hash"])
+                      if row["map_id"]=="1" and raw!=Path("work/map1-mask-decompressed.bin").read_bytes():
+                          raise ValueError("map 1 reference mismatch")
+                      (out/(row["map_id"]+".bin")).write_bytes(raw)
+                      w.writerow([row["map_id"],row["hash"],"payload_extracted",len(raw),hashlib.sha256(raw).hexdigest(),"dimensions not yet validated"])
+                  except Exception as e:
+                      w.writerow([row["map_id"],row["hash"],"needs_review",0,"",str(e)])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
           name: map1-collision-ffdec-diagnostic
           path: |
             work/report
+            work/all-map-masks
             work/export
             work/map1
             work/map1-export
