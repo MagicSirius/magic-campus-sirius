@@ -20,7 +20,15 @@ func TestReserveRollInvalid(t *testing.T) {
  s:=NewState(); s.XYSZNum=1
  if _,err:=s.ReserveRoll("xy",7); err==nil { t.Fatal("invalid steps") }
  s.AtGridNum=102
- if _,err:=s.ReserveRoll("xy",2); err==nil || s.XYSZNum!=1 || s.PendingRoll!=nil { t.Fatal("overshoot consumed dice") }
+ r,err:=s.ReserveRoll("xy",2)
+ if err!=nil || r.Destination!=103 || r.Steps!=2 || s.XYSZNum!=0 { t.Fatal("overshoot must stop at final cell and consume one die") }
+ s=NewState(); s.XYSZNum=1
  s.CanPlay=false
  if _,err:=s.ReserveRoll("xy",1); err==nil { t.Fatal("penalized roll allowed") }
+}
+
+func TestRollDestination(t *testing.T) {
+ for _, tc := range []struct{origin,steps,want int}{{101,6,103},{102,1,103},{1,6,7}} {
+  if got:=rollDestination(tc.origin,tc.steps); got!=tc.want { t.Fatalf("destination %d want %d",got,tc.want) }
+ }
 }
