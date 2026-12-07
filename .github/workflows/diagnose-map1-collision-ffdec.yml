@@ -696,6 +696,38 @@ jobs:
           Path("work/report/map1-mask-analysis.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
           PY
 
+      - name: Inventory collision resources for all map records
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, hashlib, json, re
+          from pathlib import Path
+          records = json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text())["records"]
+          cache = Path("frontend/s/res")
+          counts = {}
+          with Path("work/report/all-map-collision-inventory.csv").open("w", newline="", encoding="utf-8") as out:
+              writer = csv.writer(out)
+              writer.writerow(["map_id","name","type","res_code","logical_path","hash","status","size","signature"])
+              for row in records:
+                  code = str(row.get("resCode",""))
+                  logical = digest = signature = ""
+                  size = 0
+                  status = "unsupported_resource_code"
+                  if re.fullmatch(r"1015015[0-9]{6}", code):
+                      logical = f"resource/scene/SCENE_FOLDER_{code[-6:]}/MAP_HIT_NEW.swf"
+                      digest = hashlib.md5(logical.encode()).hexdigest()
+                      p = cache / digest
+                      status = "missing_candidate"
+                      if p.is_file():
+                          size = p.stat().st_size
+                          with p.open("rb") as src:
+                              signature = src.read(3).decode("ascii","replace")
+                          status = "swf_candidate" if signature in ("FWS","CWS","ZWS") else "unexpected_signature"
+                  counts[status] = counts.get(status,0)+1
+                  writer.writerow([row.get("id"),row.get("name"),row.get("type"),code,logical,digest,status,size,signature])
+          Path("work/report/all-map-collision-summary.json").write_text(json.dumps({"records":len(records),"statuses":counts,"note":"Candidate paths use map 1 verified prefix only; SWF signature does not validate collision contents."},indent=2))
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
