@@ -169,7 +169,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work/map1 work/map1-export work/map1-pcode-export work/map1-fla-export
+          mkdir -p work/map1 work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export
           HASH="$(python3 - <<'PY'
           import hashlib
           logical = "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf"
@@ -192,11 +192,14 @@ jobs:
               raise SystemExit(f"SWF length mismatch: header={declared}, actual={len(b)}")
           PY
           java -Xmx3g -jar "$FFDEC_JAR" -export script work/map1-export "work/map1/${HASH}" > work/report/map1-ffdec.log 2>&1
-          java -Xmx3g -jar "$FFDEC_JAR" -format script:pcode -export script work/map1-pcode-export "work/map1/${HASH}" > work/report/map1-pcode-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -export script work/map1-class-export "work/map1/${HASH}" > work/report/map1-class-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -format script:pcode -export script work/map1-class-pcode-export "work/map1/${HASH}" > work/report/map1-class-pcode-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export binaryData work/map1-binarydata-export "work/map1/${HASH}" > work/report/map1-binarydata-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export symbolClass work/map1-symbolclass-export "work/map1/${HASH}" > work/report/map1-symbolclass-ffdec.log 2>&1 || true
           java -Xmx3g -jar "$FFDEC_JAR" -export fla work/map1-fla-export "work/map1/${HASH}" > work/report/map1-fla-ffdec.log 2>&1 || true
           find work/map1-export work/map1-pcode-export work/map1-fla-export -type f -print | sort > work/report/map1-exported-classes.txt
-          grep -R -n -E "ClassBytes|uncompress|width|height" work/map1-export work/map1-pcode-export work/map1-fla-export > work/report/map1-classbytes-search.txt || true
-          if ! grep -RE -q "ClassBytes" work/map1-export work/map1-pcode-export work/map1-fla-export; then
+          grep -R -n -E "ClassBytes|uncompress|width|height" work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export > work/report/map1-classbytes-search.txt || true
+          if ! grep -RE -q "ClassBytes" work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export; then
             echo "No ClassBytes symbol exported by FFDec; inspect SWF symbols/tags in the FFDec log." >> work/report/map1-classbytes-search.txt
           fi
 
@@ -210,6 +213,10 @@ jobs:
             work/map1
             work/map1-export
             work/map1-pcode-export
+            work/map1-class-export
+            work/map1-class-pcode-export
+            work/map1-binarydata-export
+            work/map1-symbolclass-export
             work/map1-fla-export
           if-no-files-found: error
           retention-days: 14
