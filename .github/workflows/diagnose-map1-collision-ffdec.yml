@@ -165,6 +165,33 @@ jobs:
               "\n".join(lines) + "\n", encoding="utf-8")
           PY
 
+      - name: Download and inspect the actual map 1 collision SWF
+        shell: bash
+        run: |
+          set -euo pipefail
+          HASH="4081417bc8ccedcb4dadcdacc73615f4"
+          mkdir -p work/map1 work/map1-export
+          curl -fLsS --retry 3 "https://raw.githubusercontent.com/MagicSirius/magic-campus-sirius/main/frontend/s/res/${HASH}" -o "work/map1/${HASH}"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("work/map1/4081417bc8ccedcb4dadcdacc73615f4")
+          b = p.read_bytes()
+          if b[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Map 1 resource is not an SWF: {b[:8]!r}")
+          declared = int.from_bytes(b[4:8], "little")
+          Path("work/report/map1-swf-validation.txt").write_text(
+              f"path=frontend/s/res/{p.name}\\nbytes={len(b)}\\nsignature={b[:3].decode()}\\ndeclared_swf_length={declared}\\n",
+              encoding="utf-8")
+          if b[:3] == b"FWS" and declared != len(b):
+              raise SystemExit(f"SWF length mismatch: header={declared}, actual={len(b)}")
+          PY
+          java -Xmx3g -jar "$FFDEC_JAR" -export script work/map1-export "work/map1/${HASH}" > work/report/map1-ffdec.log 2>&1
+          find work/map1-export -type f -name '*.as' -print | sort > work/report/map1-exported-classes.txt
+          grep -R -n "ClassBytes|uncompress\|width\|height" work/map1-export > work/report/map1-classbytes-search.txt || true
+          if ! grep -R -q "ClassBytes" work/map1-export; then
+            echo "No ClassBytes symbol exported by FFDec; inspect SWF symbols/tags in the FFDec log." >> work/report/map1-classbytes-search.txt
+          fi
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
