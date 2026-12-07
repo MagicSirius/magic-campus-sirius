@@ -169,7 +169,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work/map1 work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export
+          mkdir -p work/map1 work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export work/map1-all-export
           HASH="$(python3 - <<'PY'
           import hashlib
           logical = "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf"
@@ -195,6 +195,8 @@ jobs:
           java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -export script work/map1-class-export "work/map1/${HASH}" > work/report/map1-class-ffdec.log 2>&1 || true
           java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -format script:pcode -export script work/map1-class-pcode-export "work/map1/${HASH}" > work/report/map1-class-pcode-ffdec.log 2>&1 || true
           java -Xmx3g -jar "$FFDEC_JAR" -export binaryData work/map1-binarydata-export "work/map1/${HASH}" > work/report/map1-binarydata-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -dumpSWF "work/map1/${HASH}" > work/report/map1-dumpSWF.txt 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export all work/map1-all-export "work/map1/${HASH}" > work/report/map1-all-ffdec.log 2>&1 || true
           java -Xmx3g -jar "$FFDEC_JAR" -export symbolClass work/map1-symbolclass-export "work/map1/${HASH}" > work/report/map1-symbolclass-ffdec.log 2>&1 || true
           java -Xmx3g -jar "$FFDEC_JAR" -export fla work/map1-fla-export "work/map1/${HASH}" > work/report/map1-fla-ffdec.log 2>&1 || true
           find work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export -type f -print | sort > work/report/map1-exported-classes.txt
@@ -252,5 +254,6 @@ jobs:
             work/map1-mask-decompressed.bin
             work/map1-symbolclass-export
             work/map1-fla-export
+            work/map1-all-export
           if-no-files-found: error
           retention-days: 14
