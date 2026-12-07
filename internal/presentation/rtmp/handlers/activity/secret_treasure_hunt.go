@@ -18,6 +18,7 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 	data := state.ToMap()
 	delete(data, "sthHelpRequest")
 	delete(data, "sthPenaltyId")
+	delete(data, "sthPendingRoll")
 	canPlay := map[string]interface{}{
 		"flag": state.CanPlay,
 		"type": state.PenaltyType,
