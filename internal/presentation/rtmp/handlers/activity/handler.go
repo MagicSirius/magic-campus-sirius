@@ -64,6 +64,8 @@ type Handler struct {
 	gameData         *gamedata.Manager
 	explorerMedalSvc *appexplorermedal.Service
 	treasureHuntSvc  *apptreasurehunt.Service
+	treasureHelpRelationships apptreasurehunt.HelpRelationships
+	treasureHelpPresence apptreasurehunt.HelpPresence
 	ppveService      *apppet.PPVEService
 	logger           *zap.Logger
 	rewardStates     sync.Map
