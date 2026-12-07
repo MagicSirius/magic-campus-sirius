@@ -635,6 +635,22 @@ jobs:
               "\n".join(astar_lines) + "\n", encoding="utf-8")
 
 
+          # Diagnose failed endpoints across alternative starting grid phases.
+          phase_lines = ["target,x,y,start_x,start_y,found,expanded,end_x,end_y"]
+          for n,(x,y,value) in enumerate(battle_points,1):
+              baseline = original_astar((safe_x,safe_y),(x,y))
+              if baseline["found"]:
+                  continue
+              for dx in range(0,20,5):
+                  for dy in range(0,20,5):
+                      sx,sy = safe_x+dx,safe_y+dy
+                      if bit_at(sx,sy) != 1:
+                          continue
+                      result = original_astar((sx,sy),(x,y))
+                      ex,ey = result.get("end",(None,None))
+                      phase_lines.append(f"{n},{x},{y},{sx},{sy},{result['found']},{result['popped']},{ex},{ey}")
+          Path("work/report/map1-phase-audit.csv").write_text("\n".join(phase_lines)+"\n",encoding="utf-8")
+
           # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
           def png_chunk(kind, payload):
               import binascii
