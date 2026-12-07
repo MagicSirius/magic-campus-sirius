@@ -1107,7 +1107,7 @@ package com.qeedoo.ui.view.compDragable
                 _core.sysMidNote("Sự kiện chưa mở");
                 return;
             };
-            if (Number(_core.lineInfo.id) != 0)
+            if (Number(_core.lineInfo.id) != 1)
             {
                 _core.sysMidNote(Language.SEC_TREA_HUNT[32]);
                 return;
