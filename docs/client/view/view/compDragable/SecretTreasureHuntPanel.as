@@ -1362,7 +1362,7 @@ package com.qeedoo.ui.view.compDragable
 
         public function STHcancelTripResult():void
         {
-            Alert.show("Bạn đã được giải trừ buff");
+            Alert.show("Sua penalidade foi removida.");
             _core.remote.call("friendSecTreaHuntJiechu", null);
         }
 
@@ -1654,24 +1654,24 @@ package com.qeedoo.ui.view.compDragable
             goXY(1);
         }
 
-        public function OnSTHForHelp(name:Object, fromId:Number):*
+        public function OnSTHForHelp(name:Object, fromId:Number, requestId:String = null, penaltyId:String = null):*
         {
             var func:Function;
             var str:String;
-            if (name)
+            if (name && requestId && penaltyId)
             {
                 func = function (_arg_1:CloseEvent):void
                 {
                     if (_arg_1.detail == Alert.YES)
                     {
-                        _core.remote.call("STHCancelTrip", null, fromId, true, _core.cid);
+                        _core.remote.call("STHCancelTrip", null, fromId, true, _core.cid, requestId, penaltyId);
                     }
                     else
                     {
-                        _core.remote.call("STHCancelTrip", null, fromId, false, _core.cid);
+                        _core.remote.call("STHCancelTrip", null, fromId, false, _core.cid, requestId, penaltyId);
                     };
                 };
-                str = "{name} xin bạn giúp giải trừ buff";
+                str = "{name} pede sua ajuda para remover a penalidade.";
                 Alert.show(str.replace("{name}", name), "", (Alert.YES | Alert.NO), null, func);
             };
         }
