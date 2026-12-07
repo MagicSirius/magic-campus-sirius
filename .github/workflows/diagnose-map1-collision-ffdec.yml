@@ -961,7 +961,7 @@ jobs:
                       for _ in range(5): read_u()
                   read_traits(); pos_holder[0] = pos
                   bodies[method] = code
-              return strings, multinames, doubles, instances, bodies, mn_name
+              return strings, multinames, doubles, instances, bodies, mn_name, ints, uints
 
 
           def dimensions_for(p):
@@ -985,22 +985,26 @@ jobs:
                       continue
                   if kind==82:
                       payload=payload[payload.index(b"\x00",4)+1:]
-                  strings,multinames,doubles,instances,bodies,mn_name=parse_abc(payload)
+                  strings,multinames,doubles,instances,bodies,mn_name,ints,uints=parse_abc(payload)
                   for name,super_name,ctor,traits in instances:
                       if not mn_name(name).startswith("ClassBytes"):
                           continue
                       code=bodies.get(ctor,b"")
                       dims={}
                       for offset,op in enumerate(code):
-                          if op!=0x2f:
+                          if op not in (0x2f,0x2d,0x2e,0x24,0x25):
                               continue
                           try:
-                              vi,end=u30(code,offset+1)
+                              if op==0x24:
+                                  vi,end=int.from_bytes(code[offset+1:offset+2],"little",signed=True),offset+2
+                              else:
+                                  vi,end=u30(code,offset+1)
+                              value={0x2f:lambda:doubles[vi],0x2d:lambda:ints[vi],0x2e:lambda:uints[vi],0x24:lambda:vi,0x25:lambda:vi}[op]()
                               if end<len(code) and code[end]==0x61:
                                   pi,_=u30(code,end+1)
                                   prop=mn_name(pi)
                                   if prop in ("width","height"):
-                                      dims[prop]=int(doubles[vi])
+                                      dims[prop]=int(value)
                           except (IndexError,ValueError):
                               continue
                       if set(dims)=={"width","height"}:
@@ -1021,7 +1025,11 @@ jobs:
                           raise ValueError("invalid dimensions")
                       actual=(Path("work/all-map-masks")/(mid+".bin")).stat().st_size
                       expected=(width*(height+1)+7)//8
-                      w.writerow([mid,width,height,actual,expected,"validated" if actual==expected else "length_mismatch",""])
+                      raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                      boundary=width*(height+1)
+                      status="validated" if actual==expected else "extra_boundary_byte" if actual==expected+1 else "length_mismatch"
+                      detail=f"last_byte={raw[-1]:02x}; corner_index={boundary}; corner_byte_present={boundary//8 < actual}; nominal_bits_mod8={boundary%8}"
+                      w.writerow([mid,width,height,actual,expected,status,detail])
                   except Exception as e:
                       w.writerow([mid,"","","","","needs_review",str(e)])
           PY
