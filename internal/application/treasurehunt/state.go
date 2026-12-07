@@ -20,6 +20,7 @@ const (
 )
 
 type State struct {
+ CompletionID string `json:"sthCompletionId"`
 	PendingRoll *PendingRoll `json:"sthPendingRoll"`
 	AtGridNum       int             `json:"atGridNum"`
 	PTSZNum         int             `json:"ptSZnum"`
@@ -62,6 +63,7 @@ func (s *State) Validate() error {
 	if s.PenaltyType < 0 || s.PenaltyType > 17 {
 		return fmt.Errorf("treasure hunt: invalid penalty type %d", s.PenaltyType)
 	}
+	if s.CompletionID != "" && (s.AtGridNum != BoardCellCount || s.PendingRoll != nil) { return fmt.Errorf("treasure hunt: invalid completion state") }
 	if err := s.validatePendingRoll(); err != nil { return err }
 	for _, cell := range s.HaveGo {
 		if cell < 1 || cell > BoardCellCount {
@@ -106,6 +108,7 @@ func (s *State) ToMap() map[string]interface{} {
 		"play":            s.Play,
 		"canPlay":         s.CanPlay,
 		"type":            s.PenaltyType,
+		"sthCompletionId": s.CompletionID,
 		"sthPendingRoll": s.PendingRoll,
 		"sthPenaltyId": s.PenaltyID,
 		"sthHelpRequest": s.HelpRequest,
@@ -130,6 +133,7 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	}
 	s.PenaltyType = intValue(raw["type"])
 	s.PenaltyID, _ = raw["sthPenaltyId"].(string)
+ s.CompletionID, _ = raw["sthCompletionId"].(string)
 	if v := raw["sthPendingRoll"]; v != nil {
 		b, err := json.Marshal(v); if err != nil { return nil, err }; if err := json.Unmarshal(b, &s.PendingRoll); err != nil { return nil, err }
 	}
