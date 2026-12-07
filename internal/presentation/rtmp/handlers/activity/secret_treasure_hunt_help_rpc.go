@@ -1,0 +1,54 @@
+package activity
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"mcgame-server/internal/application/treasurehunt"
+	"mcgame-server/internal/infrastructure/rtmp"
+	"go.uber.org/zap"
+)
+
+func (h *Handler) SetTreasureHelpDependencies(r treasurehunt.HelpRelationships, p treasurehunt.HelpPresence) {
+	h.treasureHelpRelationships = r
+	h.treasureHelpPresence = p
+}
+
+// Registration intentionally deferred until the compiled client and event gate are ready.
+func (h *Handler) STHForHelp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	_, requester, err := h.characterID(ctx,"STHForHelp")
+	if err != nil { return nil,err }
+	if len(args)!=2 || h.treasureHuntSvc==nil || h.characterRepo==nil { return nil,fmt.Errorf("invalid help request") }
+	helper,ok := parseIntArg(args[0])
+	claimed,valid := parseIntArg(args[1])
+	if !ok || !valid || int64(claimed)!=requester || helper<=0 { return nil,fmt.Errorf("invalid help identity") }
+	c := ctx.Context
+	if c==nil { c=context.Background() }
+	char,err := h.characterRepo.FindByID(c,requester)
+	if err!=nil { return nil,err }
+	if char==nil { return nil,fmt.Errorf("requester not found") }
+	now:=time.Now()
+	state,err:=h.treasureHuntSvc.RequestHelpAtomic(c,h.treasureHelpRelationships,h.treasureHelpPresence,requester,int64(helper),now,now.Add(time.Minute))
+	if err!=nil { return nil,err }
+	if err:=h.sendCommittedTreasureHelpPrompt(state,char.Name,time.Now()); err!=nil { h.logger.Warn("help prompt delivery failed",zap.Error(err)) }
+	return nil,nil
+}
+
+func (h *Handler) STHCancelTrip(ctx *rtmp.RPCContext,args []interface{}) (interface{},error) {
+	_,actor,err:=h.characterID(ctx,"STHCancelTrip")
+	if err!=nil { return nil,err }
+	if len(args)!=5 || h.treasureHuntSvc==nil { return nil,fmt.Errorf("invalid help response") }
+	requester,ok:=parseIntArg(args[0])
+	accepted,valid:=args[1].(bool)
+	claimed,identity:=parseIntArg(args[2])
+	requestID,rOK:=args[3].(string)
+	penaltyID,pOK:=args[4].(string)
+	if !ok || !valid || !identity || !rOK || !pOK || int64(claimed)!=actor || requester<=0 { return nil,fmt.Errorf("invalid help response identity") }
+	c:=ctx.Context
+	if c==nil { c=context.Background() }
+	state,err:=h.treasureHuntSvc.RespondHelpAtomic(c,h.treasureHelpRelationships,h.treasureHelpPresence,int64(requester),actor,penaltyID,requestID,accepted,time.Now())
+	if err!=nil { return nil,err }
+	if accepted { if err:=h.sendCommittedTreasureHelpAccepted(state); err!=nil { h.logger.Warn("help acceptance delivery failed",zap.Error(err)) } }
+	return nil,nil
+}
