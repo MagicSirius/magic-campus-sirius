@@ -171,7 +171,9 @@ jobs:
           set -euo pipefail
           HASH="4081417bc8ccedcb4dadcdacc73615f4"
           mkdir -p work/map1 work/map1-export
-          curl -fLsS --retry 3 "https://raw.githubusercontent.com/MagicSirius/magic-campus-sirius/main/frontend/s/res/${HASH}" -o "work/map1/${HASH}"
+          SOURCE="frontend/s/res/${HASH}"
+          test -s "$SOURCE"
+          cp "$SOURCE" "work/map1/${HASH}"
           python3 - <<'PY'
           from pathlib import Path
           p = Path("work/map1/4081417bc8ccedcb4dadcdacc73615f4")
@@ -187,7 +189,7 @@ jobs:
           PY
           java -Xmx3g -jar "$FFDEC_JAR" -export script work/map1-export "work/map1/${HASH}" > work/report/map1-ffdec.log 2>&1
           find work/map1-export -type f -name '*.as' -print | sort > work/report/map1-exported-classes.txt
-          grep -R -n "ClassBytes|uncompress\|width\|height" work/map1-export > work/report/map1-classbytes-search.txt || true
+          grep -R -n -E "ClassBytes|uncompress|width|height" work/map1-export > work/report/map1-classbytes-search.txt || true
           if ! grep -R -q "ClassBytes" work/map1-export; then
             echo "No ClassBytes symbol exported by FFDec; inspect SWF symbols/tags in the FFDec log." >> work/report/map1-classbytes-search.txt
           fi
