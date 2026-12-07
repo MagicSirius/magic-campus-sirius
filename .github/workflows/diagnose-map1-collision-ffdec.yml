@@ -577,7 +577,7 @@ jobs:
                           path.append(parent[path[-1]])
                       path.reverse()
                       return {"found": True, "popped": popped, "end": (x,y),
-                              "cost": cost_so_far, "path": path}
+                              "cost": cost_so_far, "path": path, "explored": list(closed)}
                   # Match getArounds() order and its diagonal side-cell requirements.
                   orth = {
                       (20,0): bit_at(x+20,y) == 1,
@@ -599,7 +599,8 @@ jobs:
                           serial += 1
                           heapq.heappush(heap, (new_cost + heuristic(nx,ny),
                                                 serial, nx, ny, new_cost))
-              return {"found": False, "popped": popped, "open_nodes": len(heap)}
+              return {"found": False, "popped": popped, "open_nodes": len(heap),
+                      "explored": list(closed)}
           astar_lines = [
               "algorithm=SingleAstarRoute.as reproduction",
               "step_length=20",
@@ -611,15 +612,24 @@ jobs:
               "termination=abs(dx)<20 and abs(dy)<20",
               "max_try_value=8000",
               "start=safe_coordinate",
-              "target_index,x,y,mask_bit,found,popped,end_x,end_y,cost,path_nodes",
+              "target_index,x,y,mask_bit,x_phase,y_phase,found,popped,end_x,end_y,cost,path_nodes,termination_candidates,nearest_explored_x,nearest_explored_y,nearest_dx,nearest_dy,path_coordinates",
           ]
           for n,(x,y,value) in enumerate(battle_points,1):
               result = original_astar((safe_x,safe_y),(x,y))
               end = result.get("end", (None,None))
               path = result.get("path", [])
+              explored = result.get("explored", [])
+              candidates = [(px,py) for px,py in explored
+                            if abs(px-x) < 20 and abs(py-y) < 20]
+              nearest = min(explored, key=lambda p: (max(abs(p[0]-x),abs(p[1]-y)),
+                                                       abs(p[0]-x)+abs(p[1]-y),p[1],p[0])) if explored else (None,None)
+              path_text = ";".join(f"{px}:{py}" for px,py in path)
               astar_lines.append(
-                  f"{n},{x},{y},{value},{result['found']},{result['popped']},"
-                  f"{end[0]},{end[1]},{result.get('cost','')},{len(path)}"
+                  f"{n},{x},{y},{value},{x%20},{y%20},{result['found']},{result['popped']},"
+                  f"{end[0]},{end[1]},{result.get('cost','')},{len(path)},"
+                  f"{len(candidates)},{nearest[0]},{nearest[1]},"
+                  f"{abs(nearest[0]-x) if nearest[0] is not None else ''},"
+                  f"{abs(nearest[1]-y) if nearest[1] is not None else ''},{path_text}"
               )
           Path("work/report/map1-original-astar-validation.txt").write_text(
               "\n".join(astar_lines) + "\n", encoding="utf-8")
