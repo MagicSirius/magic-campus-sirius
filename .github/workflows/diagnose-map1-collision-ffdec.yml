@@ -1253,7 +1253,8 @@ jobs:
           def norm(s):
               return unicodedata.normalize("NFC",str(s or "")).strip().casefold()
           maps={str(r["id"]):r for r in records("TBL_MAP")}
-          portals={str(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE") if str(r.get("tid"))=="38"}
+          templates={str(r["id"]) for r in records("TBL_SCENEITEM_TEMPLATE") if str(r.get("type"))=="3" and str(r.get("kind"))=="20"} | {"38"}
+          portals={str(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE") if str(r.get("tid")) in templates}
           audit={r["gate_id"]:r for r in csv.DictReader(Path("work/report/all-portal-coordinate-audit.csv").open())}
           counts=collections.Counter()
           with Path("work/report/portal-recovery-candidates.csv").open("w",newline="",encoding="utf-8") as f:
