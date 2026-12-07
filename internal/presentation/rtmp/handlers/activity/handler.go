@@ -201,6 +201,10 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("buySecTreaHuntSZ", h.BuySecTreaHuntSZ)
 	dispatcher.Register("getSTHScoreRank", h.GetSTHScoreRank)
 	dispatcher.Register("getSTHSpeedRank", h.GetSTHSpeedRank)
+	dispatcher.Register("getFriendOnlList", h.GetFriendOnlList)
+	dispatcher.Register("STHForHelp", h.STHForHelp)
+	dispatcher.Register("STHCancelTrip", h.STHCancelTrip)
+	dispatcher.Register("friendSecTreaHuntJiechu", h.FriendSecTreaHuntJiechu)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
 }
 
