@@ -1272,6 +1272,62 @@ jobs:
           Path("work/report/portal-recovery-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
           PY
 
+      - name: Validate reciprocal candidate arrival masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          def read(name):
+              return list(csv.DictReader(Path("work/report/"+name+".csv").open()))
+          candidates={r["gate_id"]:r for r in read("portal-recovery-candidates")}
+          portals={r["gate_id"]:r for r in read("all-portal-coordinate-audit")}
+          dims={r["map_id"]:r for r in read("all-map-dimension-validation")}
+          maps={str(r["id"]):r for r in json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text())["records"]}
+          cache={}
+          counts=collections.Counter()
+          def bit(mid,x,y):
+              try:
+                  if mid not in cache:
+                      d=dims[mid]
+                      cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(mid+".bin")).read_bytes())
+                  w,h,b=cache[mid]
+              except (KeyError,ValueError,OSError): return "mask_unavailable"
+              if not (0<=x<=w and 0<=y<=h): return "outside"
+              i=y*w+x
+              return "missing_bits" if i//8>=len(b) else "walkable" if b[i//8]&(1<<(i%8)) else "blocked"
+          def arrival(p,limit):
+              t=p+100
+              if t>=limit: t=p-100
+              return max(0,min(t,limit-1))
+          with Path("work/report/portal-candidate-arrivals.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","candidate_id","mutual_unique","existing_destination","destination_map","arrival_x","arrival_y","arrival_status","nearest_walkable_x","nearest_walkable_y"])
+              for gid,r in candidates.items():
+                  if r["classification"]!="unique_reciprocal_candidate": continue
+                  did=r["reciprocal_candidates"]
+                  reverse=candidates.get(did,{})
+                  mutual=reverse.get("classification")=="unique_reciprocal_candidate" and reverse.get("reciprocal_candidates")==gid
+                  target=portals.get(did,{})
+                  mid=target.get("map_id","")
+                  ax=ay=nx=ny=""
+                  status="destination_unavailable"
+                  try:
+                      mw,mh=int(maps[mid]["width"]),int(maps[mid]["height"])
+                      if mw<=0 or mh<=0: raise ValueError("invalid dimensions")
+                      ax,ay=arrival(int(target["x"]),mw),arrival(int(target["y"]),mh)
+                      status=bit(mid,ax,ay)
+                      if status=="blocked":
+                          near=[(dx*dx+dy*dy,ax+dx,ay+dy) for dx in range(-20,21) for dy in range(-20,21) if dx*dx+dy*dy<=400 and bit(mid,ax+dx,ay+dy)=="walkable"]
+                          if near: _,nx,ny=min(near)
+                  except (KeyError,ValueError): pass
+                  counts["candidates"]+=1
+                  counts["mutual_unique" if mutual else "not_mutual_unique"]+=1
+                  counts["arrival_"+status]+=1
+                  w.writerow([gid,did,mutual,r["existing_destination"],mid,ax,ay,status,nx,ny])
+          Path("work/report/portal-candidate-arrival-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
