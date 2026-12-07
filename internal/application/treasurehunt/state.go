@@ -5,6 +5,7 @@ package treasurehunt
 
 import (
 	"fmt"
+	"encoding/json"
 	"strconv"
 	"time"
 )
@@ -29,6 +30,7 @@ type State struct {
 	Play            bool            `json:"play"`
 	CanPlay         bool            `json:"canPlay"`
 	PenaltyType     int             `json:"type"`
+	HelpRequest     *HelpRequest    `json:"sthHelpRequest"`
 	PenaltyID       string          `json:"sthPenaltyId"`
 	DailyResetDate  string          `json:"sthDailyResetDate"`
 }
@@ -103,6 +105,7 @@ func (s *State) ToMap() map[string]interface{} {
 		"canPlay":         s.CanPlay,
 		"type":            s.PenaltyType,
 		"sthPenaltyId": s.PenaltyID,
+		"sthHelpRequest": s.HelpRequest,
 		"sthDailyResetDate": s.DailyResetDate,
 	}
 }
@@ -124,6 +127,11 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	}
 	s.PenaltyType = intValue(raw["type"])
 	s.PenaltyID, _ = raw["sthPenaltyId"].(string)
+	if v := raw["sthHelpRequest"]; v != nil {
+		b, err := json.Marshal(v)
+		if err != nil { return nil, err }
+		if err := json.Unmarshal(b, &s.HelpRequest); err != nil { return nil, err }
+	}
 	if value, ok := raw["sthDailyResetDate"].(string); ok { s.DailyResetDate = value }
 
 	if values, ok := raw["check"].(map[string]interface{}); ok {
