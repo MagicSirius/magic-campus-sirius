@@ -56,6 +56,7 @@ jobs:
           echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
 
       - name: Install Apache Flex SDK
+        if: ${{ github.head_ref != 'build/promote-secret-treasure-hunt-help-swf' }}
         run: |
           set -euo pipefail
           mkdir -p work/flex-sdk
@@ -87,6 +88,7 @@ jobs:
           PY
 
       - name: Export and patch only LineSelectCanvas
+        if: ${{ github.head_ref != 'build/promote-secret-treasure-hunt-help-swf' }}
         run: |
           set -euo pipefail
           java -Xmx5g -jar "$FFDEC_JAR" \
@@ -101,6 +103,7 @@ jobs:
           cp "$SOURCE" work/import/scripts/com/qeedoo/ui/view/compFore/LineSelectCanvas.as
 
       - name: Import patched ActionScript
+        if: ${{ github.head_ref != 'build/promote-secret-treasure-hunt-help-swf' }}
         run: |
           set -euo pipefail
           java -Xmx6g -jar "$FFDEC_JAR" \
@@ -108,6 +111,10 @@ jobs:
             -importScript work/game-original.swf work/game-patched.swf work/import
           test -s work/game-patched.swf
           test "$(stat -c%s work/game-patched.swf)" -gt 10000000
+
+      - name: Use existing compiled payload for promotion verification
+        if: ${{ github.head_ref == 'build/promote-secret-treasure-hunt-help-swf' }}
+        run: cp work/game-original.swf work/game-patched.swf
 
       - name: Re-export and verify compiled line selector
         run: |
@@ -138,6 +145,7 @@ jobs:
           PY
 
       - name: Commit verified client payload to branch
+        if: ${{ github.head_ref != 'build/promote-secret-treasure-hunt-help-swf' }}
         env:
           TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
