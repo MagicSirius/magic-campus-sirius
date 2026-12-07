@@ -1186,14 +1186,14 @@ jobs:
           maps={int(r["id"]):r for r in records("TBL_MAP")}
           items={int(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE")}
           templates={int(r["id"]):r for r in records("TBL_SCENEITEM_TEMPLATE")}
+          def num(v):
+              try: return int(v)
+              except (ValueError,TypeError): return 0
           portal_template_ids={int(r["id"]) for r in templates.values() if num(r.get("type"))==3 and num(r.get("kind"))==20} | {38}
           dims={int(r["map_id"]):r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
           restored={(3471,44):3472,(3472,21):3471,(1723,2001):1728,(1728,2002):1723}
           cache={}
           counts=collections.Counter()
-          def num(v):
-              try: return int(v)
-              except (ValueError,TypeError): return 0
           def bit(mid,x,y):
               try:
                   if mid not in cache:
