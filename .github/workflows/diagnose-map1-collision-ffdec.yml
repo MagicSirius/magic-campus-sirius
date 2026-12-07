@@ -1075,6 +1075,66 @@ jobs:
                       w.writerow([mid,"","","","","","",str(e)])
           PY
 
+      - name: Audit map spawn battle and gathering coordinates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          records=json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text(encoding="utf-8"))["records"]
+          dims={r["map_id"]:r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
+          counts=collections.Counter()
+          with Path("work/report/all-map-coordinate-audit.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","kind","index","x","y","direct_status","nearest_walkable_distance_squared","scaled_status"])
+              for r in records:
+                  mid=str(r["id"])
+                  d=dims.get(mid,{})
+                  try:
+                      width,height=int(d["width"]),int(d["height"])
+                      raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                  except (KeyError,ValueError,OSError):
+                      counts["maps_missing_mask"]+=1
+                      continue
+                  counts["maps_audited"]+=1
+                  def bit(x,y):
+                      if not (0<=x<=width and 0<=y<=height):
+                          return "outside"
+                      i=y*width+x
+                      if i//8>=len(raw):
+                          return "missing_bits"
+                      return "walkable" if raw[i//8]&(1<<(i%8)) else "blocked"
+                  points=[]
+                  if r.get("safeX") is not None and r.get("safeY") is not None:
+                      points.append(("safe",0,r["safeX"],r["safeY"]))
+                  for field in ("plBattle","plProduct"):
+                      for n,p in enumerate(str(r.get(field) or "").split("|"),1):
+                          if not p: continue
+                          pair=p.split(",")
+                          if len(pair)!=2:
+                              counts[field+"_malformed"]+=1
+                              continue
+                          points.append((field,n,*pair))
+                  for kind,n,x,y in points:
+                      try:
+                          x,y=int(x),int(y)
+                      except (ValueError,TypeError):
+                          counts[kind+"_malformed"]+=1
+                          continue
+                      status=bit(x,y)
+                      nearest=0 if status=="walkable" else ""
+                      if status=="blocked":
+                          candidates=[dx*dx+dy*dy for dx in range(-20,21) for dy in range(-20,21) if dx*dx+dy*dy<=400 and bit(x+dx,y+dy)=="walkable"]
+                          if candidates: nearest=min(candidates)
+                      try:
+                          scaled=bit(round(x*width/int(r["width"])),round(y*height/int(r["height"])))
+                      except (ValueError,TypeError,ZeroDivisionError,KeyError):
+                          scaled="unknown"
+                      counts[kind+"_"+status]+=1
+                      w.writerow([mid,kind,n,x,y,status,nearest,scaled])
+          Path("work/report/all-map-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
