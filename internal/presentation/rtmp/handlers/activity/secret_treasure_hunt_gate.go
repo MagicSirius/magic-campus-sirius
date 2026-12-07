@@ -23,15 +23,13 @@ func secretTreasureHuntEntryGatePayload() map[string]interface{} {
 	}
 }
 
-// secretTreasureHuntPanelTestState removes any playable resources from the
-// response-only snapshot. It does not persist these values.
+// secretTreasureHuntPanelTestState preserves the real daily dice inventory
+// but keeps movement disabled while board-resolution RPCs are still unavailable.
+ // This is a response-only restriction; it does not persist CanPlay=false.
 func secretTreasureHuntPanelTestState(state *apptreasurehunt.State) *apptreasurehunt.State {
 	if state == nil {
 		state = apptreasurehunt.NewState()
 	}
-	state.PTSZNum = 0
-	state.XYSZNum = 0
-	state.AllSZBuyNum = 0
 	state.CanPlay = false
 	state.Play = false
 	return state
