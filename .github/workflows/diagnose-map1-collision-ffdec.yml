@@ -489,7 +489,7 @@ jobs:
               f"safe_coordinate_walkable={safe_value == 1}",
               "plBattle_points=x,y,bit (1=walkable, 0=blocked)",
           ] + [f"{x},{y},{value}" for x,y,value in battle_points]
-          Path("work/report/map1-coordinate-crosscheck.txt").write_text("\\n".join(coordinate_report) + "\\n", encoding="utf-8")
+          Path("work/report/map1-coordinate-crosscheck.txt").write_text("\n".join(coordinate_report) + "\n", encoding="utf-8")
           if safe_value != 1:
               raise SystemExit(f"Map 1 safe coordinate {safe_x},{safe_y} is not walkable in the extracted mask")
 
@@ -526,7 +526,7 @@ jobs:
           for n, (x, y, value) in enumerate(battle_points, 1):
               idx = y * width + x if value is not None else -1
               reach_lines.append(f"{n},{x},{y},{value},{bool(value and visited[idx]) if idx >= 0 else False},{distance[idx] if idx >= 0 else -1}")
-          Path("work/report/map1-reachability.txt").write_text("\\n".join(reach_lines) + "\\n", encoding="utf-8")
+          Path("work/report/map1-reachability.txt").write_text("\n".join(reach_lines) + "\n", encoding="utf-8")
 
           # Explicitly record direct and table-to-mask scaled coordinate interpretations.
           scale_x, scale_y = width / int(record["width"]), height / int(record["height"])
@@ -535,7 +535,7 @@ jobs:
           for label, x, y in points:
               sx, sy = round(x * scale_x), round(y * scale_y)
               transform_lines.append(f"{label},{x},{y},{bit_at(x,y)},{sx},{sy},{bit_at(sx,sy)}")
-          Path("work/report/map1-coordinate-transform-check.txt").write_text("\\n".join(transform_lines) + "\\n", encoding="utf-8")
+          Path("work/report/map1-coordinate-transform-check.txt").write_text("\n".join(transform_lines) + "\n", encoding="utf-8")
 
           # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
           def png_chunk(kind, payload):
@@ -579,7 +579,7 @@ jobs:
               "preview=work/map1-mask-preview.png (white=walkable, black=blocked)",
               "bounds_note=HitTestContainer uses > rather than >=; x==width is accepted by the guard although the row stride is width",
           ]
-          Path("work/report/map1-mask-analysis.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          Path("work/report/map1-mask-analysis.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
           PY
 
       - name: Upload diagnostic evidence
