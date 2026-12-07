@@ -1175,6 +1175,73 @@ jobs:
           Path("work/report/all-npc-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
           PY
 
+      - name: Audit world portal links and arrival collision coordinates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          def records(name):
+              return json.loads(Path("docs/database/game_data/"+name+".json").read_text(encoding="utf-8"))["records"]
+          maps={int(r["id"]):r for r in records("TBL_MAP")}
+          items={int(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE")}
+          templates={int(r["id"]):r for r in records("TBL_SCENEITEM_TEMPLATE")}
+          dims={int(r["map_id"]):r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
+          restored={(3471,44):3472,(3472,21):3471,(1723,2001):1728,(1728,2002):1723}
+          cache={}
+          counts=collections.Counter()
+          def num(v):
+              try: return int(v)
+              except (ValueError,TypeError): return 0
+          def bit(mid,x,y):
+              try:
+                  if mid not in cache:
+                      d=dims[mid]
+                      cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(str(mid)+".bin")).read_bytes())
+                  width,height,raw=cache[mid]
+              except (KeyError,ValueError,OSError): return "mask_unavailable"
+              if not (0<=x<=width and 0<=y<=height): return "outside"
+              i=y*width+x
+              if i//8>=len(raw): return "missing_bits"
+              return "walkable" if raw[i//8]&(1<<(i%8)) else "blocked"
+          def dest(gid,r):
+              return num(r.get("from") or r.get("From")) or restored.get((gid,num(r.get("posMapId"))),0)
+          def arrival(p,limit):
+              t=p+100
+              if t>=limit: t=p-100
+              return max(0,min(t,limit-1))
+          with Path("work/report/all-portal-coordinate-audit.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","template_id","map_id","x","y","source_status","destination_id","destination_map","link_status","destination_status","arrival_x","arrival_y","arrival_status","reciprocal"])
+              for gid,r in items.items():
+                  tid=num(r.get("tid"))
+                  t=templates.get(tid,{})
+                  if tid!=38 and not (num(t.get("type"))==3 and num(t.get("kind"))==20): continue
+                  mid,x,y=map(num,(r.get("posMapId"),r.get("posX"),r.get("posY")))
+                  source=bit(mid,x,y)
+                  did=dest(gid,r)
+                  target=items.get(did)
+                  dm=dx=dy=ax=ay=""
+                  ds=ars=rec=""
+                  link="missing_destination" if not did else "destination_not_found"
+                  if target:
+                      dm,dx,dy=map(num,(target.get("posMapId"),target.get("posX"),target.get("posY")))
+                      ds=bit(dm,dx,dy)
+                      rec=dest(did,target)==gid
+                      m=maps.get(dm,{})
+                      mw,mh=num(m.get("width")),num(m.get("height"))
+                      link="resolved" if mw>0 and mh>0 else "destination_map_unavailable"
+                      if link=="resolved":
+                          ax,ay=arrival(dx,mw),arrival(dy,mh)
+                          ars=bit(dm,ax,ay)
+                  counts["portals"]+=1
+                  counts["source_"+source]+=1
+                  counts[link]+=1
+                  if ars: counts["arrival_"+ars]+=1
+                  w.writerow([gid,tid,mid,x,y,source,did,dm,link,ds,ax,ay,ars,rec])
+          Path("work/report/all-portal-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
