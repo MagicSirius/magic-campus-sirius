@@ -192,7 +192,9 @@ jobs:
               raise SystemExit(f"SWF length mismatch: header={declared}, actual={len(b)}")
           PY
           java -Xmx3g -jar "$FFDEC_JAR" -export script work/map1-export "work/map1/${HASH}" > work/report/map1-ffdec.log 2>&1
-          find work/map1-export -type f -name '*.as' -print | sort > work/report/map1-exported-classes.txt
+          java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -export script work/map1-class-export "work/map1/${HASH}" > work/report/map1-class-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export binary work/map1-binary-export "work/map1/${HASH}" > work/report/map1-binary-ffdec.log 2>&1 || true
+          find work/map1-export work/map1-class-export work/map1-binary-export -type f -print | sort > work/report/map1-exported-classes.txt
           grep -R -n -E "ClassBytes|uncompress|width|height" work/map1-export > work/report/map1-classbytes-search.txt || true
           if ! grep -RE -q "ClassBytes" work/map1-export; then
             echo "No ClassBytes symbol exported by FFDec; inspect SWF symbols/tags in the FFDec log." >> work/report/map1-classbytes-search.txt
@@ -207,5 +209,7 @@ jobs:
             work/export
             work/map1
             work/map1-export
+            work/map1-class-export
+            work/map1-binary-export
           if-no-files-found: error
           retention-days: 14
