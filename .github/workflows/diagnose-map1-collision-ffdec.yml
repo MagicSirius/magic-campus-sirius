@@ -211,31 +211,296 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import zlib, math
+          import math, struct, zlib
+
+          def u30(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  if not byte & 0x80:
+                      return value, pos
+                  shift += 7
+                  if shift > 35:
+                      raise ValueError("invalid ABC u30")
+
+          def s32(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  shift += 7
+                  if not byte & 0x80:
+                      if shift < 32 and byte & 0x40:
+                          value |= -(1 << shift)
+                      return value, pos
+                  if shift > 35:
+                      raise ValueError("invalid ABC s32")
+
+          def parse_abc(data):
+              pos = 4
+              def read_u():
+                  nonlocal pos
+                  value, pos = u30(data, pos)
+                  return value
+              def read_traits():
+                  count = read_u()
+                  traits = []
+                  for _ in range(count):
+                      name = read_u()
+                      kind_attr = data[pos_holder[0]]
+                      pos_holder[0] += 1
+                      kind, attrs = kind_attr & 15, kind_attr >> 4
+                      if kind in (0, 6):
+                          slot, typ, value = read_u(), read_u(), read_u()
+                          value_kind = data[pos_holder[0]] if value else None
+                          if value:
+                              pos_holder[0] += 1
+                          traits.append((kind, name, slot, typ, value, value_kind))
+                      elif kind in (1, 2, 3):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      elif kind in (4, 5):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      else:
+                          raise ValueError(f"unknown ABC trait kind {kind}")
+                      if attrs & 4:
+                          md_count = read_u()
+                          for _ in range(md_count):
+                              read_u()
+                  return traits
+              pos_holder = [pos]
+              # ABC constant pool
+              int_count = read_u()
+              ints = [0]
+              for _ in range(1, int_count):
+                  v, pos = s32(data, pos); ints.append(v)
+                  pos_holder[0] = pos
+              uint_count = read_u()
+              uints = [0]
+              for _ in range(1, uint_count):
+                  v, pos = u30(data, pos); uints.append(v)
+                  pos_holder[0] = pos
+              double_count = read_u()
+              doubles = [float("nan")]
+              for _ in range(1, double_count):
+                  doubles.append(struct.unpack("<d", data[pos:pos+8])[0]); pos += 8
+                  pos_holder[0] = pos
+              string_count = read_u()
+              strings = [""]
+              for _ in range(1, string_count):
+                  length = read_u()
+                  strings.append(data[pos:pos+length].decode("utf-8", "replace"))
+                  pos += length; pos_holder[0] = pos
+              ns_count = read_u()
+              namespaces = [None]
+              for _ in range(1, ns_count):
+                  kind = data[pos]; pos += 1
+                  namespaces.append((kind, read_u())); pos_holder[0] = pos
+              nss_count = read_u()
+              for _ in range(1, nss_count):
+                  count = read_u()
+                  for _ in range(count): read_u()
+              mn_count = read_u()
+              multinames = [None]
+              for _ in range(1, mn_count):
+                  kind = data[pos]; pos += 1
+                  if kind in (7, 13):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (15, 16):
+                      multinames.append((kind, read_u()))
+                  elif kind in (17, 18):
+                      multinames.append((kind,))
+                  elif kind in (9, 14):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (27, 28):
+                      multinames.append((kind, read_u()))
+                  elif kind == 29:
+                      base, count = read_u(), read_u()
+                      multinames.append((kind, base, [read_u() for _ in range(count)]))
+                  else:
+                      raise ValueError(f"unknown ABC multiname kind {kind}")
+                  pos_holder[0] = pos
+              def mn_name(index):
+                  item = multinames[index]
+                  if item and item[0] in (7, 13):
+                      return strings[item[2]]
+                  return ""
+              # method_info
+              method_count = read_u()
+              for _ in range(method_count):
+                  param_count = read_u(); read_u()
+                  for _ in range(param_count): read_u()
+                  read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8:
+                      option_count = read_u()
+                      for _ in range(option_count):
+                          read_u(); pos += 1
+                  if flags & 128:
+                      for _ in range(param_count): read_u()
+                  pos_holder[0] = pos
+              # metadata
+              metadata_count = read_u()
+              for _ in range(metadata_count):
+                  read_u(); count = read_u()
+                  for _ in range(count * 2): read_u()
+              # instance_info and class_info
+              class_count = read_u()
+              instances = []
+              for _ in range(class_count):
+                  name, super_name = read_u(), read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8: read_u()
+                  interface_count = read_u()
+                  for _ in range(interface_count): read_u()
+                  iinit = read_u()
+                  traits = read_traits()
+                  pos = pos_holder[0]
+                  instances.append((name, super_name, iinit, traits))
+              class_infos = []
+              for _ in range(class_count):
+                  cinit = read_u()
+                  traits = read_traits()
+                  pos = pos_holder[0]
+                  class_infos.append((cinit, traits))
+              script_count = read_u()
+              for _ in range(script_count):
+                  read_u(); read_traits(); pos = pos_holder[0]
+              bodies = {}
+              body_count = read_u()
+              for _ in range(body_count):
+                  method = read_u()
+                  for _ in range(4): read_u()
+                  code_len = read_u()
+                  code = data[pos:pos+code_len]; pos += code_len
+                  exception_count = read_u()
+                  for _ in range(exception_count):
+                      for _ in range(5): read_u()
+                  read_traits(); pos = pos_holder[0]
+                  bodies[method] = code
+              return strings, multinames, doubles, instances, bodies, mn_name
+
+          # Read the map SWF and locate its DoABC tag (72).
+          swf_path = Path("work/map1/4081417bc8ccedcb4dadcdacc73615f4")
+          swf = swf_path.read_bytes()
+          if swf[:3] != b"FWS":
+              raise SystemExit("Expected decompressed FWS map resource")
+          nbits = swf[8] >> 3
+          rect_len = (5 + 4 * nbits + 7) // 8
+          cursor = 8 + rect_len + 4
+          abc = None
+          while cursor + 2 <= len(swf):
+              header = int.from_bytes(swf[cursor:cursor+2], "little")
+              cursor += 2
+              tag_code, tag_len = header >> 6, header & 63
+              if tag_len == 63:
+                  tag_len = int.from_bytes(swf[cursor:cursor+4], "little")
+                  cursor += 4
+              payload = swf[cursor:cursor+tag_len]
+              cursor += tag_len
+              if tag_code == 72:
+                  abc = payload
+                  break
+              if tag_code == 0:
+                  break
+          if abc is None:
+              raise SystemExit("DoABC tag not found in map SWF")
+          strings, multinames, doubles, instances, bodies, mn_name = parse_abc(abc)
+          class_entry = None
+          for name_idx, super_idx, iinit, traits in instances:
+              mn = multinames[name_idx]
+              class_name = strings[mn[2]] if mn and mn[0] in (7, 13) else ""
+              if class_name.startswith("ClassBytes"):
+                  class_entry = (iinit, traits)
+                  break
+          if class_entry is None:
+              raise SystemExit("ClassBytes instance definition not found in DoABC")
+          ctor, traits = class_entry
+          code = bodies.get(ctor)
+          if code is None:
+              raise SystemExit(f"ClassBytes constructor body {ctor} not found")
+          dimensions = {}
+          # The constructor bytecode assigns pushdouble constants to width/height.
+          for offset, opcode in enumerate(code):
+              if opcode != 0x2f:
+                  continue
+              value_idx, after_value = u30(code, offset + 1)
+              if after_value >= len(code) or code[after_value] != 0x61:
+                  continue
+              prop_idx, after_prop = u30(code, after_value + 1)
+              prop_name = mn_name(prop_idx)
+              if prop_name in ("width", "height"):
+                  dimensions[prop_name] = int(doubles[value_idx])
+          if set(dimensions) != {"width", "height"}:
+              raise SystemExit(f"Could not resolve ClassBytes dimensions from constructor: {dimensions}")
+          width, height = dimensions["width"], dimensions["height"]
+          if width <= 0 or height <= 0:
+              raise SystemExit(f"Invalid ClassBytes dimensions: {width}x{height}")
+
           files = list(Path("work/map1-binarydata-export").glob("*ClassBytes*.bin"))
           if len(files) != 1:
               raise SystemExit(f"Expected exactly one ClassBytes binaryData export, found {len(files)}")
           compressed = files[0].read_bytes()
           raw = zlib.decompress(compressed)
           Path("work/map1-mask-decompressed.bin").write_bytes(raw)
-          width, height = 2000, 1500
-          expected = math.ceil(width * height / 8)
+
+          # HitTestContainer uses index = y * width + x and permits y == height.
+          columns, rows = width, height + 1
+          bit_count = columns * rows
+          expected = math.ceil(bit_count / 8)
+          if len(raw) != expected:
+              raise SystemExit(f"Mask length mismatch: got {len(raw)}, expected {expected} for {columns}x{rows}")
+          walkable = sum((raw[i >> 3] >> (i & 7)) & 1 for i in range(bit_count))
+          blocked = bit_count - walkable
+          last_row_walkable = sum((raw[(height * width + x) >> 3] >> ((height * width + x) & 7)) & 1 for x in range(width))
+
+          # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
+          def png_chunk(kind, payload):
+              import binascii
+              body = kind + payload
+              return struct.pack(">I", len(payload)) + body + struct.pack(">I", binascii.crc32(body) & 0xffffffff)
+          scanlines = bytearray()
+          for y in range(rows):
+              scanlines.append(0)
+              base = y * width
+              for x in range(width):
+                  bit_index = base + x
+                  scanlines.append(255 if ((raw[bit_index >> 3] >> (bit_index & 7)) & 1) else 0)
+          png = b"\x89PNG\r\n\x1a\n"
+          png += png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, rows, 8, 0, 0, 0, 0))
+          png += png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9))
+          png += png_chunk(b"IEND", b"")
+          Path("work/map1-mask-preview.png").write_bytes(png)
+
           report = [
-              f"source={files[0]}",
+              f"source_swf={swf_path}",
+              f"binary_source={files[0]}",
               f"compression=zlib",
               f"compressed_bytes={len(compressed)}",
               f"decompressed_bytes={len(raw)}",
-              f"map_table_width={width}",
-              f"map_table_height={height}",
-              f"expected_bytes_from_map_table_dimensions={expected}",
-              f"length_matches_map_table_dimensions={len(raw) == expected}",
-              f"trailing_or_extra_bytes={len(raw) - expected}",
+              f"classbytes_width={width}",
+              f"classbytes_height={height}",
+              f"bitset_columns={columns}",
+              f"bitset_rows_inclusive_y={rows}",
+              f"expected_bits={bit_count}",
+              f"expected_bytes={expected}",
+              f"length_matches_classbytes_dimensions={len(raw) == expected}",
+              f"unused_trailing_bytes={len(raw) - expected}",
+              f"walkable_bits={walkable}",
+              f"blocked_bits={blocked}",
+              f"walkable_percent={walkable * 100 / bit_count:.4f}",
+              f"last_row_walkable_bits={last_row_walkable}",
               f"first_32_bytes={raw[:32].hex()}",
               f"last_32_bytes={raw[-32:].hex()}",
+              "bit_order=least-significant-bit-first (matches HitTestContainer)",
+              "preview=work/map1-mask-preview.png (white=walkable, black=blocked)",
+              "bounds_note=HitTestContainer uses > rather than >=; x==width is accepted by the guard although the row stride is width",
           ]
           Path("work/report/map1-mask-analysis.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
-          if len(raw) < expected:
-              raise SystemExit("Collision bitset is shorter than map table dimensions require")
           PY
 
       - name: Upload diagnostic evidence
