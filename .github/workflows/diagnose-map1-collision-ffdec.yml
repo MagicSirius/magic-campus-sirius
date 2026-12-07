@@ -459,8 +459,9 @@ jobs:
           blocked = bit_count - walkable
           last_row_walkable = sum((raw[(height * width + x) >> 3] >> ((height * width + x) & 7)) & 1 for x in range(width))
 
-          # Cross-check map 1 coordinates. HitTestContainer returns true for a set bit,
-          # and ObjectMove treats true as collision/blocked; zero is free.
+          # Cross-check map 1 coordinates. A set bit is walkable:
+          # SingleAstarRoute.getArounds accepts checkHitTest==true, and
+          # RouteKeyPointGenerator flags a collision when checkHitTest==false.
           import json
           tbl = json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text(encoding="utf-8"))
           record = next(item for item in tbl["records"] if str(item.get("id")) == "1")
@@ -485,83 +486,69 @@ jobs:
               f"map_name={record.get('name','')}",
               f"table_dimensions={record['width']}x{record['height']}",
               f"class_dimensions={width}x{height}",
-              "bit_semantics=0:free;1:blocked (confirmed against HitTestContainer and ObjectMove)",
+              "bit_semantics=1:walkable;0:blocked (cross-checked against SingleAstarRoute and RouteKeyPointGenerator)",
               f"safe_coordinate={safe_x},{safe_y}",
               f"safe_coordinate_bit={safe_value}",
-              f"safe_coordinate_free={safe_value == 0}",
+              f"safe_coordinate_walkable={safe_value == 1}",
               "plBattle_points=x,y,bit,classification",
-          ] + [f"{x},{y},{value},{'free' if value == 0 else 'blocked' if value == 1 else 'out_of_bounds'}" for x,y,value in battle_points]
-          Path("work/report/map1-coordinate-crosscheck.txt").write_text("\\n".join(coordinate_report) + "\\n", encoding="utf-8")
+          ] + [f"{x},{y},{value},{'walkable' if value == 1 else 'blocked' if value == 0 else 'out_of_bounds'}" for x,y,value in battle_points]
+          Path("work/report/map1-coordinate-crosscheck.txt").write_text("\n".join(coordinate_report) + "\n", encoding="utf-8")
 
-          # Compare direct table coordinates with a proportional transform only as a diagnostic;
-          # no transform is assumed to be correct until independently validated.
+          # Compare direct and proportional coordinates; do not assume a transform.
           scale_x, scale_y = width / int(record["width"]), height / int(record["height"])
           transform_lines = ["point,x,y,direct_bit,direct_class,scaled_x,scaled_y,scaled_bit,scaled_class"]
           points = [("safe", safe_x, safe_y)] + [(f"battle_{n}", x, y) for n, (x,y,_) in enumerate(battle_points,1)]
           for label, x, y in points:
               sx, sy = round(x * scale_x), round(y * scale_y)
               direct, scaled = bit_at(x,y), bit_at(sx,sy)
-              cls = lambda v: "free" if v == 0 else "blocked" if v == 1 else "out_of_bounds"
+              cls = lambda v: "walkable" if v == 1 else "blocked" if v == 0 else "out_of_bounds"
               transform_lines.append(f"{label},{x},{y},{direct},{cls(direct)},{sx},{sy},{scaled},{cls(scaled)}")
-          Path("work/report/map1-coordinate-transform-check.txt").write_text("\\n".join(transform_lines) + "\\n", encoding="utf-8")
+          Path("work/report/map1-coordinate-transform-check.txt").write_text("\n".join(transform_lines) + "\n", encoding="utf-8")
 
-          # Flood-fill the free (zero) region from the nearest free pixel to the declared safe point.
+          # Flood-fill walkable (set-bit) pixels from the declared safe coordinate.
           from collections import deque
-          free_total = sum(1 for i in range(bit_count) if ((raw[i >> 3] >> (i & 7)) & 1) == 0)
-          nearest = None
-          max_radius = 100
-          for radius in range(max_radius + 1):
-              candidates = []
-              for dy in range(-radius, radius + 1):
-                  dx = radius - abs(dy)
-                  for ox in ({-dx, dx} if dx else {0}):
-                      px, py = safe_x + ox, safe_y + dy
-                      if 0 <= px < width and 0 <= py < rows and bit_at(px,py) == 0:
-                          candidates.append((px,py))
-              if candidates:
-                  nearest = min(candidates, key=lambda p: ((p[0]-safe_x)**2 + (p[1]-safe_y)**2, p[1], p[0]))
-                  break
+          walkable_total = sum(1 for i in range(bit_count) if ((raw[i >> 3] >> (i & 7)) & 1) == 1)
           reach_lines = [
               f"declared_safe={safe_x},{safe_y}",
               f"declared_safe_bit={safe_value}",
-              f"nearest_free_within_{max_radius}_pixels={nearest}",
-              f"free_pixels_total={free_total}",
-              "bit_semantics=0:free;1:blocked",
-              "battle_endpoint,x,y,bit,free",
-          ] + [f"{n},{x},{y},{v},{v == 0}" for n,(x,y,v) in enumerate(battle_points,1)]
-          if nearest is not None:
-              start_x, start_y = nearest
+              f"walkable_pixels_total={walkable_total}",
+              "bit_semantics=1:walkable;0:blocked",
+              "battle_endpoint,x,y,bit,walkable",
+          ] + [f"{n},{x},{y},{v},{v == 1}" for n,(x,y,v) in enumerate(battle_points,1)]
+          if safe_value == 1:
               total = width * rows
               visited = bytearray(total)
               distance = [-1] * total
-              start = start_y * width + start_x
+              start = safe_y * width + safe_x
               queue = deque([start])
               visited[start] = 1
               distance[start] = 0
               while queue:
                   idx = queue.popleft()
                   x, y = idx % width, idx // width
-                  for nx, ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                  for nx, ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1),(x-1,y-1),(x+1,y-1),(x-1,y+1),(x+1,y+1)):
                       if nx < 0 or nx >= width or ny < 0 or ny >= rows:
                           continue
                       ni = ny * width + nx
-                      if visited[ni] or ((raw[ni >> 3] >> (ni & 7)) & 1):
+                      if visited[ni] or ((raw[ni >> 3] >> (ni & 7)) & 1) == 0:
                           continue
+                      if nx != x and ny != y:
+                          if not bit_at(nx,y) or not bit_at(x,ny):
+                              continue
                       visited[ni] = 1
-                      distance[ni] = distance[idx] + 1
+                      distance[ni] = distance[idx] + (14 if nx != x and ny != y else 10)
                       queue.append(ni)
               reach_lines += [
-                  f"flood_fill_start={start_x},{start_y}",
-                  f"free_pixels_reachable={sum(visited)}",
-                  f"reachable_percent_of_free={sum(visited)*100/free_total:.4f}",
-                  "battle_endpoint_reachability=n,x,y,bit,reachable,shortest_4way_steps",
+                  f"reachable_walkable_pixels={sum(visited)}",
+                  f"reachable_percent_of_walkable={sum(visited)*100/walkable_total:.4f}",
+                  "battle_endpoint_reachability=n,x,y,bit,reachable,grid_steps",
               ]
               for n,(x,y,v) in enumerate(battle_points,1):
-                  idx = y * width + x if v == 0 else -1
+                  idx = y * width + x if v == 1 else -1
                   reach_lines.append(f"{n},{x},{y},{v},{bool(visited[idx]) if idx >= 0 else False},{distance[idx] if idx >= 0 else -1}")
           else:
-              reach_lines.append(f"no_free_pixel_found_within_radius={max_radius}")
-          Path("work/report/map1-reachability.txt").write_text("\\n".join(reach_lines) + "\\n", encoding="utf-8")
+              reach_lines.append("safe_point_not_walkable_under_client_bit_semantics")
+          Path("work/report/map1-reachability.txt").write_text("\n".join(reach_lines) + "\n", encoding="utf-8")
 
           # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
           def png_chunk(kind, payload):
@@ -574,7 +561,7 @@ jobs:
               base = y * width
               for x in range(width):
                   bit_index = base + x
-                  scanlines.append(0 if ((raw[bit_index >> 3] >> (bit_index & 7)) & 1) else 255)
+                  scanlines.append(255 if ((raw[bit_index >> 3] >> (bit_index & 7)) & 1) else 0)
           png = b"\x89PNG\r\n\x1a\n"
           png += png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, rows, 8, 0, 0, 0, 0))
           png += png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9))
@@ -595,14 +582,14 @@ jobs:
               f"expected_bytes={expected}",
               f"length_matches_classbytes_dimensions={len(raw) == expected}",
               f"unused_trailing_bytes={len(raw) - expected}",
-              f"blocked_bits={walkable}",
-              f"free_bits={blocked}",
-              f"blocked_percent={walkable * 100 / bit_count:.4f}",
+              f"walkable_bits={walkable}",
+              f"blocked_bits={blocked}",
+              f"walkable_percent={walkable * 100 / bit_count:.4f}",
               f"last_row_walkable_bits={last_row_walkable}",
               f"first_32_bytes={raw[:32].hex()}",
               f"last_32_bytes={raw[-32:].hex()}",
-              "bit_order=least-significant-bit-first (matches HitTestContainer); bit=0 free, bit=1 blocked",
-              "preview=work/map1-mask-preview.png (white=free, black=blocked)",
+              "bit_order=least-significant-bit-first; bit=1 walkable, bit=0 blocked (cross-checked against pathfinding code)",
+              "preview=work/map1-mask-preview.png (white=walkable, black=blocked)",
               "bounds_note=HitTestContainer uses > rather than >=; x==width is accepted by the guard although the row stride is width",
           ]
           Path("work/report/map1-mask-analysis.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
