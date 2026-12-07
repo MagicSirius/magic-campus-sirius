@@ -1242,6 +1242,36 @@ jobs:
           Path("work/report/all-portal-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
           PY
 
+      - name: Identify reciprocal portal recovery candidates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,unicodedata,collections
+          from pathlib import Path
+          def records(name):
+              return json.loads(Path("docs/database/game_data/"+name+".json").read_text(encoding="utf-8"))["records"]
+          def norm(s):
+              return unicodedata.normalize("NFC",str(s or "")).strip().casefold()
+          maps={str(r["id"]):r for r in records("TBL_MAP")}
+          portals={str(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE") if str(r.get("tid"))=="38"}
+          audit={r["gate_id"]:r for r in csv.DictReader(Path("work/report/all-portal-coordinate-audit.csv").open())}
+          counts=collections.Counter()
+          with Path("work/report/portal-recovery-candidates.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","source_map","portal_name","target_maps","reciprocal_candidates","classification","existing_destination","source_collision"])
+              for gid,r in portals.items():
+                  mid=str(r.get("posMapId"))
+                  name=norm(r.get("name"))
+                  source_name=norm(maps.get(mid,{}).get("name"))
+                  targets=[k for k,v in maps.items() if k!=mid and name and norm(v.get("name"))==name]
+                  back=[k for k,v in portals.items() if str(v.get("posMapId")) in targets and source_name and norm(v.get("name"))==source_name]
+                  status="unique_reciprocal_candidate" if len(targets)==len(back)==1 else "ambiguous" if len(targets)>1 or len(back)>1 else "no_reciprocal" if targets else "no_named_map"
+                  counts[status]+=1
+                  a=audit.get(gid,{})
+                  w.writerow([gid,mid,r.get("name"),"|".join(targets),"|".join(back),status,a.get("destination_id"),a.get("source_status")])
+          Path("work/report/portal-recovery-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
