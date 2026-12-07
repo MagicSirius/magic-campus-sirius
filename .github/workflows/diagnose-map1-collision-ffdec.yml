@@ -248,6 +248,7 @@ jobs:
                   value, pos = u30(data, pos)
                   return value
               def read_traits():
+                  nonlocal pos
                   count = read_u()
                   traits = []
                   for _ in range(count):
