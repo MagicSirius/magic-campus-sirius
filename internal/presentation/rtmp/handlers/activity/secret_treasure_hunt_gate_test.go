@@ -43,7 +43,7 @@ func TestSecretTreasureHuntEntryGateRejectsOtherValues(t *testing.T) {
 	}
 }
 
-func TestSecretTreasureHuntPanelTestStateIsNonPlayable(t *testing.T) {
+func TestSecretTreasureHuntPanelTestStatePreservesDailyDiceButDisablesMovement(t *testing.T) {
 	state := apptreasurehunt.NewState()
 	state.PTSZNum = 25
 	state.XYSZNum = 2
@@ -52,8 +52,8 @@ func TestSecretTreasureHuntPanelTestStateIsNonPlayable(t *testing.T) {
 	state.Play = true
 
 	got := secretTreasureHuntPanelTestState(state)
-	if got.PTSZNum != 0 || got.XYSZNum != 0 || got.AllSZBuyNum != 0 {
-		t.Fatalf("test state retained dice: normal=%d special=%d purchased=%d", got.PTSZNum, got.XYSZNum, got.AllSZBuyNum)
+	if got.PTSZNum != 25 || got.XYSZNum != 2 || got.AllSZBuyNum != 9 {
+		t.Fatalf("test state must preserve dice inventory: normal=%d special=%d purchased=%d", got.PTSZNum, got.XYSZNum, got.AllSZBuyNum)
 	}
 	if got.CanPlay || got.Play {
 		t.Fatalf("test state must be non-playable: canPlay=%v play=%v", got.CanPlay, got.Play)

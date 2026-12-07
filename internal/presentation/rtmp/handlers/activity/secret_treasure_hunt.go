@@ -39,15 +39,11 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 		requestContext = context.Background()
 	}
 
-	var state *apptreasurehunt.State
-	if secretTreasureHuntTestModeEnabled() {
-		// Panel inspection must not grant daily dice or expose playable state.
-		state, err = h.treasureHuntSvc.Load(requestContext, charID)
-		if err == nil {
-			state = secretTreasureHuntPanelTestState(state)
-		}
-	} else {
-		state, err = h.treasureHuntSvc.LoadDaily(requestContext, charID, time.Now())
+	// Test mode keeps movement disabled, but the real daily inventory must
+	// still be initialized and persisted so players can verify dice purchases.
+	state, err := h.treasureHuntSvc.LoadDaily(requestContext, charID, time.Now())
+	if err == nil && secretTreasureHuntTestModeEnabled() {
+		state = secretTreasureHuntPanelTestState(state)
 	}
 	if err != nil {
 		h.logger.Error("getSecretTreasureHuntData: failed to load state",
@@ -124,9 +120,6 @@ func parseSTHCheckboxValue(value interface{}) (bool, bool) {
 // BuySecTreaHuntSZ buys normal or special dice. Gold debit, dice balance and
 // Diamond EXP are committed together by the PostgreSQL repository.
 func (h *Handler) BuySecTreaHuntSZ(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if secretTreasureHuntTestModeEnabled() {
-		return nil, fmt.Errorf("secret treasure hunt: dice purchases disabled in panel test mode")
-	}
 	if h.treasureHuntSvc == nil || h.premiumService == nil {
 		return nil, fmt.Errorf("secret treasure hunt: purchase services unavailable")
 	}
