@@ -1,6 +1,9 @@
 name: Diagnose original map collision resources (isolated)
 
 on:
+  push:
+    branches:
+      - "diagnostic/**"
   pull_request:
     paths:
       - ".github/workflows/diagnose-map1-collision-ffdec.yml"
