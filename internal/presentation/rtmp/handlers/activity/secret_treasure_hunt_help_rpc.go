@@ -3,6 +3,7 @@ package activity
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 
 	"mcgame-server/internal/application/treasurehunt"
@@ -15,13 +16,29 @@ func (h *Handler) SetTreasureHelpDependencies(r treasurehunt.HelpRelationships, 
 	h.treasureHelpPresence = p
 }
 
-// Registration intentionally deferred until the compiled client and event gate are ready.
+// Help remains unavailable until authoritative gameplay and penalty resolution are integrated.
+func treasureHelpGameplayEnabled() bool { return false }
+
+func parseTreasureHelpID(v interface{}) (int64, bool) {
+	const maxID = int64(9007199254740991)
+	switch n := v.(type) {
+	case int: return int64(n), n > 0 && int64(n) <= maxID
+	case int64: return n, n > 0 && n <= maxID
+	case int32: return int64(n), n > 0
+	case float64:
+		if math.IsNaN(n) || math.IsInf(n, 0) || n < 1 || n > float64(maxID) || math.Trunc(n) != n { return 0, false }
+		return int64(n), true
+	default: return 0, false
+	}
+}
+
 func (h *Handler) STHForHelp(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if !treasureHelpGameplayEnabled() { return nil, fmt.Errorf("secret treasure hunt gameplay unavailable") }
 	_, requester, err := h.characterID(ctx,"STHForHelp")
 	if err != nil { return nil,err }
 	if len(args)!=2 || h.treasureHuntSvc==nil || h.characterRepo==nil { return nil,fmt.Errorf("invalid help request") }
-	helper,ok := parseIntArg(args[0])
-	claimed,valid := parseIntArg(args[1])
+	helper,ok := parseTreasureHelpID(args[0])
+	claimed,valid := parseTreasureHelpID(args[1])
 	if !ok || !valid || int64(claimed)!=requester || helper<=0 { return nil,fmt.Errorf("invalid help identity") }
 	c := ctx.Context
 	if c==nil { c=context.Background() }
@@ -36,12 +53,13 @@ func (h *Handler) STHForHelp(ctx *rtmp.RPCContext, args []interface{}) (interfac
 }
 
 func (h *Handler) STHCancelTrip(ctx *rtmp.RPCContext,args []interface{}) (interface{},error) {
+	if !treasureHelpGameplayEnabled() { return nil, fmt.Errorf("secret treasure hunt gameplay unavailable") }
 	_,actor,err:=h.characterID(ctx,"STHCancelTrip")
 	if err!=nil { return nil,err }
 	if len(args)!=5 || h.treasureHuntSvc==nil { return nil,fmt.Errorf("invalid help response") }
-	requester,ok:=parseIntArg(args[0])
+	requester,ok:=parseTreasureHelpID(args[0])
 	accepted,valid:=args[1].(bool)
-	claimed,identity:=parseIntArg(args[2])
+	claimed,identity:=parseTreasureHelpID(args[2])
 	requestID,rOK:=args[3].(string)
 	penaltyID,pOK:=args[4].(string)
 	if !ok || !valid || !identity || !rOK || !pOK || int64(claimed)!=actor || requester<=0 { return nil,fmt.Errorf("invalid help response identity") }
@@ -58,6 +76,7 @@ type treasureHelpFriendLister interface {
 }
 
 func (h *Handler) GetFriendOnlList(ctx *rtmp.RPCContext,args []interface{}) (interface{},error) {
+	if !treasureHelpGameplayEnabled() { return nil, fmt.Errorf("secret treasure hunt gameplay unavailable") }
 	_,requester,err:=h.characterID(ctx,"getFriendOnlList")
 	if err!=nil { return nil,err }
 	lister,ok:=h.treasureHelpPresence.(treasureHelpFriendLister)
@@ -80,6 +99,7 @@ func (h *Handler) GetFriendOnlList(ctx *rtmp.RPCContext,args []interface{}) (int
 // Refresh only: the accepted response already removed the penalty atomically.
 // Never use this legacy no-argument RPC to mutate or release a penalty.
 func (h *Handler) FriendSecTreaHuntJiechu(ctx *rtmp.RPCContext,args []interface{}) (interface{},error) {
+	if !treasureHelpGameplayEnabled() { return nil, fmt.Errorf("secret treasure hunt gameplay unavailable") }
 	_,id,err:=h.characterID(ctx,"friendSecTreaHuntJiechu")
 	if err!=nil { return nil,err }
 	if len(args)!=0 || h.treasureHuntSvc==nil { return nil,fmt.Errorf("invalid help refresh") }
