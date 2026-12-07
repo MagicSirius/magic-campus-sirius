@@ -68,3 +68,24 @@ A próxima investigação deve concentrar-se no significado de `nullGridMapData`
 ## Escopo
 
 Documentação e contagem dos exports estáticos. Nenhum handler de jogo, migration, inventário, calendário, ranking, estado de personagem, gate do evento ou serviço de produção foi modificado.
+
+
+## 9. Verificação complementar do estado dinâmico e painel final
+
+Uma busca em todo o código-fonte ActionScript descompilado por `nullGridMapData` encontrou somente a leitura em `SecretTreasureHuntPanel.onGetData`: o painel usa o mapa recebido pelo servidor para substituir o tipo visual da casa. Não foi encontrado setter, mutação local ou RPC cliente dedicado para alterar essas sobrescritas.
+
+Conclusão limitada: `nullGridMapData` é fornecido pelo estado recebido do servidor, e não calculado pelo cliente analisado. Isso reforça que os tipos 7 (combate), 12 (prata) e 14 (EXP), ausentes no mapa estático, só podem ser considerados dinâmicos se um estado de servidor ou trace comprovar a sobrescrita. Não sabemos ainda em quais condições ou com qual frequência isso ocorre.
+
+A inspeção de `SecretTreasureHuntEnd.as` mostra que:
+- `itemNum` é usado para preencher um `ItemSlot` com o registro correspondente de `TBL_ITEM_TEMPLATE`;
+- o painel oferece ações visuais de “continuar” e “sair”;
+- a ação de sair apenas fecha o painel de evento e o próprio painel final;
+- a ação de continuar chama `goAgainFunc()`, mas não há implementação dessa função dentro da classe descompilada.
+
+Assim, o painel final confirma a apresentação de um item de recompensa, mas não revela se o servidor encerra a rodada, cria outra rodada, reinicia a posição ou consome outro dado. O destino do botão “continuar” permanece sem contrato verificável.
+
+## 10. Busca de documentação oficial posterior
+
+A pesquisa no site oficial MC.Lezi encontrou a publicação original de 3 de junho de 2015 sobre 秘境历险 (秘境历险 / Aventura Secreta), mas não localizou uma revisão posterior das regras desse evento. O índice atual de notícias e a listagem pública de atividades também não fornecem uma especificação técnica atualizada da atividade.
+
+Isso não prova que a mecânica tenha sido removida dos servidores atuais; apenas significa que a publicação de 2015 continua sendo a única regra oficial localizada nesta busca. Ela não deve ser usada isoladamente para assumir calendário, elegibilidade, preços ou duração atuais do Sirius.
