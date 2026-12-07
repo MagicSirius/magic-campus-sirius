@@ -16,6 +16,8 @@ import (
 // SecretTreasureHuntPanel.onGetData(data, canPlayState, autoPlayState).
 func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]interface{}, map[string]interface{}, map[string]interface{}) {
 	data := state.ToMap()
+	delete(data, "sthHelpRequest")
+	delete(data, "sthPenaltyId")
 	canPlay := map[string]interface{}{
 		"flag": state.CanPlay,
 		"type": state.PenaltyType,
