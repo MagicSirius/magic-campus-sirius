@@ -1,0 +1,168 @@
+name: Diagnose original map collision resources (isolated)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/diagnose-map1-collision-ffdec.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose-map-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source without modifying client payload
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Decode the original encrypted SWF
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
+          test -s "$SOURCE"
+          mkdir -p work/original work/ffdec work/export work/report
+          python3 - <<'PY'
+          from pathlib import Path
+          src = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(src, 1))
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Invalid decoded SWF signature: {decoded[:3]!r}")
+          Path("work/original/game.swf").write_bytes(decoded)
+          Path("work/report/source.txt").write_text(
+              f"source_bytes={len(src)}\ndecoded_bytes={len(decoded)}\nsignature={decoded[:3].decode()}\n",
+              encoding="utf-8")
+          PY
+
+      - name: Download FFDec 26.6.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export resource, hash, and collision classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SWF="work/original/game.swf"
+          OUT="work/export"
+          classes=(
+            "com.qeedoo.ui.resource.ResManager"
+            "com.qeedoo.game.predef.GamePredef"
+            "com.qeedoo.game.utils.UrlUtil"
+            "com.qeedoo.ui.view.compGameStage.StageMain"
+            "com.qeedoo.ui.view.compGameStage.HitTestContainer"
+            "com.qeedoo.ui.view.compGameStage.MapContainer"
+          )
+          : > work/report/class-export-status.tsv
+          for cls in "${classes[@]}"; do
+            safe="${cls//./_}"
+            if java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script "$OUT/$safe" "$SWF" >"work/report/$safe.log" 2>&1; then
+              printf "%s\tEXPORTED\n" "$cls" >> work/report/class-export-status.tsv
+            else
+              printf "%s\tNOT_EXPORTED\n" "$cls" >> work/report/class-export-status.tsv
+            fi
+          done
+          find "$OUT" -type f -name '*.as' -print | sort > work/report/exported-actionscript-files.txt
+          test -s work/report/exported-actionscript-files.txt
+
+      - name: Extract hashNov and inspect map 1 cache candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, re
+          export = Path("work/export")
+          report = Path("work/report")
+          sources = list(export.rglob("*.as"))
+          (report / "class-source-index.txt").write_text(
+              "\n".join(str(p) for p in sources) + "\n", encoding="utf-8")
+          hits = []
+          for path in sources:
+              text = path.read_text(encoding="utf-8-sig", errors="replace")
+              if "hashNov" in text:
+                  hits.append((path, text))
+          if not hits:
+              (report / "hashNov-extraction.txt").write_text(
+                  "hashNov symbol was not present in exported ActionScript files.\n",
+                  encoding="utf-8")
+          else:
+              chunks = []
+              for path, source in hits:
+                  for match in re.finditer(r"\bfunction\s+hashNov\s*\(", source):
+                      start = match.start()
+                      brace = source.find("{", match.end())
+                      if brace < 0:
+                          continue
+                      depth = 0
+                      quote = None
+                      escaped = False
+                      end = None
+                      for i in range(brace, len(source)):
+                          ch = source[i]
+                          if quote:
+                              if escaped:
+                                  escaped = False
+                              elif ch == "\\\\":
+                                  escaped = True
+                              elif ch == quote:
+                                  quote = None
+                              continue
+                          if ch in ("'", '"'):
+                              quote = ch
+                          elif ch == "{":
+                              depth += 1
+                          elif ch == "}":
+                              depth -= 1
+                              if depth == 0:
+                                  end = i + 1
+                                  break
+                      if end:
+                          chunks.append(f"// SOURCE: {path}\n" + source[start:end])
+              (report / "hashNov-extraction.txt").write_text(
+                  "\n\n".join(chunks) if chunks else
+                  "hashNov symbol found, but a complete function body could not be isolated. See exported source files.\n",
+                  encoding="utf-8")
+          logical = "resource/FOLDER_000001/MAP_HIT_NEW.swf"
+          candidates = {
+              "logical_path": logical,
+              "md5_exact": hashlib.md5(logical.encode()).hexdigest(),
+              "md5_lower": hashlib.md5(logical.lower().encode()).hexdigest(),
+              "md5_upper": hashlib.md5(logical.upper().encode()).hexdigest(),
+          }
+          cache = Path("frontend/s/res")
+          files = {p.name for p in cache.iterdir() if p.is_file()} if cache.exists() else set()
+          lines = [f"{k}={v}" for k, v in candidates.items()]
+          lines += [f"cache_directory_exists={cache.exists()}",
+                    f"cache_file_count={len(files)}"]
+          for key in ("md5_exact", "md5_lower", "md5_upper"):
+              value = candidates[key]
+              lines.append(f"{key}_present={value in files}")
+          (report / "map1-resource-candidates.txt").write_text(
+              "\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload diagnostic evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: map1-collision-ffdec-diagnostic
+          path: |
+            work/report
+            work/export
+          if-no-files-found: error
+          retention-days: 14
