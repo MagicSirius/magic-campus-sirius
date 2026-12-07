@@ -141,8 +141,13 @@ jobs:
                   "\n\n".join(chunks) if chunks else
                   "hashNov symbol found, but a complete function body could not be isolated. See exported source files.\n",
                   encoding="utf-8")
-          logical = "resource/FOLDER_000001/MAP_HIT_NEW.swf"
+           # ResManager.getResUrlNoHash(1015015000001) resolves via original URL-code tables.
+          # resource/ + scene/ + SCENE_ + FOLDER_ + 000001 (extension code 1 = none).
+          logical = "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf"
           candidates = {
+              "map_id": "1",
+              "res_code": "1015015000001",
+              "resolved_map_root": "resource/scene/SCENE_FOLDER_000001",
               "logical_path": logical,
               "md5_exact": hashlib.md5(logical.encode()).hexdigest(),
               "md5_lower": hashlib.md5(logical.lower().encode()).hexdigest(),
