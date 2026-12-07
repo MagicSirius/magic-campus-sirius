@@ -205,5 +205,7 @@ jobs:
           path: |
             work/report
             work/export
+            work/map1
+            work/map1-export
           if-no-files-found: error
           retention-days: 14
