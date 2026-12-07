@@ -2,6 +2,7 @@ package activity
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"mcgame-server/internal/application/treasurehunt"
@@ -28,4 +29,23 @@ func notifyTreasureHelpAccepted(send treasureHelpCallback, state *treasurehunt.S
 		return fmt.Errorf("treasure hunt: help not released")
 	}
 	return send(state.HelpRequest.RequesterID, "STHcancelTripResult")
+}
+
+// sendTreasureHelpCallback routes only to the currently online character.
+// Delivery failure must not undo a committed gameplay transaction.
+func (h *Handler) sendTreasureHelpCallback(characterID int64, method string, args ...interface{}) error {
+	if h == nil || h.rtmpServer == nil || characterID <= 0 {
+		return fmt.Errorf("treasure hunt: notification routing unavailable")
+	}
+	conn := h.rtmpServer.GetConnectionByCharacterID(strconv.FormatInt(characterID,10))
+	if conn == nil { return fmt.Errorf("treasure hunt: notification recipient offline") }
+	return conn.SendCallback(method,args...)
+}
+
+func (h *Handler) sendCommittedTreasureHelpPrompt(state *treasurehunt.State, requesterName string, now time.Time) error {
+	return notifyTreasureHelpPrompt(h.sendTreasureHelpCallback,state,requesterName,now)
+}
+
+func (h *Handler) sendCommittedTreasureHelpAccepted(state *treasurehunt.State) error {
+	return notifyTreasureHelpAccepted(h.sendTreasureHelpCallback,state)
 }
