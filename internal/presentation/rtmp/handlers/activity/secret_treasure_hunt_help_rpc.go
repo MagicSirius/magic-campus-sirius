@@ -52,3 +52,41 @@ func (h *Handler) STHCancelTrip(ctx *rtmp.RPCContext,args []interface{}) (interf
 	if accepted { if err:=h.sendCommittedTreasureHelpAccepted(state); err!=nil { h.logger.Warn("help acceptance delivery failed",zap.Error(err)) } }
 	return nil,nil
 }
+
+type treasureHelpFriendLister interface {
+	GetFriendList(context.Context,int64) ([]map[string]any,error)
+}
+
+func (h *Handler) GetFriendOnlList(ctx *rtmp.RPCContext,args []interface{}) (interface{},error) {
+	_,requester,err:=h.characterID(ctx,"getFriendOnlList")
+	if err!=nil { return nil,err }
+	lister,ok:=h.treasureHelpPresence.(treasureHelpFriendLister)
+	if !ok || len(args)!=0 { return nil,fmt.Errorf("friend list unavailable") }
+	c:=ctx.Context
+	if c==nil { c=context.Background() }
+	friends,err:=lister.GetFriendList(c,requester)
+	if err!=nil { return nil,err }
+	rows:=make([]map[string]interface{},0)
+	for _,friend:=range friends {
+		id,ok:=friend["otherId"].(int64)
+		if !ok || friend["data"]==nil { continue }
+		if err:=treasurehunt.ValidateHelpEligibility(c,h.treasureHelpRelationships,h.treasureHelpPresence,requester,id); err!=nil { continue }
+		rows=append(rows,map[string]interface{}{"cid":id,"name":friend["name"]})
+	}
+	h.sendActivityCallback(ctx,"onGetFriendOnlList",rows)
+	return nil,nil
+}
+
+// Refresh only: the accepted response already removed the penalty atomically.
+// Never use this legacy no-argument RPC to mutate or release a penalty.
+func (h *Handler) FriendSecTreaHuntJiechu(ctx *rtmp.RPCContext,args []interface{}) (interface{},error) {
+	_,id,err:=h.characterID(ctx,"friendSecTreaHuntJiechu")
+	if err!=nil { return nil,err }
+	if len(args)!=0 || h.treasureHuntSvc==nil { return nil,fmt.Errorf("invalid help refresh") }
+	c:=ctx.Context
+	if c==nil { c=context.Background() }
+	state,err:=h.treasureHuntSvc.Load(c,id)
+	if err!=nil { return nil,err }
+	h.sendActivityCallback(ctx,"onSetSecTreaHuntCanPlay",state.CanPlay,state.PenaltyType)
+	return nil,nil
+}
