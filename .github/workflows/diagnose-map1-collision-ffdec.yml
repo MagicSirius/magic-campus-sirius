@@ -459,6 +459,40 @@ jobs:
           blocked = bit_count - walkable
           last_row_walkable = sum((raw[(height * width + x) >> 3] >> ((height * width + x) & 7)) & 1 for x in range(width))
 
+          # Cross-check map 1's known safe and battle coordinates from TBL_MAP.
+          import json
+          tbl = json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text(encoding="utf-8"))
+          record = next(item for item in tbl["records"] if str(item.get("id")) == "1")
+          def bit_at(x, y):
+              if x < 0 or y < 0 or x > width or y > height:
+                  return None
+              index = y * width + x
+              byte_index, bit_offset = divmod(index, 8)
+              if byte_index >= len(raw):
+                  return None
+              return (raw[byte_index] >> bit_offset) & 1
+          safe_x, safe_y = int(record["safeX"]), int(record["safeY"])
+          safe_value = bit_at(safe_x, safe_y)
+          battle_points = []
+          for pair in record.get("plBattle", "").split("|"):
+              if not pair:
+                  continue
+              x, y = map(int, pair.split(","))
+              battle_points.append((x, y, bit_at(x, y)))
+          coordinate_report = [
+              f"map_id={record['id']}",
+              f"map_name={record.get('name','')}",
+              f"table_dimensions={record['width']}x{record['height']}",
+              f"class_dimensions={width}x{height}",
+              f"safe_coordinate={safe_x},{safe_y}",
+              f"safe_coordinate_bit={safe_value}",
+              f"safe_coordinate_walkable={safe_value == 1}",
+              "plBattle_points=x,y,bit (1=walkable, 0=blocked)",
+          ] + [f"{x},{y},{value}" for x,y,value in battle_points]
+          Path("work/report/map1-coordinate-crosscheck.txt").write_text("\\n".join(coordinate_report) + "\\n", encoding="utf-8")
+          if safe_value != 1:
+              raise SystemExit(f"Map 1 safe coordinate {safe_x},{safe_y} is not walkable in the extracted mask")
+
           # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
           def png_chunk(kind, payload):
               import binascii
