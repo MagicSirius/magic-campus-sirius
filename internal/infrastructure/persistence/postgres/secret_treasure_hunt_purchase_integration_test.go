@@ -15,6 +15,7 @@ func setupSecretTreasureHuntPurchaseSchema(t *testing.T) (*Database, context.Con
 	t.Helper()
 	pool, ctx := openDisposablePostgres(t)
 	setupItemSlotSchema(t, pool, ctx,
+		"create table player.characters (id bigint primary key)",
 		"insert into player.characters(id) values (99101), (99102)",
 		`create table player.character_wallet (
 			character_id bigint primary key references player.characters(id),
