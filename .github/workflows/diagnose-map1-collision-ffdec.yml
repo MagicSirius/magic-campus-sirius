@@ -252,14 +252,14 @@ jobs:
                   traits = []
                   for _ in range(count):
                       name = read_u()
-                      kind_attr = data[pos_holder[0]]
-                      pos_holder[0] += 1
+                      kind_attr = data[pos]
+                      pos += 1
                       kind, attrs = kind_attr & 15, kind_attr >> 4
                       if kind in (0, 6):
                           slot, typ, value = read_u(), read_u(), read_u()
-                          value_kind = data[pos_holder[0]] if value else None
+                          value_kind = data[pos] if value else None
                           if value:
-                              pos_holder[0] += 1
+                              pos += 1
                           traits.append((kind, name, slot, typ, value, value_kind))
                       elif kind in (1, 2, 3):
                           traits.append((kind, name, read_u(), read_u(), 0, None))
@@ -359,17 +359,17 @@ jobs:
                   for _ in range(interface_count): read_u()
                   iinit = read_u()
                   traits = read_traits()
-                  pos = pos_holder[0]
+                  pos_holder[0] = pos
                   instances.append((name, super_name, iinit, traits))
               class_infos = []
               for _ in range(class_count):
                   cinit = read_u()
                   traits = read_traits()
-                  pos = pos_holder[0]
+                  pos_holder[0] = pos
                   class_infos.append((cinit, traits))
               script_count = read_u()
               for _ in range(script_count):
-                  read_u(); read_traits(); pos = pos_holder[0]
+                  read_u(); read_traits(); pos_holder[0] = pos
               bodies = {}
               body_count = read_u()
               for _ in range(body_count):
@@ -380,7 +380,7 @@ jobs:
                   exception_count = read_u()
                   for _ in range(exception_count):
                       for _ in range(5): read_u()
-                  read_traits(); pos = pos_holder[0]
+                  read_traits(); pos_holder[0] = pos
                   bodies[method] = code
               return strings, multinames, doubles, instances, bodies, mn_name
 
