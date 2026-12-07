@@ -1135,6 +1135,46 @@ jobs:
           Path("work/report/all-map-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
           PY
 
+      - name: Audit NPC positions against original collision masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          npcs=json.loads(Path("docs/database/game_data/TBL_NPC.json").read_text(encoding="utf-8"))["records"]
+          dims={r["map_id"]:r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
+          cache={}
+          counts=collections.Counter()
+          with Path("work/report/all-npc-coordinate-audit.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["npc_id","name","map_id","type","subtype","x","y","status","nearest_walkable_distance_squared"])
+              for n in npcs:
+                  mid=str(n.get("posMapId",""))
+                  x,y=n.get("posX"),n.get("posY")
+                  nearest=""
+                  try:
+                      x,y=int(x),int(y)
+                      if mid not in cache:
+                          d=dims[mid]
+                          cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(mid+".bin")).read_bytes())
+                      width,height,raw=cache[mid]
+                      def bit(x,y):
+                          if not (0<=x<=width and 0<=y<=height): return "outside"
+                          i=y*width+x
+                          if i//8>=len(raw): return "missing_bits"
+                          return "walkable" if raw[i//8]&(1<<(i%8)) else "blocked"
+                      status=bit(x,y)
+                      if status=="walkable": nearest=0
+                      elif status=="blocked":
+                          candidates=[dx*dx+dy*dy for dx in range(-20,21) for dy in range(-20,21) if dx*dx+dy*dy<=400 and bit(x+dx,y+dy)=="walkable"]
+                          if candidates: nearest=min(candidates)
+                  except (KeyError,OSError): status="map_mask_unavailable"
+                  except (TypeError,ValueError): status="invalid_coordinate_or_dimension"
+                  counts[status]+=1
+                  w.writerow([n.get("id"),n.get("name"),mid,n.get("type"),n.get("subType"),x,y,status,nearest])
+          Path("work/report/all-npc-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
