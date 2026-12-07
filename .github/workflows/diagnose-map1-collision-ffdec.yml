@@ -169,7 +169,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work/map1 work/map1-export
+          mkdir -p work/map1 work/map1-export work/map1-class-export work/map1-binary-export
           HASH="$(python3 - <<'PY'
           import hashlib
           logical = "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf"
