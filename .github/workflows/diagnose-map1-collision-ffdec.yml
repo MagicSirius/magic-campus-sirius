@@ -552,6 +552,9 @@ jobs:
             work/map1-class-pcode-export
             work/map1-binarydata-export
             work/map1-mask-decompressed.bin
+            work/map1-mask-preview.png
+            work/report/map1-coordinate-crosscheck.txt
+            work/report/map1-mask-analysis.txt
             work/map1-symbolclass-export
             work/map1-fla-export
             work/map1-all-export
