@@ -493,6 +493,50 @@ jobs:
           if safe_value != 1:
               raise SystemExit(f"Map 1 safe coordinate {safe_x},{safe_y} is not walkable in the extracted mask")
 
+          # Reachability audit from the safe point using 4-neighbour pixel movement.
+          from collections import deque
+          total = width * rows
+          visited = bytearray(total)
+          distance = [-1] * total
+          start = safe_y * width + safe_x
+          queue = deque([start])
+          visited[start] = 1
+          distance[start] = 0
+          while queue:
+              idx = queue.popleft()
+              x, y = idx % width, idx // width
+              for nx, ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                  if nx < 0 or nx >= width or ny < 0 or ny >= rows:
+                      continue
+                  ni = ny * width + nx
+                  if visited[ni]:
+                      continue
+                  if ((raw[ni >> 3] >> (ni & 7)) & 1) == 0:
+                      continue
+                  visited[ni] = 1
+                  distance[ni] = distance[idx] + 1
+                  queue.append(ni)
+          reach_lines = [
+              f"safe_start={safe_x},{safe_y}",
+              f"walkable_reachable_from_safe={sum(visited)}",
+              f"walkable_total={walkable}",
+              f"reachable_percent_of_walkable={sum(visited)*100/walkable:.4f}",
+              "battle_endpoint,x,y,bit,reachable,shortest_4way_steps",
+          ]
+          for n, (x, y, value) in enumerate(battle_points, 1):
+              idx = y * width + x if value is not None else -1
+              reach_lines.append(f"{n},{x},{y},{value},{bool(value and visited[idx]) if idx >= 0 else False},{distance[idx] if idx >= 0 else -1}")
+          Path("work/report/map1-reachability.txt").write_text("\\n".join(reach_lines) + "\\n", encoding="utf-8")
+
+          # Explicitly record direct and table-to-mask scaled coordinate interpretations.
+          scale_x, scale_y = width / int(record["width"]), height / int(record["height"])
+          transform_lines = ["point,x,y,direct_bit,scaled_x,scaled_y,scaled_bit"]
+          points = [("safe", safe_x, safe_y)] + [(f"battle_{n}", x, y) for n, (x,y,_) in enumerate(battle_points,1)]
+          for label, x, y in points:
+              sx, sy = round(x * scale_x), round(y * scale_y)
+              transform_lines.append(f"{label},{x},{y},{bit_at(x,y)},{sx},{sy},{bit_at(sx,sy)}")
+          Path("work/report/map1-coordinate-transform-check.txt").write_text("\\n".join(transform_lines) + "\\n", encoding="utf-8")
+
           # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
           def png_chunk(kind, payload):
               import binascii
@@ -554,6 +598,8 @@ jobs:
             work/map1-mask-decompressed.bin
             work/map1-mask-preview.png
             work/report/map1-coordinate-crosscheck.txt
+            work/report/map1-coordinate-transform-check.txt
+            work/report/map1-reachability.txt
             work/report/map1-mask-analysis.txt
             work/map1-symbolclass-export
             work/map1-fla-export
