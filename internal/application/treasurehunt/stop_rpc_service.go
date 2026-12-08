@@ -1,11 +1,11 @@
 package treasurehunt
 
-import ("context"; "fmt"; domainitem "mcgame-server/internal/domain/item")
+import ("context"; "fmt"; domainitem "mcgame-server/internal/domain/item"; domainchar "mcgame-server/internal/domain/character")
 
-type StopResult struct { Event int; Value int; Granted *domainitem.Item }
+type StopResult struct { Event int; Value int; Granted *domainitem.Item; Character *domainchar.Character; LeveledUp bool }
 
 // ResolveStopCallbackAtomic captures the event and its result under the same lock.
-func (s *Service) ResolveStopCallbackAtomic(ctx context.Context, charID int64, inventory chestInventory) (*State, StopResult, error) {
+func (s *Service) ResolveStopCallbackAtomic(ctx context.Context, charID int64, inventory chestInventory, characters domainchar.Repository) (*State, StopResult, error) {
  var result StopResult
  if s == nil || s.repo == nil || charID <= 0 { return nil,result,fmt.Errorf("treasure hunt: invalid stop") }
  repo,ok:=s.repo.(completionRepository)
@@ -41,6 +41,28 @@ func (s *Service) ResolveStopCallbackAtomic(ctx context.Context, charID int64, i
    if err!=nil{return err}
    result.Event=event
    return nil
+  }
+  if event==12 || event==14 {
+   if characters==nil{return fmt.Errorf("treasure hunt: character repository unavailable")}
+   if err:=state.Validate();err!=nil{return err}
+   if !state.CanPlay || state.PenaltyType!=0 || state.PenaltyID!="" {return fmt.Errorf("treasure hunt: movement blocked")}
+   amount,err:=drawNumericReward(event);if err!=nil{return err}
+   char,err:=characters.FindByID(txCtx,charID);if err!=nil{return err}
+   if char==nil{return fmt.Errorf("treasure hunt: missing character")}
+   if event==12 {
+    if char.MoneyBind > int64(1<<63-1)-amount{return fmt.Errorf("treasure hunt: currency overflow")}
+    char.MoneyBind+=amount
+    result.Event=10
+   }else{
+    result.LeveledUp=char.GainExperience(amount)
+    result.Event=12
+   }
+   if err:=characters.Update(txCtx,char);err!=nil{return err}
+   result.Character=char
+   result.Value=int(amount)
+   state.AtGridNum=r.Destination
+   state.PendingRoll=nil
+   return state.Validate()
   }
   if err:=resolveSupportedStop(state);err!=nil{return err}
   switch event {
