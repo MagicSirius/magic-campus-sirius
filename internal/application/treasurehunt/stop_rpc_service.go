@@ -67,6 +67,7 @@ func (s *Service) ResolveStopCallbackAtomic(ctx context.Context, charID int64, i
   if err:=resolveSupportedStop(state);err!=nil{return err}
   switch event {
   case 3: result.Event=3
+  case 13: result.Event=11
   case 11: result=StopResult{Event:9,Value:state.AtGridNum}
   case 15: result=StopResult{Event:13,Value:state.AtGridNum}
   case 16,17,18,19: result.Event=event-2
