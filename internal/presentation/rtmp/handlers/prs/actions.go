@@ -4,6 +4,9 @@
 package prs
 
 import (
+	"context"
+	"strconv"
+	"time"
 	"mcgame-server/internal/infrastructure/rtmp"
 
 	"go.uber.org/zap"
@@ -198,5 +201,34 @@ func (h *Handler) push(ctx *rtmp.RPCContext, method string, payload interface{})
 	}
 	if err := ctx.Connection.SendCallback(method, payload); err != nil {
 		h.logger.Warn("prs push failed", zap.String("method", method), zap.Error(err))
+	}
+}
+
+ // RunExpiryWorker checks online characters independently of Flash callbacks.
+func (h *Handler) RunExpiryWorker(ctx context.Context, server *rtmp.Server) {
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			for _, id := range server.GetOnlineCharacterIDs() {
+				charID, err := strconv.ParseInt(id, 10, 64)
+				if err != nil || charID <= 0 { continue }
+				checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				panel, err := h.service.ExpireOnlineForms(checkCtx, charID)
+				cancel()
+				if err != nil {
+					h.logger.Warn("prs expiry worker failed", zap.Int64("char_id", charID), zap.Error(err))
+					continue
+				}
+				if panel == nil { continue }
+				_ = server.BroadcastToCharacter(charID, "updatePRSPanel", panel)
+				if useID, ok := intArg([]interface{}{panel["useSid"]}, 0); ok {
+					_ = server.BroadcastToCharacter(charID, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": useID})
+				}
+			}
+		}
 	}
 }
