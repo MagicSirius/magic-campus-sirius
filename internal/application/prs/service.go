@@ -437,3 +437,19 @@ func (s *Service) ExpireOnlineForms(ctx context.Context, charID int64) (map[stri
 	if err != nil { return nil, err }
 	return panel, nil
 }
+
+// EquippedFormID resolves the currently valid visual without writing state.
+func (s *Service) EquippedFormID(ctx context.Context, charID int64) (int, error) {
+	states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+	if err != nil {
+		return 0, err
+	}
+	for _, st := range states {
+		if st != nil && st.FeatureKey == featureKey {
+			state := stateFromMap(st.State)
+			state.expireForms(s.nowFn().UnixMilli())
+			return state.UseSid, nil
+		}
+	}
+	return 0, nil
+}
