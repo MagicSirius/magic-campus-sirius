@@ -68,6 +68,7 @@ type Handler struct {
 	treasureHelpPresence apptreasurehunt.HelpPresence
 	ppveService      *apppet.PPVEService
 	logger           *zap.Logger
+	sthPenaltyTimers sync.Map
 	rewardStates     sync.Map
 	specialGiftOffers sync.Map
 	rewardMu         sync.Mutex
