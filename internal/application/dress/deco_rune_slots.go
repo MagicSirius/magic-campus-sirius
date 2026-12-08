@@ -35,9 +35,21 @@ func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPos
 		return nil, err
 	}
 	hole := s.ensureHolePosition(state, decoPosition)
-	if hole.R[slotIdx] == 0 && runeID != 0 {
-		hole.N++
+	if runeID <= 0 {
+		return nil, fmt.Errorf("deco_hole: invalid rune ID %d", runeID)
 	}
+	if hole.R[slotIdx] != 0 {
+		return nil, fmt.Errorf("deco_hole: rune slot already occupied")
+	}
+	tpl := s.gameDataMgr.GetDecoHole(int(hole.Hid))
+	if tpl == nil || int(tpl.Position) != decoPosition {
+		return nil, fmt.Errorf("deco_hole: invalid hole template")
+	}
+	thresholds := [...]int{5, 10, 15, 20, 25, 30, 40, 50}
+	if int(tpl.Level) < thresholds[slotIdx/2] {
+		return nil, fmt.Errorf("deco_hole: rune slot locked")
+	}
+	hole.N++
 	hole.R[slotIdx] = runeID
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, err
