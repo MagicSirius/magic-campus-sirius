@@ -8,6 +8,7 @@ import (
 )
 
 type PendingRoll struct {
+ Reward *ChestReward `json:"reward,omitempty"`
  ID string `json:"id"`
  Kind string `json:"kind"`
  Steps int `json:"steps"`
@@ -20,6 +21,14 @@ func (s *State) validatePendingRoll() error {
  if r == nil { return nil }
  if r.ID == "" || (r.Kind != "pt" && r.Kind != "xy") || r.Steps < 1 || r.Steps > 6 || r.Origin != s.AtGridNum || r.Destination != rollDestination(r.Origin,r.Steps) {
   return fmt.Errorf("treasure hunt: invalid pending roll")
+ }
+ if r.Reward!=nil {
+  event,err:=s.CellEventID(r.Destination)
+  if err!=nil { return err }
+  pool,err:=confirmedChestRewards(event)
+  if err!=nil { return err }
+  for _,reward:=range pool { if reward==*r.Reward { return nil } }
+  return fmt.Errorf("treasure hunt: invalid reserved reward")
  }
  return nil
 }
@@ -49,8 +58,16 @@ func (s *State) ReserveRoll(kind string, selected int) (*PendingRoll,error) {
  var id [16]byte
  if _,err := rand.Read(id[:]); err != nil { return nil,err }
  r := PendingRoll{ID:hex.EncodeToString(id[:]),Kind:kind,Steps:steps,Origin:s.AtGridNum,Destination:rollDestination(s.AtGridNum,steps)}
+ event,err:=s.CellEventID(r.Destination)
+ if err!=nil { return nil,err }
+ if event==4 || event==5 {
+  reward,err:=drawConfirmedChestReward(event)
+  if err!=nil { return nil,err }
+  r.Reward=&reward
+ }
  if kind == "pt" { s.PTSZNum-- } else { s.XYSZNum-- }
  s.PendingRoll=&r
  copy := r
+ if r.Reward!=nil { reward:=*r.Reward; copy.Reward=&reward }
  return &copy,nil
 }
