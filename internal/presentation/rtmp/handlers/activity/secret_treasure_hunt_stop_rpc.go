@@ -1,6 +1,6 @@
 package activity
 
-import ("context"; "fmt"; "mcgame-server/internal/infrastructure/rtmp")
+import ("context"; "fmt"; "mcgame-server/internal/infrastructure/rtmp"; "mcgame-server/internal/presentation/rtmp/utils")
 
 func (h *Handler) AfterSTHPlayerStop(ctx *rtmp.RPCContext,args []interface{})(interface{},error){
  if !treasureCompletionGameplayEnabled(){return nil,fmt.Errorf("secret treasure hunt: movement disabled")}
@@ -9,10 +9,17 @@ func (h *Handler) AfterSTHPlayerStop(ctx *rtmp.RPCContext,args []interface{})(in
  if err!=nil{return nil,err}
  requestContext:=ctx.Context
  if requestContext==nil{requestContext=context.Background()}
- state,result,err:=h.treasureHuntSvc.ResolveStopCallbackAtomic(requestContext,charID,h.itemService)
+ state,result,err:=h.treasureHuntSvc.ResolveStopCallbackAtomic(requestContext,charID,h.itemService,h.characterRepo)
  if err!=nil{return nil,err}
  if result.Granted!=nil && ctx.Connection!=nil {
   _=ctx.Connection.SendCallback("onAddCharactorSlot",result.Granted.ToDTO())
+ }
+ if result.Character!=nil && ctx.Connection!=nil {
+  if result.Event==10 {
+   _=ctx.Connection.SendCallback("onUPP",map[string]interface{}{"moneyBind":result.Character.MoneyBind})
+  }else if result.Event==12 {
+   utils.SendExpAndLevelUpCallbacks(ctx.Connection,result.Character,int64(result.Value),result.LeveledUp)
+  }
  }
  if result.Event==6 {
   data,canPlay,autoPlay:=secretTreasureHuntInitialPayload(state)
