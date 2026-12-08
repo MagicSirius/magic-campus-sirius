@@ -40,6 +40,7 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 
 	s.applyMountBonus(&bonuses, activeMount)
 	s.applyDecoHoleBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
+	s.applyFlatDecoRuneBonuses(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 	s.applyMagicArrayBonus(&bonuses, featureStates[domainfeature.FeatureMagicArray])
 	applyPraBuffBonus(&bonuses, featureStates[domainfeature.FeaturePraBuff])
 	s.applyStarsBonus(&bonuses, featureStates[domainfeature.FeatureStars])
@@ -397,5 +398,33 @@ func (s *Service) applyDecoHoleBonus(bonuses *domainchar.EquipmentStatBonuses, s
 		applyCharacterPropBonus(bonuses, int(tpl.PropType2), tpl.PropNum2)
 		applyCharacterPropBonus(bonuses, int(tpl.PropType3), tpl.PropNum3)
 		applyCharacterPropBonus(bonuses, int(tpl.PropType4), tpl.PropNum4)
+	}
+}
+
+ // applyFlatDecoRuneBonuses projects confirmed flat character rune stats.
+func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
+	if bonuses == nil || s.gameDataManager == nil {
+		return
+	}
+	positions := stateValueAsMap(state, "positions")
+	for pos := 1; pos <= 4; pos++ {
+		row, ok := positions[fmt.Sprint(pos)].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		for slot := 1; slot <= 16; slot += 2 {
+			id, ok := intValue(row[fmt.Sprintf("r%d", slot)])
+			if !ok || id <= 0 {
+				continue
+			}
+			tpl := s.gameDataManager.GetDecoRune(id)
+			if tpl == nil || tpl.Kind != 1 || tpl.Per != 0 || tpl.Level < 1 || tpl.Level > 20 {
+				continue
+			}
+			switch int(tpl.Type) {
+			case 1, 4, 5, 6, 7, 11:
+				applyCharacterPropBonus(bonuses, int(tpl.Type), tpl.PropNum)
+			}
+		}
 	}
 }
