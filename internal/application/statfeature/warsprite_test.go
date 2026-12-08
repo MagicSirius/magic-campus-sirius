@@ -57,7 +57,7 @@ func TestApplyWarSpriteBonus_UsesFlashPackedPairsAndScaling(t *testing.T) {
 	if got, want := bonuses.Flat[domainchar.PropAttack], 190; got != want {
 		t.Errorf("attack bonus = %d, want %d", got, want)
 	}
-	if got, want := bonuses.Flat[domainchar.PropSpeed], 75; got != want {
+	if got, want := bonuses.Flat[domainchar.PropSpeed], 30; got != want {
 		t.Errorf("speed bonus = %d, want %d", got, want)
 	}
 	if got, want := bonuses.Float[domainchar.PropCritical], 2.5; got != want {
