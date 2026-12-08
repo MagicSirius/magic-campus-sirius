@@ -67,7 +67,16 @@ func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
 	s.pmExpService = service
 }
 
+type TransactionRunner interface {
+	RunInCharacterTransaction(context.Context, int64, func(context.Context) error) error
+}
+
+func (s *Service) SetTransactionRunner(runner TransactionRunner) {
+	s.txRunner = runner
+}
+
 type Service struct {
+	txRunner TransactionRunner
 	pmExpService PMExperienceGrantor
 	featureRepo  domainfeature.Repository
 	charRepo     domainchar.Repository
