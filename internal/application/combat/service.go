@@ -504,7 +504,7 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		CharacterRewards: make(map[int64]*combat.CharacterReward),
 	}
 
-	if winner == combat.SidePlayer {
+	if winner == combat.SidePlayer && !battle.SuppressStandardRewards {
 		players := battle.GetParticipantsBySide(combat.SidePlayer)
 		playerLevel := 1
 		if len(players) > 0 {
@@ -519,13 +519,14 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 		}
 	}
 
-	if winner == combat.SidePlayer && s.scheduleBoss != nil && battle.ChannelID > 0 {
+	if winner == combat.SidePlayer && !battle.SuppressStandardRewards && s.scheduleBoss != nil && battle.ChannelID > 0 {
 		s.dispatchScheduleBossKills(battle)
 	}
 
-	s.applyCharacterRewards(ctx, battle, result)
-	s.applyQuestKillProgress(ctx, battle, winner)
-	if winner == combat.SidePlayer && s.questService != nil {
+	if !battle.SuppressStandardRewards {
+	 s.applyCharacterRewards(ctx, battle, result)
+	 s.applyQuestKillProgress(ctx, battle, winner)
+	 if winner == combat.SidePlayer && s.questService != nil {
 		for _, participant := range survivingRewardParticipants(battle) {
 			if participant == nil || participant.EntityType != combat.ParticipantTypeCharacter {
 				continue
@@ -538,11 +539,19 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 			}
 		}
 	}
-	s.applyPetRewards(ctx, battle, result)
-	s.applyPetLifeDrain(ctx, battle)
-	s.ApplyItemDrops(ctx, battle, result)
-	s.ApplyBossLootDrops(ctx, battle, result)
-	s.applyCaughtPetRewards(ctx, battle, result)
+	 s.applyPetRewards(ctx, battle, result)
+	 s.applyPetLifeDrain(ctx, battle)
+	 s.ApplyItemDrops(ctx, battle, result)
+	 s.ApplyBossLootDrops(ctx, battle, result)
+	 s.applyCaughtPetRewards(ctx, battle, result)
+	} else {
+	 result.ExpReward = 0
+	 result.MoneyReward = 0
+	 result.ItemRewards = []combat.ItemDrop{}
+	 result.PetRewards = []combat.PetReward{}
+	 result.CurrencyRewards = []combat.CurrencyDrop{}
+	 result.CharacterRewards = make(map[int64]*combat.CharacterReward)
+	}
 
 	battle.End(result)
 	s.cacheEndedBattle(battle)
