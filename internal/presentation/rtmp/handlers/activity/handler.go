@@ -210,6 +210,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
 	dispatcher.Register("SecretTreasureHuntGo", h.SecretTreasureHuntGo)
 	dispatcher.Register("SecretTreasureHuntGoXY", h.SecretTreasureHuntGoXY)
+	dispatcher.Register("afterSTHPlayerStop", h.AfterSTHPlayerStop)
 }
 
 func (h *Handler) characterID(ctx *rtmp.RPCContext, method string) (string, int64, error) {
