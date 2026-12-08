@@ -1409,6 +1409,38 @@ jobs:
           (report/"portal-frame-collision-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
           PY
 
+      - name: Investigate blocked candidate arrivals
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,math
+          from pathlib import Path
+          report=Path("work/report")
+          def read(n): return list(csv.DictReader((report/(n+".csv")).open()))
+          dims={r["map_id"]:r for r in read("all-map-dimension-validation")}
+          with (report/"portal-blocked-arrival-alternatives.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","map_id","arrival_x","arrival_y","radius","nearest_x","nearest_y","distance","status"])
+              for r in read("portal-candidate-arrivals"):
+                  if r["arrival_status"]!="blocked": continue
+                  mid=r["destination_map"]
+                  x,y=int(r["arrival_x"]),int(r["arrival_y"])
+                  d=dims[mid]
+                  width,height=int(d["width"]),int(d["height"])
+                  raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                  for radius in (20,50,100,200):
+                      best=None
+                      for py in range(max(0,y-radius),min(height,y+radius)+1):
+                          for px in range(max(0,x-radius),min(width-1,x+radius)+1):
+                              dist=(px-x)**2+(py-y)**2
+                              if dist>radius**2 or (best and dist>best[0]): continue
+                              i=py*width+px
+                              if i//8<len(raw) and raw[i//8]&(1<<(i%8)):
+                                  v=(dist,px,py)
+                                  if best is None or v<best: best=v
+                      w.writerow([r["gate_id"],mid,x,y,radius,best[1] if best else "",best[2] if best else "",math.sqrt(best[0]) if best else "","candidate_only" if best else "none"])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
