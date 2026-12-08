@@ -3,7 +3,7 @@
 // Decoration hole level-up service for the addDecoHoleLevel RPC.
 // State is persisted via the generic character feature-state store under FeatureDecoHole.
 // Each position (1-4) tracks the current hole template id, open level, and accumulated rune stats.
-// Currency deductions use the character's DecoSilver balance (CurrencyDecoSilver = 216).
+// Costs use DecoSilver (costNum) and bound silver (costSil).
 package dress
 
 import (
@@ -121,6 +121,8 @@ func (s *DecoHoleService) saveState(ctx context.Context, charID int64, state *De
 type DecoHoleLevelResult struct {
 	State           *DecoHoleState
 	SpentDecoSilver int64
+	SpentMoneyBind  int64
+	MoneyBindAfter  int64
 	DecoSilverAfter int64
 }
 
@@ -166,43 +168,30 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 		return nil, fmt.Errorf("deco_hole: invalid upgrade configuration")
 	}
 
-	costSil := int(tpl.CostSil)
-	if costSil > 0 {
-		if char.DecoSilver < costSil {
-			return nil, ErrDecoHoleInsufficientSil
-		}
+	costNum := int(tpl.CostNum)
+	costSil := int64(tpl.CostSil)
+	if costNum < 0 || costSil < 0 {
+		return nil, fmt.Errorf("deco_hole: invalid costs")
 	}
-
+	if char.DecoSilver < costNum || char.MoneyBind < costSil {
+		return nil, ErrDecoHoleInsufficientSil
+	}
 	rate := int(tpl.Rate)
+	success := true
 	if rate < 100 {
 		s.rngMu.Lock()
-		roll := s.rng.Intn(100)
+		success = s.rng.Intn(100) < rate
 		s.rngMu.Unlock()
-		if roll >= rate {
-			var spent int64
-			if costSil > 0 {
-				if deductErr := char.DeductCurrency(domainchar.CurrencyDecoSilver, costSil); deductErr == nil {
-					if updateErr := s.charRepo.Update(ctx, char); updateErr != nil {
-						return nil, fmt.Errorf("deco_hole: persist character after rng-fail deduction: %w", updateErr)
-					}
-					spent = int64(costSil)
-				}
-			}
-			return &DecoHoleLevelResult{
-				State:           state,
-				SpentDecoSilver: spent,
-				DecoSilverAfter: int64(char.DecoSilver),
-			}, nil
+	}
+	if costNum > 0 || costSil > 0 {
+		char.DecoSilver -= costNum
+		char.MoneyBind -= costSil
+		if updateErr := s.charRepo.Update(ctx, char); updateErr != nil {
+			return nil, fmt.Errorf("deco_hole: persist costs: %w", updateErr)
 		}
 	}
-
-	if costSil > 0 {
-		if deductErr := char.DeductCurrency(domainchar.CurrencyDecoSilver, costSil); deductErr != nil {
-			return nil, ErrDecoHoleInsufficientSil
-		}
-		if updateErr := s.charRepo.Update(ctx, char); updateErr != nil {
-			return nil, fmt.Errorf("deco_hole: persist character after deduction: %w", updateErr)
-		}
+	if !success {
+		return &DecoHoleLevelResult{State: state, SpentDecoSilver: int64(costNum), DecoSilverAfter: int64(char.DecoSilver), SpentMoneyBind: costSil, MoneyBindAfter: char.MoneyBind}, nil
 	}
 
 	hole.Hid = int64(nextID)
@@ -214,7 +203,9 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 
 	return &DecoHoleLevelResult{
 		State:           state,
-		SpentDecoSilver: int64(costSil),
+		SpentDecoSilver: int64(costNum),
+		SpentMoneyBind: costSil,
+		MoneyBindAfter: char.MoneyBind,
 		DecoSilverAfter: int64(char.DecoSilver),
 	}, nil
 }
