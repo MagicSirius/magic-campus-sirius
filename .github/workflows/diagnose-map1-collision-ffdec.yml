@@ -1365,6 +1365,50 @@ jobs:
                       w.writerow([tid,logical,digest,"unverified","","","","",str(e)])
           PY
 
+      - name: Compare portal frame rectangles with collision masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,math,collections
+          from pathlib import Path
+          report=Path("work/report")
+          def read(n): return list(csv.DictReader((report/(n+".csv")).open()))
+          bounds={r["template_id"]:r for r in read("portal-visual-bounds") if r["status"]=="frame_bounds_recovered"}
+          dims={r["map_id"]:r for r in read("all-map-dimension-validation")}
+          cache={}
+          counts=collections.Counter()
+          with (report/"portal-frame-collision-audit.csv").open("w",newline="") as f:
+              writer=csv.writer(f)
+              writer.writerow(["gate_id","map_id","template_id","anchor_status","frame_status","sampled_pixels","walkable_pixels","nearest_x","nearest_y"])
+              for r in read("all-portal-coordinate-audit"):
+                  mid,tid=r["map_id"],r["template_id"]
+                  x,y=int(r["x"]),int(r["y"])
+                  total=walk=0
+                  nearest=None
+                  status="unavailable"
+                  try:
+                      b=bounds[tid]
+                      if mid not in cache:
+                          d=dims[mid]
+                          cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(mid+".bin")).read_bytes())
+                      width,height,raw=cache[mid]
+                      for py in range(max(0,y+math.ceil(float(b["ymin_px"]))),min(height,y+math.ceil(float(b["ymax_px"]))-1)+1):
+                          for px in range(max(0,x+math.ceil(float(b["xmin_px"]))),min(width-1,x+math.ceil(float(b["xmax_px"]))-1)+1):
+                              i=py*width+px
+                              if i//8>=len(raw): continue
+                              total+=1
+                              if raw[i//8]&(1<<(i%8)):
+                                  walk+=1
+                                  candidate=((px-x)**2+(py-y)**2,px,py)
+                                  if nearest is None or candidate<nearest: nearest=candidate
+                      status="frame_has_walkable_pixels" if walk else "frame_no_walkable_pixels" if total else "frame_outside_or_missing"
+                  except (KeyError,ValueError,OSError): pass
+                  counts[status]+=1
+                  counts[r["source_status"]+"__"+status]+=1
+                  writer.writerow([r["gate_id"],mid,tid,r["source_status"],status,total,walk,nearest[1] if nearest else "",nearest[2] if nearest else ""])
+          (report/"portal-frame-collision-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
