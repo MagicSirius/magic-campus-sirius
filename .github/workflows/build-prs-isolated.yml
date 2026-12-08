@@ -85,7 +85,13 @@ jobs:
               for idx,expr in re.findall(pattern,text):
                   result[int(idx)]=string_tokens(expr)
               return result
-          assert prs_tokens(expected)==prs_tokens(actual), 'PRS string literals differ after SWF round-trip'
+          wanted=prs_tokens(expected)
+          observed=prs_tokens(actual)
+          assert set(wanted)==set(range(48)), 'Expected PRS indices incomplete'
+          for idx in sorted(set(wanted)|set(observed)):
+              if wanted.get(idx)!=observed.get(idx):
+                  print(f'PRS_PANEL[{idx}] expected={wanted.get(idx)!r} actual={observed.get(idx)!r}', flush=True)
+          assert wanted==observed, 'PRS string literals differ after SWF round-trip'
           def without_prs(text):
               return re.sub(pattern,'',text)
           assert string_tokens(without_prs((before/rel).read_text()))==string_tokens(without_prs(actual)), 'Non-PRS language strings changed'
@@ -96,6 +102,16 @@ jobs:
           assert b[:3] in (b'FWS',b'CWS',b'ZWS')
           Path('work/candidate-payload').write_bytes(bytes(v^(i%3) for i,v in enumerate(b,1)))
           PY
+      - name: Upload diagnostic source on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: prs-diagnostic-sources
+          path: |
+            work/before/scripts/com/qeedoo/game/config/Language.as
+            work/import/scripts/com/qeedoo/game/config/Language.as
+            work/after/scripts/com/qeedoo/game/config/Language.as
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         with:
           name: prs-isolated-candidate
