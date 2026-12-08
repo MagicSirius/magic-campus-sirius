@@ -176,3 +176,22 @@ Security-flow note:
 - The client-source change has not yet been compiled into the encrypted production SWF or tested in-game.
 
 This audit validates structural integrity and the recorded root-cost relationship only. It does not prove the entire 176-row catalog matches a separately recovered Lezi source or that all displayed translations are PT-BR.
+
+
+## Earning-source audit — 2026-12-08 (catalog cross-check)
+
+Confirmed source-side support:
+- The boss/loot reward pipeline supports wallet currency awards with `type=35`; `item_id` is the wallet currency type ID. The admin option catalog explicitly exposes `229 = warSprite` and `230 = battleSprite` in `dashboard/src/lib/box-item-awards.ts`. Thus boss rewards can already be configured to grant either stone through the existing reward model; no new reward type is required.
+- The generic wallet currency grant path exists and sends the normal currency update callback. The two currencies are also included in the GM wallet mapping.
+
+False-positive IDs excluded from the source list:
+- `TBL_QUEST_AWARD` rows with primary keys 229 and 230 are ordinary item rewards for quest 1221 (`itemId=50`, qty 5; `itemId=267`, qty 10). They are not wallet currency 229/230.
+- `TBL_CREDIT` primary keys 229/230 are shop entries (shop 3), offering item 408 and item 5907 for currency type 41; they do not grant the War Sprite stones.
+- `TBL_SHOP_SLOT` primary keys 229/230 are shop rows for item templates 1302 and 1033; their row IDs do not identify wallet currencies.
+- `TBL_RECYCLING` primary keys 229/230 are recycling-score rules for feather items 3114/3115; the field `type=3` is the recycling score category, not wallet currency 229/230. Item 3114 is Lông Vũ Trúng Độc Cấp 4; item 3115 is Lông Vũ Trào Phúng Cấp 4.
+- `TBL_CREATURE_LOOT` rows containing the number 230 were not accepted as stone drops: that table's `type` field identifies item-template table 29 and its `itemId` must be resolved as a normal item, not a wallet currency.
+
+Current conclusion:
+- A working, configurable delivery path is verified for boss loot (award type 35).
+- No direct item-use, quest-completion, creature-drop, daily-sign-in, or shop purchase grant of wallet types 229/230 was confirmed in the static catalogs inspected so far.
+- Do not create item drops or daily rewards just because the wallet type IDs exist. Next investigate Lezi source data and the activity/event reward formats for an original intended earning loop; only then decide which boss/event tables should grant each stone.
