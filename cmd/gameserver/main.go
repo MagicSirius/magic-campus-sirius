@@ -172,9 +172,11 @@ func main() {
 }
 
 func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) {
+ var collisionRegistry *collision.Registry
  if os.Getenv("MCGAME_COLLISION_LOAD") == "1" {
   registry, err := collision.LoadSWFCatalog(os.DirFS("collision"), "catalog.json", os.DirFS("frontend/s/res"))
   if err != nil { log.Warn("Collision catalog unavailable; movement unchanged", zap.Error(err)) } else {
+   collisionRegistry = registry
    _, known := registry.Lookup(1,1000,1000)
    log.Info("Collision catalog diagnostic load complete", zap.Bool("map1_present",known))
   }
@@ -459,6 +461,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	questNotify := questhandler.NewQuestNotifyHelper(questService, gameDataManager, log)
 
 	sceneHandler := scenehandler.NewHandler(charService, sceneService, rtmpServer.GetSceneManager(), log)
+	sceneHandler.SetCollisionRegistry(collisionRegistry)
 	sceneHandler.SetRTMPServer(rtmpServer)
 	sceneHandler.SetPresenceStore(presenceStore)
 	sceneHandler.SetItemService(itemService)
