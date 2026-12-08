@@ -2,7 +2,7 @@
 FROM golang:1.26-alpine AS builder
 
 # Install timezone data (needed for scratch image)
-RUN apk add --no-cache tzdata
+RUN apk add --no-cache tzdata python3
 
 WORKDIR /app
 
@@ -13,6 +13,8 @@ RUN go mod download
 
 # Copy source code
 COPY . .
+
+RUN mkdir -p report && python3 scripts/audit_collision_binary.py > report/binary.json && python3 scripts/generate_collision_catalog.py
 
 # Build optimized static binary
 # -s: omit symbol table, -w: omit DWARF debug info
@@ -36,6 +38,8 @@ COPY --from=builder /gameserver /app/gameserver
 
 # Serve the game client and its static assets over HTTP.
 COPY --from=builder /app/frontend /app/frontend
+
+COPY --from=builder /app/report/catalog.json /app/collision/catalog.json
 
 # Expose RTMP port
 EXPOSE 1935
