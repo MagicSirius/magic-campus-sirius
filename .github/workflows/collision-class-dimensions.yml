@@ -1,0 +1,50 @@
+name: Collision class dimensions
+on:
+  pull_request:
+    paths:
+      - .github/workflows/collision-class-dimensions.yml
+  workflow_dispatch:
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p work/ffdec report
+          curl -fLsS --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          echo "FFDEC_JAR=$(find work/ffdec -name ffdec.jar -print -quit)" >> "$GITHUB_ENV"
+      - run: |
+          python3 scripts/audit_collision_binary.py > report/binary.json
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, shutil, re
+          data = json.load(open("report/binary.json"))
+          result = {}
+          for digest in data:
+              src = pathlib.Path("work") / (digest + ".swf")
+              shutil.copyfile(pathlib.Path("frontend/s/res") / digest, src)
+              dest = pathlib.Path("report/classes") / digest
+              dest.mkdir(parents=True, exist_ok=True)
+              try:
+                  p = subprocess.run(["java","-Xmx1g","-jar",os.environ["FFDEC_JAR"],"-export","script",str(dest),str(src)],capture_output=True,text=True,timeout=60)
+                  files = list(dest.rglob("*.as"))
+                  lines = []
+                  for f in files:
+                      for line in f.read_text(encoding="utf-8",errors="replace").splitlines():
+                          if re.search(r"width|height",line,re.I):
+                              lines.append(line.strip())
+                  result[digest] = {"exit":p.returncode,"files":len(files),"dimension_lines":lines}
+              except subprocess.TimeoutExpired:
+                  result[digest] = {"error":"timeout"}
+              src.unlink()
+          pathlib.Path("report/dimensions.json").write_text(json.dumps(result,indent=2))
+          print("Resources:",len(result),"with dimension lines:",sum(bool(v.get("dimension_lines")) for v in result.values()))
+          print("Map 1:",result["4081417bc8ccedcb4dadcdacc73615f4"])
+          assert len(result)==122
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collision-class-dimensions
+          path: report
