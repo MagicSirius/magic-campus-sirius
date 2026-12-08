@@ -601,7 +601,6 @@ type Battle struct {
 	ID                       string
 	BattleType               BattleType
 	SuppressStandardRewards  bool
-	SuppressStandardRewards  bool
 	State                    BattleState
 	CurrentRound             int
 	Participants             []*Participant
