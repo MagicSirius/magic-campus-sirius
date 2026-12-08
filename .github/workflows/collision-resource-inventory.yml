@@ -1,0 +1,27 @@
+name: Collision resource inventory
+on:
+  pull_request:
+    paths:
+      - scripts/audit_collision_resources.py
+      - .github/workflows/collision-resource-inventory.yml
+  workflow_dispatch:
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/audit_collision_resources.py > collision-inventory.json
+      - run: |
+          python3 - <<'PY'
+          import json
+          r = json.load(open("collision-inventory.json"))
+          assert len(r["maps"]) == 209
+          m = next(x for x in r["maps"] if str(x["map_id"]) == "1")
+          assert m["resource"] == "4081417bc8ccedcb4dadcdacc73615f4"
+          assert m["status"] == "swf_candidate"
+          print(r["counts"], "unique resources:", r["unique_resources"])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collision-resource-inventory
+          path: collision-inventory.json
