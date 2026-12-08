@@ -1330,6 +1330,41 @@ jobs:
           Path("work/report/portal-candidate-arrival-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
           PY
 
+      - name: Recover portal visual SWF frame bounds
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,hashlib,zlib,struct
+          from pathlib import Path
+          out=Path("work/portal-visuals")
+          out.mkdir(exist_ok=True)
+          with Path("work/report/portal-visual-bounds.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["template_id","logical_path","hash","status","xmin_px","xmax_px","ymin_px","ymax_px","detail"])
+              for n,tid in enumerate((38,98,99,100,101),1):
+                  logical=f"resource/item/SITEM_SPAWN_{n:06d}.swf"
+                  digest=hashlib.md5(logical.encode()).hexdigest()
+                  p=Path("frontend/s/res")/digest
+                  try:
+                      raw=p.read_bytes()
+                      (out/f"{tid}.swf").write_bytes(raw)
+                      if raw[:3]==b"CWS": body=zlib.decompress(raw[8:])
+                      elif raw[:3]==b"FWS": body=raw[8:]
+                      else: raise ValueError("unsupported SWF signature")
+                      if len(body)+8!=struct.unpack_from("<I",raw,4)[0]: raise ValueError("SWF length mismatch")
+                      bits="".join(f"{v:08b}" for v in body[:20])
+                      nbits=int(bits[:5],2)
+                      if not 1<=nbits<=31 or len(bits)<5+4*nbits: raise ValueError("invalid RECT")
+                      values=[]
+                      for i in range(4):
+                          v=int(bits[5+i*nbits:5+(i+1)*nbits],2)
+                          if v&(1<<(nbits-1)): v-=1<<nbits
+                          values.append(v/20)
+                      w.writerow([tid,logical,digest,"frame_bounds_recovered",*values,"stage RECT only; not actual sprite hit area"])
+                  except (OSError,ValueError,zlib.error,struct.error) as e:
+                      w.writerow([tid,logical,digest,"unverified","","","","",str(e)])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
@@ -1338,6 +1373,7 @@ jobs:
             work/report
             work/all-map-masks
             work/all-map-previews
+            work/portal-visuals
             work/export
             work/map1
             work/map1-export
