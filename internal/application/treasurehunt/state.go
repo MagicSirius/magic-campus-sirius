@@ -20,6 +20,7 @@ const (
 )
 
 type State struct {
+ PenaltyExpiresAt string `json:"sthPenaltyExpiresAt,omitempty"`
  CompletionReward *ChestReward `json:"sthCompletionReward"`
  CompletionID string `json:"sthCompletionId"`
 	PendingRoll *PendingRoll `json:"sthPendingRoll"`
@@ -114,6 +115,7 @@ func (s *State) ToMap() map[string]interface{} {
  "sthCompletionReward": s.CompletionReward,
 		"sthPendingRoll": s.PendingRoll,
 		"sthPenaltyId": s.PenaltyID,
+ "sthPenaltyExpiresAt": s.PenaltyExpiresAt,
 		"sthHelpRequest": s.HelpRequest,
 		"sthDailyResetDate": s.DailyResetDate,
 	}
@@ -136,6 +138,7 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	}
 	s.PenaltyType = intValue(raw["type"])
 	s.PenaltyID, _ = raw["sthPenaltyId"].(string)
+ s.PenaltyExpiresAt, _ = raw["sthPenaltyExpiresAt"].(string)
  s.CompletionID, _ = raw["sthCompletionId"].(string)
 	if v := raw["sthCompletionReward"]; v != nil { b,err:=json.Marshal(v); if err!=nil{return nil,err}; if err=json.Unmarshal(b,&s.CompletionReward);err!=nil{return nil,err} }
 	if v := raw["sthPendingRoll"]; v != nil {
@@ -199,6 +202,7 @@ func (s *State) ApplyDailyReset(now time.Time) error {
 	if s == nil {
 		return fmt.Errorf("treasure hunt: nil state")
 	}
+	if err := s.ExpirePenalty(now); err != nil { return err }
 	loc, err := time.LoadLocation("America/Sao_Paulo")
 	if err != nil {
 		return fmt.Errorf("treasure hunt: load business timezone: %w", err)
