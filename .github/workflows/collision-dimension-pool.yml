@@ -1,0 +1,66 @@
+name: Collision dimension pool
+on:
+  pull_request:
+    paths:
+      - .github/workflows/collision-dimension-pool.yml
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p report
+          python3 scripts/audit_collision_binary.py > report/binary.json
+          python3 - <<'PY'
+          import sys, struct, json, math
+          sys.path.insert(0,"scripts")
+          from audit_collision_binary import inflate
+          from audit_collision_resources import ROOT
+          binary=json.load(open("report/binary.json"))
+          def pool(data):
+              pos=4
+              def var():
+                  nonlocal pos
+                  v=0
+                  for shift in range(0,35,7):
+                      b=data[pos]; pos+=1
+                      v|=(b&127)<<shift
+                      if b<128:return v
+                  raise ValueError("bad varint")
+              for _ in range(2):
+                  for i in range(1,var()):var()
+              n=var()
+              return list(struct.unpack_from("<"+"d"*max(0,n-1),data,pos))
+          result={}
+          for digest,entry in binary.items():
+              raw=(ROOT/"frontend/s/res"/digest).read_bytes()
+              body=inflate(raw[8:]) if raw[:3]==b"CWS" else raw[8:]
+              pos=(5+4*(body[0]>>3)+7)//8+4
+              values=[]
+              while pos+2<=len(body):
+                  tag=struct.unpack_from("<H",body,pos)[0];pos+=2
+                  n=tag&63
+                  if n==63:n=struct.unpack_from("<I",body,pos)[0];pos+=4
+                  if pos+n>len(body):raise ValueError("truncated tag")
+                  if tag>>6 in (72,82):
+                      data=body[pos:pos+n]
+                      if tag>>6==82:data=data[data.index(b"\x00",4)+1:]
+                      values.extend(pool(data))
+                  pos+=n
+                  if tag>>6==0:break
+              size=next(c["decoded_bytes"] for c in entry["candidates"] if c["character_id"]==9999)
+              candidates=[]
+              if len(values)==2 and all(math.isfinite(v) and 0<v<100000 for v in values):
+                  w,h=map(math.ceil,values)
+                  if (w*h+7)//8==size:candidates.append([w,h])
+              result[digest]={"constants":values,"bytes":size,"candidates":candidates,"maps":entry["maps"]}
+          json.dump(result,open("report/dimensions.json","w"),indent=2)
+          print("Map1:",result["4081417bc8ccedcb4dadcdacc73615f4"])
+          print("Size-compatible candidates:",sum(bool(v["candidates"]) for v in result.values()),"/",len(result))
+          assert len(result)==122
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collision-dimension-pool
+          path: report
