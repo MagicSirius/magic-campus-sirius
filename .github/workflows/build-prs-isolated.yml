@@ -1,0 +1,111 @@
+name: Build isolated PRS translation
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/build-prs-isolated.yml'
+      - 'tools/flash-language/source/Language.as'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Decode current payload and install tools
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffdec work/flex work/import/scripts/com/qeedoo/game/config
+          python3 - <<'PY'
+          from pathlib import Path
+          b=Path('frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027').read_bytes()
+          b=bytes(v^(i%3) for i,v in enumerate(b,1))
+          assert b[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('work/current.swf').write_bytes(b)
+          PY
+          curl -fLsS --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          curl -fLsS --retry 3 https://archive.apache.org/dist/flex/4.16.1/binaries/apache-flex-sdk-4.16.1-bin.zip -o work/flex.zip
+          unzip -q work/flex.zip -d work/flex
+      - name: Export and patch only PRS strings
+        run: |
+          set -euo pipefail
+          jar="$(find work/ffdec -name ffdec.jar -print -quit)"
+          for cls in com.qeedoo.game.config.Language com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.system.CallBack; do
+            java -Xmx5g -jar "$jar" -selectclass "$cls" -export script work/before work/current.swf
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rel=Path('scripts/com/qeedoo/game/config/Language.as')
+          source=Path('tools/flash-language/source/Language.as').read_text(encoding='utf-8-sig')
+          current=(Path('work/before')/rel).read_text(encoding='utf-8-sig')
+          pattern=r'(?m)^([ \t]*)PRS_PANEL\[(\d+)\]\s*=([^\n]+);[ \t]*$'
+          values={int(m[2]):m[3] for m in re.finditer(pattern,source)}
+          assert set(values)==set(range(48)), 'Missing source PRS indices'
+          found=set()
+          def patch(m):
+              i=int(m[2])
+              found.add(i)
+              return m[1]+f'PRS_PANEL[{i}] ='+values[i]+';'
+          patched=re.sub(pattern,patch,current)
+          assert found==set(values), 'Current SWF PRS indices differ'
+          assert re.sub(pattern,'',current)==re.sub(pattern,'',patched)
+          (Path('work/import')/rel).write_text(patched,encoding='utf-8')
+          PY
+      - name: Compile and verify candidate
+        run: |
+          set -euo pipefail
+          jar="$(find work/ffdec -name ffdec.jar -print -quit)"
+          cfg="$(find work/flex -path '*/frameworks/flex-config.xml' -print -quit)"
+          test -n "$cfg"
+          flex="$(dirname "$(dirname "$cfg")")"
+          java -Xmx6g -jar "$jar" -config "flexSdkLocation=$flex" -importScript work/current.swf work/candidate.swf work/import
+          for cls in com.qeedoo.game.config.Language com.qeedoo.ui.view.compDragable.SystemShopPanel com.qeedoo.game.system.CallBackGlobal com.qeedoo.game.system.CallBack; do
+            java -Xmx5g -jar "$jar" -selectclass "$cls" -export script work/after work/candidate.swf
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          before=Path('work/before/scripts')
+          after=Path('work/after/scripts')
+          rel=Path('com/qeedoo/game/config/Language.as')
+          pattern=r'(?m)^\s*PRS_PANEL\[(\d+)\]\s*=([^\n]+);[ \t]*$'
+          expected=(Path('work/import/scripts')/rel).read_text()
+          actual=(after/rel).read_text()
+          def string_tokens(text):
+              return re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', text)
+          def prs_tokens(text):
+              result={}
+              for idx,expr in re.findall(pattern,text):
+                  result[int(idx)]=string_tokens(expr)
+              return result
+          wanted=prs_tokens(expected)
+          observed=prs_tokens(actual)
+          assert set(wanted)==set(range(48)), 'Expected PRS indices incomplete'
+          for idx in sorted(set(wanted)|set(observed)):
+              if wanted.get(idx)!=observed.get(idx):
+                  print(f'PRS_PANEL[{idx}] expected={wanted.get(idx)!r} actual={observed.get(idx)!r}', flush=True)
+          assert wanted==observed, 'PRS string literals differ after SWF round-trip'
+          def without_prs(text):
+              return re.sub(pattern,'',text)
+          assert string_tokens(without_prs((before/rel).read_text()))==string_tokens(without_prs(actual)), 'Non-PRS language strings changed'
+          for p in before.rglob('*.as'):
+              if p.relative_to(before)!=rel:
+                  assert p.read_bytes()==(after/p.relative_to(before)).read_bytes(), str(p)
+          b=Path('work/candidate.swf').read_bytes()
+          assert b[:3] in (b'FWS',b'CWS',b'ZWS')
+          Path('work/candidate-payload').write_bytes(bytes(v^(i%3) for i,v in enumerate(b,1)))
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prs-isolated-candidate
+          path: |
+            work/candidate.swf
+            work/candidate-payload
+          if-no-files-found: error
