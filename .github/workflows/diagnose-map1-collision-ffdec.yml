@@ -1441,6 +1441,49 @@ jobs:
                       w.writerow([r["gate_id"],mid,x,y,radius,best[1] if best else "",best[2] if best else "",math.sqrt(best[0]) if best else "","candidate_only" if best else "none"])
           PY
 
+      - name: Crosscheck original SQL portal destinations
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections,re
+          from pathlib import Path
+          report=Path("work/report")
+          seed=Path("supabase/seeds/data_tbl_sceneitem_instance.sql").read_text(encoding="utf-8")
+          rows={}
+          errors=[]
+          for line in seed.splitlines():
+              if not line.lstrip().startswith("("): continue
+              m=re.fullmatch(r"\s*\((.*)\)[,;]?\s*",line)
+              if not m:
+                  errors.append(line[:100])
+                  continue
+              fields=next(csv.reader([m[1]],quotechar="'",skipinitialspace=True))
+              if len(fields)!=15:
+                  errors.append(line[:100])
+                  continue
+              rows[fields[0]]=fields
+          candidates={r["gate_id"]:r for r in csv.DictReader((report/"portal-recovery-candidates.csv").open())}
+          counts=collections.Counter()
+          with (report/"portal-sql-crosscheck.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","sql_destination","inferred_destination","fallback_destination","classification"])
+              for r in csv.DictReader((report/"all-portal-coordinate-audit.csv").open()):
+                  gid=r["gate_id"]
+                  row=rows.get(gid)
+                  sql=row[11] if row else ""
+                  inferred=candidates.get(gid,{}).get("reciprocal_candidates","")
+                  fallback=r["destination_id"]
+                  if not row: status="seed_row_missing"
+                  elif sql in ("0","NULL",""): status="seed_destination_missing"
+                  elif sql not in rows: status="seed_target_missing"
+                  elif inferred and sql!=inferred: status="seed_inference_conflict"
+                  elif inferred==sql: status="seed_inference_agree"
+                  else: status="seed_destination_only"
+                  counts[status]+=1
+                  w.writerow([gid,sql,inferred,fallback,status])
+          (report/"portal-sql-crosscheck-summary.json").write_text(json.dumps({"parsed_rows":len(rows),"parse_errors":len(errors),"counts":dict(counts),"error_examples":errors[:10]},indent=2)+"\n")
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
