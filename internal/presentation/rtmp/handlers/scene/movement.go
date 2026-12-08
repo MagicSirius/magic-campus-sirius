@@ -277,6 +277,8 @@ func (h *Handler) ToMovable(ctx *rtmp.RPCContext, args []interface{}) (interface
 		return nil, pkgerrors.ErrInvalidTeleport
 	}
 
+	h.observeCollision(targetMapID, targetX, targetY)
+
 	isRoomChange := oldRoomID != targetMapID
 
 	h.logger.Info("ToMovable teleport",
@@ -358,6 +360,7 @@ func (h *Handler) ToSafe(ctx *rtmp.RPCContext, args []interface{}) (interface{},
 	}
 
 	safeX, safeY := h.sceneService.GetSafePoint(currentRoomID)
+	h.observeCollision(currentRoomID, safeX, safeY)
 
 	pos := character.Position{MapID: currentRoomID, X: safeX, Y: safeY, Direction: 0}
 	if err := h.charService.UpdatePosition(ctx.Context, characterID, pos); err != nil {
