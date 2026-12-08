@@ -39,6 +39,7 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 	}
 
 	s.applyMountBonus(&bonuses, activeMount)
+	s.applyDecoHoleBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 	s.applyMagicArrayBonus(&bonuses, featureStates[domainfeature.FeatureMagicArray])
 	applyPraBuffBonus(&bonuses, featureStates[domainfeature.FeaturePraBuff])
 	s.applyStarsBonus(&bonuses, featureStates[domainfeature.FeatureStars])
@@ -378,4 +379,23 @@ func pmDailyBuffCycleDay(now time.Time) string {
 // semantics as the rest of the stat-feature aggregator.
 func ApplyBuffTemplateBonus(bonuses *domainchar.EquipmentStatBonuses, template *models.BuffTemplate) {
 	applyCharacterBuffTemplate(bonuses, template)
+}
+
+ 
+// applyDecoHoleBonus uses only the current template of each decoration position.
+func (s *Service) applyDecoHoleBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
+	if bonuses == nil || s.gameDataManager == nil { return }
+	positions := stateValueAsMap(state, "positions")
+	for pos := 1; pos <= 4; pos++ {
+		row, ok := positions[fmt.Sprint(pos)].(map[string]interface{})
+		if !ok { continue }
+		id, ok := intValue(row["hid"])
+		if !ok || id <= 0 { continue }
+		tpl := s.gameDataManager.GetDecoHole(id)
+		if tpl == nil || int(tpl.Position) != pos || tpl.Level < 1 || tpl.Level > 50 { continue }
+		applyCharacterPropBonus(bonuses, int(tpl.PropType1), tpl.PropNum1)
+		applyCharacterPropBonus(bonuses, int(tpl.PropType2), tpl.PropNum2)
+		applyCharacterPropBonus(bonuses, int(tpl.PropType3), tpl.PropNum3)
+		applyCharacterPropBonus(bonuses, int(tpl.PropType4), tpl.PropNum4)
+	}
 }
