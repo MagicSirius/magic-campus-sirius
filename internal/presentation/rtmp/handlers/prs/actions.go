@@ -55,7 +55,7 @@ func (h *Handler) ReplaceShow(ctx *rtmp.RPCContext, args []interface{}) (interfa
 		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
-	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
+	h.pushSceneVisual(ctx.Connection, charID, prsUseID)
 	h.pushPanelRefresh(ctx, charID)
 	return nil, nil
 }
@@ -71,7 +71,7 @@ func (h *Handler) CancelShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
-	h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": prsUseID})
+	h.pushSceneVisual(ctx.Connection, charID, prsUseID)
 	h.pushPanelRefresh(ctx, charID)
 	return nil, nil
 }
@@ -175,7 +175,7 @@ func (h *Handler) UpdateActiveShow(ctx *rtmp.RPCContext, args []interface{}) (in
 	}
 	h.push(ctx, "updatePRSPanel", panel)
 	if useID, ok := intArg([]interface{}{panel["useSid"]}, 0); ok {
-		h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": useID})
+		h.pushSceneVisual(ctx.Connection, charID, useID)
 	}
 	return nil, nil
 }
@@ -226,9 +226,25 @@ func (h *Handler) RunExpiryWorker(ctx context.Context, server *rtmp.Server) {
 				if panel == nil { continue }
 				_ = server.BroadcastToCharacter(charID, "updatePRSPanel", panel)
 				if useID, ok := intArg([]interface{}{panel["useSid"]}, 0); ok {
-					_ = server.BroadcastToCharacter(charID, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": useID})
+					h.pushSceneVisual(server.GetConnectionByCharacterID(id), charID, useID)
 				}
 			}
 		}
+	}
+}
+
+func (h *Handler) pushSceneVisual(conn *rtmp.Connection, charID int64, useID int) {
+	if conn == nil {
+		return
+	}
+	payload := map[string]interface{}{"cid": charID, "prsUseId": useID}
+	if err := conn.SendCallback("onReplacePRSShow", payload); err != nil {
+		h.logger.Warn("prs visual push failed", zap.Error(err))
+	}
+	if h.sceneManager == nil {
+		return
+	}
+	if mapID, _ := conn.GetSceneInfo(); mapID > 0 {
+		h.sceneManager.BroadcastToScene(conn.GetChannelID(), mapID, conn.ID, "onReplacePRSShow", payload)
 	}
 }
