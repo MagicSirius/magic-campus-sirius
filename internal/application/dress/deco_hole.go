@@ -390,3 +390,35 @@ func intFromAny(v interface{}) (int, bool) {
 	}
 	return 0, false
 }
+
+ 
+// AddDecoHoleLevelTenTimes performs up to ten attempts in one character transaction.
+func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID int64, position int) (*DecoHoleLevelResult, error) {
+	if s.transaction == nil {
+		return nil, errors.New("deco: transaction runner unavailable")
+	}
+	var total *DecoHoleLevelResult
+	err := s.transaction(ctx, charID, func(txCtx context.Context) error {
+		char, err := s.charRepo.FindByID(txCtx, charID)
+		if err != nil { return err }
+		if char.CurrentPMLevel(time.Now()) < 3 { return errors.New("deco: VIP 3 required") }
+		for i := 0; i < 10; i++ {
+			result, err := s.addDecoHoleLevel(txCtx, charID, position)
+			if errors.Is(err, ErrDecoHoleInsufficientSil) && total != nil { break }
+			if err != nil { return err }
+			if total == nil {
+				total = result
+			} else if result.SpentDecoSilver != 0 || result.SpentMoneyBind != 0 {
+				total.State = result.State
+				total.SpentDecoSilver += result.SpentDecoSilver
+				total.SpentMoneyBind += result.SpentMoneyBind
+				total.DecoSilverAfter = result.DecoSilverAfter
+				total.MoneyBindAfter = result.MoneyBindAfter
+			}
+			if result.SpentDecoSilver == 0 && result.SpentMoneyBind == 0 { break }
+		}
+		return nil
+	})
+	if err != nil { return nil, err }
+	return total, nil
+}

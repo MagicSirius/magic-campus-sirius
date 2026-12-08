@@ -105,6 +105,7 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("unsetFakeFlyerDress", h.UnsetFakeFlyerDress)
 	dispatcher.Register("getDecoSuitProp", h.GetDecoSuitProp)
 	dispatcher.Register("addDecoHoleLevel", h.AddDecoHoleLevel)
+	dispatcher.Register("addDecoHoleLevelTenTimes", h.AddDecoHoleLevelTenTimes)
 }
 
 func (h *Handler) characterID(ctx *rtmp.RPCContext) (int64, bool) {
