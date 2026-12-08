@@ -201,6 +201,11 @@ func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, 
 	if err := s.commitCollection(ctx, charID, char, int64(cost), 0, qty*soulStonesPerCollection, misses*soulCrystalsPerMiss, state); err != nil {
 		return nil, nil, err
 	}
+	if s.pmExpService != nil {
+		if _, err := s.pmExpService.ChangePMExp(ctx, charID, int64(cost)); err != nil {
+			s.logger.Error("prs: failed to grant diamond experience", zap.Int64("char_id", charID), zap.Int("gold_spent", cost), zap.Error(err))
+		}
+	}
 	return state, mergeRewards(rewards), nil
 }
 
