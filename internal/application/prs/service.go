@@ -46,7 +46,7 @@ var (
 	ErrLevelRequirement    = errors.New("prs: este sistema exige personagem de nível 50 ou superior")
 	ErrMaxTree             = errors.New("prs: a Árvore da Alma Verdadeira atingiu o nível máximo")
 	ErrInsufficientStone   = errors.New("prs: Pedras da Alma Verdadeira insuficientes")
-	ErrInsufficientCrystal = errors.New("prs: Cristais do Oráculo Divino insuficientes")
+	ErrInsufficientCrystal = errors.New("prs: Cristais da Alma Divina insuficientes")
 	ErrUnknownChip         = errors.New("prs: fragmento inválido")
 	ErrUnknownShow         = errors.New("prs: forma inválida")
 	ErrInsufficientChips   = errors.New("prs: fragmentos insuficientes")
