@@ -26,6 +26,7 @@ import (
 	"sync"
 	"time"
 
+	"mcgame-server/internal/application/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
 	"mcgame-server/internal/gamedata"
@@ -58,7 +59,16 @@ type ItemConsumer interface {
 	ConsumeItemsByTemplateID(ctx context.Context, charID int64, templateID int, count int) (bool, error)
 }
 
+type PMExperienceGrantor interface {
+	ChangePMExp(context.Context, int64, int64) (*activity.PMExpChange, error)
+}
+
+func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
+	s.pmExpService = service
+}
+
 type Service struct {
+	pmExpService PMExperienceGrantor
 	featureRepo  domainfeature.Repository
 	charRepo     domainchar.Repository
 	gameData     *gamedata.Manager
