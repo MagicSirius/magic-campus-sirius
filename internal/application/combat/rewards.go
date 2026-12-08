@@ -22,7 +22,7 @@ const questItemDropRateMultiplier = 5
 
 
 func (s *Service) applyQuestKillProgress(ctx context.Context, battle *domcombat.Battle, winner domcombat.Side) {
-	if s.questService == nil || battle == nil || winner != domcombat.SidePlayer {
+	if s.questService == nil || battle == nil || battle.SuppressStandardRewards || winner != domcombat.SidePlayer {
 		return
 	}
 
@@ -54,6 +54,8 @@ func (s *Service) applyQuestKillProgress(ctx context.Context, battle *domcombat.
 }
 
 func (s *Service) applyCharacterRewards(ctx context.Context, battle *domcombat.Battle, result *domcombat.BattleResult) {
+	if battle != nil && battle.SuppressStandardRewards { result.ExpReward=0; result.MoneyReward=0; return }
+	if battle != nil && battle.SuppressStandardRewards { return }
 	if result.WinnerSide != domcombat.SidePlayer {
 		return
 	}
@@ -172,6 +174,7 @@ func (s *Service) applyPetRewards(ctx context.Context, battle *domcombat.Battle,
 }
 
 func (s *Service) ApplyItemDrops(ctx context.Context, battle *domcombat.Battle, result *domcombat.BattleResult) {
+	if battle != nil && battle.SuppressStandardRewards { return }
 	if result.WinnerSide != domcombat.SidePlayer || s.itemService == nil {
 		return
 	}
