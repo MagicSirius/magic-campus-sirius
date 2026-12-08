@@ -600,6 +600,7 @@ type BattleWatcher interface {
 type Battle struct {
 	ID                       string
 	BattleType               BattleType
+	SuppressStandardRewards  bool
 	State                    BattleState
 	CurrentRound             int
 	Participants             []*Participant
