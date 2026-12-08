@@ -36,5 +36,14 @@ func resolveSupportedStop(state *State) error {
 	if event == 3 && r.Reward == nil {
 		return state.ResolvePathRoll(r.ID, event)
 	}
+	// TBL_MEVENT_TYPE records 16–19 map to callback types 14–17.
+	if event >= 16 && event <= 19 && r.Reward == nil {
+		if err := state.BeginPenalty(event - 2); err != nil {
+			return err
+		}
+		state.AtGridNum = r.Destination
+		state.PendingRoll = nil
+		return state.Validate()
+	}
 	return fmt.Errorf("treasure hunt: destination effect not supported by stop resolver")
 }
