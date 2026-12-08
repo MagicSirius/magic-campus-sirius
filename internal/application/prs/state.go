@@ -257,3 +257,22 @@ func int64From(v interface{}) (int64, bool) {
 	}
 	return 0, false
 }
+
+// expireForms uses server time, never a client-provided list.
+func (s *State) expireForms(nowMs int64) bool {
+	changed := false
+	for showID, expiry := range s.ActLimitObj {
+		if expiry > nowMs {
+			continue
+		}
+		delete(s.ActLimitObj, showID)
+		changed = true
+	}
+	if (s.UseSid != 0 && !s.hasActivatedAt(s.UseSid, nowMs)) ||
+		(s.UseID != 0 && !s.hasActivatedAt(s.UseID, nowMs)) {
+		s.UseSid = 0
+		s.UseID = 0
+		changed = true
+	}
+	return changed
+}
