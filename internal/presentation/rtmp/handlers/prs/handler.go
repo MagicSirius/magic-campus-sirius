@@ -140,13 +140,13 @@ func (h *Handler) notifyPRSError(ctx *rtmp.RPCContext, err error) {
 	case errors.Is(err, appprs.ErrLevelRequirement):
 		message = "O sistema Alma Verdadeira exige personagem de nível 50 ou superior."
 	case errors.Is(err, appprs.ErrNoCollectionGuide):
-		message = "Você precisa de um Guia de Coleta para realizar a coleta gratuita."
+		message = "Você precisa de um Orvalho de Coleta para realizar a coleta gratuita."
 	case errors.Is(err, appprs.ErrInsufficientGold):
 		message = "Ouro insuficiente para realizar a coleta."
 	case errors.Is(err, appprs.ErrInsufficientStone):
 		message = "Pedras da Alma Verdadeira insuficientes para evoluir a árvore."
 	case errors.Is(err, appprs.ErrInsufficientCrystal):
-		message = "Cristais do Oráculo Divino insuficientes."
+		message = "Cristais da Alma Divina insuficientes."
 	case errors.Is(err, appprs.ErrInsufficientChips):
 		message = "Fragmentos insuficientes para essa operação."
 	case errors.Is(err, appprs.ErrInvalidSwapSet):

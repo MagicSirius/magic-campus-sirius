@@ -36,7 +36,7 @@ const (
 
 var (
 	ErrInsufficientGold = errors.New("prs: não há ouro suficiente")
-	ErrNoCollectionGuide = errors.New("prs: não há Guias de Coleta suficientes")
+	ErrNoCollectionGuide = errors.New("prs: não há Orvalhos de Coleta suficientes")
 	ErrNoChipPool = errors.New("prs: não há fragmentos cadastrados para sorteio")
 )
 

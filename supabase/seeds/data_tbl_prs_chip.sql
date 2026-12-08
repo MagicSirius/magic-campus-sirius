@@ -26,16 +26,16 @@ SET row_security = off;
 --
 
 INSERT INTO "data"."data_tbl_prs_chip" ("id", "cost_crystal", "icon_code", "name", "position", "show_id") VALUES
-	(1, 200, 3060100001245, 'Mảnh Nữ Thần Âm Nhạc', 1, 1),
-	(2, 620, 3060100001247, 'Mảnh Nữ Thần Ánh Trăng', 2, 2),
-	(3, 300, 3060100001238, 'Mảnh Nữ Thần Tự Do', 3, 3),
-	(4, 1000, 3060100001239, 'Mảnh Nữ Thần Hỏa Diệm', 4, 4),
-	(5, 400, 3060100001244, 'Mảnh Nữ Thần Chiến Binh', 5, 5),
-	(6, 1220, 3060100001246, 'Mảnh Nữ Thần Hòa Bình', 6, 6),
-	(7, 500, 3060100001243, 'Mảnh Nữ Thần Tình Yêu', 7, 7),
-	(8, 1500, 3060100001242, 'Mảnh Nữ Thần Thánh Khiết', 8, 8),
-	(9, 600, 3060100001241, 'Mảnh Nữ Thần Tư Pháp', 9, 9),
-	(10, 2000, 3060100001240, 'Mảnh Thần Hậu Gabriel', 10, 10);
+	(1, 200, 3060100001245, 'Fragmento da Deusa da Música', 1, 1),
+	(2, 620, 3060100001247, 'Fragmento da Deusa da Lua', 2, 2),
+	(3, 300, 3060100001238, 'Fragmento da Deusa da Liberdade', 3, 3),
+	(4, 1000, 3060100001239, 'Fragmento da Deusa das Chamas', 4, 4),
+	(5, 400, 3060100001244, 'Fragmento da Deusa Guerreira', 5, 5),
+	(6, 1220, 3060100001246, 'Fragmento da Deusa da Paz', 6, 6),
+	(7, 500, 3060100001243, 'Fragmento da Deusa do Amor', 7, 7),
+	(8, 1500, 3060100001242, 'Fragmento da Deusa da Pureza', 8, 8),
+	(9, 600, 3060100001241, 'Fragmento da Deusa da Justiça', 9, 9),
+	(10, 2000, 3060100001240, 'Fragmento da Rainha Divina Gabriel', 10, 10);
 
 
 --
