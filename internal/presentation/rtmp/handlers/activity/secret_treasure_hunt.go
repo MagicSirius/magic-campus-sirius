@@ -20,6 +20,10 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 	delete(data, "sthPenaltyId")
 	delete(data, "sthPendingRoll")
 	delete(data, "sthCompletionId")
+ delete(data, "sthCompletionReward")
+ if treasureCompletionGameplayEnabled() && state.CompletionID != "" && state.CompletionReward != nil {
+  data["completion"] = map[string]interface{}{"id":state.CompletionID,"itemId":state.CompletionReward.ItemID,"materialLevel":state.CompletionReward.MaterialLevel}
+ }
 	canPlay := map[string]interface{}{
 		"flag": state.CanPlay,
 		"type": state.PenaltyType,
