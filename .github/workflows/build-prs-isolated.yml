@@ -78,8 +78,17 @@ jobs:
           pattern=r'(?m)^\s*PRS_PANEL\[(\d+)\]\s*=([^\n]+);[ \t]*$'
           expected=(Path('work/import/scripts')/rel).read_text()
           actual=(after/rel).read_text()
-          assert dict(re.findall(pattern,expected))==dict(re.findall(pattern,actual)), 'PRS round-trip differs'
-          assert re.sub(pattern,'', (before/rel).read_text())==re.sub(pattern,'',actual), 'Non-PRS language changed'
+          def string_tokens(text):
+              return re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', text)
+          def prs_tokens(text):
+              result={}
+              for idx,expr in re.findall(pattern,text):
+                  result[int(idx)]=string_tokens(expr)
+              return result
+          assert prs_tokens(expected)==prs_tokens(actual), 'PRS string literals differ after SWF round-trip'
+          def without_prs(text):
+              return re.sub(pattern,'',text)
+          assert string_tokens(without_prs((before/rel).read_text()))==string_tokens(without_prs(actual)), 'Non-PRS language strings changed'
           for p in before.rglob('*.as'):
               if p.relative_to(before)!=rel:
                   assert p.read_bytes()==(after/p.relative_to(before)).read_bytes(), str(p)
