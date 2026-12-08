@@ -197,6 +197,18 @@ func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]int
 func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.txRunner == nil { return s.addSoulTreeLvlLocked(ctx, charID) }
+	var panel map[string]interface{}
+	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
+		var err error
+		panel, err = s.addSoulTreeLvlLocked(ctx, charID)
+		return err
+	})
+	if err != nil { return nil, err }
+	return panel, nil
+}
+
+func (s *Service) addSoulTreeLvlLocked(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -231,6 +243,7 @@ func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]
 	state.Tid = strconv.Itoa(nextTid)
 	if err := s.saveState(ctx, charID, state); err != nil {
 		*char = original
+		if s.txRunner != nil { return nil, err }
 		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
 			s.logger.Error("prs: failed to roll back soul stone after tree state save failure",
 				zap.Int64("char_id", charID), zap.Error(rollbackErr))
@@ -276,6 +289,19 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.txRunner == nil { return s.exchangeChipLocked(ctx, charID, chipID) }
+	var state *State
+	var reward *ChipReward
+	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
+		var err error
+		state, reward, err = s.exchangeChipLocked(ctx, charID, chipID)
+		return err
+	})
+	if err != nil { return nil, nil, err }
+	return state, reward, nil
+}
+
+func (s *Service) exchangeChipLocked(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
 	tpl := s.gameData.GetPrsChip(chipID)
 	if tpl == nil {
 		return nil, nil, ErrUnknownChip
@@ -301,6 +327,7 @@ func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		*char = original
+		if s.txRunner != nil { return nil, nil, err }
 		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
 			s.logger.Error("prs: failed to roll back soul crystals after fragment exchange save failure",
 				zap.Int64("char_id", charID), zap.Error(rollbackErr))
