@@ -1582,6 +1582,23 @@ jobs:
                       w.writerow([code,"invalid","","","","",str(e)])
           PY
 
+      - name: Export recovered tile graphics using FFDec
+        shell: bash
+        run: |
+          mkdir -p work/orphan-tile-export
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          printf 'resource_code,exit_code,exported_files\n' > work/report/orphan-tile-export-summary.csv
+          shopt -s nullglob
+          for asset in work/orphan-tile-assets/*.swf; do
+            code="$(basename "$asset" .swf)"
+            dest="work/orphan-tile-export/$code"
+            mkdir -p "$dest"
+            rc=0
+            timeout 120 java -Xmx2g -jar "$FFDEC_JAR" -export frame,image,shape,sprite "$dest" "$asset" > "work/report/tile-$code-ffdec.log" 2>&1 || rc=$?
+            count="$(find "$dest" -type f | wc -l)"
+            printf '%s,%s,%s\n' "$code" "$rc" "$count" >> work/report/orphan-tile-export-summary.csv
+          done
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
@@ -1592,6 +1609,7 @@ jobs:
             work/all-map-previews
             work/portal-visuals
             work/orphan-tile-assets
+            work/orphan-tile-export
             work/export
             work/map1
             work/map1-export
