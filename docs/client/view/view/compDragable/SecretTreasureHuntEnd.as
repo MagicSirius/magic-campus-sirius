@@ -58,6 +58,7 @@ package com.qeedoo.ui.view.compDragable
         private var _3242771item:ItemSlot;
         private var _itemNum:Number = 0;
         public var completionId:String = "";
+        public var materialLevel:int = 0;
         private var claiming:Boolean = false;
 
         private var _documentDescriptor_:UIComponentDescriptor = new UIComponentDescriptor({
@@ -261,6 +262,8 @@ package com.qeedoo.ui.view.compDragable
                 item.type = GamePredef.TBL_ITEM_TEMPLATE;
                 item.giid = _arg_1;
                 item.slotData = GameData.d[GamePredef.TBL_ITEM_TEMPLATE][_arg_1];
+                goAgain.label = "Receber e reiniciar";
+                item.toolTip = (materialLevel == 4 || materialLevel == 5) ? ("Material de nível " + materialLevel) : null;
             };
         }
 

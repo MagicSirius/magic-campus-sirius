@@ -794,7 +794,7 @@ package com.qeedoo.ui.view.compDragable
             refreshSTHRank();
         }
 
-        public function onSetSecTreaHuntPlayStop(_arg_1:int, _arg_2:int, completionId:String = ""):*
+        public function onSetSecTreaHuntPlayStop(_arg_1:int, _arg_2:int, completionId:String = "", materialLevel:int = 0):*
         {
             var _local_5:String;
             var _local_6:Number;
@@ -852,6 +852,7 @@ package com.qeedoo.ui.view.compDragable
                         if (_local_8)
                         {
                             _local_8.completionId = completionId;
+                            _local_8.materialLevel = materialLevel;
                             _local_8.itemNum = _arg_2;
                             _local_8.showPanel();
                         };
@@ -1891,7 +1892,7 @@ package com.qeedoo.ui.view.compDragable
             if (atNum == 103 && completion && completion.id && completion.itemId)
             {
                 isAutoPlay = false;
-                onSetSecTreaHuntPlayStop(6, int(completion.itemId), String(completion.id));
+                onSetSecTreaHuntPlayStop(6, int(completion.itemId), String(completion.id), int(completion.materialLevel));
             };
         }
 
