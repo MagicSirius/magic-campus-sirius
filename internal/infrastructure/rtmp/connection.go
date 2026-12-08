@@ -438,3 +438,13 @@ func (c *Connection) IsStale(timeout time.Duration) bool {
 	defer c.mutex.RUnlock()
 	return time.Since(c.session.LastActive) > timeout
 }
+
+// Done closes when the connection is closed.
+func (c *Connection) Done() <-chan struct{} { return c.closeChan }
+
+// MatchesCharacter checks the authenticated character under the connection lock.
+func (c *Connection) MatchesCharacter(id string) bool {
+ c.mutex.RLock()
+ defer c.mutex.RUnlock()
+ return c.session != nil && c.session.CharacterID == id && id != ""
+}
