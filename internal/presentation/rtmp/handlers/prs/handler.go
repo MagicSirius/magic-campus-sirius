@@ -11,6 +11,7 @@
 package prs
 
 import (
+	"context"
 	"errors"
 	"strconv"
 
@@ -21,6 +22,9 @@ import (
 )
 
 type Handler struct {
+	petProperties interface {
+		PRSPropertySnapshots(context.Context, int64) ([]map[string]interface{}, error)
+	}
 	sceneManager *rtmp.SceneManager
 	service *appprs.Service
 	logger  *zap.Logger
@@ -151,4 +155,10 @@ func (h *Handler) notifyPRSError(ctx *rtmp.RPCContext, err error) {
 
 func (h *Handler) SetSceneManager(sceneManager *rtmp.SceneManager) {
 	h.sceneManager = sceneManager
+}
+
+func (h *Handler) SetPetPropertyProvider(provider interface {
+	PRSPropertySnapshots(context.Context, int64) ([]map[string]interface{}, error)
+}) {
+	h.petProperties = provider
 }
