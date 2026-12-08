@@ -975,3 +975,21 @@ func pSkillBonuses(p *domainpet.Pet) domainpet.SkillStatBonuses {
 	}
 	return p.SkillBonuses()
 }
+
+ // PRSPropertySnapshots recalculates all owned pets for client refresh without saving vitals.
+func (s *Service) PRSPropertySnapshots(ctx context.Context, charID int64) ([]map[string]interface{}, error) {
+	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
+	if err != nil { return nil, err }
+	result := make([]map[string]interface{}, 0, len(pets))
+	for _, p := range pets {
+		if p == nil { continue }
+		copyPet := *p
+		s.enrichPetPreservingVitals(ctx, &copyPet)
+		dto := copyPet.ToDTO()
+		if data, ok := dto["data"].(map[string]interface{}); ok { dto = data }
+		if prop, ok := dto["property"]; ok {
+			result = append(result, map[string]interface{}{"id": p.ID, "s": prop})
+		}
+	}
+	return result, nil
+}
