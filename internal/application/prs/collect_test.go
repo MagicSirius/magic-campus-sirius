@@ -442,3 +442,26 @@ func TestGoldCollect_BagFullRollsBackNothingExtra(t *testing.T) {
 		t.Fatalf("want ErrChipBagFull on full bag, got %v", err)
 	}
 }
+
+func TestPaidCollections_RejectBelowLevel50(t *testing.T) {
+	for _, multiple := range []bool{false, true} {
+		char := &domainchar.Character{ID: 1, Level: 49, Gold: 1000}
+		svc, repo := newCollectService(t, char)
+		ctx := context.Background()
+		collect := svc.GoldCollect
+		if multiple {
+			collect = svc.GoldCollectThree
+		}
+		if _, _, err := collect(ctx, 1); !errors.Is(err, ErrLevelRequirement) {
+			t.Fatalf("multiple=%v: expected level requirement, got %v", multiple, err)
+		}
+		got := repo.chars[1]
+		if got.Gold != 1000 || got.RealSoulStone != 0 || got.RealSoulCrystal != 0 {
+			t.Fatalf("rejected collection changed currencies: %+v", got)
+		}
+		state, err := svc.loadState(ctx, 1)
+		if err != nil || bagTotal(state.ChipBag) != 0 {
+			t.Fatalf("rejected collection changed state: %v", err)
+		}
+	}
+}
