@@ -129,7 +129,13 @@ func (s *Service) loadState(ctx context.Context, charID int64) (*State, error) {
 	}
 	for _, st := range states {
 		if st != nil && st.FeatureKey == featureKey {
-			return stateFromMap(st.State), nil
+			state := stateFromMap(st.State)
+			if state.expireForms(s.nowFn().UnixMilli()) {
+				if err := s.saveState(ctx, charID, state); err != nil {
+					return nil, err
+				}
+			}
+			return state, nil
 		}
 	}
 	return defaultState(), nil
@@ -166,6 +172,8 @@ func (s *Service) loadEligibleChar(ctx context.Context, charID int64) (*domainch
 }
 
 func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -187,6 +195,8 @@ func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (ma
 }
 
 func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
