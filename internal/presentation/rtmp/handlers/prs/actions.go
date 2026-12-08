@@ -165,7 +165,15 @@ func (h *Handler) UpdateActiveShow(ctx *rtmp.RPCContext, args []interface{}) (in
 		h.logger.Warn("updateActivePRSShow failed", zap.Int64("char_id", charID), zap.Error(err))
 		return nil, nil
 	}
-	h.pushPanelRefresh(ctx, charID)
+	panel, err := h.service.GetPanel(ctx.Context, charID)
+	if err != nil {
+		h.logger.Warn("failed to refresh expired PRS forms", zap.Int64("char_id", charID), zap.Error(err))
+		return nil, nil
+	}
+	h.push(ctx, "updatePRSPanel", panel)
+	if useID, ok := intArg([]interface{}{panel["useSid"]}, 0); ok {
+		h.push(ctx, "onReplacePRSShow", map[string]interface{}{"cid": charID, "prsUseId": useID})
+	}
 	return nil, nil
 }
 
