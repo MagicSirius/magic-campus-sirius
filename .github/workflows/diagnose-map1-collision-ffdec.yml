@@ -1514,6 +1514,37 @@ jobs:
                   w.writerow([mid,count,logical,digest,p.is_file(),p.read_bytes()[:3].hex() if p.is_file() else ""])
           PY
 
+      - name: Inventory orphan map tile resources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,hashlib,collections
+          from pathlib import Path
+          base=Path("docs/database/game_data")
+          rows=json.loads((base/"TBL_MAP_CELL.json").read_text())["records"]
+          maps={str(r["id"]) for r in json.loads((base/"TBL_MAP.json").read_text())["records"]}
+          groups=collections.defaultdict(list)
+          for r in rows:
+              if str(r["mid"]) not in maps: groups[str(r["mid"])].append(r)
+          with Path("work/report/orphan-map-tile-assets.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","resource_code","count","logical_path","hash","exists","signature"])
+              for mid,items in sorted(groups.items()):
+                  for code,count in collections.Counter(str(r["resCode"]) for r in items).items():
+                      n=int(code)
+                      ext,rem=divmod(n,10**12)
+                      word1,rem=divmod(rem,10**9)
+                      word2,tail=divmod(rem,10**6)
+                      if ext!=2 or word1!=40 or word2 not in (50,60):
+                          w.writerow([mid,code,count,"","","","unsupported_code"])
+                          continue
+                      kind={50:"DESERT",60:"FOREST"}[word2]
+                      logical=f"resource/tile/TILE_{kind}_{tail:06d}.swf"
+                      digest=hashlib.md5(logical.encode()).hexdigest()
+                      p=Path("frontend/s/res")/digest
+                      w.writerow([mid,code,count,logical,digest,p.is_file(),p.read_bytes()[:3].hex() if p.is_file() else ""])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
