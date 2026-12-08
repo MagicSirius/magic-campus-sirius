@@ -38,6 +38,15 @@ func resolveSupportedStop(state *State) error {
 	if event == 3 && r.Reward == nil {
 		return state.ResolvePathRoll(r.ID, event)
 	}
+	// Inactive original minigame: settle the landing without extra effects.
+	if event == 13 && r.Reward == nil {
+		if !state.CanPlay || state.PenaltyType != 0 || state.PenaltyID != "" {
+			return fmt.Errorf("treasure hunt: movement blocked")
+		}
+		state.AtGridNum = r.Destination
+		state.PendingRoll = nil
+		return state.Validate()
+	}
 	// Sirius rule: uniform transfer to an interior cell other than the landing cell.
 	if event == 11 && r.Reward == nil {
 		if !state.CanPlay || state.PenaltyType != 0 || state.PenaltyID != "" {
