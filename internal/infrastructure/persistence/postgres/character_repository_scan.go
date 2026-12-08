@@ -207,14 +207,20 @@ func upsertCharacterClassProgress(ctx context.Context, q pgxQueryer, char *chara
 	return nil
 }
 
-func upsertCharacterCurrencies(ctx context.Context, q pgxQueryer, char *character.Character) {
+func upsertCharacterCurrencies(ctx context.Context, q pgxQueryer, char *character.Character) error {
 	for _, a := range character.GameKVCurrencyAccessors() {
 		amount := a.Get(char)
-		if amount > 0 || a.Descriptor.AlwaysPersist {
+		if amount > 0 || a.Descriptor.AlwaysPersist || a.Descriptor.TypeID == character.CurrencyDecoSilver {
 			var upserted bool
-			_ = q.QueryRow(ctx, "select player.upsert_character_currency($1, $2, $3)", char.ID, a.Descriptor.TypeID, amount).Scan(&upserted)
+			if err := q.QueryRow(ctx, "select player.upsert_character_currency($1, $2, $3)", char.ID, a.Descriptor.TypeID, amount).Scan(&upserted); err != nil {
+				return pkgerrors.Wrap(err, "failed to persist character currency")
+			}
+			if !upserted {
+				return pkgerrors.ErrCharacterNotFound
+			}
 		}
 	}
+	return nil
 }
 
 type pgxQueryer interface {
