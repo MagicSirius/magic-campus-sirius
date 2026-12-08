@@ -194,6 +194,12 @@ func (h *Handler) SceneChange(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	}
 
 	newRoomID := dest.MapID
+	if h.collisionRegistry != nil {
+		walkable, known := h.collisionRegistry.Lookup(newRoomID, dest.X, dest.Y)
+		if known && !walkable {
+			h.logger.Debug("Collision observation: blocked portal destination", zap.Int("gate_id", gateID), zap.Int("origin_map_id", oldRoomID), zap.Int("map_id", newRoomID), zap.Int("x", dest.X), zap.Int("y", dest.Y))
+		}
+	}
 
 	h.logger.Info("Scene change - room transition starting",
 		zap.Uint32("conn_id", ctx.ConnID),
