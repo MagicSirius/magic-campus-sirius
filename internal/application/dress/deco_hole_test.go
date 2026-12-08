@@ -16,14 +16,14 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-type stubDecoHoleFeatureRepo struct{}
+type stubDecoHoleFeatureRepo struct { saveErr error }
 
 func (r *stubDecoHoleFeatureRepo) ListCharacterFeatureStates(_ context.Context, _ int64) ([]*domainfeature.CharacterFeatureState, error) {
 	return nil, nil
 }
 
 func (r *stubDecoHoleFeatureRepo) UpsertCharacterFeatureState(_ context.Context, _ *domainfeature.CharacterFeatureState) error {
-	return nil
+	return r.saveErr
 }
 
 type stubDecoHoleCharRepo struct {
@@ -69,9 +69,10 @@ func TestDecoHoleService_SuccessfulUpgrade_DeductsCurrencyAndAdvancesState(t *te
 	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
 	char.ID = 2001
 	char.DecoSilver = 100
+	char.MoneyBind = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 0)
@@ -82,6 +83,9 @@ func TestDecoHoleService_SuccessfulUpgrade_DeductsCurrencyAndAdvancesState(t *te
 	}
 	if result.SpentDecoSilver != 10 {
 		t.Fatalf("SpentDecoSilver = %d, want 10", result.SpentDecoSilver)
+	}
+	if result.SpentMoneyBind != 20 || result.MoneyBindAfter != 80 {
+		t.Fatalf("bound silver cost incorrect: %+v", result)
 	}
 	if result.DecoSilverAfter != 90 {
 		t.Fatalf("DecoSilverAfter = %d, want 90", result.DecoSilverAfter)
@@ -102,9 +106,10 @@ func TestDecoHoleService_RngFail_DeductsCurrencyDoesNotChangeHid(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
 	char.ID = 2002
 	char.DecoSilver = 100
+	char.MoneyBind = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 1)
@@ -128,10 +133,11 @@ func TestDecoHoleService_RngFail_PropagatesUpdateError(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
 	char.ID = 2003
 	char.DecoSilver = 100
+	char.MoneyBind = 100
 
 	dbErr := errors.New("db timeout")
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, _ := newDecoHoleSvc(char, templates, dbErr, 1)
@@ -149,9 +155,10 @@ func TestDecoHoleService_InsufficientBalance_ReturnsErrNoUpdate(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
 	char.ID = 2004
 	char.DecoSilver = 5
+	char.MoneyBind = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 2, Level: 1},
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 80, NextID: 2, Level: 1},
 		2: {ID: 2, Level: 2},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 0)
@@ -169,9 +176,10 @@ func TestDecoHoleService_MaxLevel_ReturnsUnchangedNoDeduction(t *testing.T) {
 	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
 	char.ID = 2005
 	char.DecoSilver = 100
+	char.MoneyBind = 100
 
 	templates := map[int]*models.DecoHoleTemplate{
-		1: {ID: 1, CostSil: 10, Rate: 80, NextID: 0, Level: 99},
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 80, NextID: 0, Level: 99},
 	}
 	svc, charRepo := newDecoHoleSvc(char, templates, nil, 0)
 
@@ -187,5 +195,53 @@ func TestDecoHoleService_MaxLevel_ReturnsUnchangedNoDeduction(t *testing.T) {
 	}
 	if charRepo.updateCount != 0 {
 		t.Fatalf("charRepo.Update calls = %d, want 0 at max level", charRepo.updateCount)
+	}
+}
+
+func TestDecoHoleService_InsufficientBoundSilver(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
+	char.ID = 2006
+	char.DecoSilver = 100
+	char.MoneyBind = 19
+	svc, repo := newDecoHoleSvc(char, map[int]*models.DecoHoleTemplate{
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 100, NextID: 2, Level: 1},
+		2: {ID: 2, Level: 2},
+	}, nil, 0)
+	_, err := svc.AddDecoHoleLevel(context.Background(), char.ID, 1)
+	if !errors.Is(err, ErrDecoHoleInsufficientSil) || repo.updateCount != 0 || char.DecoSilver != 100 || char.MoneyBind != 19 {
+		t.Fatalf("insufficient bound silver must not charge: %v", err)
+	}
+}
+
+func TestDecoHoleService_TransactionRollsBackOnStateError(t *testing.T) {
+	char := domainchar.NewCharacter(uuid.New(), "tester", 1, 0)
+	char.ID = 2007
+	char.DecoSilver = 100
+	char.MoneyBind = 100
+	svc, repo := newDecoHoleSvc(char, map[int]*models.DecoHoleTemplate{
+		1: {ID: 1, CostNum: 10, CostSil: 20, Rate: 100, NextID: 2, Level: 1},
+		2: {ID: 2, Level: 2},
+	}, nil, 0)
+	saveErr := errors.New("state write failed")
+	svc.featureRepo = &stubDecoHoleFeatureRepo{saveErr: saveErr}
+	called := false
+	svc.SetTransactionRunner(func(ctx context.Context, id int64, fn func(context.Context) error) error {
+		called = true
+		if id != char.ID {
+			t.Fatalf("wrong transaction character: %d", id)
+		}
+		before := *repo.char
+		err := fn(ctx)
+		if err != nil {
+			*repo.char = before
+		}
+		return err
+	})
+	result, err := svc.AddDecoHoleLevel(context.Background(), char.ID, 1)
+	if !called || !errors.Is(err, saveErr) || result != nil {
+		t.Fatalf("expected transaction failure, got result=%v err=%v", result, err)
+	}
+	if repo.updateCount != 1 || repo.char.DecoSilver != 100 || repo.char.MoneyBind != 100 {
+		t.Fatal("simulated rollback did not restore both balances")
 	}
 }
