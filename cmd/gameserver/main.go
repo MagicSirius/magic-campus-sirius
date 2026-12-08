@@ -631,6 +631,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	prsService := appprs.NewService(statFeatureRepo, characterRepo, gameDataManager, log)
 	prsService.SetItemConsumer(itemService)
+	sceneService.SetPRSAppearanceProvider(prsService)
 	prsService.SetTransactionRunner(gameDb)
 	prsService.SetPMExperienceService(premiumService)
 	prsHandler := prshandler.NewHandler(prsService, log)

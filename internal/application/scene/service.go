@@ -37,6 +37,9 @@ type Service struct {
 		ActiveMountDress(ctx context.Context, charID int64) (int, bool, error)
 		DressResCode(dressID int) int64
 	}
+	prsAppearanceProvider interface {
+		EquippedFormID(context.Context, int64) (int, error)
+	}
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 
@@ -444,6 +447,16 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		}
 	}
 
+	prsUseID := 0
+	if s.prsAppearanceProvider != nil {
+		id, err := s.prsAppearanceProvider.EquippedFormID(context.Background(), char.ID)
+		if err == nil {
+			prsUseID = id
+		} else if s.logger != nil {
+			s.logger.Warn("failed to resolve PRS scene appearance", zap.Int64("char_id", char.ID), zap.Error(err))
+		}
+	}
+
 	result := map[string]interface{}{
 		"id":                char.ID,
 		"name":              char.Name,
@@ -476,7 +489,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"fairy":             nil,
 		"inGroup":           false,
 		"leagueIcon":        nil,
-		"prsUseId":          0,
+		"prsUseId":          prsUseID,
 		"showPetId":         int64(-1),
 		"showPetObj":        nil,
 		"wp":                "0",
@@ -605,4 +618,10 @@ func (s *Service) StopFlying(ctx context.Context, characterID int64) (*StopFlyin
 		CharacterID: characterID,
 		Changed:     changed,
 	}, nil
+}
+
+func (s *Service) SetPRSAppearanceProvider(provider interface {
+	EquippedFormID(context.Context, int64) (int, error)
+}) {
+	s.prsAppearanceProvider = provider
 }
