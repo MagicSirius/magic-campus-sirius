@@ -49,14 +49,21 @@ func PropPairs(t *models.WarSpriteTemplate) [][2]int {
 	if t == nil {
 		return nil
 	}
-	pt := propTypeSlots(t)
-	pn := propValueSlots(t)
+	types, values := propTypeSlots(t), propValueSlots(t)
 	out := make([][2]int, 0, propSlots)
-	for i := range propSlots {
-		if pt[i] == 0 {
+	for i := 0; i < propSlots; i++ {
+		// The Flash client treats pT=5 and pT=7 as packed-pair markers:
+		// it skips the marker slot and reads the actual property from the next slot.
+		if types[i] == 5 || types[i] == 7 {
+			i++
+			if i >= propSlots {
+				break
+			}
+		}
+		if types[i] == 0 {
 			continue
 		}
-		out = append(out, [2]int{pt[i], pn[i]})
+		out = append(out, [2]int{types[i], values[i]})
 	}
 	return out
 }
@@ -76,7 +83,15 @@ func AggregateMultiplied(state *State, lookup func(id int) *models.WarSpriteTemp
 		if batTpl := lookup(int(state.BObj[i])); batTpl != nil {
 			batN = propValueSlots(batTpl)
 		}
-		for j := range propSlots {
+		for j := 0; j < propSlots; j++ {
+			// Keep the original raw slot index for battle multipliers, but
+			// never expose the 5/7 marker as a character property.
+			if warT[j] == 5 || warT[j] == 7 {
+				j++
+				if j >= propSlots {
+					break
+				}
+			}
 			if warT[j] == 0 || warN[j] == 0 {
 				continue
 			}
