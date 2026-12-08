@@ -57,6 +57,8 @@ package com.qeedoo.ui.view.compDragable
         private var _164628312goAgain:BasicGlowButton;
         private var _3242771item:ItemSlot;
         private var _itemNum:Number = 0;
+        public var completionId:String = "";
+        private var claiming:Boolean = false;
 
         private var _documentDescriptor_:UIComponentDescriptor = new UIComponentDescriptor({
             "type":DragableCanvas,
@@ -213,6 +215,7 @@ package com.qeedoo.ui.view.compDragable
                 return;
             };
             this.itemNum = _itemNum;
+            goAgain.label = "Receber e reiniciar";
         }
 
         override public function initialize():void
@@ -318,15 +321,29 @@ package com.qeedoo.ui.view.compDragable
 
         public function goAgainFunc():void
         {
-            var _local_1:Object = _core.view.getUI(ViewManager.PANEL_SECRET_TREASUREHUNT);
-            if (_local_1)
-            {
-                _local_1.showPanel();
-            };
-            visible = false;
+            if (claiming || !completionId) { return; }
+            claiming = true;
+            _core.remote.call("claimSecretTreasureHuntCompletion", new Responder(onClaimResult, onClaimFault), completionId);
         }
 
+        private function onClaimResult(result:Object):void
+        {
+            claiming = false;
+            if (!result || result.ok !== true || result.completionId !== completionId)
+            {
+                _core.sysMidNote("Não foi possível receber a recompensa. Tente novamente.");
+                return;
+            }
+            completionId = "";
+            visible = false;
+            var panel:Object = _core.view.getUI(ViewManager.PANEL_SECRET_TREASUREHUNT);
+            if (panel) { panel.showPanel(); }
+        }
 
-    }
+        private function onClaimFault(fault:Object):void
+        {
+            claiming = false;
+            _core.sysMidNote("Não foi possível confirmar o recebimento. Abra o tabuleiro novamente.");
+        }
 }//package com.qeedoo.ui.view.compDragable
 

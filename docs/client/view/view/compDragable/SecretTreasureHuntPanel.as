@@ -794,7 +794,7 @@ package com.qeedoo.ui.view.compDragable
             refreshSTHRank();
         }
 
-        public function onSetSecTreaHuntPlayStop(_arg_1:int, _arg_2:int):*
+        public function onSetSecTreaHuntPlayStop(_arg_1:int, _arg_2:int, completionId:String = ""):*
         {
             var _local_5:String;
             var _local_6:Number;
@@ -851,6 +851,7 @@ package com.qeedoo.ui.view.compDragable
                         _local_8 = _core.view.getUI(ViewManager.PANEL_SECRET_TREASUREHUNT_END);
                         if (_local_8)
                         {
+                            _local_8.completionId = completionId;
                             _local_8.itemNum = _arg_2;
                             _local_8.showPanel();
                         };
