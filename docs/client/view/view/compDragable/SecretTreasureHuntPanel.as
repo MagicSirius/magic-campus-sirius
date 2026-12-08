@@ -1887,6 +1887,12 @@ package com.qeedoo.ui.view.compDragable
             {
                 onSetSecTreaHuntCanPlay(_arg_2.flag, _arg_2.type);
             };
+            var completion:Object = _arg_1["completion"];
+            if (atNum == 103 && completion && completion.id && completion.itemId)
+            {
+                isAutoPlay = false;
+                onSetSecTreaHuntPlayStop(6, int(completion.itemId), String(completion.id));
+            };
         }
 
         public function __goldJC_click(_arg_1:MouseEvent):void
