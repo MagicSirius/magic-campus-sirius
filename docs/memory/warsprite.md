@@ -158,3 +158,21 @@ Seed values used in `service_test.go` (verified against `data_tbl_war_sprite.sql
 - Codegen: `internal/gamedata/models/war_sprite.go` (uses `float64` for ID/Cost/NextID — convert to int via `domainwsp.NextID/StoneCost/GoldCost`).
 - Seed: `supabase/seeds/data_tbl_war_sprite.sql` (176 rows = 8 types × 11 levels × 2 kinds), `supabase/seeds/data_tbl_stat_feature.sql:38` (war_sprite registry).
 - Plan + research: `docs/plans/2026-05-10_01_WAR_SPRITE.md`, `docs/research/2026-05-10_01_WAR_SPRITE_RESEARCH.md`.
+
+
+## Recovery audit — 2026-12-08
+
+A structural audit of `docs/database/game_data/TBL_WAR_SPRITE.json` confirmed all 176 source records are present and uniquely keyed: 16 chains × 11 levels (0–10), covering 8 `kind=1` WarSprite roots (1100–1800) and 8 `kind=2` BattleSprite roots (2100–2800). Every non-terminal `nextId` resolves to a record of the same kind at exactly the next level; all eight property slots have numeric `pN` and `pT` values; every chain terminates at level 10 with `nextId=0`. No structural defects were found in the exported catalog.
+
+Root costs were cross-checked without modification:
+- WarSprite (kind 1): gold and stone costs match at each root (250–350).
+- BattleSprite (kind 2): root gold cost is 280 and stone cost is 28 for all eight chains (10:1 ratio).
+- The application service derives costs from the current template row, not client-supplied values; it charges the current level before moving to `nextId`.
+
+Security-flow note:
+- `unlockMoney` validates the account's secondary password, sends `setClientDP`, then marks the live RTMP connection verified.
+- Verification is connection-scoped; a new connection starts unverified.
+- The WarSprite client now waits for the `unlockMoney` responder before continuing to the original Yes/No confirmation. Wrong-password response does not continue the upgrade.
+- The client-source change has not yet been compiled into the encrypted production SWF or tested in-game.
+
+This audit validates structural integrity and the recorded root-cost relationship only. It does not prove the entire 176-row catalog matches a separately recovered Lezi source or that all displayed translations are PT-BR.
