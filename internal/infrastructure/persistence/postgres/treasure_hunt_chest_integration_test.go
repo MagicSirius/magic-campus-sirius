@@ -33,7 +33,7 @@ func TestTreasureHuntChestAtomicRollbackAndReplay(t *testing.T){
  if !errors.Is(err,failure){t.Fatalf("rollback: %v",err)}
  var count int
  if err:=db.pool.QueryRow(ctx,"select count(*) from player.test_chest_grants").Scan(&count);err!=nil||count!=0{t.Fatalf("rollback rows %d: %v",count,err)}
- saved,err:=svc.Load(ctx,99101)
+ saved,err:=repo.MutateTreasureHuntState(ctx,99101,func(s *treasurehunt.State)error{return nil})
  if err!=nil||saved.PendingRoll==nil||*saved.PendingRoll.Reward!=expected||saved.AtGridNum!=7||saved.XYSZNum!=1{t.Fatalf("rollback state: %v %v",saved,err)}
  start:=make(chan struct{});results:=make(chan error,2);var wg sync.WaitGroup
  for j:=0;j<2;j++{wg.Add(1);go func(){defer wg.Done();<-start;_,err:=svc.ClaimChestAtomic(ctx,99101,roll.ID,grant);results<-err}()}
@@ -41,6 +41,6 @@ func TestTreasureHuntChestAtomicRollbackAndReplay(t *testing.T){
  success:=0;for err:=range results{if err==nil{success++}}
  if success!=1{t.Fatalf("successful claims: %d",success)}
  if err:=db.pool.QueryRow(ctx,"select count(*) from player.test_chest_grants").Scan(&count);err!=nil||count!=1{t.Fatalf("grant rows %d: %v",count,err)}
- saved,err=svc.Load(ctx,99101)
+ saved,err=repo.MutateTreasureHuntState(ctx,99101,func(s *treasurehunt.State)error{return nil})
  if err!=nil||saved.PendingRoll!=nil||saved.AtGridNum!=8||saved.XYSZNum!=1{t.Fatalf("final state: %v %v",saved,err)}
 }
