@@ -137,6 +137,9 @@ func (s *Service) RuneSet(ctx context.Context, charID int64, bagPos, holePos, ba
 	if !ok {
 		return nil, ErrRuneInvalidHole
 	}
+	if (bagType != BagTypePet && bagType != 0) || slotIdx%2 != bagType {
+		return nil, ErrRuneKindMismatch
+	}
 
 	bag, err := s.GetRuneBag(ctx, charID)
 	if err != nil {
@@ -189,6 +192,9 @@ func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos,
 	slotIdx, ok := holePosToSlotIndex(holePos)
 	if !ok {
 		return nil, ErrRuneInvalidHole
+	}
+	if (bagType != BagTypePet && bagType != 0) || slotIdx%2 != bagType {
+		return nil, ErrRuneKindMismatch
 	}
 
 	wire, prevRuneID, clearErr := s.slotWriter.ClearRuneSlot(ctx, charID, decoPosition, slotIdx)
