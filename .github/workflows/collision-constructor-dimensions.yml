@@ -58,8 +58,9 @@ jobs:
               candidates=[]
               if len(values)==2 and all(math.isfinite(v) and 0<v<100000 for v in values):
                   w,h=map(int,values)
-                  required=(w*(h+1)+7)//8
-                  if required<=size and size-required<=1:candidates.append([w,h+1])
+                  for rows in (h,h+1):
+                      required=(w*rows+7)//8
+                      if required<=size and size-required<=1:candidates.append([w,rows])
               result[digest]={"constants":values,"bytes":size,"candidates":candidates,"maps":entry["maps"]}
           json.dump(result,open("report/dimensions.json","w"),indent=2)
           print("Map1:",result["4081417bc8ccedcb4dadcdacc73615f4"])
@@ -68,10 +69,11 @@ jobs:
           print("Map coverage:",sum(len(v["maps"]) for v in result.values() if v["candidates"]))
           for digest,v in result.items():
               if not v["candidates"]:print("Mismatch:",digest,v)
-          assert all(v["candidates"] for v in result.values())
+          assert all(len(v["candidates"])==1 for v in result.values())
           assert result["4081417bc8ccedcb4dadcdacc73615f4"]["candidates"]==[[2031,1531]]
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: collision-constructor-dimensions
           path: report
