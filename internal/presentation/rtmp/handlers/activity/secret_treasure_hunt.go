@@ -18,6 +18,7 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 	data := state.ToMap()
 	delete(data, "sthHelpRequest")
 	delete(data, "sthPenaltyId")
+	delete(data, "sthPenaltyExpiresAt")
 	delete(data, "sthPendingRoll")
 	delete(data, "sthCompletionId")
  delete(data, "sthCompletionReward")
