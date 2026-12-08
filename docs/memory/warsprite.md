@@ -212,3 +212,8 @@ Acquisition-source search status:
 - The uploaded Lezi-related material currently located in Library includes language/client text confirming the UI mapping, but not the original reward distribution tables. Need the original Lezi data archive or its relevant exports to identify exact acquisition sources and quantities.
 
 No game code, production data, or deployment changed in this investigation.
+
+
+## Lezi archive availability check — 2026-12-08
+
+Located the previously uploaded /client202011.zip in the Library and inspected it without running the installer. It is a 77.5 MB ZIP containing only setup.exe and xmhsetup.msi. MSI metadata identifies it as “MCClient” / “Magic Campus Mini Browser” (Funcity, versioned client installer), not a raw game-data export or source repository. Therefore it cannot directly provide the Lezi TBL_QUEST_AWARD / TBL_CREATURE_LOOT / activity reward tables without installing/running the client and allowing it to download additional resources. No installer was executed. The original Lezi acquisition distribution remains unverified.
