@@ -242,3 +242,16 @@ Verified client routing:
 - The source snapshot contains `WarSpritePanel.as` but not the class/resource registered for view 958. Repository search also did not find a `WarBattlePanel` implementation or any grant handler specifically tied to activity id 61.
 
 Implication: activity 61 is a separate, likely battle/activity feature, but its UI resource and server-side reward semantics are missing from the current repository snapshot. Do not configure its reward loop or assert it grants either stone until the view/resource or original server implementation is recovered. The prior assertion that activity 61 was the primary confirmed source candidate is downgraded to an unverified lead.
+
+
+## Definitive correction: view 958 is WarSpritePanel — 2026-12-08
+
+The previous correction claiming `PANEL_WAR_BATTLE=958` was a separate missing battle panel was wrong. Direct inspection of `docs/client/view/view/PanelLayer.as` proves the opposite:
+- `PanelLayer.as` imports `com.qeedoo.ui.view.compDragable.WarSpritePanel` (line 217).
+- Its generated binding assigns `WarSpritePanel` to `_PanelLayer_UIPropVO202.cls` (lines 7577–7583).
+- The next binding assigns `ViewManager.PANEL_WAR_BATTLE` to the same VO's `vid` (lines 7585–7591).
+- The generated initialization sequence also pairs `WarSpritePanel` and `PANEL_WAR_BATTLE` (lines 11864–11866).
+- `ActivityCanvas.as` activity case `GamePredef.WAR_SPRITE` opens that same ID 958 (lines 798–803).
+- `ViewManager.createUI()` instantiates the class registered in `_voDict[vid]` (lines 758–785).
+
+Therefore activity id 61 is the entry point to the same two-tab WarSprite progression panel, not a distinct battle activity. The earlier statements that the view/resource for 958 is absent and that activity 61 is a separate battle feature are withdrawn. The panel class and resource registration are present in the decompiled client source. The reward-source question remains unresolved: no separate battle reward loop is established by these references.
