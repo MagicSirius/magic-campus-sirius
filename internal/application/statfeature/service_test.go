@@ -747,3 +747,43 @@ func TestAggregateCharacterDecoHoleBonuses(t *testing.T) {
 		t.Fatalf("recalculation retained old decoration bonuses: %+v", b.Flat)
 	}
 }
+
+func TestAggregateCharacterFlatDecoRuneBonuses(t *testing.T) {
+	positions := map[string]interface{}{
+		"1": map[string]interface{}{"r1": 1, "r2": 1, "r3": 2, "r5": 3, "r7": 4, "r9": 5, "r11": 6, "r13": 7, "r15": 999},
+		"4": map[string]interface{}{"r15": 1, "r13": 8},
+	}
+	repo := &testRepository{characterState: []*domainfeature.CharacterFeatureState{
+		{CharacterID: 7, FeatureKey: domainfeature.FeatureDecoHole, State: map[string]interface{}{"positions": positions}},
+	}}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TableDecoRune: {
+			{"id": 1, "kind": 1, "level": 1, "type": 1, "prop_num": 187},
+			{"id": 2, "kind": 1, "level": 1, "type": 4, "prop_num": 47},
+			{"id": 3, "kind": 1, "level": 1, "type": 5, "prop_num": 50},
+			{"id": 4, "kind": 1, "level": 1, "type": 6, "prop_num": 60},
+			{"id": 5, "kind": 1, "level": 1, "type": 7, "prop_num": 70},
+			{"id": 6, "kind": 1, "level": 1, "type": 11, "prop_num": 80},
+			{"id": 7, "kind": 2, "level": 1, "type": 1, "prop_num": 999},
+			{"id": 8, "kind": 1, "level": 1, "type": 1, "per": 1, "prop_num": 999},
+		},
+	}))
+	for i := 0; i < 2; i++ {
+		b := service.AggregateCharacterStatBonuses(context.Background(), 7)
+		for raw, want := range map[int]int{1: 374, 4: 47, 5: 50, 6: 60, 7: 70, 11: 80} {
+			expected := domainchar.EquipmentStatBonuses{}
+			applyCharacterPropBonus(&expected, raw, float64(want))
+			for prop, value := range expected.Flat {
+				if got := b.Flat[prop]; got != value {
+					t.Fatalf("raw prop %d: got %d, want %d", raw, got, value)
+				}
+			}
+		}
+	}
+	positions["4"] = map[string]interface{}{}
+	b := service.AggregateCharacterStatBonuses(context.Background(), 7)
+	if got := b.Flat[domainchar.PropMaxHP]; got != 187 {
+		t.Fatalf("HP after removal = %d, want 187", got)
+	}
+}
