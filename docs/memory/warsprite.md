@@ -195,3 +195,20 @@ Current conclusion:
 - A working, configurable delivery path is verified for boss loot (award type 35).
 - No direct item-use, quest-completion, creature-drop, daily-sign-in, or shop purchase grant of wallet types 229/230 was confirmed in the static catalogs inspected so far.
 - Do not create item drops or daily rewards just because the wallet type IDs exist. Next investigate Lezi source data and the activity/event reward formats for an original intended earning loop; only then decide which boss/event tables should grant each stone.
+
+
+## Follow-up: Mystery Furnace score sink and source search — 2026-12-08
+
+Original-client cross-check:
+- The Vietnamese language catalog (MYSTERY_FURNACE_PANEL[8]) maps score type 10 to warSprite / Dũng Khí Thạch and type 11 to battleSprite / Ý Chí Thạch. The corresponding Sirius PT-BR translation preserves the same mapping.
+- TBL_RECYCLING contains exactly two score-currency rows for these types: type 10 has value=2; type 11 has value=100. These are furnace score values per unit, not drop rates and not direct acquisition sources.
+- The Flash client reads these values in MysteryFurnace.updateTotal() to calculate the mysterious-crystal total for the selected score currencies. The client submits the selected score amounts to MysteryExchangeScore.
+- The server handler internal/presentation/rtmp/handlers/mysteryexchange/exchange.go currently validates/deducts the score amounts but calculates crystal gain using exchangeScoreCrystalPerUnit=1; its comments explicitly call this a placeholder pending the actual yield table. This does not match the original table for types 10 and 11. Flag for a separate correctness fix: use catalog-backed per-type values (or a verified equivalent) and add tests before changing production behavior.
+- The Mystery Furnace score exchange is a sink: it consumes the player's existing currencies and awards Mystery Crystals. It does not generate War Sprite stones.
+
+Acquisition-source search status:
+- Repository-wide code search for CurrencyWarSprite / CurrencyBattleSprite finds only domain constants, currency descriptors, the War Sprite upgrade service, and this documentation; no explicit quest, daily login, activity, item-use, or ordinary mob-drop grant call was found in the current static code search.
+- Boss-loot type 35 remains a configurable delivery mechanism, but no canonical boss reward distribution for these two currencies has yet been recovered.
+- The uploaded Lezi-related material currently located in Library includes language/client text confirming the UI mapping, but not the original reward distribution tables. Need the original Lezi data archive or its relevant exports to identify exact acquisition sources and quantities.
+
+No game code, production data, or deployment changed in this investigation.
