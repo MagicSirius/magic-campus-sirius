@@ -150,8 +150,9 @@ func (s *Service) LoadDaily(ctx context.Context, charID int64, now time.Time) (*
 		}
 	}
 	previous := state.DailyResetDate
+ previousPenalty := state.PenaltyID
 	if err := state.ApplyDailyReset(now); err != nil { return nil, err }
-	if previous != state.DailyResetDate {
+	if previous != state.DailyResetDate || previousPenalty != state.PenaltyID {
 		if err := s.repo.UpsertCharacterFeatureState(ctx, &domainfeature.CharacterFeatureState{
 			CharacterID: charID, FeatureKey: domainfeature.FeatureSecretTreasureHunt, State: state.ToMap(),
 		}); err != nil { return nil, err }
