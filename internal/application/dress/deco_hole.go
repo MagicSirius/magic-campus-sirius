@@ -150,13 +150,20 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 	}
 
 	nextID := int(tpl.NextID)
-	if nextID <= 0 {
+	if nextID <= 0 || tpl.Level >= 50 {
 		return &DecoHoleLevelResult{State: state}, nil
 	}
 
 	nextTpl := s.gameDataMgr.GetDecoHole(nextID)
 	if nextTpl == nil {
 		return &DecoHoleLevelResult{State: state}, nil
+	}
+
+	if nextTpl.Level != tpl.Level+1 || nextTpl.Level > 50 || (tpl.Position != 0 && int(tpl.Position) != position) || (nextTpl.Position != 0 && int(nextTpl.Position) != position) {
+		return nil, fmt.Errorf("deco_hole: invalid upgrade chain")
+	}
+	if tpl.Rate < 0 || tpl.Rate > 100 || tpl.CostSil < 0 {
+		return nil, fmt.Errorf("deco_hole: invalid upgrade configuration")
 	}
 
 	costSil := int(tpl.CostSil)
@@ -167,7 +174,7 @@ func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, po
 	}
 
 	rate := int(tpl.Rate)
-	if rate > 0 {
+	if rate < 100 {
 		s.rngMu.Lock()
 		roll := s.rng.Intn(100)
 		s.rngMu.Unlock()
