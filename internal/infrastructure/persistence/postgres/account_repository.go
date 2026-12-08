@@ -30,7 +30,7 @@ func (r *AccountRepository) FindByID(ctx context.Context, id uuid.UUID) (*auth.A
 	var email, banReason, secondaryPassword *string
 	var banExpiry, lastLogin *time.Time
 
-	err := r.db.pool.QueryRow(ctx,  "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where id = $1", id).Scan(
+	err := queryRow(ctx, r.db.pool,  "select id, username, password_hash, secondary_password, email, vip_level, gold, is_banned, ban_reason, ban_expiry, created_at, last_login from public.accounts where id = $1", id).Scan(
 		&account.ID,
 		&account.Username,
 		&account.PasswordHash,
@@ -140,7 +140,7 @@ func (r *AccountRepository) Create(ctx context.Context, account *auth.Account) e
 
 func (r *AccountRepository) Update(ctx context.Context, account *auth.Account) error {
 	var updated bool
-	err := r.db.pool.QueryRow(ctx, 
+	err := queryRow(ctx, r.db.pool, 
 		"select public.update_account($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
 		account.ID,
 		account.Username,
