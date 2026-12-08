@@ -411,3 +411,29 @@ func consumeChips(bag map[int]ChipSlot, chipID, num int) bool {
 	}
 	return true
 }
+
+ // ExpireOnlineForms persists expired forms and returns a panel only when state changed.
+func (s *Service) ExpireOnlineForms(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var panel map[string]interface{}
+	run := func(ctx context.Context) error {
+		states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+		if err != nil { return err }
+		for _, st := range states {
+			if st == nil || st.FeatureKey != featureKey { continue }
+			state := stateFromMap(st.State)
+			if !state.expireForms(s.nowFn().UnixMilli()) { return nil }
+			if err := s.saveState(ctx, charID, state); err != nil { return err }
+			panel = state.toWire()
+			return nil
+		}
+		return nil
+	}
+	var err error
+	if s.txRunner != nil {
+		err = s.txRunner.RunInCharacterTransaction(ctx, charID, run)
+	} else { err = run(ctx) }
+	if err != nil { return nil, err }
+	return panel, nil
+}
