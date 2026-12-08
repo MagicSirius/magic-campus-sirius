@@ -2,7 +2,7 @@
 
 ## Overview
 
-Two-tab character progression panel (`PANEL_WAR_BATTLE = 958`, `GamePredef.WAR_SPRITE = 61`):
+Two-tab character progression panel (`WarSpritePanel.as`, driven by `updateWSPPanel`; activity entry `GamePredef.WAR_SPRITE = 61` is a separate UI path):
 
 - **Page 1 — Thăng Cấp** — `warSprite` chain (`kind=1`), spends Dũng Khí Thạch (`CurrencyWarSprite=229`).
 - **Page 2 — Tiến Hóa** — `battleSprite` chain (`kind=2`), spends Ý Chí Thạch (`CurrencyBattleSprite=230`).
@@ -229,3 +229,16 @@ Located the previously uploaded /client202011.zip in the Library and inspected i
 - Rechecked `TBL_CREATURE_LOOT` (1,669 rows): occurrences of 229/230 appear as creature IDs, quest IDs, or ordinary item template IDs under `type=29`; no reward row uses `type=35` with `itemId=229` or `230`.
 
 Conclusion: the Sirius-exported static quest, creature-loot, feast, and diary catalogs do not identify an original source of either stone. Activity id 61 is a plausible intended acquisition loop, but without the missing panel/resource or original server-side reward definition, assigning quantities or activating drops would be speculative. No code, game data, or production changes were made.
+
+
+## Correction: activity panel identity — 2026-12-08
+
+The earlier note equating `PANEL_WAR_BATTLE=958` with the two-tab WarSprite progression panel was incorrect and is superseded here.
+
+Verified client routing:
+- `ActivityCanvas.as` handles `GamePredef.BLOODY_BATTLE` by calling the RTMP method `enterBloodyBattle`.
+- The next case, `GamePredef.WAR_SPRITE` (activity id 61), opens `ViewManager.PANEL_WAR_BATTLE` (view id 958) via `getUI(...).showPanel()`.
+- `WarSpritePanel.as` is a separate progression interface: its source makes `getSpWarData`, `addWarSprite`, `addWarSpriteGold`, `addBattleSprite`, `addBattleSpriteGold`, and `getWSPBuffList` calls, and its state is pushed through `updateWSPPanel`. No evidence found that view id 958 is this progression class.
+- The source snapshot contains `WarSpritePanel.as` but not the class/resource registered for view 958. Repository search also did not find a `WarBattlePanel` implementation or any grant handler specifically tied to activity id 61.
+
+Implication: activity 61 is a separate, likely battle/activity feature, but its UI resource and server-side reward semantics are missing from the current repository snapshot. Do not configure its reward loop or assert it grants either stone until the view/resource or original server implementation is recovered. The prior assertion that activity 61 was the primary confirmed source candidate is downgraded to an unverified lead.
