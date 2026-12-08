@@ -434,6 +434,10 @@ func (c *Character) ApplyEquipmentBonuses(bonuses EquipmentStatBonuses) {
 		c.FinalEnergy = equipmentAttributes.FinalEnergy
 	}
 	applyFinalAdds(c, bonuses)
+	// Preserve fractional rating bonuses independently of integer base stats.
+	c.FinalHit += bonuses.Float[PropHit]
+	c.FinalDodge += bonuses.Float[PropDodge]
+	c.FinalCritical += bonuses.Float[PropCritical]
 }
 
 func applyFinalAdds(c *Character, bonuses EquipmentStatBonuses) {
