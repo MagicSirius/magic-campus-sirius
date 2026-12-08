@@ -3,7 +3,7 @@
 // addDecoHoleLevel handler — upgrades a decoration hole to the next level.
 // Request: [position:int] — hole position (1-4).
 // Reply: _result = full decoInfo map (position -> hole row), same shape as cData.decoInfo.
-// Spends DecoSilver (cost_sil from TBL_DECO_HOLE template). On max-level or RNG fail returns current state.
+// Spends DecoSilver (costNum) and bound silver (costSil). On max-level or RNG fail returns current state.
 // Security: position validated server-side against [1,4] enum; charID from session (never payload).
 package dress
 
@@ -52,6 +52,10 @@ func (h *Handler) AddDecoHoleLevel(ctx *rtmp.RPCContext, args []interface{}) (in
 
 	if result.SpentDecoSilver > 0 && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "decoSilver", float64(-result.SpentDecoSilver), float64(result.DecoSilverAfter))
+	}
+
+	if result.SpentMoneyBind > 0 && ctx.Connection != nil {
+		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "moneyBind", float64(-result.SpentMoneyBind), float64(result.MoneyBindAfter))
 	}
 
 	wire := appdress.DecoHoleStateToWire(charID, result.State)
