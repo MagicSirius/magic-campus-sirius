@@ -266,3 +266,12 @@ Confirmed client rule: when a `pT` slot equals 5 or 7, it is a packed-pair marke
 A scan of all 176 TBL_WAR_SPRITE rows found 176 marker slots across 132 rows. The server parser was corrected to skip markers and read the following actual pair, while preserving the raw slot index used to align BattleSprite multiplier values. `PropPairs` now follows the same decoding rule.
 
 Added `internal/domain/warsprite/template_test.go` with tests for both marker values and multiplier alignment. No CI or automated test run was started, per the no-CI workflow. Changes were committed directly to main; code has not been deployed or tested in-game. The earlier `WarSpritePanel.as` client password-flow changes also remain uncompiled into the production SWF.
+
+
+## Combat-stat integration audit — 2026-12-08
+
+Confirmed `statfeature.AggregateCharacterStatBonuses` calls `applyWarSpriteBonus` on every stat aggregation using the persisted `FeatureWarSprite` state. That method decodes `wObj`/`bObj`, calls `AggregateMultiplied`, applies property-specific raw scaling (`13,14,31,61 ÷10000`; `59,60,62,63 ÷100`), normalizes property IDs, and accumulates into the same character stat bonus structure used by combat. `getWSPBuffList` independently serializes the same aggregate into string-keyed numeric values for the Flash tooltip. The upgrade handler pushes `updateWSPPanel`, wallet delta (`onUPP`) and stat refresh after successful upgrades.
+
+Added `internal/application/statfeature/warsprite_test.go` to exercise a packed-marker example through the actual character bonus projection, including flat HP/attack/speed, critical scaling, final physical reduction, and ensuring marker 5 does not leak into Magic Attack. The fixture deliberately keeps BattleSprite raw slot values aligned with the Flash client layout. Correct expected speed is 30 (15 + 15×10000/10000).
+
+This is source-level coverage only; no CI/tests were run and no deployment or in-game relog validation was performed. Next validation should compare live character attributes before/after one upgrade in each modality and after relog, then compare the `getWSPBuffList` tooltip values with combat stats.
