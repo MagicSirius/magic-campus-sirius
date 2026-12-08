@@ -1,0 +1,26 @@
+name: Collision class source diagnostic
+on:
+  pull_request:
+    paths:
+      - .github/workflows/collision-class-source-diagnostic.yml
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p work/ffdec report
+          curl -fLsS --retry 3 https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          jar="$(find work/ffdec -name ffdec.jar -print -quit)"
+          cp frontend/s/res/4081417bc8ccedcb4dadcdacc73615f4 work/map1.swf
+          java -Xmx1g -jar "$jar" -export script report/source work/map1.swf
+          java -Xmx1g -jar "$jar" -format script:pcode -export script report/pcode work/map1.swf
+          find report -type f -print
+          find report -type f -exec head -c 24000 {} \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collision-class-source-diagnostic
+          path: report
