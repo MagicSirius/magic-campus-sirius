@@ -1674,9 +1674,18 @@ package com.qeedoo.ui.view.compDragable
         {
             if (!_core.delPass)
             {
-                var unlock:Function = function (password:String):void
+                var password:String;
+                var unlock:Function = function (value:String):void
                 {
-                    _core.remote.call("unlockMoney", null, MD5.hash(password));
+                    password = value;
+                    _core.remote.call("unlockMoney", new Responder(function (accepted:Object):void
+                    {
+                        if (accepted === true)
+                        {
+                            _core.delPass = MD5.hash(password);
+                            addBattleSpriteGold();
+                        }
+                    }), MD5.hash(password));
                 };
                 _core.view.getUI(ViewManager.PANEL_INPUT).showInput(Language.DELETE_BY_PASS[0], Language.DELETE_BY_PASS[1], unlock);
                 return;
@@ -2439,9 +2448,18 @@ package com.qeedoo.ui.view.compDragable
         {
             if (!_core.delPass)
             {
-                var unlock:Function = function (password:String):void
+                var password:String;
+                var unlock:Function = function (value:String):void
                 {
-                    _core.remote.call("unlockMoney", null, MD5.hash(password));
+                    password = value;
+                    _core.remote.call("unlockMoney", new Responder(function (accepted:Object):void
+                    {
+                        if (accepted === true)
+                        {
+                            _core.delPass = MD5.hash(password);
+                            addWarSpriteGold();
+                        }
+                    }), MD5.hash(password));
                 };
                 _core.view.getUI(ViewManager.PANEL_INPUT).showInput(Language.DELETE_BY_PASS[0], Language.DELETE_BY_PASS[1], unlock);
                 return;
