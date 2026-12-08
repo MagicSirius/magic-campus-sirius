@@ -1545,6 +1545,43 @@ jobs:
                       w.writerow([mid,code,count,logical,digest,p.is_file(),p.read_bytes()[:3].hex() if p.is_file() else ""])
           PY
 
+      - name: Preserve recovered orphan tile assets and measure frame bounds
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,zlib,struct
+          from pathlib import Path
+          report=Path("work/report")
+          out=Path("work/orphan-tile-assets")
+          out.mkdir(exist_ok=True)
+          seen=set()
+          with (report/"orphan-tile-frame-bounds.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["resource_code","status","xmin","xmax","ymin","ymax","detail"])
+              for r in csv.DictReader((report/"orphan-map-tile-assets.csv").open()):
+                  code=r["resource_code"]
+                  if code in seen: continue
+                  seen.add(code)
+                  if r["exists"]!="True":
+                      w.writerow([code,"missing","","","","","cache file unavailable"])
+                      continue
+                  try:
+                      raw=(Path("frontend/s/res")/r["hash"]).read_bytes()
+                      body=zlib.decompress(raw[8:]) if raw[:3]==b"CWS" else raw[8:] if raw[:3]==b"FWS" else None
+                      if body is None or len(body)+8!=struct.unpack_from("<I",raw,4)[0]: raise ValueError("invalid SWF")
+                      bits="".join(f"{v:08b}" for v in body[:20])
+                      n=int(bits[:5],2)
+                      if not 1<=n<=31 or len(bits)<5+4*n: raise ValueError("invalid RECT")
+                      vals=[]
+                      for i in range(4):
+                          v=int(bits[5+i*n:5+(i+1)*n],2)
+                          vals.append((v-(1<<n) if v&(1<<(n-1)) else v)/20)
+                      (out/(code+".swf")).write_bytes(raw)
+                      w.writerow([code,"recovered",*vals,"stage bounds only"])
+                  except (OSError,ValueError,zlib.error,struct.error) as e:
+                      w.writerow([code,"invalid","","","","",str(e)])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
@@ -1554,6 +1591,7 @@ jobs:
             work/all-map-masks
             work/all-map-previews
             work/portal-visuals
+            work/orphan-tile-assets
             work/export
             work/map1
             work/map1-export
