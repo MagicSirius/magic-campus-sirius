@@ -723,6 +723,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	warSpriteService := appwarsprite.NewService(statFeatureRepo, charService, gameDataManager, log)
 	warSpriteService.SetPMExperienceService(premiumService)
+	warSpriteService.SetTransactionRunner(gameDb.RunInCharacterTransaction)
 	warSpriteHandler := warspritehandler.NewHandler(warSpriteService, log)
 	warSpriteHandler.SetItemService(itemService)
 	warSpriteHandler.RegisterHandlers(dispatcher)
