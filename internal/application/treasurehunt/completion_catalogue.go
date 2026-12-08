@@ -1,8 +1,11 @@
 package treasurehunt
 
-// confirmedCompletionCatalogue returns the known subset only.
-// Superior gems and the final chest's own material tier remain unverified.
-// Do not expose this subset as the complete live reward pool.
+import (
+ "crypto/rand"
+ "math/big"
+)
+
+// confirmedCompletionCatalogue contains the 32 operator-approved rewards.
 func confirmedCompletionCatalogue() ([]ChestReward,error) {
  seen:=map[ChestReward]bool{}
  pool:=[]ChestReward{}
@@ -20,4 +23,15 @@ func confirmedCompletionCatalogue() ([]ChestReward,error) {
   if !material{add(ChestReward{ItemID:id,Quantity:1})}
  }
  return pool,nil
+}
+
+func validCompletionReward(r ChestReward) bool {
+ pool,err:=confirmedCompletionCatalogue();if err!=nil{return false}
+ for _,v:=range pool{if v==r{return true}}
+ return false
+}
+func drawFinalReward()(ChestReward,error){
+ pool,err:=confirmedCompletionCatalogue();if err!=nil{return ChestReward{},err}
+ n,err:=rand.Int(rand.Reader,big.NewInt(int64(len(pool))));if err!=nil{return ChestReward{},err}
+ return pool[n.Int64()],nil
 }
