@@ -4,7 +4,7 @@ import (
  "context"
  "fmt"
 
- domainitem "github.com/luthebao/mcgame/internal/domain/item"
+ domainitem "mcgame-server/internal/domain/item"
 )
 
 func treasureMaterialColor(templateID, level int) (int,error) {
