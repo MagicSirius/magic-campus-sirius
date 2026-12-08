@@ -8,6 +8,7 @@ import (
 
 	domainwsp "mcgame-server/internal/domain/warsprite"
 	"mcgame-server/internal/infrastructure/rtmp"
+	rtmputils "mcgame-server/internal/presentation/rtmp/utils"
 
 	"go.uber.org/zap"
 )
@@ -63,6 +64,11 @@ func (h *Handler) handleUpgrade(ctx *rtmp.RPCContext, args []any, kind int, useG
 	if err != nil {
 		notifyUpgradeError(ctx, err)
 		return errResponse("invalid index"), nil
+	}
+
+	if useGold && rtmputils.RequireSecondaryPasswordVerified(ctx.Connection) != nil {
+		_ = ctx.Connection.SendCallback("a", "Desbloqueie a Senha de Segurança antes de gastar Ouro.")
+		return errResponse("secondary password required"), nil
 	}
 
 	result, err := h.service.Upgrade(ctx.Context, charID, kind, index, useGold)
