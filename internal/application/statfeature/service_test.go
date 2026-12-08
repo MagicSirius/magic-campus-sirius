@@ -709,3 +709,41 @@ func TestExplorerMedalBonusesReachCharacterUPPPayload(t *testing.T) {
 		t.Fatalf("UPP property.hpMax = %v, want %d", got, want)
 	}
 }
+
+func TestAggregateCharacterDecoHoleBonuses(t *testing.T) {
+	positions := map[string]interface{}{
+		"1": map[string]interface{}{"hid": 101},
+		"2": map[string]interface{}{"hid": 102},
+		"3": map[string]interface{}{"hid": 101},
+		"4": map[string]interface{}{"hid": 104},
+	}
+	repo := &testRepository{
+		progression: &domainfeature.CharacterProgression{CharacterID: 7, AwakenLevel: 1},
+		characterState: []*domainfeature.CharacterFeatureState{
+			{CharacterID: 7, FeatureKey: domainfeature.FeatureDecoHole, State: map[string]interface{}{"positions": positions}},
+		},
+	}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TableAwakening: {
+			{"id": 1, "prop1": 1, "prop_num1": 50},
+		},
+		models.TableDecoHole: {
+			{"id": 100, "position": 1, "level": 1, "prop_type1": 1, "prop_num1": 100},
+			{"id": 101, "position": 1, "level": 2, "prop_type1": 1, "prop_num1": 200, "prop_type2": 4, "prop_num2": 40},
+			{"id": 102, "position": 2, "level": 50, "prop_type1": 1, "prop_num1": 300},
+			{"id": 104, "position": 4, "level": 0, "prop_type1": 1, "prop_num1": 999},
+		},
+	}))
+	for i := 0; i < 2; i++ {
+		b := service.AggregateCharacterStatBonuses(context.Background(), 7)
+		if b.Flat[domainchar.PropMaxHP] != 550 || b.Flat[domainchar.PropAttack] != 40 {
+			t.Fatalf("unexpected decoration bonuses: %+v", b.Flat)
+		}
+	}
+	positions["1"] = map[string]interface{}{"hid": 100}
+	b := service.AggregateCharacterStatBonuses(context.Background(), 7)
+	if b.Flat[domainchar.PropMaxHP] != 450 || b.Flat[domainchar.PropAttack] != 0 {
+		t.Fatalf("recalculation retained old decoration bonuses: %+v", b.Flat)
+	}
+}
