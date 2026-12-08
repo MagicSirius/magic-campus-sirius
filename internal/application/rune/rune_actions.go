@@ -206,12 +206,10 @@ func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos,
 	}
 
 	if _, addErr := s.AddRuneToBagAt(ctx, charID, bagType, bagPos, prevRuneID, 1); addErr != nil {
-		if _, reAddErr := s.AddRuneToBag(ctx, charID, bagType, prevRuneID, 1); reAddErr != nil {
-			s.logf("runeRemove: deco slot cleared but bag credit failed",
-				zap.Int64("character_id", charID),
-				zap.Int("rune_id", prevRuneID),
-				zap.Error(addErr))
+		if _, restoreErr := s.slotWriter.SetRuneSlot(ctx, charID, decoPosition, slotIdx, prevRuneID); restoreErr != nil {
+			return nil, fmt.Errorf("rune: bag credit failed: %v; slot restoration failed: %w", addErr, restoreErr)
 		}
+		return nil, fmt.Errorf("rune: bag credit failed, slot restored: %w", addErr)
 	}
 
 	updated, wireErr := s.slotWriter.DecoInfoWire(ctx, charID)
