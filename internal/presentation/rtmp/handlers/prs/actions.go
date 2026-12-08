@@ -37,6 +37,7 @@ func (h *Handler) AddSoulTreeLvl(ctx *rtmp.RPCContext, args []interface{}) (inte
 		return nil, nil
 	}
 	h.pushPanelRefresh(ctx, charID)
+	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
 	return nil, nil
 }
 
@@ -92,6 +93,7 @@ func (h *Handler) ActiveShow(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
+	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
 	return nil, nil
 }
 
@@ -111,6 +113,7 @@ func (h *Handler) ActiveShowSpe(ctx *rtmp.RPCContext, args []interface{}) (inter
 		return nil, nil
 	}
 	h.push(ctx, "updatePRSPanel", data)
+	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
 	return nil, nil
 }
 
@@ -177,6 +180,7 @@ func (h *Handler) UpdateActiveShow(ctx *rtmp.RPCContext, args []interface{}) (in
 	if useID, ok := intArg([]interface{}{panel["useSid"]}, 0); ok {
 		h.pushSceneVisual(ctx.Connection, charID, useID)
 	}
+	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
 	return nil, nil
 }
 
@@ -224,6 +228,7 @@ func (h *Handler) RunExpiryWorker(ctx context.Context, server *rtmp.Server) {
 					continue
 				}
 				if panel == nil { continue }
+				h.refreshPetProperties(ctx, server.GetConnectionByCharacterID(id), charID)
 				_ = server.BroadcastToCharacter(charID, "updatePRSPanel", panel)
 				if useID, ok := intArg([]interface{}{panel["useSid"]}, 0); ok {
 					h.pushSceneVisual(server.GetConnectionByCharacterID(id), charID, useID)
@@ -246,5 +251,19 @@ func (h *Handler) pushSceneVisual(conn *rtmp.Connection, charID int64, useID int
 	}
 	if mapID, _ := conn.GetSceneInfo(); mapID > 0 {
 		h.sceneManager.BroadcastToScene(conn.GetChannelID(), mapID, conn.ID, "onReplacePRSShow", payload)
+	}
+}
+
+func (h *Handler) refreshPetProperties(ctx context.Context, conn *rtmp.Connection, charID int64) {
+	if h.petProperties == nil || conn == nil { return }
+	snapshots, err := h.petProperties.PRSPropertySnapshots(ctx, charID)
+	if err != nil {
+		h.logger.Warn("prs pet property refresh failed", zap.Int64("char_id", charID), zap.Error(err))
+		return
+	}
+	for _, snapshot := range snapshots {
+		if err := conn.SendCallback("onRefreshPetProp", snapshot); err != nil {
+			h.logger.Warn("prs pet property callback failed", zap.Error(err))
+		}
 	}
 }
