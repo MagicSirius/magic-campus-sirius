@@ -125,6 +125,18 @@ func (h *Handler) notifyPRSError(ctx *rtmp.RPCContext, err error) {
 	}
 	message := "Não foi possível concluir a operação da Alma Verdadeira."
 	switch {
+	case errors.Is(err, appprs.ErrMaxTree):
+		message = "A Árvore da Alma Verdadeira já atingiu o nível máximo."
+	case errors.Is(err, appprs.ErrUnknownChip):
+		message = "O fragmento selecionado é inválido."
+	case errors.Is(err, appprs.ErrUnknownShow):
+		message = "A forma selecionada é inválida."
+	case errors.Is(err, appprs.ErrInvalidArgs):
+		message = "Os dados da operação são inválidos."
+	case errors.Is(err, appprs.ErrCharacterMissing):
+		message = "Não foi possível encontrar o personagem."
+	case errors.Is(err, appprs.ErrNoChipPool):
+		message = "A coleta está temporariamente indisponível."
 	case errors.Is(err, appprs.ErrLevelRequirement):
 		message = "O sistema Alma Verdadeira exige personagem de nível 50 ou superior."
 	case errors.Is(err, appprs.ErrNoCollectionGuide):

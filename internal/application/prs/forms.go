@@ -15,11 +15,11 @@ import (
 	"errors"
 )
 
-var ErrInsufficientItems = errors.New("prs: không đủ vật phẩm")
+var ErrInsufficientItems = errors.New("prs: itens insuficientes")
 
 var ErrItemConsumerUnavailable = errors.New("prs: serviço de consumo de itens indisponível")
 
-var ErrNotActivated = errors.New("prs: hình dạng chưa kích hoạt")
+var ErrNotActivated = errors.New("prs: forma não ativada ou expirada")
 
 func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	s.mu.Lock()
