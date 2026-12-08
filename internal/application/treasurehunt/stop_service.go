@@ -36,6 +36,15 @@ func resolveSupportedStop(state *State) error {
 	if event == 3 && r.Reward == nil {
 		return state.ResolvePathRoll(r.ID, event)
 	}
+	// Record 15 (callback 13) returns the token to the start.
+	if event == 15 && r.Reward == nil {
+		if !state.CanPlay || state.PenaltyType != 0 || state.PenaltyID != "" {
+			return fmt.Errorf("treasure hunt: movement blocked")
+		}
+		state.AtGridNum = 1
+		state.PendingRoll = nil
+		return state.Validate()
+	}
 	// TBL_MEVENT_TYPE records 16–19 map to callback types 14–17.
 	if event >= 16 && event <= 19 && r.Reward == nil {
 		if err := state.BeginPenalty(event - 2); err != nil {
