@@ -36,6 +36,11 @@ type Service struct {
 	logger       *zap.Logger
 	pmExpService PMExperienceGrantor
 	upgradeLocks [256]sync.Mutex
+	transaction func(context.Context, int64, func(context.Context) error) error
+}
+
+func (s *Service) SetTransactionRunner(run func(context.Context, int64, func(context.Context) error) error) {
+	s.transaction = run
 }
 
 func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
@@ -102,6 +107,20 @@ func (s *Service) Upgrade(ctx context.Context, charID int64, kind, index int, us
 	}
 	unlock := s.lockCharacter(charID)
 	defer unlock()
+	if s.transaction == nil {
+		return s.upgrade(ctx, charID, kind, index, useGold)
+	}
+	var result *UpgradeResult
+	err := s.transaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.upgrade(txCtx, charID, kind, index, useGold)
+		return err
+	})
+	if err != nil { return nil, err }
+	return result, nil
+}
+
+func (s *Service) upgrade(ctx context.Context, charID int64, kind, index int, useGold bool) (*UpgradeResult, error) {
 	state, err := s.GetState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -151,6 +170,7 @@ func (s *Service) Upgrade(ctx context.Context, charID int64, kind, index int, us
 	}
 	if goldSpent > 0 && s.pmExpService != nil {
 		if _, err := s.pmExpService.ChangePMExp(ctx, charID, goldSpent); err != nil {
+			if s.transaction != nil { return nil, fmt.Errorf("warsprite: grant diamond experience: %w", err) }
 			s.logger.Error("warsprite: failed to grant diamond experience for gold upgrade", zap.Int64("character_id", charID), zap.Int64("gold_spent", goldSpent), zap.Error(err))
 		}
 	}
