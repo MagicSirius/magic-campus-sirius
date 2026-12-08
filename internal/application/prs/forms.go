@@ -24,6 +24,22 @@ var ErrNotActivated = errors.New("prs: hình dạng chưa kích hoạt")
 func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.txRunner == nil {
+		return s.activeShowLocked(ctx, charID, showID)
+	}
+	var panel map[string]interface{}
+	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
+		var err error
+		panel, err = s.activeShowLocked(ctx, charID, showID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return panel, nil
+}
+
+func (s *Service) activeShowLocked(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
 		return nil, err
 	}
@@ -62,6 +78,22 @@ func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map
 func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.txRunner == nil {
+		return s.activeShowSpeLocked(ctx, charID, showID)
+	}
+	var panel map[string]interface{}
+	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
+		var err error
+		panel, err = s.activeShowSpeLocked(ctx, charID, showID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return panel, nil
+}
+
+func (s *Service) activeShowSpeLocked(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
 	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
 		return nil, err
 	}
@@ -78,6 +110,9 @@ func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (
 	}
 	if state.hasActivatedAt(showID, s.nowFn().UnixMilli()) {
 		return nil, ErrAlreadyActivated
+	}
+	if tpl.NeedChipID <= 0 || tpl.NeedNum <= 0 || tpl.LimitTime <= 0 {
+		return nil, ErrInvalidArgs
 	}
 	if s.itemConsumer == nil {
 		return nil, ErrItemConsumerUnavailable
