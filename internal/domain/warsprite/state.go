@@ -154,7 +154,13 @@ func decodeSlotMap(raw any, dst map[int]int64) {
 		if err != nil || !ValidIndex(index) {
 			continue
 		}
-		dst[index] = coerceID(value)
+		id := coerceID(value)
+		// Invalid/empty template IDs must behave like absent slots so Decode
+		// restores the correct root template instead of persisting a dead slot.
+		if id <= 0 {
+			continue
+		}
+		dst[index] = id
 	}
 }
 
