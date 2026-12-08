@@ -3,7 +3,11 @@
 // Character → EffectiveStats projection for the per-mille combat pipeline.
 package character
 
-import "mcgame-server/internal/domain/stats"
+import (
+	"math"
+
+	"mcgame-server/internal/domain/stats"
+)
 
 func (c *Character) Effective() stats.EffectiveStats {
 	es := stats.NewEffectiveStats()
@@ -14,11 +18,11 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropMagAtk, int64(c.MagicAttack))
 	es.Set(stats.PropPhysDef, int64(c.Defense))
 	es.Set(stats.PropMagDef, int64(c.MagicDefense))
-	es.Set(stats.PropAccuracy, int64(c.Hit))
-	es.Set(stats.PropDodge, int64(c.Dodge))
+	es.Set(stats.PropAccuracy, int64(c.Hit)+fractionalRatingPM(c.FinalHit, c.Hit))
+	es.Set(stats.PropDodge, int64(c.Dodge)+fractionalRatingPM(c.FinalDodge, c.Dodge))
 	es.Set(stats.PropSpeed, int64(c.Speed))
 
-	es.Set(stats.PropCritRate, int64(c.Critical)*10)
+	es.Set(stats.PropCritRate, int64(c.Critical)*10+fractionalRatingPM(c.FinalCritical, c.Critical))
 	es.Set(stats.PropCritDmgBonus, int64(max(0, c.CriticalDmg-BaseCriticalDamagePercent))*10)
 
 	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
@@ -46,4 +50,10 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropResistConfuse, int64(c.FinalResiConfusion*10))
 
 	return es
+}
+
+// fractionalRatingPM converts only positive additional final percentage points.
+// A missing final snapshot must not subtract the integer base rating.
+func fractionalRatingPM(final float64, base int) int64 {
+	return int64(math.Round(math.Max(0, final-float64(base))*10))
 }
