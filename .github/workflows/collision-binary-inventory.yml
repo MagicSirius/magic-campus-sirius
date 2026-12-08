@@ -1,0 +1,36 @@
+name: Collision binary inventory
+on:
+  pull_request:
+    paths:
+      - scripts/audit_collision_binary.py
+      - .github/workflows/collision-binary-inventory.yml
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/audit_collision_binary.py > collision-binary.json
+      - run: |
+          python3 - <<'PY'
+          import json
+          from collections import Counter
+          r = json.load(open("collision-binary.json"))
+          assert len(r) == 122
+          m = r["4081417bc8ccedcb4dadcdacc73615f4"]
+          assert any(c["character_id"] == 9999 and c.get("decoded_bytes") == 388683 for c in m["candidates"])
+          counts = Counter()
+          ids = Counter()
+          for v in r.values():
+              good = [c for c in v["candidates"] if "decoded_bytes" in c]
+              status = "error" if "error" in v else "single" if len(good)==1 else "multiple" if good else "none"
+              counts[status] += 1
+              for c in good:
+                  ids[c["character_id"]] += 1
+          print("Resource results:", dict(counts))
+          print("Candidate IDs:", dict(ids))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collision-binary-inventory
+          path: collision-binary.json
