@@ -21,6 +21,7 @@ import (
 )
 
 type Handler struct {
+	sceneManager *rtmp.SceneManager
 	service *appprs.Service
 	logger  *zap.Logger
 }
@@ -146,4 +147,8 @@ func (h *Handler) notifyPRSError(ctx *rtmp.RPCContext, err error) {
 		message = "A ativação está temporariamente indisponível. Tente novamente."
 	}
 	h.push(ctx, "onSystemMidMsgOrNote", message)
+}
+
+func (h *Handler) SetSceneManager(sceneManager *rtmp.SceneManager) {
+	h.sceneManager = sceneManager
 }
