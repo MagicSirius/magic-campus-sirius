@@ -427,7 +427,7 @@ func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonu
 				if tpl.Per == 0 {
 					applyCharacterPropBonus(bonuses, prop, tpl.PropNum)
 				}
-			case 14, 31, 61:
+			case 8, 9, 13, 14, 31, 61:
 				if tpl.Per == 1 {
 					bonuses.AddFloat(domainchar.NormalizeCharacterPropType(prop), tpl.PropNum/10000)
 				}
