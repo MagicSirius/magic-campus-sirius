@@ -280,7 +280,7 @@ func TestDecoHoleTenTimes(t *testing.T) {
 			templates := map[int]*models.DecoHoleTemplate{}
 			for level := tc.startLevel; level <= 50; level++ {
 				id := level - tc.startLevel + 1
-				templates[id] = &models.DecoHoleTemplate{ID: int32(id), Level: int32(level), NextID: int32(id+1), CostNum: 10, CostSil: 20, Rate: int32(tc.rate)}
+				templates[id] = &models.DecoHoleTemplate{ID: int64(id), Level: float64(level), NextID: float64(id+1), CostNum: 10, CostSil: 20, Rate: float64(tc.rate)}
 			}
 			svc, repo := newDecoHoleSvc(char, templates, nil, 0)
 			svc.SetTransactionRunner(func(ctx context.Context, _ int64, fn func(context.Context) error) error { return fn(ctx) })
