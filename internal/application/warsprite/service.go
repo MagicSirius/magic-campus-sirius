@@ -9,6 +9,7 @@ import (
 	"mcgame-server/internal/application/activity"
 	"errors"
 	"fmt"
+	"sync"
 
 	domainchar "mcgame-server/internal/domain/character"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -34,6 +35,7 @@ type Service struct {
 	data         *gamedata.Manager
 	logger       *zap.Logger
 	pmExpService PMExperienceGrantor
+	upgradeLocks [256]sync.Mutex
 }
 
 func (s *Service) SetPMExperienceService(service PMExperienceGrantor) {
@@ -72,6 +74,8 @@ func (s *Service) InitDefault(ctx context.Context, charID int64) error {
 	if charID <= 0 {
 		return nil
 	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
 	state, found, err := s.loadState(ctx, charID)
 	if err != nil {
 		return err
@@ -93,6 +97,11 @@ func (s *Service) Upgrade(ctx context.Context, charID int64, kind, index int, us
 		return nil, errors.New("warsprite: gamedata manager not configured")
 	}
 
+	if charID <= 0 {
+		return nil, domainwsp.ErrCharacterNotFound
+	}
+	unlock := s.lockCharacter(charID)
+	defer unlock()
 	state, err := s.GetState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -250,4 +259,11 @@ func stoneCurrencyForKind(kind int) int {
 		return domainchar.CurrencyBattleSprite
 	}
 	return domainchar.CurrencyWarSprite
+}
+
+// lockCharacter serializes mutations within this service instance using bounded lock storage.
+func (s *Service) lockCharacter(charID int64) func() {
+	mu := &s.upgradeLocks[uint64(charID)%uint64(len(s.upgradeLocks))]
+	mu.Lock()
+	return mu.Unlock
 }
