@@ -772,7 +772,7 @@ func TestAggregateCharacterFlatDecoRuneBonuses(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		b := service.AggregateCharacterStatBonuses(context.Background(), 7)
 		for raw, want := range map[int]int{1: 374, 4: 47, 5: 50, 6: 60, 7: 70, 11: 80} {
-			expected := domainchar.EquipmentStatBonuses{}
+			expected := domainchar.EquipmentStatBonuses{Flat: make(map[int]int), Percent: make(map[int]int), Float: make(map[int]float64)}
 			applyCharacterPropBonus(&expected, raw, float64(want))
 			for prop, value := range expected.Flat {
 				if got := b.Flat[prop]; got != value {
