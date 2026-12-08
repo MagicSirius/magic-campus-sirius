@@ -1484,6 +1484,36 @@ jobs:
           (report/"portal-sql-crosscheck-summary.json").write_text(json.dumps({"parsed_rows":len(rows),"parse_errors":len(errors),"counts":dict(counts),"error_examples":errors[:10]},indent=2)+"\n")
           PY
 
+      - name: Inventory orphan map references and candidate collision resources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,csv,hashlib,collections
+          from pathlib import Path
+          base=Path("docs/database/game_data")
+          maps={str(r["id"]) for r in json.loads((base/"TBL_MAP.json").read_text())["records"]}
+          counts=collections.Counter()
+          with Path("work/report/orphan-map-references.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["table","record_id","field","map_id"])
+              for table,fields in {"TBL_NPC":["posMapId"],"TBL_SCENEITEM_INSTANCE":["posMapId"],"TBL_MAP_CELL":["mid"],"TBL_MAP_CREATURE":["mid"]}.items():
+                  for r in json.loads((base/(table+".json")).read_text())["records"]:
+                      for field in fields:
+                          mid=str(r.get(field,""))
+                          if mid not in maps and mid not in ("","0","-1","None"):
+                              counts[mid]+=1
+                              w.writerow([table,r.get("id"),field,mid])
+          with Path("work/report/orphan-map-resource-candidates.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","references","assumed_resource_path","hash","exists","signature"])
+              for mid,count in sorted(counts.items()):
+                  if not mid.isdecimal() or int(mid)>999999: continue
+                  logical=f"resource/scene/SCENE_FOLDER_{int(mid):06d}/MAP_HIT_NEW.swf"
+                  digest=hashlib.md5(logical.encode()).hexdigest()
+                  p=Path("frontend/s/res")/digest
+                  w.writerow([mid,count,logical,digest,p.is_file(),p.read_bytes()[:3].hex() if p.is_file() else ""])
+          PY
+
       - name: Upload diagnostic evidence
         uses: actions/upload-artifact@v4
         with:
