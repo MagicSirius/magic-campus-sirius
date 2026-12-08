@@ -86,7 +86,9 @@ func (s *Service) InitDefault(ctx context.Context, charID int64) error {
 		return err
 	}
 	if found && state != nil {
-		return nil
+		// Canonicalize legacy/partial blobs to all 16 explicit slots while
+		// preserving every valid upgraded template ID.
+		return s.saveState(ctx, charID, state)
 	}
 	return s.saveState(ctx, charID, domainwsp.Default())
 }
