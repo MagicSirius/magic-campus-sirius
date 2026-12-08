@@ -168,7 +168,9 @@ func (r *CharacterRepository) Update(ctx context.Context, char *character.Charac
 	}
 
 	txExecutor := executorFromContext(ctx, r.db.pool)
-	upsertCharacterCurrencies(ctx, txExecutor, char)
+	if err := upsertCharacterCurrencies(ctx, txExecutor, char); err != nil {
+		return err
+	}
 	if err := upsertCharacterClassProgress(ctx, txExecutor, char); err != nil {
 		return err
 	}
