@@ -30,6 +30,8 @@ package com.qeedoo.ui.view.compDragable
     import com.qeedoo.game.predef.GamePredef;
     import com.qeedoo.game.data.GameData;
     import mx.controls.Alert;
+    import com.qeedoo.game.view.ViewManager;
+    import com.adobe.crypto.MD5;
     import mx.events.CloseEvent;
     import mx.binding.Binding;
     import com.qeedoo.ui.resource.ResManager;
@@ -1670,6 +1672,15 @@ package com.qeedoo.ui.view.compDragable
 
         private function addBattleSpriteGold():void
         {
+            if (!_core.delPass)
+            {
+                var unlock:Function = function (password:String):void
+                {
+                    _core.remote.call("unlockMoney", null, MD5.hash(password));
+                };
+                _core.view.getUI(ViewManager.PANEL_INPUT).showInput(Language.DELETE_BY_PASS[0], Language.DELETE_BY_PASS[1], unlock);
+                return;
+            };
             var bObj:Object = _data["bObj"];
             var bid:Number = Number(bObj[_claIndex]);
             var bMeta:Object = GameData.d[GamePredef.TBL_WAR_SPRITE][bid];
@@ -2426,6 +2437,15 @@ package com.qeedoo.ui.view.compDragable
 
         private function addWarSpriteGold():void
         {
+            if (!_core.delPass)
+            {
+                var unlock:Function = function (password:String):void
+                {
+                    _core.remote.call("unlockMoney", null, MD5.hash(password));
+                };
+                _core.view.getUI(ViewManager.PANEL_INPUT).showInput(Language.DELETE_BY_PASS[0], Language.DELETE_BY_PASS[1], unlock);
+                return;
+            };
             var wObj:Object = _data["wObj"];
             var wid:Number = Number(wObj[_lvlIndex]);
             var wMeta:Object = GameData.d[GamePredef.TBL_WAR_SPRITE][wid];
