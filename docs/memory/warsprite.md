@@ -255,3 +255,14 @@ The previous correction claiming `PANEL_WAR_BATTLE=958` was a separate missing b
 - `ViewManager.createUI()` instantiates the class registered in `_voDict[vid]` (lines 758–785).
 
 Therefore activity id 61 is the entry point to the same two-tab WarSprite progression panel, not a distinct battle activity. The earlier statements that the view/resource for 958 is absent and that activity 61 is a separate battle feature are withdrawn. The panel class and resource registration are present in the decompiled client source. The reward-source question remains unresolved: no separate battle reward loop is established by these references.
+
+
+## Audit and correction: packed pT marker semantics — 2026-12-08
+
+Directly compared the decompiled Flash implementations in `WarSpritePanel.updateWarSpritePanel()` and `WarSpritePropCvs.updateView()` with `internal/domain/warsprite/template.go`.
+
+Confirmed client rule: when a `pT` slot equals 5 or 7, it is a packed-pair marker, not a character property. The Flash client increments the slot index and reads the actual property type/value from the next slot. It then advances beyond that pair. The Go aggregator previously treated marker values 5 and 7 as real properties and used their marker-slot `pN` values, which could grant phantom character stats.
+
+A scan of all 176 TBL_WAR_SPRITE rows found 176 marker slots across 132 rows. The server parser was corrected to skip markers and read the following actual pair, while preserving the raw slot index used to align BattleSprite multiplier values. `PropPairs` now follows the same decoding rule.
+
+Added `internal/domain/warsprite/template_test.go` with tests for both marker values and multiplier alignment. No CI or automated test run was started, per the no-CI workflow. Changes were committed directly to main; code has not been deployed or tested in-game. The earlier `WarSpritePanel.as` client password-flow changes also remain uncompiled into the production SWF.
