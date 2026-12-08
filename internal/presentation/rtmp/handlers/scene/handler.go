@@ -5,6 +5,7 @@ package scene
 
 import (
 	"context"
+ "mcgame-server/internal/domain/collision"
 
 	appchar "mcgame-server/internal/application/character"
 	appfarm "mcgame-server/internal/application/farm"
@@ -23,6 +24,7 @@ import (
 )
 
 type Handler struct {
+ collisionRegistry *collision.Registry
 	charService         *appchar.Service
 	itemService         *appitem.Service
 	farmService         *appfarm.Service
@@ -59,6 +61,8 @@ func NewHandler(charService *appchar.Service, sceneService *appscene.Service, sc
 	}
 	return h
 }
+
+func (h *Handler) SetCollisionRegistry(r *collision.Registry) { h.collisionRegistry = r }
 
 func (h *Handler) SetQuestService(questService *appquest.Service) {
 	h.questService = questService
