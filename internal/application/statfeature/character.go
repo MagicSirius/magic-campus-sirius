@@ -418,12 +418,23 @@ func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonu
 				continue
 			}
 			tpl := s.gameDataManager.GetDecoRune(id)
-			if tpl == nil || tpl.Kind != 1 || tpl.Per != 0 || tpl.Level < 1 || tpl.Level > 20 {
+			if tpl == nil || tpl.Kind != 1 || tpl.Level < 1 || tpl.Level > 20 {
 				continue
 			}
-			switch int(tpl.Type) {
+			prop := int(tpl.Type)
+			switch prop {
 			case 1, 4, 5, 6, 7, 11:
-				applyCharacterPropBonus(bonuses, int(tpl.Type), tpl.PropNum)
+				if tpl.Per == 0 {
+					applyCharacterPropBonus(bonuses, prop, tpl.PropNum)
+				}
+			case 14, 31, 61:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.NormalizeCharacterPropType(prop), tpl.PropNum/10000)
+				}
+			case 59, 60, 62, 63:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.NormalizeCharacterPropType(prop), tpl.PropNum/100)
+				}
 			}
 		}
 	}

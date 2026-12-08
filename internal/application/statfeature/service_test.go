@@ -787,3 +787,32 @@ func TestAggregateCharacterFlatDecoRuneBonuses(t *testing.T) {
 		t.Fatalf("HP after removal = %d, want 187", got)
 	}
 }
+
+func TestAggregateCharacterSpecialDecoRuneBonusesPreserveFlashScaling(t *testing.T) {
+	positions := map[string]interface{}{
+		"1": map[string]interface{}{"r1": 201, "r3": 202, "r5": 203, "r7": 204, "r9": 205, "r11": 206, "r13": 207},
+	}
+	repo := &testRepository{characterState: []*domainfeature.CharacterFeatureState{
+		{CharacterID: 17, FeatureKey: domainfeature.FeatureDecoHole, State: map[string]interface{}{"positions": positions}},
+	}}
+	service := NewService(repo, zap.NewNop())
+	service.SetGameDataManager(loadTestManager(t, map[string][]map[string]interface{}{
+		models.TableDecoRune: {
+			{"id": 201, "kind": 1, "level": 1, "type": 14, "per": 1, "prop_num": 250},
+			{"id": 202, "kind": 1, "level": 1, "type": 31, "per": 1, "prop_num": 1250},
+			{"id": 203, "kind": 1, "level": 1, "type": 61, "per": 1, "prop_num": 500},
+			{"id": 204, "kind": 1, "level": 1, "type": 59, "per": 1, "prop_num": 250},
+			{"id": 205, "kind": 1, "level": 1, "type": 60, "per": 1, "prop_num": 350},
+			{"id": 206, "kind": 1, "level": 1, "type": 62, "per": 1, "prop_num": 450},
+			{"id": 207, "kind": 1, "level": 1, "type": 63, "per": 1, "prop_num": 550},
+		},
+	}))
+	b := service.AggregateCharacterStatBonuses(context.Background(), 17)
+	for propID, want := range map[int]float64{
+		14: 0.025, 31: 0.125, 61: 0.05, 59: 2.5, 60: 3.5, 62: 4.5, 63: 5.5,
+	} {
+		prop := domainchar.NormalizeCharacterPropType(propID)
+		if prop == 0 { t.Fatalf("unknown rune property id %d", propID) }
+		if got := b.Float[prop]; got != want { t.Fatalf("property %d bonus = %v, want %v", propID, got, want) }
+	}
+}
