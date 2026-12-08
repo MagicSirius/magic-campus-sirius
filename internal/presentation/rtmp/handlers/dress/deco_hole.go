@@ -17,6 +17,14 @@ import (
 )
 
 func (h *Handler) AddDecoHoleLevel(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.upgradeDecoHole(ctx, args, false)
+}
+
+func (h *Handler) AddDecoHoleLevelTenTimes(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	return h.upgradeDecoHole(ctx, args, true)
+}
+
+func (h *Handler) upgradeDecoHole(ctx *rtmp.RPCContext, args []interface{}, batch bool) (interface{}, error) {
 	charID, ok := h.characterID(ctx)
 	if !ok {
 		return nil, nil
@@ -36,7 +44,9 @@ func (h *Handler) AddDecoHoleLevel(ctx *rtmp.RPCContext, args []interface{}) (in
 		return nil, nil
 	}
 
-	result, err := h.decoHoleService.AddDecoHoleLevel(ctx.Context, charID, int(position))
+	upgrade := h.decoHoleService.AddDecoHoleLevel
+	if batch { upgrade = h.decoHoleService.AddDecoHoleLevelTenTimes }
+	result, err := upgrade(ctx.Context, charID, int(position))
 	if err != nil {
 		if errors.Is(err, appdress.ErrDecoHoleInvalidPosition) {
 			h.logger.Warn("addDecoHoleLevel: invalid position rejected by service", zap.Int64("character_id", charID), zap.Int64("position", position))
