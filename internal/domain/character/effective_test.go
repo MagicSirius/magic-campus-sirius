@@ -35,3 +35,35 @@ func TestEffectivePreservesFractionalCombatBonuses(t *testing.T) {
 		}
 	}
 }
+
+func TestEffectiveFractionalRuneRatings(t *testing.T) {
+	c := &Character{Hit: 20, Dodge: 30, Critical: 4}
+	base := c.Effective()
+	b := NewEquipmentStatBonuses()
+	b.AddFloat(PropHit, 0.75)
+	b.AddFloat(PropDodge, 0.25)
+	b.AddFloat(PropCritical, 0.5)
+	for i := 0; i < 2; i++ {
+		c.ApplyEquipmentBonuses(b)
+		if c.Hit != 20 || c.Dodge != 30 || c.Critical != 4 {
+			t.Fatal("fractional bonuses modified base ratings")
+		}
+		got := c.Effective()
+		for prop, want := range map[stats.PropID]int64{
+			stats.PropAccuracy: 28,
+			stats.PropDodge: 33,
+			stats.PropCritRate: 45,
+		} {
+			if value := got.Get(prop); value != want {
+				t.Errorf("prop %v: got %d, want %d", prop, value, want)
+			}
+		}
+	}
+	c.syncFinalFields()
+	got := c.Effective()
+	for _, prop := range []stats.PropID{stats.PropAccuracy, stats.PropDodge, stats.PropCritRate} {
+		if got.Get(prop) != base.Get(prop) {
+			t.Errorf("prop %v retained removed bonus", prop)
+		}
+	}
+}
