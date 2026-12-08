@@ -77,7 +77,7 @@ func (r *StatFeatureRepository) UpsertCharacterSoulProgression(ctx context.Conte
 }
 
 func (r *StatFeatureRepository) ListCharacterFeatureStates(ctx context.Context, charID int64) ([]*statfeature.CharacterFeatureState, error) {
-	rows, err := r.db.pool.Query(ctx, "select * from player.list_character_feature_states($1)", charID)
+	rows, err := query(ctx, r.db.pool, "select * from player.list_character_feature_states($1)", charID)
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to list character stat features")
 	}
@@ -108,8 +108,8 @@ func (r *StatFeatureRepository) UpsertCharacterFeatureState(ctx context.Context,
 	}
 
 	var stored bool
-	if err := r.db.pool.QueryRow(
-		ctx,
+	if err := queryRow(
+		ctx, r.db.pool,
 		"select player.upsert_character_feature_state($1, $2, $3::jsonb)",
 		state.CharacterID,
 		state.FeatureKey,
