@@ -14,14 +14,20 @@ import (
 func toInt(arg any) (int, bool) {
 	switch v := arg.(type) {
 	case float64:
+		if v < 1 || v > 8 || v != float64(int(v)) {
+			return 0, false
+		}
 		return int(v), true
 	case float32:
-		return int(v), true
+		return toInt(float64(v))
 	case int:
 		return v, true
 	case int32:
 		return int(v), true
 	case int64:
+		if v < 1 || v > 8 {
+			return 0, false
+		}
 		return int(v), true
 	case string:
 		n, err := strconv.Atoi(v)
@@ -38,7 +44,7 @@ func characterIDFromCtx(ctx *rtmp.RPCContext) (int64, bool) {
 		return 0, false
 	}
 	id, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil {
+	if err != nil || id <= 0 {
 		return 0, false
 	}
 	return id, true
@@ -81,17 +87,17 @@ func notifyUpgradeError(ctx *rtmp.RPCContext, err error) {
 func userMessageForUpgradeError(err error) string {
 	switch {
 	case errors.Is(err, domainwsp.ErrInvalidIndex):
-		return "Vị trí Chiến Hồn không hợp lệ"
+		return "Posição da alma inválida."
 	case errors.Is(err, domainwsp.ErrInvalidKind):
-		return "Loại Chiến Hồn không hợp lệ"
+		return "Tipo de alma inválido."
 	case errors.Is(err, domainwsp.ErrMaxLevel):
-		return "Chiến Hồn đã đạt cấp tối đa"
+		return "A alma atingiu o nível máximo."
 	case errors.Is(err, domainwsp.ErrInsufficientStone):
-		return "Không đủ đá Chiến Hồn"
+		return "Pedras insuficientes."
 	case errors.Is(err, domainwsp.ErrInsufficientGold):
-		return "Không đủ vàng"
+		return "Ouro insuficiente."
 	case errors.Is(err, domainwsp.ErrTemplateNotFound):
-		return "Dữ liệu Chiến Hồn không hợp lệ"
+		return "Dados da alma inválidos."
 	default:
 		return ""
 	}
