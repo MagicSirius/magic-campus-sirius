@@ -359,4 +359,16 @@ func TestInitDefault_IdempotentOnExistingState(t *testing.T) {
 	if got, _ := state.Get(domainwsp.KindWarSprite, 1); got != 1105 {
 		t.Fatalf("InitDefault should not overwrite: got %d, want 1105", got)
 	}
+	for _, key := range []string{"wObj", "bObj"} {
+		slots, ok := repo.state[key].(map[string]any)
+		if !ok {
+			t.Fatalf("persisted %s is not a slot map: %T", key, repo.state[key])
+		}
+		if len(slots) != domainwsp.MaxIndex {
+			t.Fatalf("persisted %s has %d slots, want %d", key, len(slots), domainwsp.MaxIndex)
+		}
+	}
+	if got := repo.state["bObj"].(map[string]any)["8"]; got != int64(2800) {
+		t.Fatalf("missing battle slot 8 should be persisted as root 2800, got %v", got)
+	}
 }
