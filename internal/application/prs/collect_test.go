@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"mcgame-server/internal/application/activity"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata"
 	"mcgame-server/internal/gamedata/models"
@@ -464,4 +465,30 @@ func TestPaidCollections_RejectBelowLevel50(t *testing.T) {
 			t.Fatalf("rejected collection changed state: %v", err)
 		}
 	}
+}
+
+type collectPMGrantor struct {
+	total int64
+	calls int
+}
+
+func (g *collectPMGrantor) ChangePMExp(_ context.Context, _ int64, delta int64) (*activity.PMExpChange, error) {
+	g.total += delta
+	g.calls++
+	return nil, nil
+}
+
+func TestCollect_DiamondExperience(t *testing.T) {
+	svc, _ := newCollectService(t, &domainchar.Character{ID: 1, Gold: 1036, RealSoulWater: 1})
+	grant := &collectPMGrantor{}
+	svc.SetPMExperienceService(grant)
+	ctx := context.Background()
+	if _, _, err := svc.FreeCollect(ctx, 1); err != nil { t.Fatal(err) }
+	if grant.calls != 0 { t.Fatal("free collection granted experience") }
+	if _, _, err := svc.GoldCollect(ctx, 1); err != nil { t.Fatal(err) }
+	if grant.total != 148 || grant.calls != 1 { t.Fatalf("single: %+v", grant) }
+	if _, _, err := svc.GoldCollectThree(ctx, 1); err != nil { t.Fatal(err) }
+	if grant.total != 1036 || grant.calls != 2 { t.Fatalf("multiple: %+v", grant) }
+	if _, _, err := svc.GoldCollect(ctx, 1); !errors.Is(err, ErrInsufficientGold) { t.Fatal(err) }
+	if grant.total != 1036 || grant.calls != 2 { t.Fatalf("failed collection: %+v", grant) }
 }
