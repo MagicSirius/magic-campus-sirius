@@ -175,32 +175,9 @@ func (s *Service) CancelShow(ctx context.Context, charID int64) (int, error) {
 	return 0, nil
 }
 
-func (s *Service) UpdateActiveShow(ctx context.Context, charID int64, expiredShowIDs []int) error {
+func (s *Service) UpdateActiveShow(ctx context.Context, charID int64, _ []int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(expiredShowIDs) == 0 {
-		return nil
-	}
-	state, err := s.loadState(ctx, charID)
-	if err != nil {
-		return err
-	}
-	changed := false
-	nowMs := s.nowFn().UnixMilli()
-	for _, showID := range expiredShowIDs {
-		expiry, ok := state.ActLimitObj[showID]
-		if !ok || expiry > nowMs {
-			continue
-		}
-		delete(state.ActLimitObj, showID)
-		changed = true
-		if state.UseSid == showID {
-			state.UseSid = 0
-			state.UseID = 0
-		}
-	}
-	if !changed {
-		return nil
-	}
-	return s.saveState(ctx, charID, state)
+	_, err := s.loadState(ctx, charID)
+	return err
 }
