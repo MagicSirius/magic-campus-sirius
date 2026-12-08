@@ -4,6 +4,7 @@ package warsprite
 
 import (
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -144,6 +145,50 @@ func TestDecode_HostileInputsFallBackToDefault(t *testing.T) {
 		decoded := Decode(blob)
 		if id, _ := decoded.Get(KindWarSprite, 1); id != 1100 {
 			t.Fatalf("hostile blob %v: kind=1 idx=1 should default to 1100, got %d", blob, id)
+		}
+	}
+}
+
+func TestDecode_InvalidOrZeroSlotIDsFallBackToRoots(t *testing.T) {
+	blob := map[string]any{
+		"wObj": map[string]any{
+			"1": int64(0),
+			"2": "not-a-template",
+			"3": int64(-10),
+			"4": int64(1406),
+		},
+		"bObj": map[string]any{
+			"1": float64(0),
+			"2": "invalid",
+		},
+	}
+	decoded := Decode(blob)
+	for index, want := range map[int]int64{1: 1100, 2: 1200, 3: 1300, 4: 1406} {
+		if got, _ := decoded.Get(KindWarSprite, index); got != want {
+			t.Errorf("wObj[%d] = %d, want %d", index, got, want)
+		}
+	}
+	for index, want := range map[int]int64{1: 2100, 2: 2200} {
+		if got, _ := decoded.Get(KindBattleSprite, index); got != want {
+			t.Errorf("bObj[%d] = %d, want %d", index, got, want)
+		}
+	}
+}
+
+func TestEncode_WritesAllSixteenSlotsExplicitly(t *testing.T) {
+	encoded := Default().Encode()
+	for _, key := range []string{"wObj", "bObj"} {
+		slots, ok := encoded[key].(map[string]any)
+		if !ok {
+			t.Fatalf("%s must be a string-keyed slot map, got %T", key, encoded[key])
+		}
+		if len(slots) != MaxIndex {
+			t.Fatalf("%s has %d persisted slots, want %d", key, len(slots), MaxIndex)
+		}
+		for index := MinIndex; index <= MaxIndex; index++ {
+			if _, ok := slots[strconv.Itoa(index)]; !ok {
+				t.Errorf("%s missing explicit slot %d", key, index)
+			}
 		}
 	}
 }
