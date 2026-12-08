@@ -102,8 +102,8 @@ jobs:
           assert b[:3] in (b'FWS',b'CWS',b'ZWS')
           Path('work/candidate-payload').write_bytes(bytes(v^(i%3) for i,v in enumerate(b,1)))
           PY
-      - name: Upload diagnostic source on failure
-        if: failure()
+      - name: Upload PRS diagnostic sources
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: prs-diagnostic-sources
@@ -111,7 +111,7 @@ jobs:
             work/before/scripts/com/qeedoo/game/config/Language.as
             work/import/scripts/com/qeedoo/game/config/Language.as
             work/after/scripts/com/qeedoo/game/config/Language.as
-          if-no-files-found: warn
+          if-no-files-found: 'warn'
       - uses: actions/upload-artifact@v7
         with:
           name: prs-isolated-candidate
