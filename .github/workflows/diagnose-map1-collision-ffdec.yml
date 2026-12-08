@@ -1,0 +1,1631 @@
+name: Diagnose original map collision resources (isolated)
+
+on:
+  push:
+    branches:
+      - "diagnostic/**"
+  pull_request:
+    paths:
+      - ".github/workflows/diagnose-map1-collision-ffdec.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose-map-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source without modifying client payload
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Decode the original encrypted SWF
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027"
+          test -s "$SOURCE"
+          mkdir -p work/original work/ffdec work/export work/report
+          python3 - <<'PY'
+          from pathlib import Path
+          src = Path("frontend/s/sv/6a41a5ba5c0006ab4e0c1321a2b05027").read_bytes()
+          decoded = bytes(value ^ (index % 3) for index, value in enumerate(src, 1))
+          if decoded[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Invalid decoded SWF signature: {decoded[:3]!r}")
+          Path("work/original/game.swf").write_bytes(decoded)
+          Path("work/report/source.txt").write_text(
+              f"source_bytes={len(src)}\ndecoded_bytes={len(decoded)}\nsignature={decoded[:3].decode()}\n",
+              encoding="utf-8")
+          PY
+
+      - name: Download FFDec 26.6.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 \
+            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.6.0/ffdec_26.6.0.zip \
+            -o work/ffdec.zip
+          unzip -q work/ffdec.zip -d work/ffdec
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          test -n "$FFDEC_JAR"
+          echo "FFDEC_JAR=$FFDEC_JAR" >> "$GITHUB_ENV"
+
+      - name: Export resource, hash, and collision classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SWF="work/original/game.swf"
+          OUT="work/export"
+          classes=(
+            "com.qeedoo.ui.resource.ResManager"
+            "com.qeedoo.game.predef.GamePredef"
+            "com.qeedoo.game.utils.UrlUtil"
+            "com.qeedoo.ui.view.compGameStage.StageMain"
+            "com.qeedoo.ui.view.compGameStage.HitTestContainer"
+            "com.qeedoo.ui.view.compGameStage.MapContainer"
+          )
+          : > work/report/class-export-status.tsv
+          for cls in "${classes[@]}"; do
+            safe="${cls//./_}"
+            if java -Xmx5g -jar "$FFDEC_JAR" -selectclass "$cls" -export script "$OUT/$safe" "$SWF" >"work/report/$safe.log" 2>&1; then
+              printf "%s\tEXPORTED\n" "$cls" >> work/report/class-export-status.tsv
+            else
+              printf "%s\tNOT_EXPORTED\n" "$cls" >> work/report/class-export-status.tsv
+            fi
+          done
+          find "$OUT" -type f -name '*.as' -print | sort > work/report/exported-actionscript-files.txt
+          test -s work/report/exported-actionscript-files.txt
+
+      - name: Extract hashNov and inspect map 1 cache candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, re
+          export = Path("work/export")
+          report = Path("work/report")
+          sources = list(export.rglob("*.as"))
+          (report / "class-source-index.txt").write_text(
+              "\n".join(str(p) for p in sources) + "\n", encoding="utf-8")
+          hits = []
+          for path in sources:
+              text = path.read_text(encoding="utf-8-sig", errors="replace")
+              if "hashNov" in text:
+                  hits.append((path, text))
+          if not hits:
+              (report / "hashNov-extraction.txt").write_text(
+                  "hashNov symbol was not present in exported ActionScript files.\n",
+                  encoding="utf-8")
+          else:
+              chunks = []
+              for path, source in hits:
+                  for match in re.finditer(r"\bfunction\s+hashNov\s*\(", source):
+                      start = match.start()
+                      brace = source.find("{", match.end())
+                      if brace < 0:
+                          continue
+                      depth = 0
+                      quote = None
+                      escaped = False
+                      end = None
+                      for i in range(brace, len(source)):
+                          ch = source[i]
+                          if quote:
+                              if escaped:
+                                  escaped = False
+                              elif ch == "\\\\":
+                                  escaped = True
+                              elif ch == quote:
+                                  quote = None
+                              continue
+                          if ch in ("'", '"'):
+                              quote = ch
+                          elif ch == "{":
+                              depth += 1
+                          elif ch == "}":
+                              depth -= 1
+                              if depth == 0:
+                                  end = i + 1
+                                  break
+                      if end:
+                          chunks.append(f"// SOURCE: {path}\n" + source[start:end])
+              (report / "hashNov-extraction.txt").write_text(
+                  "\n\n".join(chunks) if chunks else
+                  "hashNov symbol found, but a complete function body could not be isolated. See exported source files.\n",
+                  encoding="utf-8")
+          # ResManager.getResUrlNoHash(1015015000001) resolves via original URL-code tables.
+          # resource/ + scene/ + SCENE_ + FOLDER_ + 000001 (extension code 1 = none).
+          logical = "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf"
+          candidates = {
+              "map_id": "1",
+              "res_code": "1015015000001",
+              "resolved_map_root": "resource/scene/SCENE_FOLDER_000001",
+              "logical_path": logical,
+              "md5_exact": hashlib.md5(logical.encode()).hexdigest(),
+              "md5_lower": hashlib.md5(logical.lower().encode()).hexdigest(),
+              "md5_upper": hashlib.md5(logical.upper().encode()).hexdigest(),
+          }
+          cache = Path("frontend/s/res")
+          files = {p.name for p in cache.iterdir() if p.is_file()} if cache.exists() else set()
+          lines = [f"{k}={v}" for k, v in candidates.items()]
+          lines += [f"cache_directory_exists={cache.exists()}",
+                    f"cache_file_count={len(files)}"]
+          for key in ("md5_exact", "md5_lower", "md5_upper"):
+              value = candidates[key]
+              lines.append(f"{key}_present={value in files}")
+          (report / "map1-resource-candidates.txt").write_text(
+              "\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Download and inspect the actual map 1 collision SWF
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/map1 work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export work/map1-all-export
+          HASH="$(python3 - <<'PY'
+          import hashlib
+          logical = "resource/scene/SCENE_FOLDER_000001/MAP_HIT_NEW.swf"
+          print(hashlib.md5(logical.encode()).hexdigest())
+          PY
+          )"
+          test -s "frontend/s/res/${HASH}"
+          cp "frontend/s/res/${HASH}" "work/map1/${HASH}"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = next(Path("work/map1").iterdir())
+          b = p.read_bytes()
+          if b[:3] not in (b"FWS", b"CWS", b"ZWS"):
+              raise SystemExit(f"Map 1 resource is not an SWF: {b[:8]!r}")
+          declared = int.from_bytes(b[4:8], "little")
+          Path("work/report/map1-swf-validation.txt").write_text(
+              f"path=frontend/s/res/{p.name}\\nbytes={len(b)}\\nsignature={b[:3].decode()}\\ndeclared_swf_length={declared}\\n",
+              encoding="utf-8")
+          if b[:3] == b"FWS" and declared != len(b):
+              raise SystemExit(f"SWF length mismatch: header={declared}, actual={len(b)}")
+          PY
+          java -Xmx3g -jar "$FFDEC_JAR" -export script work/map1-export "work/map1/${HASH}" > work/report/map1-ffdec.log 2>&1
+          java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -export script work/map1-class-export "work/map1/${HASH}" > work/report/map1-class-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -selectclass "ClassBytes${HASH}" -format script:pcode -export script work/map1-class-pcode-export "work/map1/${HASH}" > work/report/map1-class-pcode-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export binaryData work/map1-binarydata-export "work/map1/${HASH}" > work/report/map1-binarydata-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -dumpSWF "work/map1/${HASH}" > work/report/map1-dumpSWF.txt 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export all work/map1-all-export "work/map1/${HASH}" > work/report/map1-all-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export symbolClass work/map1-symbolclass-export "work/map1/${HASH}" > work/report/map1-symbolclass-ffdec.log 2>&1 || true
+          java -Xmx3g -jar "$FFDEC_JAR" -export fla work/map1-fla-export "work/map1/${HASH}" > work/report/map1-fla-ffdec.log 2>&1 || true
+          find work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export -type f -print | sort > work/report/map1-exported-classes.txt
+          grep -R -n -E "ClassBytes|uncompress|width|height" work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export > work/report/map1-classbytes-search.txt || true
+          if ! grep -RE -q "ClassBytes" work/map1-export work/map1-pcode-export work/map1-class-export work/map1-class-pcode-export work/map1-binarydata-export work/map1-symbolclass-export work/map1-fla-export; then
+            echo "No ClassBytes symbol exported by FFDec; inspect SWF symbols/tags in the FFDec log." >> work/report/map1-classbytes-search.txt
+          fi
+
+      - name: Decompress and validate map 1 collision bitset
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import math, struct, zlib
+
+          def u30(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  if not byte & 0x80:
+                      return value, pos
+                  shift += 7
+                  if shift > 35:
+                      raise ValueError("invalid ABC u30")
+
+          def s32(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  shift += 7
+                  if not byte & 0x80:
+                      if shift < 32 and byte & 0x40:
+                          value |= -(1 << shift)
+                      return value, pos
+                  if shift > 35:
+                      raise ValueError("invalid ABC s32")
+
+          def parse_abc(data):
+              pos = 4
+              def read_u():
+                  nonlocal pos
+                  value, pos = u30(data, pos)
+                  return value
+              def read_traits():
+                  nonlocal pos
+                  count = read_u()
+                  traits = []
+                  for _ in range(count):
+                      name = read_u()
+                      kind_attr = data[pos]
+                      pos += 1
+                      kind, attrs = kind_attr & 15, kind_attr >> 4
+                      if kind in (0, 6):
+                          slot, typ, value = read_u(), read_u(), read_u()
+                          value_kind = data[pos] if value else None
+                          if value:
+                              pos += 1
+                          traits.append((kind, name, slot, typ, value, value_kind))
+                      elif kind in (1, 2, 3):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      elif kind in (4, 5):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      else:
+                          raise ValueError(f"unknown ABC trait kind {kind}")
+                      if attrs & 4:
+                          md_count = read_u()
+                          for _ in range(md_count):
+                              read_u()
+                  return traits
+              pos_holder = [pos]
+              # ABC constant pool
+              int_count = read_u()
+              ints = [0]
+              for _ in range(1, int_count):
+                  v, pos = s32(data, pos); ints.append(v)
+                  pos_holder[0] = pos
+              uint_count = read_u()
+              uints = [0]
+              for _ in range(1, uint_count):
+                  v, pos = u30(data, pos); uints.append(v)
+                  pos_holder[0] = pos
+              double_count = read_u()
+              doubles = [float("nan")]
+              for _ in range(1, double_count):
+                  doubles.append(struct.unpack("<d", data[pos:pos+8])[0]); pos += 8
+                  pos_holder[0] = pos
+              string_count = read_u()
+              strings = [""]
+              for _ in range(1, string_count):
+                  length = read_u()
+                  strings.append(data[pos:pos+length].decode("utf-8", "replace"))
+                  pos += length; pos_holder[0] = pos
+              ns_count = read_u()
+              namespaces = [None]
+              for _ in range(1, ns_count):
+                  kind = data[pos]; pos += 1
+                  namespaces.append((kind, read_u())); pos_holder[0] = pos
+              nss_count = read_u()
+              for _ in range(1, nss_count):
+                  count = read_u()
+                  for _ in range(count): read_u()
+              mn_count = read_u()
+              multinames = [None]
+              for _ in range(1, mn_count):
+                  kind = data[pos]; pos += 1
+                  if kind in (7, 13):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (15, 16):
+                      multinames.append((kind, read_u()))
+                  elif kind in (17, 18):
+                      multinames.append((kind,))
+                  elif kind in (9, 14):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (27, 28):
+                      multinames.append((kind, read_u()))
+                  elif kind == 29:
+                      base, count = read_u(), read_u()
+                      multinames.append((kind, base, [read_u() for _ in range(count)]))
+                  else:
+                      raise ValueError(f"unknown ABC multiname kind {kind}")
+                  pos_holder[0] = pos
+              def mn_name(index):
+                  item = multinames[index]
+                  if item and item[0] in (7, 13):
+                      return strings[item[2]]
+                  return ""
+              # method_info
+              method_count = read_u()
+              for _ in range(method_count):
+                  param_count = read_u(); read_u()
+                  for _ in range(param_count): read_u()
+                  read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8:
+                      option_count = read_u()
+                      for _ in range(option_count):
+                          read_u(); pos += 1
+                  if flags & 128:
+                      for _ in range(param_count): read_u()
+                  pos_holder[0] = pos
+              # metadata
+              metadata_count = read_u()
+              for _ in range(metadata_count):
+                  read_u(); count = read_u()
+                  for _ in range(count * 2): read_u()
+              # instance_info and class_info
+              class_count = read_u()
+              instances = []
+              for _ in range(class_count):
+                  name, super_name = read_u(), read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8: read_u()
+                  interface_count = read_u()
+                  for _ in range(interface_count): read_u()
+                  iinit = read_u()
+                  traits = read_traits()
+                  pos_holder[0] = pos
+                  instances.append((name, super_name, iinit, traits))
+              class_infos = []
+              for _ in range(class_count):
+                  cinit = read_u()
+                  traits = read_traits()
+                  pos_holder[0] = pos
+                  class_infos.append((cinit, traits))
+              script_count = read_u()
+              for _ in range(script_count):
+                  read_u(); read_traits(); pos_holder[0] = pos
+              bodies = {}
+              body_count = read_u()
+              for _ in range(body_count):
+                  method = read_u()
+                  for _ in range(4): read_u()
+                  code_len = read_u()
+                  code = data[pos:pos+code_len]; pos += code_len
+                  exception_count = read_u()
+                  for _ in range(exception_count):
+                      for _ in range(5): read_u()
+                  read_traits(); pos_holder[0] = pos
+                  bodies[method] = code
+              return strings, multinames, doubles, instances, bodies, mn_name
+
+          # Read the map SWF and locate its DoABC tag (72).
+          swf_path = Path("work/map1/4081417bc8ccedcb4dadcdacc73615f4")
+          swf = swf_path.read_bytes()
+          if swf[:3] != b"FWS":
+              raise SystemExit("Expected decompressed FWS map resource")
+          nbits = swf[8] >> 3
+          rect_len = (5 + 4 * nbits + 7) // 8
+          cursor = 8 + rect_len + 4
+          abc = None
+          while cursor + 2 <= len(swf):
+              header = int.from_bytes(swf[cursor:cursor+2], "little")
+              cursor += 2
+              tag_code, tag_len = header >> 6, header & 63
+              if tag_len == 63:
+                  tag_len = int.from_bytes(swf[cursor:cursor+4], "little")
+                  cursor += 4
+              payload = swf[cursor:cursor+tag_len]
+              cursor += tag_len
+              if tag_code == 72:
+                  abc = payload
+                  break
+              if tag_code == 0:
+                  break
+          if abc is None:
+              raise SystemExit("DoABC tag not found in map SWF")
+          strings, multinames, doubles, instances, bodies, mn_name = parse_abc(abc)
+          class_entry = None
+          for name_idx, super_idx, iinit, traits in instances:
+              mn = multinames[name_idx]
+              class_name = strings[mn[2]] if mn and mn[0] in (7, 13) else ""
+              if class_name.startswith("ClassBytes"):
+                  class_entry = (iinit, traits)
+                  break
+          if class_entry is None:
+              raise SystemExit("ClassBytes instance definition not found in DoABC")
+          ctor, traits = class_entry
+          code = bodies.get(ctor)
+          if code is None:
+              raise SystemExit(f"ClassBytes constructor body {ctor} not found")
+          dimensions = {}
+          # The constructor bytecode assigns pushdouble constants to width/height.
+          for offset, opcode in enumerate(code):
+              if opcode != 0x2f:
+                  continue
+              value_idx, after_value = u30(code, offset + 1)
+              if after_value >= len(code) or code[after_value] != 0x61:
+                  continue
+              prop_idx, after_prop = u30(code, after_value + 1)
+              prop_name = mn_name(prop_idx)
+              if prop_name in ("width", "height"):
+                  dimensions[prop_name] = int(doubles[value_idx])
+          if set(dimensions) != {"width", "height"}:
+              raise SystemExit(f"Could not resolve ClassBytes dimensions from constructor: {dimensions}")
+          width, height = dimensions["width"], dimensions["height"]
+          if width <= 0 or height <= 0:
+              raise SystemExit(f"Invalid ClassBytes dimensions: {width}x{height}")
+
+          files = list(Path("work/map1-binarydata-export").glob("*ClassBytes*.bin"))
+          if len(files) != 1:
+              raise SystemExit(f"Expected exactly one ClassBytes binaryData export, found {len(files)}")
+          compressed = files[0].read_bytes()
+          raw = zlib.decompress(compressed)
+          Path("work/map1-mask-decompressed.bin").write_bytes(raw)
+
+          # HitTestContainer uses index = y * width + x and permits y == height.
+          columns, rows = width, height + 1
+          bit_count = columns * rows
+          expected = math.ceil(bit_count / 8)
+          if len(raw) != expected:
+              raise SystemExit(f"Mask length mismatch: got {len(raw)}, expected {expected} for {columns}x{rows}")
+          walkable = sum((raw[i >> 3] >> (i & 7)) & 1 for i in range(bit_count))
+          blocked = bit_count - walkable
+          last_row_walkable = sum((raw[(height * width + x) >> 3] >> ((height * width + x) & 7)) & 1 for x in range(width))
+
+          # Cross-check map 1 coordinates. A set bit is walkable:
+          # SingleAstarRoute.getArounds accepts checkHitTest==true, and
+          # RouteKeyPointGenerator flags a collision when checkHitTest==false.
+          import json
+          tbl = json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text(encoding="utf-8"))
+          record = next(item for item in tbl["records"] if str(item.get("id")) == "1")
+          def bit_at(x, y):
+              if x < 0 or y < 0 or x > width or y > height:
+                  return None
+              index = y * width + x
+              byte_index, bit_offset = divmod(index, 8)
+              if byte_index >= len(raw):
+                  return None
+              return (raw[byte_index] >> bit_offset) & 1
+          safe_x, safe_y = int(record["safeX"]), int(record["safeY"])
+          safe_value = bit_at(safe_x, safe_y)
+          battle_points = []
+          for pair in record.get("plBattle", "").split("|"):
+              if not pair:
+                  continue
+              x, y = map(int, pair.split(","))
+              battle_points.append((x, y, bit_at(x, y)))
+          coordinate_report = [
+              f"map_id={record['id']}",
+              f"map_name={record.get('name','')}",
+              f"table_dimensions={record['width']}x{record['height']}",
+              f"class_dimensions={width}x{height}",
+              "bit_semantics=1:walkable;0:blocked (cross-checked against SingleAstarRoute and RouteKeyPointGenerator)",
+              f"safe_coordinate={safe_x},{safe_y}",
+              f"safe_coordinate_bit={safe_value}",
+              f"safe_coordinate_walkable={safe_value == 1}",
+              "plBattle_points=x,y,bit,classification",
+          ] + [f"{x},{y},{value},{'walkable' if value == 1 else 'blocked' if value == 0 else 'out_of_bounds'}" for x,y,value in battle_points]
+          Path("work/report/map1-coordinate-crosscheck.txt").write_text("\n".join(coordinate_report) + "\n", encoding="utf-8")
+
+          # Compare direct and proportional coordinates; do not assume a transform.
+          scale_x, scale_y = width / int(record["width"]), height / int(record["height"])
+          transform_lines = ["point,x,y,direct_bit,direct_class,scaled_x,scaled_y,scaled_bit,scaled_class"]
+          points = [("safe", safe_x, safe_y)] + [(f"battle_{n}", x, y) for n, (x,y,_) in enumerate(battle_points,1)]
+          for label, x, y in points:
+              sx, sy = round(x * scale_x), round(y * scale_y)
+              direct, scaled = bit_at(x,y), bit_at(sx,sy)
+              cls = lambda v: "walkable" if v == 1 else "blocked" if v == 0 else "out_of_bounds"
+              transform_lines.append(f"{label},{x},{y},{direct},{cls(direct)},{sx},{sy},{scaled},{cls(scaled)}")
+          Path("work/report/map1-coordinate-transform-check.txt").write_text("\n".join(transform_lines) + "\n", encoding="utf-8")
+
+          # Flood-fill walkable (set-bit) pixels from the declared safe coordinate.
+          from collections import deque
+          walkable_total = sum(1 for i in range(bit_count) if ((raw[i >> 3] >> (i & 7)) & 1) == 1)
+          reach_lines = [
+              f"declared_safe={safe_x},{safe_y}",
+              f"declared_safe_bit={safe_value}",
+              f"walkable_pixels_total={walkable_total}",
+              "bit_semantics=1:walkable;0:blocked",
+              "battle_endpoint,x,y,bit,walkable",
+          ] + [f"{n},{x},{y},{v},{v == 1}" for n,(x,y,v) in enumerate(battle_points,1)]
+          if safe_value == 1:
+              total = width * rows
+              visited = bytearray(total)
+              distance = [-1] * total
+              start = safe_y * width + safe_x
+              queue = deque([start])
+              visited[start] = 1
+              distance[start] = 0
+              while queue:
+                  idx = queue.popleft()
+                  x, y = idx % width, idx // width
+                  for nx, ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1),(x-1,y-1),(x+1,y-1),(x-1,y+1),(x+1,y+1)):
+                      if nx < 0 or nx >= width or ny < 0 or ny >= rows:
+                          continue
+                      ni = ny * width + nx
+                      if visited[ni] or ((raw[ni >> 3] >> (ni & 7)) & 1) == 0:
+                          continue
+                      if nx != x and ny != y:
+                          if not bit_at(nx,y) or not bit_at(x,ny):
+                              continue
+                      visited[ni] = 1
+                      distance[ni] = distance[idx] + (14 if nx != x and ny != y else 10)
+                      queue.append(ni)
+              reach_lines += [
+                  f"reachable_walkable_pixels={sum(visited)}",
+                  f"reachable_percent_of_walkable={sum(visited)*100/walkable_total:.4f}",
+                  "battle_endpoint_reachability=n,x,y,bit,reachable,grid_steps",
+              ]
+              for n,(x,y,v) in enumerate(battle_points,1):
+                  idx = y * width + x if v == 1 else -1
+                  reach_lines.append(f"{n},{x},{y},{v},{bool(visited[idx]) if idx >= 0 else False},{distance[idx] if idx >= 0 else -1}")
+          else:
+              reach_lines.append("safe_point_not_walkable_under_client_bit_semantics")
+          Path("work/report/map1-reachability.txt").write_text("\n".join(reach_lines) + "\n", encoding="utf-8")
+          # Reproduce the original SingleAstarRoute: 20-pixel steps, 8 directions,
+          # diagonal corner checks, Manhattan heuristic, 10/14 costs, 8000-node cap.
+          import heapq
+          def original_astar(start, goal, max_tries=8000):
+              sx, sy = start
+              gx, gy = goal
+              def heuristic(x, y):
+                  return (abs(gx - x) + abs(gy - y)) * 10
+              serial = 0
+              heap = [(heuristic(sx, sy), serial, sx, sy, 0)]
+              best = {(sx, sy): 0}
+              parent = {}
+              closed = set()
+              popped = 0
+              directions = ((20,0,10),(0,20,10),(-20,0,10),(0,-20,10),
+                            (20,20,14),(-20,20,14),(-20,-20,14),(20,-20,14))
+              while heap and popped < max_tries:
+                  _, _, x, y, cost_so_far = heapq.heappop(heap)
+                  if (x,y) in closed or cost_so_far != best.get((x,y)):
+                      continue
+                  closed.add((x,y))
+                  popped += 1
+                  if abs(x-gx) < 20 and abs(y-gy) < 20:
+                      path = [(x,y)]
+                      while path[-1] in parent:
+                          path.append(parent[path[-1]])
+                      path.reverse()
+                      return {"found": True, "popped": popped, "end": (x,y),
+                              "cost": cost_so_far, "path": path, "explored": list(closed)}
+                  # Match getArounds() order and its diagonal side-cell requirements.
+                  orth = {
+                      (20,0): bit_at(x+20,y) == 1,
+                      (0,20): bit_at(x,y+20) == 1,
+                      (-20,0): bit_at(x-20,y) == 1,
+                      (0,-20): bit_at(x,y-20) == 1,
+                  }
+                  for dx,dy,step_cost in directions:
+                      nx, ny = x+dx, y+dy
+                      if (nx,ny) in closed or bit_at(nx,ny) != 1:
+                          continue
+                      if dx and dy:
+                          if not orth[(dx,0)] or not orth[(0,dy)]:
+                              continue
+                      new_cost = cost_so_far + step_cost
+                      if new_cost < best.get((nx,ny), 10**18):
+                          best[(nx,ny)] = new_cost
+                          parent[(nx,ny)] = (x,y)
+                          serial += 1
+                          heapq.heappush(heap, (new_cost + heuristic(nx,ny),
+                                                serial, nx, ny, new_cost))
+              return {"found": False, "popped": popped, "open_nodes": len(heap),
+                      "explored": list(closed)}
+          astar_lines = [
+              "algorithm=SingleAstarRoute.as reproduction",
+              "step_length=20",
+              "directions=8",
+              "diagonal_requires_destination_and_both_adjacent_orthogonals_walkable=true",
+              "straight_cost=10",
+              "diagonal_cost=14",
+              "heuristic=Manhattan*10",
+              "termination=abs(dx)<20 and abs(dy)<20",
+              "max_try_value=8000",
+              "start=safe_coordinate",
+              "target_index,x,y,mask_bit,x_phase,y_phase,found,popped,end_x,end_y,cost,path_nodes,termination_candidates,nearest_explored_x,nearest_explored_y,nearest_dx,nearest_dy,path_coordinates",
+          ]
+          for n,(x,y,value) in enumerate(battle_points,1):
+              result = original_astar((safe_x,safe_y),(x,y))
+              end = result.get("end", (None,None))
+              path = result.get("path", [])
+              explored = result.get("explored", [])
+              candidates = [(px,py) for px,py in explored
+                            if abs(px-x) < 20 and abs(py-y) < 20]
+              nearest = min(explored, key=lambda p: (max(abs(p[0]-x),abs(p[1]-y)),
+                                                       abs(p[0]-x)+abs(p[1]-y),p[1],p[0])) if explored else (None,None)
+              path_text = ";".join(f"{px}:{py}" for px,py in path)
+              astar_lines.append(
+                  f"{n},{x},{y},{value},{x%20},{y%20},{result['found']},{result['popped']},"
+                  f"{end[0]},{end[1]},{result.get('cost','')},{len(path)},"
+                  f"{len(candidates)},{nearest[0]},{nearest[1]},"
+                  f"{abs(nearest[0]-x) if nearest[0] is not None else ''},"
+                  f"{abs(nearest[1]-y) if nearest[1] is not None else ''},{path_text}"
+              )
+          Path("work/report/map1-original-astar-validation.txt").write_text(
+              "\n".join(astar_lines) + "\n", encoding="utf-8")
+
+
+          # Diagnose failed endpoints across alternative starting grid phases.
+          phase_lines = ["target,x,y,start_x,start_y,found,expanded,end_x,end_y"]
+          for n,(x,y,value) in enumerate(battle_points,1):
+              baseline = original_astar((safe_x,safe_y),(x,y))
+              if baseline["found"]:
+                  continue
+              for dx in range(0,20,5):
+                  for dy in range(0,20,5):
+                      sx,sy = safe_x+dx,safe_y+dy
+                      if bit_at(sx,sy) != 1:
+                          continue
+                      result = original_astar((sx,sy),(x,y))
+                      ex,ey = result.get("end",(None,None))
+                      phase_lines.append(f"{n},{x},{y},{sx},{sy},{result['found']},{result['popped']},{ex},{ey}")
+          Path("work/report/map1-phase-audit.csv").write_text("\n".join(phase_lines)+"\n",encoding="utf-8")
+
+          # Produce a grayscale PNG: white = checkHitTest returns true; black = false.
+          def png_chunk(kind, payload):
+              import binascii
+              body = kind + payload
+              return struct.pack(">I", len(payload)) + body + struct.pack(">I", binascii.crc32(body) & 0xffffffff)
+          scanlines = bytearray()
+          for y in range(rows):
+              scanlines.append(0)
+              base = y * width
+              for x in range(width):
+                  bit_index = base + x
+                  scanlines.append(255 if ((raw[bit_index >> 3] >> (bit_index & 7)) & 1) else 0)
+          png = b"\x89PNG\r\n\x1a\n"
+          png += png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, rows, 8, 0, 0, 0, 0))
+          png += png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9))
+          png += png_chunk(b"IEND", b"")
+          Path("work/map1-mask-preview.png").write_bytes(png)
+
+          report = [
+              f"source_swf={swf_path}",
+              f"binary_source={files[0]}",
+              f"compression=zlib",
+              f"compressed_bytes={len(compressed)}",
+              f"decompressed_bytes={len(raw)}",
+              f"classbytes_width={width}",
+              f"classbytes_height={height}",
+              f"bitset_columns={columns}",
+              f"bitset_rows_inclusive_y={rows}",
+              f"expected_bits={bit_count}",
+              f"expected_bytes={expected}",
+              f"length_matches_classbytes_dimensions={len(raw) == expected}",
+              f"unused_trailing_bytes={len(raw) - expected}",
+              f"walkable_bits={walkable}",
+              f"blocked_bits={blocked}",
+              f"walkable_percent={walkable * 100 / bit_count:.4f}",
+              f"last_row_walkable_bits={last_row_walkable}",
+              f"first_32_bytes={raw[:32].hex()}",
+              f"last_32_bytes={raw[-32:].hex()}",
+              "bit_order=least-significant-bit-first; bit=1 walkable, bit=0 blocked (cross-checked against pathfinding code)",
+              "preview=work/map1-mask-preview.png (white=walkable, black=blocked)",
+              "bounds_note=HitTestContainer uses > rather than >=; x==width is accepted by the guard although the row stride is width",
+          ]
+          Path("work/report/map1-mask-analysis.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+          PY
+
+      - name: Inventory collision resources for all map records
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, hashlib, json, re
+          from pathlib import Path
+          records = json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text())["records"]
+          cache = Path("frontend/s/res")
+          counts = {}
+          with Path("work/report/all-map-collision-inventory.csv").open("w", newline="", encoding="utf-8") as out:
+              writer = csv.writer(out)
+              writer.writerow(["map_id","name","type","res_code","logical_path","hash","status","size","signature"])
+              for row in records:
+                  code = str(row.get("resCode",""))
+                  logical = digest = signature = ""
+                  size = 0
+                  status = "unsupported_resource_code"
+                  if re.fullmatch(r"1015015[0-9]{6}", code):
+                      logical = f"resource/scene/SCENE_FOLDER_{code[-6:]}/MAP_HIT_NEW.swf"
+                      digest = hashlib.md5(logical.encode()).hexdigest()
+                      p = cache / digest
+                      status = "missing_candidate"
+                      if p.is_file():
+                          size = p.stat().st_size
+                          with p.open("rb") as src:
+                              signature = src.read(3).decode("ascii","replace")
+                          status = "swf_candidate" if signature in ("FWS","CWS","ZWS") else "unexpected_signature"
+                  counts[status] = counts.get(status,0)+1
+                  writer.writerow([row.get("id"),row.get("name"),row.get("type"),code,logical,digest,status,size,signature])
+          Path("work/report/all-map-collision-summary.json").write_text(json.dumps({"records":len(records),"statuses":counts,"note":"Candidate paths use map 1 verified prefix only; SWF signature does not validate collision contents."},indent=2))
+          PY
+
+      - name: Extract binary collision payloads for all candidate maps
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, struct, zlib, hashlib
+          from pathlib import Path
+          out = Path("work/all-map-masks")
+          out.mkdir(exist_ok=True)
+          def extract(p):
+              b = p.read_bytes()
+              declared = int.from_bytes(b[4:8],"little")
+              if b[:3] == b"CWS":
+                  b = b"FWS"+b[3:8]+zlib.decompress(b[8:])
+              if b[:3] != b"FWS" or len(b) != declared:
+                  raise ValueError("unsupported signature or length mismatch")
+              pos = 8 + ((5 + 4*(b[8] >> 3) + 7)//8) + 4
+              candidates = []
+              while pos+2 <= len(b):
+                  tag = int.from_bytes(b[pos:pos+2],"little")
+                  pos += 2
+                  kind, size = tag >> 6, tag & 63
+                  if size == 63:
+                      size = int.from_bytes(b[pos:pos+4],"little")
+                      pos += 4
+                  if pos+size > len(b):
+                      raise ValueError("truncated tag")
+                  payload = b[pos:pos+size]
+                  pos += size
+                  if kind == 87 and len(payload)>6:
+                      try:
+                          raw = zlib.decompress(payload[6:])
+                          if raw:
+                              candidates.append(raw)
+                      except zlib.error:
+                          pass
+                  if kind == 0:
+                      break
+              if len(candidates)!=1:
+                  raise ValueError(f"expected one decompressible binary tag, got {len(candidates)}")
+              return candidates[0]
+          rows = list(csv.DictReader(Path("work/report/all-map-collision-inventory.csv").open(encoding="utf-8")))
+          with Path("work/report/all-map-payload-extraction.csv").open("w",newline="",encoding="utf-8") as f:
+              w = csv.writer(f)
+              w.writerow(["map_id","hash","status","bytes","sha256","detail"])
+              for row in rows:
+                  try:
+                      if row["status"]!="swf_candidate":
+                          raise ValueError(row["status"])
+                      raw = extract(Path("frontend/s/res")/row["hash"])
+                      if row["map_id"]=="1" and raw!=Path("work/map1-mask-decompressed.bin").read_bytes():
+                          raise ValueError("map 1 reference mismatch")
+                      (out/(row["map_id"]+".bin")).write_bytes(raw)
+                      w.writerow([row["map_id"],row["hash"],"payload_extracted",len(raw),hashlib.sha256(raw).hexdigest(),"dimensions not yet validated"])
+                  except Exception as e:
+                      w.writerow([row["map_id"],row["hash"],"needs_review",0,"",str(e)])
+          PY
+
+      - name: Validate original dimensions of extracted collision masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, struct, zlib
+          from pathlib import Path
+          def u30(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  if not byte & 0x80:
+                      return value, pos
+                  shift += 7
+                  if shift > 35:
+                      raise ValueError("invalid ABC u30")
+
+          def s32(data, pos):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  value |= (byte & 0x7f) << shift
+                  shift += 7
+                  if not byte & 0x80:
+                      if shift < 32 and byte & 0x40:
+                          value |= -(1 << shift)
+                      return value, pos
+                  if shift > 35:
+                      raise ValueError("invalid ABC s32")
+
+          def parse_abc(data):
+              pos = 4
+              def read_u():
+                  nonlocal pos
+                  value, pos = u30(data, pos)
+                  return value
+              def read_traits():
+                  nonlocal pos
+                  count = read_u()
+                  traits = []
+                  for _ in range(count):
+                      name = read_u()
+                      kind_attr = data[pos]
+                      pos += 1
+                      kind, attrs = kind_attr & 15, kind_attr >> 4
+                      if kind in (0, 6):
+                          slot, typ, value = read_u(), read_u(), read_u()
+                          value_kind = data[pos] if value else None
+                          if value:
+                              pos += 1
+                          traits.append((kind, name, slot, typ, value, value_kind))
+                      elif kind in (1, 2, 3):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      elif kind in (4, 5):
+                          traits.append((kind, name, read_u(), read_u(), 0, None))
+                      else:
+                          raise ValueError(f"unknown ABC trait kind {kind}")
+                      if attrs & 4:
+                          md_count = read_u()
+                          for _ in range(md_count):
+                              read_u()
+                  return traits
+              pos_holder = [pos]
+              # ABC constant pool
+              int_count = read_u()
+              ints = [0]
+              for _ in range(1, int_count):
+                  v, pos = s32(data, pos); ints.append(v)
+                  pos_holder[0] = pos
+              uint_count = read_u()
+              uints = [0]
+              for _ in range(1, uint_count):
+                  v, pos = u30(data, pos); uints.append(v)
+                  pos_holder[0] = pos
+              double_count = read_u()
+              doubles = [float("nan")]
+              for _ in range(1, double_count):
+                  doubles.append(struct.unpack("<d", data[pos:pos+8])[0]); pos += 8
+                  pos_holder[0] = pos
+              string_count = read_u()
+              strings = [""]
+              for _ in range(1, string_count):
+                  length = read_u()
+                  strings.append(data[pos:pos+length].decode("utf-8", "replace"))
+                  pos += length; pos_holder[0] = pos
+              ns_count = read_u()
+              namespaces = [None]
+              for _ in range(1, ns_count):
+                  kind = data[pos]; pos += 1
+                  namespaces.append((kind, read_u())); pos_holder[0] = pos
+              nss_count = read_u()
+              for _ in range(1, nss_count):
+                  count = read_u()
+                  for _ in range(count): read_u()
+              mn_count = read_u()
+              multinames = [None]
+              for _ in range(1, mn_count):
+                  kind = data[pos]; pos += 1
+                  if kind in (7, 13):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (15, 16):
+                      multinames.append((kind, read_u()))
+                  elif kind in (17, 18):
+                      multinames.append((kind,))
+                  elif kind in (9, 14):
+                      multinames.append((kind, read_u(), read_u()))
+                  elif kind in (27, 28):
+                      multinames.append((kind, read_u()))
+                  elif kind == 29:
+                      base, count = read_u(), read_u()
+                      multinames.append((kind, base, [read_u() for _ in range(count)]))
+                  else:
+                      raise ValueError(f"unknown ABC multiname kind {kind}")
+                  pos_holder[0] = pos
+              def mn_name(index):
+                  item = multinames[index]
+                  if item and item[0] in (7, 13):
+                      return strings[item[2]]
+                  return ""
+              # method_info
+              method_count = read_u()
+              for _ in range(method_count):
+                  param_count = read_u(); read_u()
+                  for _ in range(param_count): read_u()
+                  read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8:
+                      option_count = read_u()
+                      for _ in range(option_count):
+                          read_u(); pos += 1
+                  if flags & 128:
+                      for _ in range(param_count): read_u()
+                  pos_holder[0] = pos
+              # metadata
+              metadata_count = read_u()
+              for _ in range(metadata_count):
+                  read_u(); count = read_u()
+                  for _ in range(count * 2): read_u()
+              # instance_info and class_info
+              class_count = read_u()
+              instances = []
+              for _ in range(class_count):
+                  name, super_name = read_u(), read_u()
+                  flags = data[pos]; pos += 1
+                  if flags & 8: read_u()
+                  interface_count = read_u()
+                  for _ in range(interface_count): read_u()
+                  iinit = read_u()
+                  traits = read_traits()
+                  pos_holder[0] = pos
+                  instances.append((name, super_name, iinit, traits))
+              class_infos = []
+              for _ in range(class_count):
+                  cinit = read_u()
+                  traits = read_traits()
+                  pos_holder[0] = pos
+                  class_infos.append((cinit, traits))
+              script_count = read_u()
+              for _ in range(script_count):
+                  read_u(); read_traits(); pos_holder[0] = pos
+              bodies = {}
+              body_count = read_u()
+              for _ in range(body_count):
+                  method = read_u()
+                  for _ in range(4): read_u()
+                  code_len = read_u()
+                  code = data[pos:pos+code_len]; pos += code_len
+                  exception_count = read_u()
+                  for _ in range(exception_count):
+                      for _ in range(5): read_u()
+                  read_traits(); pos_holder[0] = pos
+                  bodies[method] = code
+              return strings, multinames, doubles, instances, bodies, mn_name, ints, uints
+
+
+          def dimensions_for(p):
+              b = p.read_bytes()
+              if b[:3] == b"CWS":
+                  b = b"FWS"+b[3:8]+zlib.decompress(b[8:])
+              if b[:3] != b"FWS":
+                  raise ValueError("unsupported SWF")
+              pos = 8 + ((5+4*(b[8]>>3)+7)//8)+4
+              matches = []
+              while pos+2 <= len(b):
+                  tag = int.from_bytes(b[pos:pos+2],"little")
+                  pos += 2
+                  kind,size = tag>>6,tag&63
+                  if size==63:
+                      size=int.from_bytes(b[pos:pos+4],"little")
+                      pos+=4
+                  payload=b[pos:pos+size]
+                  pos+=size
+                  if kind not in (72,82):
+                      continue
+                  if kind==82:
+                      payload=payload[payload.index(b"\x00",4)+1:]
+                  strings,multinames,doubles,instances,bodies,mn_name,ints,uints=parse_abc(payload)
+                  for name,super_name,ctor,traits in instances:
+                      if not mn_name(name).startswith("ClassBytes"):
+                          continue
+                      code=bodies.get(ctor,b"")
+                      dims={}
+                      for offset,op in enumerate(code):
+                          if op not in (0x2f,0x2d,0x2e,0x24,0x25):
+                              continue
+                          try:
+                              if op==0x24:
+                                  vi,end=int.from_bytes(code[offset+1:offset+2],"little",signed=True),offset+2
+                              else:
+                                  vi,end=u30(code,offset+1)
+                              value={0x2f:lambda:doubles[vi],0x2d:lambda:ints[vi],0x2e:lambda:uints[vi],0x24:lambda:vi,0x25:lambda:vi}[op]()
+                              if end<len(code) and code[end]==0x61:
+                                  pi,_=u30(code,end+1)
+                                  prop=mn_name(pi)
+                                  if prop in ("width","height"):
+                                      dims[prop]=int(value)
+                          except (IndexError,ValueError):
+                              continue
+                      if set(dims)=={"width","height"}:
+                          matches.append((dims["width"],dims["height"]))
+              if len(matches)!=1:
+                  raise ValueError(f"expected one ClassBytes dimension pair, got {matches}")
+              return matches[0]
+          with Path("work/report/all-map-dimension-validation.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","width","height","actual_bytes","expected_bytes","status","detail"])
+              for row in csv.DictReader(Path("work/report/all-map-payload-extraction.csv").open()):
+                  mid=row["map_id"]
+                  try:
+                      if row["status"]!="payload_extracted":
+                          raise ValueError("payload not extracted")
+                      width,height=dimensions_for(Path("frontend/s/res")/row["hash"])
+                      if width<=0 or height<=0:
+                          raise ValueError("invalid dimensions")
+                      actual=(Path("work/all-map-masks")/(mid+".bin")).stat().st_size
+                      expected=(width*(height+1)+7)//8
+                      raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                      boundary=width*(height+1)
+                      status="validated" if actual==expected else "extra_boundary_byte" if actual==expected+1 else "length_mismatch"
+                      detail=f"last_byte={raw[-1]:02x}; corner_index={boundary}; corner_byte_present={boundary//8 < actual}; nominal_bits_mod8={boundary%8}"
+                      w.writerow([mid,width,height,actual,expected,status,detail])
+                  except Exception as e:
+                      w.writerow([mid,"","","","","needs_review",str(e)])
+          PY
+
+      - name: Render original collision masks and classify storage layouts
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, struct, zlib, binascii
+          from pathlib import Path
+          out=Path("work/all-map-previews")
+          out.mkdir(exist_ok=True)
+          def chunk(kind,data):
+              body=kind+data
+              return struct.pack(">I",len(data))+body+struct.pack(">I",binascii.crc32(body)&0xffffffff)
+          lookup=[bytes(255 if v&(1<<i) else 0 for i in range(8)) for v in range(256)]
+          with Path("work/report/all-map-layouts.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","width","height","layout","raw_bytes","missing_grid_bits","walkable_pixels","status"])
+              for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open()):
+                  mid=r["map_id"]
+                  try:
+                      width,height=int(r["width"]),int(r["height"])
+                      raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                      total=width*(height+1)
+                      inclusive=(total+7)//8
+                      exclusive=(width*height+7)//8
+                      layout={inclusive:"inclusive",inclusive+1:"inclusive_extra_byte",exclusive:"exclusive",exclusive+1:"exclusive_extra_byte"}.get(len(raw),"unknown")
+                      if layout=="unknown":
+                          raise ValueError("unrecognized length")
+                      pixels=b"".join(map(lookup.__getitem__,raw))[:total]
+                      missing=max(0,total-len(pixels))
+                      pixels+=bytes(missing)
+                      compressor=zlib.compressobj(6)
+                      compressed=bytearray()
+                      for y in range(height+1):
+                          compressed.extend(compressor.compress(b"\x00"+pixels[y*width:(y+1)*width]))
+                      compressed.extend(compressor.flush())
+                      png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height+1,8,0,0,0,0))+chunk(b"IDAT",compressed)+chunk(b"IEND",b"")
+                      (out/(mid+".png")).write_bytes(png)
+                      w.writerow([mid,width,height,layout,len(raw),missing,pixels.count(255),"rendered"])
+                  except Exception as e:
+                      w.writerow([mid,"","","","","","",str(e)])
+          PY
+
+      - name: Audit map spawn battle and gathering coordinates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          records=json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text(encoding="utf-8"))["records"]
+          dims={r["map_id"]:r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
+          counts=collections.Counter()
+          with Path("work/report/all-map-coordinate-audit.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","kind","index","x","y","direct_status","nearest_walkable_distance_squared","scaled_status"])
+              for r in records:
+                  mid=str(r["id"])
+                  d=dims.get(mid,{})
+                  try:
+                      width,height=int(d["width"]),int(d["height"])
+                      raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                  except (KeyError,ValueError,OSError):
+                      counts["maps_missing_mask"]+=1
+                      continue
+                  counts["maps_audited"]+=1
+                  def bit(x,y):
+                      if not (0<=x<=width and 0<=y<=height):
+                          return "outside"
+                      i=y*width+x
+                      if i//8>=len(raw):
+                          return "missing_bits"
+                      return "walkable" if raw[i//8]&(1<<(i%8)) else "blocked"
+                  points=[]
+                  if r.get("safeX") is not None and r.get("safeY") is not None:
+                      points.append(("safe",0,r["safeX"],r["safeY"]))
+                  for field in ("plBattle","plProduct"):
+                      for n,p in enumerate(str(r.get(field) or "").split("|"),1):
+                          if not p: continue
+                          pair=p.split(",")
+                          if len(pair)!=2:
+                              counts[field+"_malformed"]+=1
+                              continue
+                          points.append((field,n,*pair))
+                  for kind,n,x,y in points:
+                      try:
+                          x,y=int(x),int(y)
+                      except (ValueError,TypeError):
+                          counts[kind+"_malformed"]+=1
+                          continue
+                      status=bit(x,y)
+                      nearest=0 if status=="walkable" else ""
+                      if status=="blocked":
+                          candidates=[dx*dx+dy*dy for dx in range(-20,21) for dy in range(-20,21) if dx*dx+dy*dy<=400 and bit(x+dx,y+dy)=="walkable"]
+                          if candidates: nearest=min(candidates)
+                      try:
+                          scaled=bit(round(x*width/int(r["width"])),round(y*height/int(r["height"])))
+                      except (ValueError,TypeError,ZeroDivisionError,KeyError):
+                          scaled="unknown"
+                      counts[kind+"_"+status]+=1
+                      w.writerow([mid,kind,n,x,y,status,nearest,scaled])
+          Path("work/report/all-map-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
+      - name: Audit NPC positions against original collision masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          npcs=json.loads(Path("docs/database/game_data/TBL_NPC.json").read_text(encoding="utf-8"))["records"]
+          dims={r["map_id"]:r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
+          cache={}
+          counts=collections.Counter()
+          with Path("work/report/all-npc-coordinate-audit.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["npc_id","name","map_id","type","subtype","x","y","status","nearest_walkable_distance_squared"])
+              for n in npcs:
+                  mid=str(n.get("posMapId",""))
+                  x,y=n.get("posX"),n.get("posY")
+                  nearest=""
+                  try:
+                      x,y=int(x),int(y)
+                      if mid not in cache:
+                          d=dims[mid]
+                          cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(mid+".bin")).read_bytes())
+                      width,height,raw=cache[mid]
+                      def bit(x,y):
+                          if not (0<=x<=width and 0<=y<=height): return "outside"
+                          i=y*width+x
+                          if i//8>=len(raw): return "missing_bits"
+                          return "walkable" if raw[i//8]&(1<<(i%8)) else "blocked"
+                      status=bit(x,y)
+                      if status=="walkable": nearest=0
+                      elif status=="blocked":
+                          candidates=[dx*dx+dy*dy for dx in range(-20,21) for dy in range(-20,21) if dx*dx+dy*dy<=400 and bit(x+dx,y+dy)=="walkable"]
+                          if candidates: nearest=min(candidates)
+                  except (KeyError,OSError): status="map_mask_unavailable"
+                  except (TypeError,ValueError): status="invalid_coordinate_or_dimension"
+                  counts[status]+=1
+                  w.writerow([n.get("id"),n.get("name"),mid,n.get("type"),n.get("subType"),x,y,status,nearest])
+          Path("work/report/all-npc-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
+      - name: Audit world portal links and arrival collision coordinates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          def records(name):
+              return json.loads(Path("docs/database/game_data/"+name+".json").read_text(encoding="utf-8"))["records"]
+          maps={int(r["id"]):r for r in records("TBL_MAP")}
+          items={int(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE")}
+          templates={int(r["id"]):r for r in records("TBL_SCENEITEM_TEMPLATE")}
+          def num(v):
+              try: return int(v)
+              except (ValueError,TypeError): return 0
+          portal_template_ids={int(r["id"]) for r in templates.values() if num(r.get("type"))==3 and num(r.get("kind"))==20} | {38}
+          dims={int(r["map_id"]):r for r in csv.DictReader(Path("work/report/all-map-dimension-validation.csv").open())}
+          restored={(3471,44):3472,(3472,21):3471,(1723,2001):1728,(1728,2002):1723}
+          cache={}
+          counts=collections.Counter()
+          def bit(mid,x,y):
+              try:
+                  if mid not in cache:
+                      d=dims[mid]
+                      cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(str(mid)+".bin")).read_bytes())
+                  width,height,raw=cache[mid]
+              except (KeyError,ValueError,OSError): return "mask_unavailable"
+              if not (0<=x<=width and 0<=y<=height): return "outside"
+              i=y*width+x
+              if i//8>=len(raw): return "missing_bits"
+              return "walkable" if raw[i//8]&(1<<(i%8)) else "blocked"
+          def dest(gid,r):
+              return num(r.get("from") or r.get("From")) or restored.get((gid,num(r.get("posMapId"))),0)
+          def arrival(p,limit):
+              t=p+100
+              if t>=limit: t=p-100
+              return max(0,min(t,limit-1))
+          with Path("work/report/all-portal-coordinate-audit.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","template_id","map_id","x","y","source_status","destination_id","destination_map","link_status","destination_status","arrival_x","arrival_y","arrival_status","reciprocal"])
+              for gid,r in items.items():
+                  tid=num(r.get("tid"))
+                  t=templates.get(tid,{})
+                  if tid not in portal_template_ids: continue
+                  mid,x,y=map(num,(r.get("posMapId"),r.get("posX"),r.get("posY")))
+                  source=bit(mid,x,y)
+                  did=dest(gid,r)
+                  target=items.get(did)
+                  dm=dx=dy=ax=ay=""
+                  ds=ars=rec=""
+                  link="missing_destination" if not did else "destination_not_found"
+                  if target:
+                      dm,dx,dy=map(num,(target.get("posMapId"),target.get("posX"),target.get("posY")))
+                      ds=bit(dm,dx,dy)
+                      rec=dest(did,target)==gid
+                      m=maps.get(dm,{})
+                      mw,mh=num(m.get("width")),num(m.get("height"))
+                      link="resolved" if mw>0 and mh>0 else "destination_map_unavailable"
+                      if link=="resolved":
+                          ax,ay=arrival(dx,mw),arrival(dy,mh)
+                          ars=bit(dm,ax,ay)
+                  counts["portals"]+=1
+                  counts["source_"+source]+=1
+                  counts[link]+=1
+                  if ars: counts["arrival_"+ars]+=1
+                  w.writerow([gid,tid,mid,x,y,source,did,dm,link,ds,ax,ay,ars,rec])
+          Path("work/report/all-portal-coordinate-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
+      - name: Identify reciprocal portal recovery candidates
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,unicodedata,collections
+          from pathlib import Path
+          def records(name):
+              return json.loads(Path("docs/database/game_data/"+name+".json").read_text(encoding="utf-8"))["records"]
+          def norm(s):
+              return unicodedata.normalize("NFC",str(s or "")).strip().casefold()
+          maps={str(r["id"]):r for r in records("TBL_MAP")}
+          templates={str(r["id"]) for r in records("TBL_SCENEITEM_TEMPLATE") if str(r.get("type"))=="3" and str(r.get("kind"))=="20"} | {"38"}
+          portals={str(r["id"]):r for r in records("TBL_SCENEITEM_INSTANCE") if str(r.get("tid")) in templates}
+          audit={r["gate_id"]:r for r in csv.DictReader(Path("work/report/all-portal-coordinate-audit.csv").open())}
+          counts=collections.Counter()
+          with Path("work/report/portal-recovery-candidates.csv").open("w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","source_map","portal_name","target_maps","reciprocal_candidates","classification","existing_destination","source_collision"])
+              for gid,r in portals.items():
+                  mid=str(r.get("posMapId"))
+                  name=norm(r.get("name"))
+                  source_name=norm(maps.get(mid,{}).get("name"))
+                  targets=[k for k,v in maps.items() if k!=mid and name and norm(v.get("name"))==name]
+                  back=[k for k,v in portals.items() if str(v.get("posMapId")) in targets and source_name and norm(v.get("name"))==source_name]
+                  status="unique_reciprocal_candidate" if len(targets)==len(back)==1 else "ambiguous" if len(targets)>1 or len(back)>1 else "no_reciprocal" if targets else "no_named_map"
+                  counts[status]+=1
+                  a=audit.get(gid,{})
+                  w.writerow([gid,mid,r.get("name"),"|".join(targets),"|".join(back),status,a.get("destination_id"),a.get("source_status")])
+          Path("work/report/portal-recovery-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
+      - name: Validate reciprocal candidate arrival masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections
+          from pathlib import Path
+          def read(name):
+              return list(csv.DictReader(Path("work/report/"+name+".csv").open()))
+          candidates={r["gate_id"]:r for r in read("portal-recovery-candidates")}
+          portals={r["gate_id"]:r for r in read("all-portal-coordinate-audit")}
+          dims={r["map_id"]:r for r in read("all-map-dimension-validation")}
+          maps={str(r["id"]):r for r in json.loads(Path("docs/database/game_data/TBL_MAP.json").read_text())["records"]}
+          cache={}
+          counts=collections.Counter()
+          def bit(mid,x,y):
+              try:
+                  if mid not in cache:
+                      d=dims[mid]
+                      cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(mid+".bin")).read_bytes())
+                  w,h,b=cache[mid]
+              except (KeyError,ValueError,OSError): return "mask_unavailable"
+              if not (0<=x<=w and 0<=y<=h): return "outside"
+              i=y*w+x
+              return "missing_bits" if i//8>=len(b) else "walkable" if b[i//8]&(1<<(i%8)) else "blocked"
+          def arrival(p,limit):
+              t=p+100
+              if t>=limit: t=p-100
+              return max(0,min(t,limit-1))
+          with Path("work/report/portal-candidate-arrivals.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","candidate_id","mutual_unique","existing_destination","destination_map","arrival_x","arrival_y","arrival_status","nearest_walkable_x","nearest_walkable_y"])
+              for gid,r in candidates.items():
+                  if r["classification"]!="unique_reciprocal_candidate": continue
+                  did=r["reciprocal_candidates"]
+                  reverse=candidates.get(did,{})
+                  mutual=reverse.get("classification")=="unique_reciprocal_candidate" and reverse.get("reciprocal_candidates")==gid
+                  target=portals.get(did,{})
+                  mid=target.get("map_id","")
+                  ax=ay=nx=ny=""
+                  status="destination_unavailable"
+                  try:
+                      mw,mh=int(maps[mid]["width"]),int(maps[mid]["height"])
+                      if mw<=0 or mh<=0: raise ValueError("invalid dimensions")
+                      ax,ay=arrival(int(target["x"]),mw),arrival(int(target["y"]),mh)
+                      status=bit(mid,ax,ay)
+                      if status=="blocked":
+                          near=[(dx*dx+dy*dy,ax+dx,ay+dy) for dx in range(-20,21) for dy in range(-20,21) if dx*dx+dy*dy<=400 and bit(mid,ax+dx,ay+dy)=="walkable"]
+                          if near: _,nx,ny=min(near)
+                  except (KeyError,ValueError): pass
+                  counts["candidates"]+=1
+                  counts["mutual_unique" if mutual else "not_mutual_unique"]+=1
+                  counts["arrival_"+status]+=1
+                  w.writerow([gid,did,mutual,r["existing_destination"],mid,ax,ay,status,nx,ny])
+          Path("work/report/portal-candidate-arrival-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
+      - name: Recover portal visual SWF frame bounds
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,hashlib,zlib,struct
+          from pathlib import Path
+          out=Path("work/portal-visuals")
+          out.mkdir(exist_ok=True)
+          with Path("work/report/portal-visual-bounds.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["template_id","logical_path","hash","status","xmin_px","xmax_px","ymin_px","ymax_px","detail"])
+              for n,tid in enumerate((38,98,99,100,101),1):
+                  logical=f"resource/item/SITEM_SPAWN_{n:06d}.swf"
+                  digest=hashlib.md5(logical.encode()).hexdigest()
+                  p=Path("frontend/s/res")/digest
+                  try:
+                      raw=p.read_bytes()
+                      (out/f"{tid}.swf").write_bytes(raw)
+                      if raw[:3]==b"CWS": body=zlib.decompress(raw[8:])
+                      elif raw[:3]==b"FWS": body=raw[8:]
+                      else: raise ValueError("unsupported SWF signature")
+                      if len(body)+8!=struct.unpack_from("<I",raw,4)[0]: raise ValueError("SWF length mismatch")
+                      bits="".join(f"{v:08b}" for v in body[:20])
+                      nbits=int(bits[:5],2)
+                      if not 1<=nbits<=31 or len(bits)<5+4*nbits: raise ValueError("invalid RECT")
+                      values=[]
+                      for i in range(4):
+                          v=int(bits[5+i*nbits:5+(i+1)*nbits],2)
+                          if v&(1<<(nbits-1)): v-=1<<nbits
+                          values.append(v/20)
+                      w.writerow([tid,logical,digest,"frame_bounds_recovered",*values,"stage RECT only; not actual sprite hit area"])
+                  except (OSError,ValueError,zlib.error,struct.error) as e:
+                      w.writerow([tid,logical,digest,"unverified","","","","",str(e)])
+          PY
+
+      - name: Compare portal frame rectangles with collision masks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,math,collections
+          from pathlib import Path
+          report=Path("work/report")
+          def read(n): return list(csv.DictReader((report/(n+".csv")).open()))
+          bounds={r["template_id"]:r for r in read("portal-visual-bounds") if r["status"]=="frame_bounds_recovered"}
+          dims={r["map_id"]:r for r in read("all-map-dimension-validation")}
+          cache={}
+          counts=collections.Counter()
+          with (report/"portal-frame-collision-audit.csv").open("w",newline="") as f:
+              writer=csv.writer(f)
+              writer.writerow(["gate_id","map_id","template_id","anchor_status","frame_status","sampled_pixels","walkable_pixels","nearest_x","nearest_y"])
+              for r in read("all-portal-coordinate-audit"):
+                  mid,tid=r["map_id"],r["template_id"]
+                  x,y=int(r["x"]),int(r["y"])
+                  total=walk=0
+                  nearest=None
+                  status="unavailable"
+                  try:
+                      b=bounds[tid]
+                      if mid not in cache:
+                          d=dims[mid]
+                          cache[mid]=(int(d["width"]),int(d["height"]),(Path("work/all-map-masks")/(mid+".bin")).read_bytes())
+                      width,height,raw=cache[mid]
+                      for py in range(max(0,y+math.ceil(float(b["ymin_px"]))),min(height,y+math.ceil(float(b["ymax_px"]))-1)+1):
+                          for px in range(max(0,x+math.ceil(float(b["xmin_px"]))),min(width-1,x+math.ceil(float(b["xmax_px"]))-1)+1):
+                              i=py*width+px
+                              if i//8>=len(raw): continue
+                              total+=1
+                              if raw[i//8]&(1<<(i%8)):
+                                  walk+=1
+                                  candidate=((px-x)**2+(py-y)**2,px,py)
+                                  if nearest is None or candidate<nearest: nearest=candidate
+                      status="frame_has_walkable_pixels" if walk else "frame_no_walkable_pixels" if total else "frame_outside_or_missing"
+                  except (KeyError,ValueError,OSError): pass
+                  counts[status]+=1
+                  counts[r["source_status"]+"__"+status]+=1
+                  writer.writerow([r["gate_id"],mid,tid,r["source_status"],status,total,walk,nearest[1] if nearest else "",nearest[2] if nearest else ""])
+          (report/"portal-frame-collision-summary.json").write_text(json.dumps(dict(counts),indent=2)+"\n")
+          PY
+
+      - name: Investigate blocked candidate arrivals
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,math
+          from pathlib import Path
+          report=Path("work/report")
+          def read(n): return list(csv.DictReader((report/(n+".csv")).open()))
+          dims={r["map_id"]:r for r in read("all-map-dimension-validation")}
+          with (report/"portal-blocked-arrival-alternatives.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","map_id","arrival_x","arrival_y","radius","nearest_x","nearest_y","distance","status"])
+              for r in read("portal-candidate-arrivals"):
+                  if r["arrival_status"]!="blocked": continue
+                  mid=r["destination_map"]
+                  x,y=int(r["arrival_x"]),int(r["arrival_y"])
+                  d=dims[mid]
+                  width,height=int(d["width"]),int(d["height"])
+                  raw=(Path("work/all-map-masks")/(mid+".bin")).read_bytes()
+                  for radius in (20,50,100,200):
+                      best=None
+                      for py in range(max(0,y-radius),min(height,y+radius)+1):
+                          for px in range(max(0,x-radius),min(width-1,x+radius)+1):
+                              dist=(px-x)**2+(py-y)**2
+                              if dist>radius**2 or (best and dist>best[0]): continue
+                              i=py*width+px
+                              if i//8<len(raw) and raw[i//8]&(1<<(i%8)):
+                                  v=(dist,px,py)
+                                  if best is None or v<best: best=v
+                      w.writerow([r["gate_id"],mid,x,y,radius,best[1] if best else "",best[2] if best else "",math.sqrt(best[0]) if best else "","candidate_only" if best else "none"])
+          PY
+
+      - name: Crosscheck original SQL portal destinations
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,collections,re
+          from pathlib import Path
+          report=Path("work/report")
+          seed=Path("supabase/seeds/data_tbl_sceneitem_instance.sql").read_text(encoding="utf-8")
+          rows={}
+          errors=[]
+          for line in seed.splitlines():
+              if not line.lstrip().startswith("("): continue
+              m=re.fullmatch(r"\s*\((.*)\)[,;]?\s*",line)
+              if not m:
+                  errors.append(line[:100])
+                  continue
+              fields=next(csv.reader([m[1]],quotechar="'",skipinitialspace=True))
+              if len(fields)!=15:
+                  errors.append(line[:100])
+                  continue
+              rows[fields[0]]=fields
+          candidates={r["gate_id"]:r for r in csv.DictReader((report/"portal-recovery-candidates.csv").open())}
+          counts=collections.Counter()
+          with (report/"portal-sql-crosscheck.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["gate_id","sql_destination","inferred_destination","fallback_destination","classification"])
+              for r in csv.DictReader((report/"all-portal-coordinate-audit.csv").open()):
+                  gid=r["gate_id"]
+                  row=rows.get(gid)
+                  sql=row[11] if row else ""
+                  inferred=candidates.get(gid,{}).get("reciprocal_candidates","")
+                  fallback=r["destination_id"]
+                  if not row: status="seed_row_missing"
+                  elif sql in ("0","NULL",""): status="seed_destination_missing"
+                  elif sql not in rows: status="seed_target_missing"
+                  elif inferred and sql!=inferred: status="seed_inference_conflict"
+                  elif inferred==sql: status="seed_inference_agree"
+                  else: status="seed_destination_only"
+                  counts[status]+=1
+                  w.writerow([gid,sql,inferred,fallback,status])
+          (report/"portal-sql-crosscheck-summary.json").write_text(json.dumps({"parsed_rows":len(rows),"parse_errors":len(errors),"counts":dict(counts),"error_examples":errors[:10]},indent=2)+"\n")
+          PY
+
+      - name: Inventory orphan map references and candidate collision resources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,csv,hashlib,collections
+          from pathlib import Path
+          base=Path("docs/database/game_data")
+          maps={str(r["id"]) for r in json.loads((base/"TBL_MAP.json").read_text())["records"]}
+          counts=collections.Counter()
+          with Path("work/report/orphan-map-references.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["table","record_id","field","map_id"])
+              for table,fields in {"TBL_NPC":["posMapId"],"TBL_SCENEITEM_INSTANCE":["posMapId"],"TBL_MAP_CELL":["mid"],"TBL_MAP_CREATURE":["mid"]}.items():
+                  for r in json.loads((base/(table+".json")).read_text())["records"]:
+                      for field in fields:
+                          mid=str(r.get(field,""))
+                          if mid not in maps and mid not in ("","0","-1","None"):
+                              counts[mid]+=1
+                              w.writerow([table,r.get("id"),field,mid])
+          with Path("work/report/orphan-map-resource-candidates.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","references","assumed_resource_path","hash","exists","signature"])
+              for mid,count in sorted(counts.items()):
+                  if not mid.isdecimal() or int(mid)>999999: continue
+                  logical=f"resource/scene/SCENE_FOLDER_{int(mid):06d}/MAP_HIT_NEW.swf"
+                  digest=hashlib.md5(logical.encode()).hexdigest()
+                  p=Path("frontend/s/res")/digest
+                  w.writerow([mid,count,logical,digest,p.is_file(),p.read_bytes()[:3].hex() if p.is_file() else ""])
+          PY
+
+      - name: Inventory orphan map tile resources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,json,hashlib,collections
+          from pathlib import Path
+          base=Path("docs/database/game_data")
+          rows=json.loads((base/"TBL_MAP_CELL.json").read_text())["records"]
+          maps={str(r["id"]) for r in json.loads((base/"TBL_MAP.json").read_text())["records"]}
+          groups=collections.defaultdict(list)
+          for r in rows:
+              if str(r["mid"]) not in maps: groups[str(r["mid"])].append(r)
+          with Path("work/report/orphan-map-tile-assets.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["map_id","resource_code","count","logical_path","hash","exists","signature"])
+              for mid,items in sorted(groups.items()):
+                  for code,count in collections.Counter(str(r["resCode"]) for r in items).items():
+                      n=int(code)
+                      ext,rem=divmod(n,10**12)
+                      word1,rem=divmod(rem,10**9)
+                      word2,tail=divmod(rem,10**6)
+                      if ext!=2 or word1!=40 or word2 not in (50,60):
+                          w.writerow([mid,code,count,"","","","unsupported_code"])
+                          continue
+                      kind={50:"DESERT",60:"FOREST"}[word2]
+                      logical=f"resource/tile/TILE_{kind}_{tail:06d}.swf"
+                      digest=hashlib.md5(logical.encode()).hexdigest()
+                      p=Path("frontend/s/res")/digest
+                      w.writerow([mid,code,count,logical,digest,p.is_file(),p.read_bytes()[:3].hex() if p.is_file() else ""])
+          PY
+
+      - name: Preserve recovered orphan tile assets and measure frame bounds
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv,zlib,struct
+          from pathlib import Path
+          report=Path("work/report")
+          out=Path("work/orphan-tile-assets")
+          out.mkdir(exist_ok=True)
+          seen=set()
+          with (report/"orphan-tile-frame-bounds.csv").open("w",newline="") as f:
+              w=csv.writer(f)
+              w.writerow(["resource_code","status","xmin","xmax","ymin","ymax","detail"])
+              for r in csv.DictReader((report/"orphan-map-tile-assets.csv").open()):
+                  code=r["resource_code"]
+                  if code in seen: continue
+                  seen.add(code)
+                  if r["exists"]!="True":
+                      w.writerow([code,"missing","","","","","cache file unavailable"])
+                      continue
+                  try:
+                      raw=(Path("frontend/s/res")/r["hash"]).read_bytes()
+                      body=zlib.decompress(raw[8:]) if raw[:3]==b"CWS" else raw[8:] if raw[:3]==b"FWS" else None
+                      if body is None or len(body)+8!=struct.unpack_from("<I",raw,4)[0]: raise ValueError("invalid SWF")
+                      bits="".join(f"{v:08b}" for v in body[:20])
+                      n=int(bits[:5],2)
+                      if not 1<=n<=31 or len(bits)<5+4*n: raise ValueError("invalid RECT")
+                      vals=[]
+                      for i in range(4):
+                          v=int(bits[5+i*n:5+(i+1)*n],2)
+                          vals.append((v-(1<<n) if v&(1<<(n-1)) else v)/20)
+                      (out/(code+".swf")).write_bytes(raw)
+                      w.writerow([code,"recovered",*vals,"stage bounds only"])
+                  except (OSError,ValueError,zlib.error,struct.error) as e:
+                      w.writerow([code,"invalid","","","","",str(e)])
+          PY
+
+      - name: Export recovered tile graphics using FFDec
+        shell: bash
+        run: |
+          mkdir -p work/orphan-tile-export
+          FFDEC_JAR="$(find work/ffdec -name ffdec.jar -print -quit)"
+          printf 'resource_code,exit_code,exported_files\n' > work/report/orphan-tile-export-summary.csv
+          shopt -s nullglob
+          for asset in work/orphan-tile-assets/*.swf; do
+            code="$(basename "$asset" .swf)"
+            dest="work/orphan-tile-export/$code"
+            mkdir -p "$dest"
+            rc=0
+            timeout 120 java -Xmx2g -jar "$FFDEC_JAR" -export frame,image,shape,sprite "$dest" "$asset" > "work/report/tile-$code-ffdec.log" 2>&1 || rc=$?
+            count="$(find "$dest" -type f | wc -l)"
+            printf '%s,%s,%s\n' "$code" "$rc" "$count" >> work/report/orphan-tile-export-summary.csv
+          done
+
+      - name: Upload diagnostic evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: map1-collision-ffdec-diagnostic
+          path: |
+            work/report
+            work/all-map-masks
+            work/all-map-previews
+            work/portal-visuals
+            work/orphan-tile-assets
+            work/orphan-tile-export
+            work/export
+            work/map1
+            work/map1-export
+            work/map1-pcode-export
+            work/map1-class-export
+            work/map1-class-pcode-export
+            work/map1-binarydata-export
+            work/map1-mask-decompressed.bin
+            work/map1-mask-preview.png
+            work/report/map1-coordinate-crosscheck.txt
+            work/report/map1-coordinate-transform-check.txt
+            work/report/map1-reachability.txt
+            work/report/map1-original-astar-validation.txt
+            work/report/map1-mask-analysis.txt
+            work/map1-symbolclass-export
+            work/map1-fla-export
+            work/map1-all-export
+          if-no-files-found: error
+          retention-days: 14
