@@ -33,6 +33,38 @@ func (h *Handler) observeCollision(mapID,x,y int) {
  if known && !walkable {h.logger.Debug("Collision observation: blocked destination",zap.Int("map_id",mapID),zap.Int("x",x),zap.Int("y",y))}
 }
 
+
+func (h *Handler) observeRoute(mapID int, route interface{}) {
+ if h.collisionRegistry == nil || route == nil { return }
+ var points [][]int
+ switch v := route.(type) {
+ case [][]int:
+  points = v
+ case []interface{}:
+  for _, raw := range v {
+   switch p := raw.(type) {
+   case []interface{}:
+    if len(p)>=2 { x,xok:=p[0].(float64); y,yok:=p[1].(float64); if xok&&yok { points=append(points,[]int{int(x),int(y)}) } }
+   case []int:
+    if len(p)>=2 { points=append(points,p) }
+   }
+  }
+ }
+ for i:=1;i<len(points);i++ {
+  a,b:=points[i-1],points[i]
+  if len(a)<2 || len(b)<2 { continue }
+  dx,dy:=b[0]-a[0],b[1]-a[1]
+  steps:=max(absInt(dx),absInt(dy))
+  if steps>4096 { h.logger.Debug("Collision route observation skipped: segment too long",zap.Int("map_id",mapID),zap.Int("steps",steps)); continue }
+  for step:=0;step<=steps;step++ {
+   x,y:=a[0],a[1]
+   if steps>0 { x+=dx*step/steps; y+=dy*step/steps }
+   h.observeCollision(mapID,x,y)
+  }
+ }
+}
+func absInt(v int) int { if v<0{return -v}; return v }
+
 func (h *Handler) UpdatePosition(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 2 {
 		return nil, pkgerrors.ErrInvalidArgs
@@ -174,6 +206,7 @@ func (h *Handler) UpdatePositionRun(ctx *rtmp.RPCContext, args []interface{}) (i
 	}
 
 	h.observeCollision(currentMapID,x,y)
+	h.observeRoute(currentMapID,route)
 	pos := character.Position{MapID: currentMapID, X: x, Y: y, Direction: 0}
 	if err := h.charService.UpdatePosition(ctx.Context, characterID, pos); err != nil {
 		return nil, err
