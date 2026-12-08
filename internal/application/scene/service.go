@@ -84,6 +84,11 @@ func (s *Service) setFlyingState(characterID int64, flying bool) bool {
 	return true
 }
 
+// IsCharacterFlying reports the server-side transient flight state.
+func (s *Service) IsCharacterFlying(characterID int64) bool {
+	return s.isCharacterFlying(characterID)
+}
+
 func (s *Service) isCharacterFlying(characterID int64) bool {
 	s.flyingMu.RLock()
 	defer s.flyingMu.RUnlock()

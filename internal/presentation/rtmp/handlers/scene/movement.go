@@ -119,7 +119,9 @@ func (h *Handler) UpdatePosition(ctx *rtmp.RPCContext, args []interface{}) (inte
 		currentMapID = char.MapID
 	}
 
-	h.observeCollision(currentMapID,x,y)
+	if h.collisionRegistry != nil && h.sceneService != nil && !h.sceneService.IsCharacterFlying(characterID) {
+		h.observeCollision(currentMapID, x, y)
+	}
 	pos := character.Position{MapID: currentMapID, X: x, Y: y, Direction: dir}
 	if err := h.charService.UpdatePosition(ctx.Context, characterID, pos); err != nil {
 		return nil, err
@@ -205,8 +207,10 @@ func (h *Handler) UpdatePositionRun(ctx *rtmp.RPCContext, args []interface{}) (i
 		currentMapID = char.MapID
 	}
 
-	h.observeCollision(currentMapID,x,y)
-	h.observeRoute(currentMapID,route)
+	if h.collisionRegistry != nil && h.sceneService != nil && !h.sceneService.IsCharacterFlying(characterID) {
+		h.observeCollision(currentMapID, x, y)
+		h.observeRoute(currentMapID, route)
+	}
 	pos := character.Position{MapID: currentMapID, X: x, Y: y, Direction: 0}
 	if err := h.charService.UpdatePosition(ctx.Context, characterID, pos); err != nil {
 		return nil, err
