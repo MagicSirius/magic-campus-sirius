@@ -62,6 +62,9 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 
 	data, canPlay, autoPlay := secretTreasureHuntInitialPayload(state)
 	h.sendActivityCallback(ctx, "onGetData", data, canPlay, autoPlay)
+	if treasureCompletionGameplayEnabled() && !secretTreasureHuntTestModeEnabled() {
+		h.scheduleSTHPenalty(ctx, charID, state)
+	}
 	h.logger.Info("getSecretTreasureHuntData: sent Secret Treasure Hunt state",
 		zap.Uint32("conn_id", ctx.ConnID), zap.Int64("character_id", charID))
 	return nil, nil
