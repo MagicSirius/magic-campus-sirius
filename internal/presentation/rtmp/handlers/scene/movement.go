@@ -26,6 +26,13 @@ const (
 	flyingEquipPosition = 14
 )
 
+// observeCollision records blocked destinations without changing gameplay.
+func (h *Handler) observeCollision(mapID,x,y int) {
+ if h.collisionRegistry == nil {return}
+ walkable,known:=h.collisionRegistry.Lookup(mapID,x,y)
+ if known && !walkable {h.logger.Debug("Collision observation: blocked destination",zap.Int("map_id",mapID),zap.Int("x",x),zap.Int("y",y))}
+}
+
 func (h *Handler) UpdatePosition(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
 	if len(args) < 2 {
 		return nil, pkgerrors.ErrInvalidArgs
@@ -80,6 +87,7 @@ func (h *Handler) UpdatePosition(ctx *rtmp.RPCContext, args []interface{}) (inte
 		currentMapID = char.MapID
 	}
 
+	h.observeCollision(currentMapID,x,y)
 	pos := character.Position{MapID: currentMapID, X: x, Y: y, Direction: dir}
 	if err := h.charService.UpdatePosition(ctx.Context, characterID, pos); err != nil {
 		return nil, err
@@ -165,6 +173,7 @@ func (h *Handler) UpdatePositionRun(ctx *rtmp.RPCContext, args []interface{}) (i
 		currentMapID = char.MapID
 	}
 
+	h.observeCollision(currentMapID,x,y)
 	pos := character.Position{MapID: currentMapID, X: x, Y: y, Direction: 0}
 	if err := h.charService.UpdatePosition(ctx.Context, characterID, pos); err != nil {
 		return nil, err
