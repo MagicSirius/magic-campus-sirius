@@ -71,6 +71,7 @@ import (
 	appwarsprite "mcgame-server/internal/application/warsprite"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/gamedata"
+ "mcgame-server/internal/domain/collision"
 	"mcgame-server/internal/infrastructure/adminhttp"
 	"mcgame-server/internal/infrastructure/cache"
 	"mcgame-server/internal/infrastructure/config"
@@ -171,6 +172,14 @@ func main() {
 }
 
 func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) {
+ if os.Getenv("MCGAME_COLLISION_LOAD") == "1" {
+  registry, err := collision.LoadSWFCatalog(os.DirFS("collision"), "catalog.json", os.DirFS("frontend/s/res"))
+  if err != nil { log.Warn("Collision catalog unavailable; movement unchanged", zap.Error(err)) } else {
+   _, known := registry.Lookup(1,1000,1000)
+   log.Info("Collision catalog diagnostic load complete", zap.Bool("map1_present",known))
+  }
+ }
+
 	authDb, err := postgres.NewDatabase(cfg.AuthDatabase, log)
 	if err != nil {
 		log.Fatal("Failed to connect to auth database", zap.Error(err))
