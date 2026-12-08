@@ -5,6 +5,7 @@ package statfeature
 import (
 	"encoding/json"
 	"strconv"
+	"time"
 
 	domainitem "mcgame-server/internal/domain/item"
 	domainfeature "mcgame-server/internal/domain/statfeature"
@@ -265,9 +266,10 @@ func BuildLoginBlobs(featureStates map[string]map[string]interface{}, progressio
 
 	soulBag, soulExp, soulChip, crystalSid := buildSoulBagJSON(progression)
 
-	prsInfo := buildPRSInfoJSON(featureStates[domainfeature.FeaturePRS])
+	prsState := filterExpiredPRSLoginState(featureStates[domainfeature.FeaturePRS], time.Now().UnixMilli())
+	prsInfo := buildPRSInfoJSON(prsState)
 	prsUseId := 0
-	if state := featureStates[domainfeature.FeaturePRS]; len(state) > 0 {
+	if state := prsState; len(state) > 0 {
 		if v, ok := intValue(state["useId"]); ok {
 			prsUseId = v
 		}
@@ -313,4 +315,26 @@ type LoginBlobs struct {
 	PetPVEData    string
 	PetTalentInfo string
 	PetStoneBag   string
+}
+
+ // filterExpiredPRSLoginState keeps login wire fields consistent without mutating stored state.
+func filterExpiredPRSLoginState(state map[string]interface{}, nowMs int64) map[string]interface{} {
+	out := cloneMap(state)
+	limited := cloneMap(stateValueAsMap(state, "actLimitObj"))
+	for key, raw := range limited {
+		expiry, ok := intValue(raw)
+		if !ok || int64(expiry) <= nowMs {
+			delete(limited, key)
+			id, err := strconv.Atoi(key)
+			if err != nil { continue }
+			sid, _ := intValue(out["useSid"])
+			useID, _ := intValue(out["useId"])
+			if sid == id || useID == id {
+				out["useSid"] = 0
+				out["useId"] = 0
+			}
+		}
+	}
+	out["actLimitObj"] = limited
+	return out
 }
