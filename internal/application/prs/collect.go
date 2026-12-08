@@ -160,7 +160,7 @@ func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, 
 	if err != nil {
 		return nil, nil, err
 	}
-	char, err := s.loadChar(ctx, charID)
+	char, err := s.loadEligibleChar(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
