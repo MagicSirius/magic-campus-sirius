@@ -105,6 +105,21 @@ func (s *Service) chipTableID(chipID int) int {
 func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []ChipReward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.txRunner == nil {
+		return s.FreeCollectLocked(ctx, charID)
+	}
+	var state *State
+	var rewards []ChipReward
+	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
+		var err error
+		state, rewards, err = s.FreeCollectLocked(ctx, charID)
+		return err
+	})
+	if err != nil { return nil, nil, err }
+	return state, rewards, nil
+}
+
+func (s *Service) FreeCollectLocked(ctx context.Context, charID int64) (*State, []ChipReward, error) {
 
 	if _, total := s.drawPool(); total <= 0 {
 		return nil, nil, ErrNoChipPool
@@ -152,6 +167,21 @@ func (s *Service) GoldCollectThree(ctx context.Context, charID int64) (*State, [
 func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, guaranteeOne bool) (*State, []ChipReward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.txRunner == nil {
+		return s.goldCollectLocked(ctx, charID, cost, qty, guaranteeOne)
+	}
+	var state *State
+	var rewards []ChipReward
+	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
+		var err error
+		state, rewards, err = s.goldCollectLocked(ctx, charID, cost, qty, guaranteeOne)
+		return err
+	})
+	if err != nil { return nil, nil, err }
+	return state, rewards, nil
+}
+
+func (s *Service) goldCollectLocked(ctx context.Context, charID int64, cost, qty int, guaranteeOne bool) (*State, []ChipReward, error) {
 
 	if _, total := s.drawPool(); total <= 0 {
 		return nil, nil, ErrNoChipPool
@@ -201,8 +231,10 @@ func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, 
 	if err := s.commitCollection(ctx, charID, char, int64(cost), 0, qty*soulStonesPerCollection, misses*soulCrystalsPerMiss, state); err != nil {
 		return nil, nil, err
 	}
+	if s.txRunner != nil && s.pmExpService == nil { return nil, nil, fmt.Errorf("prs: diamond experience service unavailable") }
 	if s.pmExpService != nil {
 		if _, err := s.pmExpService.ChangePMExp(ctx, charID, int64(cost)); err != nil {
+			if s.txRunner != nil { return nil, nil, fmt.Errorf("prs: grant diamond experience: %w", err) }
 			s.logger.Error("prs: failed to grant diamond experience", zap.Int64("char_id", charID), zap.Int("gold_spent", cost), zap.Error(err))
 		}
 	}
@@ -235,6 +267,7 @@ func (s *Service) commitCollection(ctx context.Context, charID int64, char *doma
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		*char = original
+		if s.txRunner != nil { return err }
 		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
 			s.logger.Error("prs: failed to roll back collection currencies after state save failure",
 				zap.Int64("char_id", charID), zap.Error(rollbackErr))
