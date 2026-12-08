@@ -207,6 +207,8 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("STHCancelTrip", h.STHCancelTrip)
 	dispatcher.Register("friendSecTreaHuntJiechu", h.FriendSecTreaHuntJiechu)
 	h.registerLegacyActivityBacklogHandlers(dispatcher)
+	dispatcher.Register("SecretTreasureHuntGo", h.SecretTreasureHuntGo)
+	dispatcher.Register("SecretTreasureHuntGoXY", h.SecretTreasureHuntGoXY)
 }
 
 func (h *Handler) characterID(ctx *rtmp.RPCContext, method string) (string, int64, error) {
