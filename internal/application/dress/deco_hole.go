@@ -66,6 +66,7 @@ type DecoHoleService struct {
 	logger      *zap.Logger
 	rng         *rand.Rand
 	rngMu       sync.Mutex
+	transaction func(context.Context, int64, func(context.Context) error) error
 }
 
 type decoHoleGameData interface {
@@ -126,7 +127,27 @@ type DecoHoleLevelResult struct {
 	DecoSilverAfter int64
 }
 
+func (s *DecoHoleService) SetTransactionRunner(run func(context.Context, int64, func(context.Context) error) error) {
+	s.transaction = run
+}
+
 func (s *DecoHoleService) AddDecoHoleLevel(ctx context.Context, charID int64, position int) (*DecoHoleLevelResult, error) {
+	if s.transaction == nil {
+		return s.addDecoHoleLevel(ctx, charID, position)
+	}
+	var result *DecoHoleLevelResult
+	err := s.transaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.addDecoHoleLevel(txCtx, charID, position)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *DecoHoleService) addDecoHoleLevel(ctx context.Context, charID int64, position int) (*DecoHoleLevelResult, error) {
 	if position < decoHolePositionMin || position > decoHolePositionMax {
 		return nil, ErrDecoHoleInvalidPosition
 	}
