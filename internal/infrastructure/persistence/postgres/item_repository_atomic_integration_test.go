@@ -9,6 +9,7 @@ import (
 	"time"
 
 	domainitem "mcgame-server/internal/domain/item"
+	"mcgame-server/internal/domain/statfeature"
 	pkgerrors "mcgame-server/pkg/errors"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -343,5 +344,35 @@ func TestItemRepositoryMoves_ReuseOuterTransaction(t *testing.T) {
 		equippedItemID != 7200 {
 		t.Fatalf("nested operations escaped outer rollback: item1=(%d,%d), item2=(%d,%d), pet=%d",
 			firstSlotType, firstSlotIndex, secondSlotType, secondSlotIndex, equippedItemID)
+	}
+}
+
+func TestDecoHoleFeatureState_PostgresRollback(t *testing.T) {
+	pool, ctx := openDisposablePostgres(t)
+	setupItemSlotSchema(t, pool, ctx,
+		"create table player.characters (id bigint primary key, mithril bigint not null, bound_silver bigint not null)",
+		"insert into player.characters values (9301, 100, 100)",
+		"create table player.deco_test_state (cid bigint primary key, state jsonb not null check (state <> '{}'::jsonb))",
+		"create function player.upsert_character_feature_state(bigint, text, jsonb) returns boolean language sql as 'insert into player.deco_test_state values ($1, $3) on conflict (cid) do update set state = excluded.state returning true'",
+	)
+	db := &Database{pool: pool, logger: zap.NewNop()}
+	repo := &StatFeatureRepository{db: db}
+	err := db.RunInCharacterTransaction(ctx, 9301, func(txCtx context.Context) error {
+		if _, err := exec(txCtx, pool, "update player.characters set mithril = 90, bound_silver = 80 where id = 9301"); err != nil {
+			return err
+		}
+		return repo.UpsertCharacterFeatureState(txCtx, &statfeature.CharacterFeatureState{
+			CharacterID: 9301, FeatureKey: statfeature.FeatureDecoHole, State: map[string]any{},
+		})
+	})
+	if err == nil {
+		t.Fatal("expected database constraint failure")
+	}
+	var mithril, silver int
+	if err := pool.QueryRow(ctx, "select mithril, bound_silver from player.characters where id = 9301").Scan(&mithril, &silver); err != nil {
+		t.Fatal(err)
+	}
+	if mithril != 100 || silver != 100 {
+		t.Fatalf("rollback lost balances: %d, %d", mithril, silver)
 	}
 }
