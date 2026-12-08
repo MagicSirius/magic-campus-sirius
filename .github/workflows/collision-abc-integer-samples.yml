@@ -1,0 +1,49 @@
+name: Collision ABC integer samples
+on:
+  pull_request:
+    paths:
+      - .github/workflows/collision-abc-integer-samples.yml
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p report
+          python3 - <<'PY'
+          import sys, struct, json
+          sys.path.insert(0,"scripts")
+          from audit_collision_binary import inflate
+          from audit_collision_resources import inventory, ROOT
+          result = {}
+          for digest in sorted({m["resource"] for m in inventory()["maps"]}):
+              raw = (ROOT/"frontend/s/res"/digest).read_bytes()
+              body = inflate(raw[8:]) if raw[:3]==b"CWS" else raw[8:]
+              pos = (5+4*(body[0]>>3)+7)//8+4
+              abc = []
+              while pos+2<=len(body):
+                  tag = struct.unpack_from("<H",body,pos)[0]
+                  pos+=2
+                  n=tag&63
+                  if n==63:
+                      n=struct.unpack_from("<I",body,pos)[0]
+                      pos+=4
+                  if pos+n>len(body): raise ValueError("truncated tag")
+                  if tag>>6 in (72,82):
+                      data=body[pos:pos+n]
+                      if tag>>6==82: data=data[data.index(b"\x00",4)+1:]
+                      abc.append(data.hex())
+                  pos+=n
+                  if tag>>6==0: break
+              result[digest]=abc
+          with open("report/abc.json","w") as f: json.dump(result,f,indent=2)
+          print("ABC resources:",sum(bool(v) for v in result.values()))
+          for digest in ("4081417bc8ccedcb4dadcdacc73615f4","90fbbaa2845fcc0d8a08ce85ebd6ca31","45740e3fc447249799d9dfd230bf0119","d43c93f903485ff0444b2825f2a7a108"):
+              print("ABC sample:",digest,result[digest])
+          assert len(result)==122
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collision-abc-integer-samples
+          path: report
