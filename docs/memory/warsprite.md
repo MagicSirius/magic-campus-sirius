@@ -217,3 +217,15 @@ No game code, production data, or deployment changed in this investigation.
 ## Lezi archive availability check — 2026-12-08
 
 Located the previously uploaded /client202011.zip in the Library and inspected it without running the installer. It is a 77.5 MB ZIP containing only setup.exe and xmhsetup.msi. MSI metadata identifies it as “MCClient” / “Magic Campus Mini Browser” (Funcity, versioned client installer), not a raw game-data export or source repository. Therefore it cannot directly provide the Lezi TBL_QUEST_AWARD / TBL_CREATURE_LOOT / activity reward tables without installing/running the client and allowing it to download additional resources. No installer was executed. The original Lezi acquisition distribution remains unverified.
+
+
+## Activity/event reward cross-check — 2026-12-08
+
+- The activity registry seed (`supabase/seeds/data_tbl_activity.sql`) has activity id 61, key/name `WarSprite`, enabled, priority 2, level 80. This establishes that the client has a registered WarSprite activity entry; it does not establish any currency reward.
+- `ActivityCanvas.as` routes `GamePredef.WAR_SPRITE` to `ViewManager.PANEL_WAR_BATTLE` (view id 958). The registered activity therefore opens a battle/event panel, not the WarSprite progression/upgrade panel. The panel implementation/resource is not present in the repository snapshot searched, so its actual reward logic remains unknown.
+- `TBL_FEAST` contains 32 seasonal-feast rows and no `warSprite`/`battleSprite` keys or wallet-currency reward references. Its `aw` values are ordinary reward IDs, not proof of wallet currency grants.
+- `TBL_DIARY` contains 44 daily-activity task definitions; no WarSprite/BattleSprite currency keys or grant records are present. Daily activity points are separate from these wallet currencies.
+- Rechecked `TBL_QUEST_AWARD` (1,437 rows): the only literal 229/230 occurrences are primary keys 229/230 for quest 1221, with `type=29` ordinary item rewards (item 50 ×5 and item 267 ×10). They are not wallet currency grants.
+- Rechecked `TBL_CREATURE_LOOT` (1,669 rows): occurrences of 229/230 appear as creature IDs, quest IDs, or ordinary item template IDs under `type=29`; no reward row uses `type=35` with `itemId=229` or `230`.
+
+Conclusion: the Sirius-exported static quest, creature-loot, feast, and diary catalogs do not identify an original source of either stone. Activity id 61 is a plausible intended acquisition loop, but without the missing panel/resource or original server-side reward definition, assigning quantities or activating drops would be speculative. No code, game data, or production changes were made.
