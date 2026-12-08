@@ -2,6 +2,8 @@ package treasurehunt
 
 import (
 	"context"
+	"crypto/rand"
+	"math/big"
 	"fmt"
 )
 
@@ -35,6 +37,23 @@ func resolveSupportedStop(state *State) error {
 	}
 	if event == 3 && r.Reward == nil {
 		return state.ResolvePathRoll(r.ID, event)
+	}
+	// Sirius rule: uniform transfer to an interior cell other than the landing cell.
+	if event == 11 && r.Reward == nil {
+		if !state.CanPlay || state.PenaltyType != 0 || state.PenaltyID != "" {
+			return fmt.Errorf("treasure hunt: movement blocked")
+		}
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(BoardCellCount-3)))
+		if err != nil {
+			return err
+		}
+		destination := int(n.Int64()) + 2
+		if destination >= r.Destination {
+			destination++
+		}
+		state.AtGridNum = destination
+		state.PendingRoll = nil
+		return state.Validate()
 	}
 	// Record 15 (callback 13) returns the token to the start.
 	if event == 15 && r.Reward == nil {
