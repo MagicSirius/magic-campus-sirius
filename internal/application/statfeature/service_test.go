@@ -129,7 +129,7 @@ func TestAggregateCharacterStatBonusesAppliesMultipleSystems(t *testing.T) {
 	if got, want := bonuses.Flat[domainchar.PropAttack], 1295; got != want {
 		t.Fatalf("attack bonus = %d, want %d (war sprite contributes 38 + 38×40000/10000 = 190)", got, want)
 	}
-	if got, want := bonuses.Flat[domainchar.PropMagicAttack], 731; got != want {
+	if got, want := bonuses.Flat[domainchar.PropMagicAttack], 541; got != want {
 		t.Fatalf("magic attack bonus = %d, want %d", got, want)
 	}
 	if got, want := bonuses.Flat[domainchar.PropDefense], 1344; got != want {

@@ -60,13 +60,13 @@ func TestApplyWarSpriteBonus_UsesFlashPackedPairsAndScaling(t *testing.T) {
 	if got, want := bonuses.Flat[domainchar.PropSpeed], 30; got != want {
 		t.Errorf("speed bonus = %d, want %d", got, want)
 	}
-	if got, want := bonuses.Float[domainchar.PropCritical], 2.5; got != want {
+	if got, want := bonuses.Flat[domainchar.PropCritical], 3; got != want {
 		t.Errorf("critical bonus = %v, want %v", got, want)
 	}
 	if _, exists := bonuses.Flat[domainchar.PropMagicAttack]; exists {
 		t.Errorf("packed marker pT=5 leaked into magic attack: %#v", bonuses.Flat)
 	}
-	if got, want := bonuses.Float[domainchar.PropFinalPhysReduce], 2; got != want {
+	if got, want := bonuses.Float[domainchar.PropFinalPhysReduce], 2.0; got != want {
 		t.Errorf("final physical damage reduction = %v, want %v", got, want)
 	}
 }

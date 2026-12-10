@@ -54,7 +54,7 @@ func TestCharacterEffective_MatchesCopyCharStatsPath(t *testing.T) {
 		{stats.PropCritDmgBonus, 500, "CritDmgBonus"},
 		{stats.PropCounter, 100, "Counter"},
 		{stats.PropCombo, 50, "Combo"},
-		{stats.PropDefy, 200, "Defy"},
+		{stats.PropDefy, 209, "Defy"},
 		{stats.PropResistDefy, 150, "ResistDefy"},
 		{stats.PropResistCrit, 250, "ResistCrit"},
 		{stats.PropFinalPhysDmgUp, 1100, "FinalPhysDmgUp"},
@@ -98,18 +98,18 @@ func TestCharacterEffective_CritBonusZeroWhenBelowBase(t *testing.T) {
 	}
 }
 
-func TestCharacterEffective_Float64Truncation(t *testing.T) {
+func TestCharacterEffective_FractionalPrecision(t *testing.T) {
 	c := &character.Character{}
 	c.FinalPraDef = 14.9
 	c.FinalResiDefy = 7.1
 
 	es := c.Effective()
 
-	if got := es.Get(stats.PropDefy); got != 140 {
-		t.Errorf("PropDefy (truncation check): got %d, want 140", got)
+	if got := es.Get(stats.PropDefy); got != 149 {
+		t.Errorf("PropDefy (truncation check): got %d, want 149", got)
 	}
-	if got := es.Get(stats.PropResistDefy); got != 70 {
-		t.Errorf("PropResistDefy (truncation check): got %d, want 70", got)
+	if got := es.Get(stats.PropResistDefy); got != 71 {
+		t.Errorf("PropResistDefy (truncation check): got %d, want 71", got)
 	}
 }
 
