@@ -11,6 +11,7 @@ import (
 	"math/rand"
 
 	"mcgame-server/internal/domain/skill"
+	"mcgame-server/internal/domain/stats"
 )
 
 const (
@@ -57,12 +58,16 @@ func criticalDamageMultiplier(totalOrBonus int) float64 {
 }
 
 func CalculateDamage(attacker, defender *Participant, sk *skill.SkillTemplate) *DamageResult {
+	return calculateDamageWithRoll(attacker, defender, sk, rand.Float64)
+}
+
+func calculateDamageWithRoll(attacker, defender *Participant, sk *skill.SkillTemplate, roll func() float64) *DamageResult {
 	result := &DamageResult{}
 
 	dodgeChance := float64(defender.Dodge-attacker.Hit) / 100.0
 	dodgeChance = clampFloat(dodgeChance, 0, MaxDodgeChance)
 
-	if rand.Float64() < dodgeChance {
+	if roll() < dodgeChance {
 		result.IsMiss = true
 		result.Damage = 0
 		return result
@@ -86,11 +91,11 @@ func CalculateDamage(attacker, defender *Participant, sk *skill.SkillTemplate) *
 
 	var penetration float64
 	if isMagic {
-		penetration = float64(attacker.PraMagDef) / 100.0
+		penetration = legacyPreciseRate(attacker, stats.PropMagDefy, attacker.PraMagDef, 0)
 	} else {
-		penetration = float64(attacker.PraDef) / 100.0
+		penetration = legacyPreciseRate(attacker, stats.PropDefy, attacker.PraDef, 0)
 	}
-	resiDefy := clampFloat(float64(defender.ResiDefy)/100.0, 0, MaxResiDefyPercent)
+	resiDefy := clampFloat(legacyPreciseRate(defender, stats.PropResistDefy, defender.ResiDefy, 0), 0, MaxResiDefyPercent)
 	effectivePen := penetration * (1.0 - resiDefy)
 
 	effectiveDef := defense * (1.0 - effectivePen)
@@ -103,26 +108,26 @@ func CalculateDamage(attacker, defender *Participant, sk *skill.SkillTemplate) *
 	damage := baseDamage * reduction
 
 	if isMagic {
-		enhPct := float64(attacker.EnhMagicHurt) / 100.0
+		enhPct := legacyPreciseRate(attacker, stats.PropFinalMagDmgUp, attacker.EnhMagicHurt, stats.PerMille)
 		damage *= (1.0 + enhPct)
 	} else {
-		enhPct := float64(attacker.EnhPhyHurt) / 100.0
+		enhPct := legacyPreciseRate(attacker, stats.PropFinalPhysDmgUp, attacker.EnhPhyHurt, stats.PerMille)
 		damage *= (1.0 + enhPct)
 	}
 
 	if isMagic {
-		redPct := clampFloat(float64(defender.ReduceHurt2)/100.0, 0, MaxReduceHurtPercent)
+		redPct := clampFloat(legacyPreciseReduction(defender, stats.PropMagDmgCut, stats.PropFinalMagDmgDown, defender.ReduceHurt2), 0, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
 	} else {
-		redPct := clampFloat(float64(defender.ReduceHurt1)/100.0, 0, MaxReduceHurtPercent)
+		redPct := clampFloat(legacyPreciseReduction(defender, stats.PropPhysDmgCut, stats.PropFinalPhysDmgDown, defender.ReduceHurt1), 0, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
 	}
 
 	critChance := float64(attacker.Critical) / 100.0
-	critResist := float64(defender.ResiCritical) / 100.0
+	critResist := legacyPreciseRate(defender, stats.PropResistCrit, defender.ResiCritical, 0)
 	effectiveCritChance := clampFloat(critChance-critResist, 0, MaxCritChance)
 
-	if rand.Float64() < effectiveCritChance {
+	if roll() < effectiveCritChance {
 		result.IsCritical = true
 		critMultiplier := criticalDamageMultiplier(attacker.CriticalDmg)
 		damage *= critMultiplier
@@ -135,7 +140,7 @@ func CalculateDamage(attacker, defender *Participant, sk *skill.SkillTemplate) *
 	elemMod := getElementModifier(attacker.Element, defender.Element)
 	damage *= elemMod
 
-	variance := 0.9 + rand.Float64()*0.2
+	variance := 0.9 + roll()*0.2
 	damage *= variance
 
 	result.Damage = int(math.Round(damage))
@@ -294,6 +299,10 @@ func CalculateDamageWithPosition(attacker, defender *Participant, sk *skill.Skil
 }
 
 func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.SkillTemplate, accuracyModifier float64) *DamageResult {
+	return calculateDamageWithAccuracyWithRoll(attacker, defender, sk, accuracyModifier, rand.Float64)
+}
+
+func calculateDamageWithAccuracyWithRoll(attacker, defender *Participant, sk *skill.SkillTemplate, accuracyModifier float64, roll func() float64) *DamageResult {
 	result := &DamageResult{}
 
 	dodgeChance := float64(defender.Dodge-attacker.Hit) / 100.0
@@ -302,7 +311,7 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 	}
 	dodgeChance = clampFloat(dodgeChance, 0, MaxDodgeChance)
 
-	if rand.Float64() < dodgeChance {
+	if roll() < dodgeChance {
 		result.IsMiss = true
 		result.Damage = 0
 		return result
@@ -326,11 +335,11 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 
 	var penetration float64
 	if isMagic {
-		penetration = float64(attacker.PraMagDef) / 100.0
+		penetration = legacyPreciseRate(attacker, stats.PropMagDefy, attacker.PraMagDef, 0)
 	} else {
-		penetration = float64(attacker.PraDef) / 100.0
+		penetration = legacyPreciseRate(attacker, stats.PropDefy, attacker.PraDef, 0)
 	}
-	resiDefy := clampFloat(float64(defender.ResiDefy)/100.0, 0, MaxResiDefyPercent)
+	resiDefy := clampFloat(legacyPreciseRate(defender, stats.PropResistDefy, defender.ResiDefy, 0), 0, MaxResiDefyPercent)
 	effectivePen := penetration * (1.0 - resiDefy)
 
 	effectiveDef := defense * (1.0 - effectivePen)
@@ -343,26 +352,26 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 	damage := baseDamage * reduction
 
 	if isMagic {
-		enhPct := float64(attacker.EnhMagicHurt) / 100.0
+		enhPct := legacyPreciseRate(attacker, stats.PropFinalMagDmgUp, attacker.EnhMagicHurt, stats.PerMille)
 		damage *= (1.0 + enhPct)
 	} else {
-		enhPct := float64(attacker.EnhPhyHurt) / 100.0
+		enhPct := legacyPreciseRate(attacker, stats.PropFinalPhysDmgUp, attacker.EnhPhyHurt, stats.PerMille)
 		damage *= (1.0 + enhPct)
 	}
 
 	if isMagic {
-		redPct := clampFloat(float64(defender.ReduceHurt2)/100.0, 0, MaxReduceHurtPercent)
+		redPct := clampFloat(legacyPreciseReduction(defender, stats.PropMagDmgCut, stats.PropFinalMagDmgDown, defender.ReduceHurt2), 0, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
 	} else {
-		redPct := clampFloat(float64(defender.ReduceHurt1)/100.0, 0, MaxReduceHurtPercent)
+		redPct := clampFloat(legacyPreciseReduction(defender, stats.PropPhysDmgCut, stats.PropFinalPhysDmgDown, defender.ReduceHurt1), 0, MaxReduceHurtPercent)
 		damage *= (1.0 - redPct)
 	}
 
 	critChance := float64(attacker.Critical) / 100.0
-	critResist := float64(defender.ResiCritical) / 100.0
+	critResist := legacyPreciseRate(defender, stats.PropResistCrit, defender.ResiCritical, 0)
 	effectiveCritChance := clampFloat(critChance-critResist, 0, MaxCritChance)
 
-	if rand.Float64() < effectiveCritChance {
+	if roll() < effectiveCritChance {
 		result.IsCritical = true
 		critMultiplier := criticalDamageMultiplier(attacker.CriticalDmg)
 		damage *= critMultiplier
@@ -375,7 +384,7 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 	elemMod := getElementModifier(attacker.Element, defender.Element)
 	damage *= elemMod
 
-	variance := 0.9 + rand.Float64()*0.2
+	variance := 0.9 + roll()*0.2
 	damage *= variance
 
 	result.Damage = int(math.Round(damage))
@@ -515,4 +524,25 @@ func clampFloat(v, min, max float64) float64 {
 		return max
 	}
 	return v
+}
+
+// Preserve effective rate precision in the legacy damage formula.
+func legacyPreciseRate(p *Participant, id stats.PropID, fallback int, offset int64) float64 {
+	if p.EffStats.Get(stats.PropHP) > 0 {
+		if value, ok := p.EffStats.All()[id]; ok {
+			return float64(value-offset) / float64(stats.PerMille)
+		}
+	}
+	return float64(fallback) / 100
+}
+
+// Apply distinct reduction channels once in the legacy formula.
+func legacyPreciseReduction(p *Participant, cut, final stats.PropID, fallback int) float64 {
+	if p.EffStats.Get(stats.PropHP) > 0 {
+		values := p.EffStats.All()
+		if value, ok := values[cut]; ok {
+			return float64(value+values[final]) / float64(stats.PerMille)
+		}
+	}
+	return float64(fallback) / 100
 }

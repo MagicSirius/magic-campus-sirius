@@ -243,16 +243,35 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 	effective.Set(stats.PropSpeed, int64(computed.Speed))
 	effective.Set(stats.PropCombo, int64(computed.Combo)*10)
 	effective.Set(stats.PropCritRate, int64(computed.Critical)*10)
-	effective.Set(stats.PropDefy, int64(computed.PraDef)*10)
-	effective.Set(stats.PropResistDefy, int64(computed.ResiDefy)*10)
-	effective.Set(stats.PropResistCrit, int64(computed.ResiCritical)*10)
-	effective.Set(stats.PropPhysDmgCut, int64(apply(15, participant.ReduceHurt1))*10)
-	effective.Set(stats.PropMagDmgCut, int64(apply(16, participant.ReduceHurt2))*10)
-	effective.Set(stats.PropFinalPhysDmgUp, stats.PerMille+int64(computed.EnhPhyHurt)*10)
-	effective.Set(stats.PropFinalMagDmgUp, stats.PerMille+int64(computed.EnhMagicHurt)*10)
-	effective.Set(stats.PropFinalPhysDmgDown, int64(computed.ReduceHurt1)*10)
-	effective.Set(stats.PropFinalMagDmgDown, int64(computed.ReduceHurt2)*10)
+	// Preserve fractional base attributes and apply modifiers once.
+	baseStats := participant.EffStats.All()
+	rateBase := func(id stats.PropID, fallback int64) int64 {
+		if value, ok := baseStats[id]; ok {
+			return value
+		}
+		return fallback
+	}
+	applyRate := func(id stats.PropID, propID int, fallback int64) int64 {
+		value := float64(rateBase(id, fallback))/10 + flat[propID]
+		value += value * percent[propID] / 100
+		return max(0, int64(math.Round(value*10)))
+	}
+
+	effective.Set(stats.PropDefy, applyRate(stats.PropDefy, 14, int64(participant.PraDef)*10))
+	effective.Set(stats.PropMagDefy, rateBase(stats.PropMagDefy, int64(participant.PraMagDef)*10))
+	effective.Set(stats.PropResistDefy, applyRate(stats.PropResistDefy, 61, int64(participant.ResiDefy)*10))
+	effective.Set(stats.PropResistCrit, applyRate(stats.PropResistCrit, 31, int64(participant.ResiCritical)*10))
+	effective.Set(stats.PropPhysDmgCut, applyRate(stats.PropPhysDmgCut, 15, int64(participant.ReduceHurt1)*10))
+	effective.Set(stats.PropMagDmgCut, applyRate(stats.PropMagDmgCut, 16, int64(participant.ReduceHurt2)*10))
+	effective.Set(stats.PropFinalPhysDmgUp, max(0, rateBase(stats.PropFinalPhysDmgUp, stats.PerMille+int64(participant.EnhPhyHurt)*10)+int64(math.Round((flat[62]+percent[62])*10))))
+	effective.Set(stats.PropFinalMagDmgUp, max(0, rateBase(stats.PropFinalMagDmgUp, stats.PerMille+int64(participant.EnhMagicHurt)*10)+int64(math.Round((flat[63]+percent[63])*10))))
+	effective.Set(stats.PropFinalPhysDmgDown, rateBase(stats.PropFinalPhysDmgDown, 0))
+	effective.Set(stats.PropFinalMagDmgDown, rateBase(stats.PropFinalMagDmgDown, 0))
 	for propID := 17; propID <= 68; propID++ {
+		switch propID {
+		case 31, 61, 62, 63:
+			continue
+		}
 		if propID >= 21 && propID <= 22 || propID >= 24 && propID <= 29 || propID >= 33 && propID <= 33 || propID >= 35 && propID <= 51 {
 			continue
 		}
