@@ -19,7 +19,7 @@ func (s *Service) ReserveRollAtomic(ctx context.Context, charID int64, kind stri
 		return nil, fmt.Errorf("treasure hunt: atomic roll repository unavailable")
 	}
 	return repo.MutateTreasureHuntState(ctx, charID, func(state *State) error {
-		if err := state.ApplyDailyReset(now); err != nil {
+		if err := prepareDailyEdition(state, now); err != nil {
 			return err
 		}
 		roll, err := state.ReserveRoll(kind, selected)
@@ -41,6 +41,10 @@ func (s *Service) ReserveRollAtomic(ctx context.Context, charID int64, kind stri
 			period, open := ActivePeriod(now, anchor)
 			if !open {
 				return fmt.Errorf("treasure hunt: event period closed")
+			}
+
+			if state.BoardPeriodKey != period.Key {
+				return fmt.Errorf("treasure hunt: previous edition unresolved")
 			}
 
 			state.PendingRoll.PeriodKey = period.Key

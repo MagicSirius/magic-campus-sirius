@@ -31,3 +31,32 @@ func RollBelongsToPeriod(
 		reserved.Before(period.EndsAt) &&
 		!reserved.After(now)
 }
+
+// PrepareEdition preserves earned rewards and daily dice.
+func (s *State) PrepareEdition(period EventPeriod) bool {
+	if period.Key == "" ||
+		s.BoardPeriodKey == period.Key {
+		return false
+	}
+
+	// Preserve earned rewards and unresolved rolls.
+	if s.CompletionID != "" ||
+		s.CompletionReward != nil ||
+		s.PendingRoll != nil {
+		return false
+	}
+
+	s.AtGridNum = 1
+	s.SettledRollID = ""
+	s.HaveGo = []int{}
+	s.NullGridMapData = map[int]int{}
+	s.PenaltyType = 0
+	s.PenaltyID = ""
+	s.PenaltyExpiresAt = ""
+	s.HelpRequest = nil
+	s.Play = false
+	s.CanPlay = true
+	s.BoardPeriodKey = period.Key
+
+	return true
+}

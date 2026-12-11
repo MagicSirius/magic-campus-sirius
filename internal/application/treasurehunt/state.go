@@ -20,6 +20,8 @@ const (
 )
 
 type State struct {
+	BoardPeriodKey string `json:"sthBoardPeriodKey,omitempty"`
+
 	SettledRollID string `json:"-"`
 
 	PenaltyExpiresAt string          `json:"sthPenaltyExpiresAt,omitempty"`
@@ -109,6 +111,7 @@ func (s *State) ToMap() map[string]interface{} {
 		haveGo[i] = cell
 	}
 	return map[string]interface{}{
+		"sthBoardPeriodKey":   s.BoardPeriodKey,
 		"atGridNum":           s.AtGridNum,
 		"ptSZnum":             s.PTSZNum,
 		"xySZnum":             s.XYSZNum,
@@ -137,6 +140,7 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	if value, ok := raw["atGridNum"]; ok {
 		s.AtGridNum = intValue(value)
 	}
+	s.BoardPeriodKey, _ = raw["sthBoardPeriodKey"].(string)
 	s.PTSZNum = intValue(raw["ptSZnum"])
 	s.XYSZNum = intValue(raw["xySZnum"])
 	s.AllSZBuyNum = intValue(raw["allSZBuyNum"])

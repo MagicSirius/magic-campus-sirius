@@ -68,6 +68,7 @@ import (
 	appstoneseal "mcgame-server/internal/application/stoneseal"
 	apptitle "mcgame-server/internal/application/title"
 	apptrade "mcgame-server/internal/application/trade"
+	apptreasurehunt "mcgame-server/internal/application/treasurehunt"
 	appwarsprite "mcgame-server/internal/application/warsprite"
 	domainchar "mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/collision"
@@ -293,6 +294,40 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemService.SetGameDataManager(gameDataManager)
 	itemService.SetTitleService(titleService)
 	statFeatureRepo := postgres.NewStatFeatureRepository(gameDb)
+
+	if strings.EqualFold(
+		strings.TrimSpace(os.Getenv(
+			"SIRIUS_SECRET_TREASURE_HUNT_ENABLED",
+		)), "true",
+	) {
+		sthCtx, sthCancel := context.WithCancel(ctx)
+
+		sthScheduler := apptreasurehunt.NewScheduler(
+			statFeatureRepo,
+			time.Minute,
+			func(err error) {
+				log.Error(
+					"Secret treasure hunt finalization failed",
+					zap.Error(err),
+				)
+			},
+		)
+
+		sthDone := make(chan struct{})
+
+		go func() {
+			defer close(sthDone)
+			sthScheduler.Run(sthCtx)
+		}()
+
+		defer func() {
+			sthCancel()
+			<-sthDone
+		}()
+
+		log.Info("Secret treasure hunt scheduler started")
+	}
+
 	statFeatureService := appstatfeature.NewService(statFeatureRepo, log)
 	statFeatureService.SetGameDataManager(gameDataManager)
 	itemService.SetCharacterBonusProvider(statFeatureService)
