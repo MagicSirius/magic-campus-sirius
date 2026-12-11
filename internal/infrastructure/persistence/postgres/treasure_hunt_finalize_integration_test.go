@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"testing"
 	"time"
 )
@@ -185,5 +186,53 @@ func TestTreasureHuntRankingFinalization(t *testing.T) {
 			winner, elapsed, err)
 	}
 
+	sink := &sthAchievementTestSink{
+		ranks:    make(map[int64]int),
+		finishes: make(map[int64]int),
+	}
+
+	for i := 0; i < 2; i++ {
+		if err := repo.ReconcileTreasureHuntAchievements(ctx, sink); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if len(sink.ranks) != 10 {
+		t.Fatalf("expected 10 ranked characters, got %d", len(sink.ranks))
+	}
+
+	if sink.ranks[99112] != 1 || sink.ranks[99103] != 10 {
+		t.Fatalf("incorrect score rankings: %v", sink.ranks)
+	}
+
+	if len(sink.finishes) != 12 {
+		t.Fatalf("expected 12 completed characters, got %d", len(sink.finishes))
+	}
+
+	if sink.finishes[99101] != 101 || sink.finishes[99112] != 112 {
+		t.Fatalf("incorrect finish times: %v", sink.finishes)
+	}
+
+	t.Log("Achievement reconciliation validated")
+
 	t.Log("Both rankings validated: top 10 and idempotency")
+}
+
+type sthAchievementTestSink struct {
+	ranks    map[int64]int
+	finishes map[int64]int
+}
+
+func (s *sthAchievementTestSink) OnSecretTreasureHuntScoreRanked(
+	ctx context.Context, charID int64, rank int,
+) error {
+	s.ranks[charID] = rank
+	return nil
+}
+
+func (s *sthAchievementTestSink) OnSecretTreasureHuntFinished(
+	ctx context.Context, charID int64, elapsed int,
+) error {
+	s.finishes[charID] = elapsed
+	return nil
 }

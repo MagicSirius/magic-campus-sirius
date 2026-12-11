@@ -295,39 +295,6 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	itemService.SetTitleService(titleService)
 	statFeatureRepo := postgres.NewStatFeatureRepository(gameDb)
 
-	if strings.EqualFold(
-		strings.TrimSpace(os.Getenv(
-			"SIRIUS_SECRET_TREASURE_HUNT_ENABLED",
-		)), "true",
-	) {
-		sthCtx, sthCancel := context.WithCancel(ctx)
-
-		sthScheduler := apptreasurehunt.NewScheduler(
-			statFeatureRepo,
-			time.Minute,
-			func(err error) {
-				log.Error(
-					"Secret treasure hunt finalization failed",
-					zap.Error(err),
-				)
-			},
-		)
-
-		sthDone := make(chan struct{})
-
-		go func() {
-			defer close(sthDone)
-			sthScheduler.Run(sthCtx)
-		}()
-
-		defer func() {
-			sthCancel()
-			<-sthDone
-		}()
-
-		log.Info("Secret treasure hunt scheduler started")
-	}
-
 	statFeatureService := appstatfeature.NewService(statFeatureRepo, log)
 	statFeatureService.SetGameDataManager(gameDataManager)
 	itemService.SetCharacterBonusProvider(statFeatureService)
@@ -386,6 +353,48 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	achievementService.SetNotifier(rtmpServer)
 	achievementService.SetGlobalNotifier(rtmpServer)
 	achievementService.SetCharacterNameResolver(characterRepo)
+
+	if strings.EqualFold(
+		strings.TrimSpace(os.Getenv(
+			"SIRIUS_SECRET_TREASURE_HUNT_ENABLED",
+		)), "true",
+	) {
+		sthCtx, sthCancel := context.WithCancel(ctx)
+
+		sthScheduler := apptreasurehunt.NewScheduler(
+			statFeatureRepo,
+			time.Minute,
+			func(err error) {
+				log.Error(
+					"Secret treasure hunt finalization failed",
+					zap.Error(err),
+				)
+			},
+		)
+
+		sthScheduler.WithReconciler(
+			func(reconcileCtx context.Context) error {
+				return statFeatureRepo.ReconcileTreasureHuntAchievements(
+					reconcileCtx,
+					achievementService,
+				)
+			},
+		)
+
+		sthDone := make(chan struct{})
+
+		go func() {
+			defer close(sthDone)
+			sthScheduler.Run(sthCtx)
+		}()
+
+		defer func() {
+			sthCancel()
+			<-sthDone
+		}()
+
+		log.Info("Secret treasure hunt scheduler started")
+	}
 	rtmpServer.SetPlayerCache(playerCache)
 	rtmpServer.SetChatLinkResolver(chatfmt.NewGameDataLinkResolver(gameDataManager, itemRepo))
 

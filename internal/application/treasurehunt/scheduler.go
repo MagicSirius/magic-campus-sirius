@@ -14,6 +14,8 @@ type PeriodFinalizer interface {
 }
 
 type Scheduler struct {
+	reconcile func(context.Context) error
+
 	repo     PeriodFinalizer
 	interval time.Duration
 	onError  func(error)
@@ -35,6 +37,13 @@ func NewScheduler(
 	}
 }
 
+func (s *Scheduler) WithReconciler(
+	reconcile func(context.Context) error,
+) *Scheduler {
+	s.reconcile = reconcile
+	return s
+}
+
 func (s *Scheduler) Tick(
 	ctx context.Context,
 	now time.Time,
@@ -45,9 +54,15 @@ func (s *Scheduler) Tick(
 		)
 	}
 
-	return s.repo.FinalizeExpiredTreasureHuntPeriods(
-		ctx, now,
-	)
+	if err := s.repo.FinalizeExpiredTreasureHuntPeriods(ctx, now); err != nil {
+		return err
+	}
+
+	if s.reconcile != nil {
+		return s.reconcile(ctx)
+	}
+
+	return nil
 }
 
 func (s *Scheduler) Run(ctx context.Context) {
