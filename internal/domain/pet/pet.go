@@ -603,6 +603,24 @@ func (p *Pet) ToDTO() map[string]interface{} {
 
 	prop["state"] = state
 
+	// Display final equipment bonuses without modifying combat properties.
+	for key, bonusKey := range map[string]string{
+		"finalHit":            "runeHit",
+		"finalDodge":          "runeDodge",
+		"finalCritical":       "runeCritical",
+		"finalRebornRate":     "runeDeathImmune",
+		"finalDebuffSuccRate": "runeDebuffHit",
+		"finalReduceHurt1":    "reduceHurt1",
+		"finalReduceHurt2":    "reduceHurt2",
+		"finalEnhPhyHurt":     "enhPhyHurt",
+		"finalEnhMagicHurt":   "enhMagicHurt",
+	} {
+		bonus := p.equipmentBonuses.Final[bonusKey]
+		if bonus != 0 {
+			prop[key] = petStatNumberValue(prop[key]) + bonus
+		}
+	}
+
 	dto["property"] = prop
 
 	// Potential Info (PI) Block
