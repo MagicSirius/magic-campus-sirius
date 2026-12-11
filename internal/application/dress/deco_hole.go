@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"mcgame-server/internal/application/activity"
 	"strconv"
 	"sync"
 	"time"
@@ -60,13 +61,14 @@ type charRepoForDeco interface {
 }
 
 type DecoHoleService struct {
-	featureRepo featureStateRepo
-	charRepo    charRepoForDeco
-	gameDataMgr decoHoleGameData
-	logger      *zap.Logger
-	rng         *rand.Rand
-	rngMu       sync.Mutex
-	transaction func(context.Context, int64, func(context.Context) error) error
+	pmExpService DecoPMExperienceGrantor
+	featureRepo  featureStateRepo
+	charRepo     charRepoForDeco
+	gameDataMgr  decoHoleGameData
+	logger       *zap.Logger
+	rng          *rand.Rand
+	rngMu        sync.Mutex
+	transaction  func(context.Context, int64, func(context.Context) error) error
 }
 
 type decoHoleGameData interface {
@@ -101,9 +103,13 @@ func (s *DecoHoleService) loadState(ctx context.Context, charID int64) (*DecoHol
 		if st == nil || st.FeatureKey != domainfeature.FeatureDecoHole {
 			continue
 		}
-		return decodeDecoHoleState(charID, st.State), nil
+		state := decodeDecoHoleState(charID, st.State)
+		s.normalizeShowLevels(state)
+		return state, nil
 	}
-	return s.bootstrapState(charID), nil
+	state := s.bootstrapState(charID)
+	s.normalizeShowLevels(state)
+	return state, nil
 }
 
 func (s *DecoHoleService) bootstrapState(charID int64) *DecoHoleState {
@@ -216,7 +222,13 @@ func (s *DecoHoleService) addDecoHoleLevel(ctx context.Context, charID int64, po
 	}
 
 	hole.Hid = int64(nextID)
-	hole.ShowLvl = int(nextTpl.Level)
+	if err := normalizeDecoRuneFlags(hole, int(nextTpl.Level)); err != nil {
+		return nil, err
+	}
+
+	if hole.ShowLvl < 1 || hole.ShowLvl > maxDecoShowLevel(nextTpl.Level) {
+		hole.ShowLvl = maxDecoShowLevel(nextTpl.Level)
+	}
 
 	if saveErr := s.saveState(ctx, charID, state); saveErr != nil {
 		return nil, fmt.Errorf("deco_hole: persist state: %w", saveErr)
@@ -225,14 +237,19 @@ func (s *DecoHoleService) addDecoHoleLevel(ctx context.Context, charID int64, po
 	return &DecoHoleLevelResult{
 		State:           state,
 		SpentDecoSilver: int64(costNum),
-		SpentMoneyBind: costSil,
-		MoneyBindAfter: char.MoneyBind,
+		SpentMoneyBind:  costSil,
+		MoneyBindAfter:  char.MoneyBind,
 		DecoSilverAfter: int64(char.DecoSilver),
 	}, nil
 }
 
 func (s *DecoHoleService) GetDecoHoleState(ctx context.Context, charID int64) (*DecoHoleState, error) {
-	return s.loadState(ctx, charID)
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return nil, err
+	}
+	s.normalizeShowLevels(state)
+	return state, nil
 }
 
 func DecoHoleStateToWire(charID int64, state *DecoHoleState) map[string]interface{} {
@@ -342,7 +359,7 @@ func bootstrapStateStatic(charID int64) *DecoHoleState {
 			IsShow:     0,
 			N:          0,
 			Position:   pos,
-			ShowLvl:    0,
+			ShowLvl:    1,
 			ActiveFlag: "{r:{},s:{}}",
 		}
 	}
@@ -391,7 +408,6 @@ func intFromAny(v interface{}) (int, bool) {
 	return 0, false
 }
 
- 
 // AddDecoHoleLevelTenTimes performs up to ten attempts in one character transaction.
 func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID int64, position int) (*DecoHoleLevelResult, error) {
 	if s.transaction == nil {
@@ -400,12 +416,20 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 	var total *DecoHoleLevelResult
 	err := s.transaction(ctx, charID, func(txCtx context.Context) error {
 		char, err := s.charRepo.FindByID(txCtx, charID)
-		if err != nil { return err }
-		if char.CurrentPMLevel(time.Now()) < 3 { return errors.New("deco: VIP 3 required") }
+		if err != nil {
+			return err
+		}
+		if char.CurrentPMLevel(time.Now()) < 3 {
+			return errors.New("deco: VIP 3 required")
+		}
 		for i := 0; i < 10; i++ {
 			result, err := s.addDecoHoleLevel(txCtx, charID, position)
-			if errors.Is(err, ErrDecoHoleInsufficientSil) && total != nil { break }
-			if err != nil { return err }
+			if errors.Is(err, ErrDecoHoleInsufficientSil) && total != nil {
+				break
+			}
+			if err != nil {
+				return err
+			}
 			if total == nil {
 				total = result
 			} else if result.SpentDecoSilver != 0 || result.SpentMoneyBind != 0 {
@@ -415,10 +439,106 @@ func (s *DecoHoleService) AddDecoHoleLevelTenTimes(ctx context.Context, charID i
 				total.DecoSilverAfter = result.DecoSilverAfter
 				total.MoneyBindAfter = result.MoneyBindAfter
 			}
-			if result.SpentDecoSilver == 0 && result.SpentMoneyBind == 0 { break }
+			if result.SpentDecoSilver == 0 && result.SpentMoneyBind == 0 {
+				break
+			}
 		}
 		return nil
 	})
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	return total, nil
+}
+
+type DecoPMExperienceGrantor interface {
+	ChangePMExp(ctx context.Context, characterID int64, delta int64) (*activity.PMExpChange, error)
+}
+
+func (s *DecoHoleService) SetPMExperienceService(service DecoPMExperienceGrantor) {
+	s.pmExpService = service
+}
+
+func maxDecoShowLevel(level float64) int {
+	if level >= 50 {
+		return 3
+	}
+	if level >= 30 {
+		return 2
+	}
+	return 1
+}
+
+func (s *DecoHoleService) ChangeShowLevel(
+	ctx context.Context,
+	charID int64,
+	level, position int,
+) (*DecoHoleState, error) {
+	if charID <= 0 || position < 1 || position > 4 ||
+		level < 1 || level > 3 {
+		return nil, fmt.Errorf("deco_hole: invalid visual level")
+	}
+
+	if s.transaction == nil {
+		return nil, fmt.Errorf("deco_hole: transaction unavailable")
+	}
+
+	var result *DecoHoleState
+
+	err := s.transaction(ctx, charID, func(tx context.Context) error {
+		state, err := s.loadState(tx, charID)
+		if err != nil {
+			return err
+		}
+
+		hole := state.Positions[position]
+		if hole == nil {
+			return fmt.Errorf("deco_hole: invalid position")
+		}
+
+		tpl := s.gameDataMgr.GetDecoHole(int(hole.Hid))
+		if tpl == nil || level > maxDecoShowLevel(tpl.Level) {
+			return fmt.Errorf("deco_hole: visual level not unlocked")
+		}
+
+		hole.ShowLvl = level
+
+		if err := s.saveState(tx, charID, state); err != nil {
+			return err
+		}
+
+		result = state
+		return nil
+	})
+
+	return result, err
+}
+
+func (s *DecoHoleService) normalizeShowLevels(state *DecoHoleState) {
+	if state == nil || s.gameDataMgr == nil {
+		return
+	}
+
+	for _, hole := range state.Positions {
+		if hole == nil {
+			continue
+		}
+
+		tpl := s.gameDataMgr.GetDecoHole(int(hole.Hid))
+		if tpl == nil {
+			continue
+		}
+
+		_ = normalizeDecoRuneFlags(hole, int(tpl.Level))
+
+		maxLevel := maxDecoShowLevel(tpl.Level)
+
+		if hole.ShowLvl < 1 {
+			hole.ShowLvl = 1
+		}
+
+		if hole.ShowLvl > maxLevel {
+			hole.ShowLvl = maxLevel
+		}
+	}
 }

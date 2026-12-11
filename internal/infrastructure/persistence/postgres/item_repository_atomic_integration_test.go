@@ -208,7 +208,6 @@ func TestItemRepositoryMovePetEquipment_SharesPetSaveTransaction(t *testing.T) {
 	}
 }
 
-
 func TestDatabaseRunInTransaction_CommitRollbackAndNestedCallbacks(t *testing.T) {
 	pool, ctx := openDisposablePostgres(t)
 	if _, err := pool.Exec(ctx, `create table if not exists public.transaction_context_test (
@@ -286,7 +285,6 @@ func TestDatabaseRunInTransaction_CommitRollbackAndNestedCallbacks(t *testing.T)
 		t.Fatal("AfterCommit outside transaction should return false")
 	}
 }
-
 
 func TestItemRepositoryMoves_ReuseOuterTransaction(t *testing.T) {
 	pool, ctx := openDisposablePostgres(t)
@@ -374,5 +372,68 @@ func TestDecoHoleFeatureState_PostgresRollback(t *testing.T) {
 	}
 	if mithril != 100 || silver != 100 {
 		t.Fatalf("rollback lost balances: %d, %d", mithril, silver)
+	}
+}
+
+func TestRelicFinancialPostgresRollback(t *testing.T) {
+	pool, ctx := openDisposablePostgres(t)
+
+	setupItemSlotSchema(t, pool, ctx,
+		"create table player.characters (id bigint primary key, gold bigint not null, pm_exp bigint not null check (pm_exp <= 100))",
+		"insert into player.characters values (9302, 1000, 0)",
+		"create table player.deco_test_state (cid bigint primary key, state jsonb not null)",
+		"create function player.upsert_character_feature_state(bigint, text, jsonb) returns boolean language sql as 'insert into player.deco_test_state values ($1, $3) on conflict (cid) do update set state = excluded.state returning true'",
+	)
+
+	db := &Database{pool: pool, logger: zap.NewNop()}
+	repo := &StatFeatureRepository{db: db}
+
+	err := db.RunInCharacterTransaction(ctx, 9302, func(txCtx context.Context) error {
+		if _, err := exec(txCtx, pool,
+			"update player.characters set gold = gold - 188 where id = 9302",
+		); err != nil {
+			return err
+		}
+
+		if err := repo.UpsertCharacterFeatureState(
+			txCtx,
+			&statfeature.CharacterFeatureState{
+				CharacterID: 9302,
+				FeatureKey:  statfeature.FeatureDecoHole,
+				State:       map[string]any{"activated": true},
+			},
+		); err != nil {
+			return err
+		}
+
+		_, err := exec(txCtx, pool,
+			"update player.characters set pm_exp = pm_exp + 188 where id = 9302",
+		)
+		return err
+	})
+
+	if err == nil {
+		t.Fatal("expected VIP persistence failure")
+	}
+
+	var gold, exp, count int
+
+	if err := pool.QueryRow(ctx,
+		"select gold, pm_exp from player.characters where id = 9302",
+	).Scan(&gold, &exp); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := pool.QueryRow(ctx,
+		"select count(*) from player.deco_test_state",
+	).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+
+	if gold != 1000 || exp != 0 || count != 0 {
+		t.Fatalf(
+			"rollback failed: gold=%d exp=%d activations=%d",
+			gold, exp, count,
+		)
 	}
 }

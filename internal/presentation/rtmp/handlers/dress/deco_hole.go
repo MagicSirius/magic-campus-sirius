@@ -45,7 +45,9 @@ func (h *Handler) upgradeDecoHole(ctx *rtmp.RPCContext, args []interface{}, batc
 	}
 
 	upgrade := h.decoHoleService.AddDecoHoleLevel
-	if batch { upgrade = h.decoHoleService.AddDecoHoleLevelTenTimes }
+	if batch {
+		upgrade = h.decoHoleService.AddDecoHoleLevelTenTimes
+	}
 	result, err := upgrade(ctx.Context, charID, int(position))
 	if err != nil {
 		if errors.Is(err, appdress.ErrDecoHoleInvalidPosition) {
@@ -68,6 +70,7 @@ func (h *Handler) upgradeDecoHole(ctx *rtmp.RPCContext, args []interface{}, batc
 		_ = ctx.Connection.SendCallback("onAddMoney", float64(charID), "moneyBind", float64(-result.SpentMoneyBind), float64(result.MoneyBindAfter))
 	}
 
+	h.refreshCharacterBonuses(ctx, charID)
 	wire := appdress.DecoHoleStateToWire(charID, result.State)
 	return wire, nil
 }

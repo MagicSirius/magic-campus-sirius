@@ -17,15 +17,22 @@ import (
 	"mcgame-server/internal/gamedata/models"
 )
 
-type stubDecoHoleFeatureRepo struct { saveErr error; state *domainfeature.CharacterFeatureState }
+type stubDecoHoleFeatureRepo struct {
+	saveErr error
+	state   *domainfeature.CharacterFeatureState
+}
 
 func (r *stubDecoHoleFeatureRepo) ListCharacterFeatureStates(_ context.Context, _ int64) ([]*domainfeature.CharacterFeatureState, error) {
-	if r.state != nil { return []*domainfeature.CharacterFeatureState{r.state}, nil }
+	if r.state != nil {
+		return []*domainfeature.CharacterFeatureState{r.state}, nil
+	}
 	return nil, nil
 }
 
 func (r *stubDecoHoleFeatureRepo) UpsertCharacterFeatureState(_ context.Context, state *domainfeature.CharacterFeatureState) error {
-	if r.saveErr == nil { r.state = state }
+	if r.saveErr == nil {
+		r.state = state
+	}
 	return r.saveErr
 }
 
@@ -100,8 +107,8 @@ func TestDecoHoleService_SuccessfulUpgrade_DeductsCurrencyAndAdvancesState(t *te
 	if hole.Hid != 2 {
 		t.Fatalf("hid = %d, want 2 after upgrade", hole.Hid)
 	}
-	if hole.ShowLvl != 2 {
-		t.Fatalf("showLvl = %d, want 2 after upgrade", hole.ShowLvl)
+	if hole.ShowLvl != 1 {
+		t.Fatalf("showLvl = %d, want 1 after upgrade", hole.ShowLvl)
 	}
 }
 
@@ -251,14 +258,14 @@ func TestDecoHoleService_TransactionRollsBackOnStateError(t *testing.T) {
 
 func TestDecoHoleTenTimes(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		vip int
-		expired bool
-		balance int64
-		rate int
-		startLevel int
+		name         string
+		vip          int
+		expired      bool
+		balance      int64
+		rate         int
+		startLevel   int
 		wantAttempts int
-		wantError bool
+		wantError    bool
 	}{
 		{"ten successes", 3, false, 1000, 100, 1, 10, false},
 		{"ten failures", 3, false, 1000, 0, 1, 10, false},
@@ -273,25 +280,39 @@ func TestDecoHoleTenTimes(t *testing.T) {
 			char.ID = 2010
 			char.VIPType = tc.vip
 			expiry := time.Now().Add(time.Hour)
-			if tc.expired { expiry = time.Now().Add(-time.Hour) }
+			if tc.expired {
+				expiry = time.Now().Add(-time.Hour)
+			}
 			char.VIPExpiresAt = &expiry
 			char.DecoSilver = 1000
 			char.MoneyBind = tc.balance
 			templates := map[int]*models.DecoHoleTemplate{}
 			for level := tc.startLevel; level <= 50; level++ {
 				id := level - tc.startLevel + 1
-				templates[id] = &models.DecoHoleTemplate{ID: int64(id), Level: float64(level), NextID: float64(id+1), CostNum: 10, CostSil: 20, Rate: float64(tc.rate)}
+				templates[id] = &models.DecoHoleTemplate{ID: int64(id), Level: float64(level), NextID: float64(id + 1), CostNum: 10, CostSil: 20, Rate: float64(tc.rate)}
 			}
 			svc, repo := newDecoHoleSvc(char, templates, nil, 0)
 			svc.SetTransactionRunner(func(ctx context.Context, _ int64, fn func(context.Context) error) error { return fn(ctx) })
 			result, err := svc.AddDecoHoleLevelTenTimes(context.Background(), char.ID, 1)
-			if (err != nil) != tc.wantError { t.Fatalf("unexpected error: %v", err) }
-			if repo.updateCount != tc.wantAttempts || char.DecoSilver != 1000-10*tc.wantAttempts || char.MoneyBind != tc.balance-int64(20*tc.wantAttempts) { t.Fatal("incorrect attempts or balances") }
-			if tc.wantError { return }
-			if result.SpentDecoSilver != int64(10*tc.wantAttempts) || result.SpentMoneyBind != int64(20*tc.wantAttempts) { t.Fatal("incorrect aggregate costs") }
+			if (err != nil) != tc.wantError {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if repo.updateCount != tc.wantAttempts || char.DecoSilver != 1000-10*tc.wantAttempts || char.MoneyBind != tc.balance-int64(20*tc.wantAttempts) {
+				t.Fatal("incorrect attempts or balances")
+			}
+			if tc.wantError {
+				return
+			}
+			if result.SpentDecoSilver != int64(10*tc.wantAttempts) || result.SpentMoneyBind != int64(20*tc.wantAttempts) {
+				t.Fatal("incorrect aggregate costs")
+			}
 			wantID := int64(1)
-			if tc.rate == 100 { wantID += int64(tc.wantAttempts) }
-			if result.State.Positions[1].Hid != wantID { t.Fatal("incorrect final hole") }
+			if tc.rate == 100 {
+				wantID += int64(tc.wantAttempts)
+			}
+			if result.State.Positions[1].Hid != wantID {
+				t.Fatal("incorrect final hole")
+			}
 		})
 	}
 }

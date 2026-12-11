@@ -27,6 +27,18 @@ func (h *Handler) GetDecoSuitProp(ctx *rtmp.RPCContext, args []interface{}) (int
 		return nil, nil
 	}
 
+	charID, ok := h.characterID(ctx)
+	if !ok || h.decoHoleService == nil {
+		return nil, nil
+	}
+
+	if err := h.decoHoleService.PopulateDecoSuitActivation(
+		ctx.Context, charID, result,
+		int(suitID), int(linkSuitID), int(linkID),
+	); err != nil {
+		return h.handleServiceError("getDecoSuitProp", charID, err)
+	}
+
 	reply := map[string]interface{}{
 		"actName":         result.ActName,
 		"suitIdObj":       result.SuitIdObj,
@@ -37,8 +49,6 @@ func (h *Handler) GetDecoSuitProp(ctx *rtmp.RPCContext, args []interface{}) (int
 		"actLinkSuitFlag": result.ActLinkSuitFlag,
 		"actLinkSuitName": result.ActLinkSuitName,
 	}
-	if result.LinkFlag {
-		reply["linkFlag"] = result.LinkFlag
-	}
+	reply["linkFlag"] = result.LinkFlag
 	return reply, nil
 }

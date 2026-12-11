@@ -7,8 +7,11 @@
 package dress
 
 import (
+	"context"
+	"fmt"
 	"sort"
 	"strconv"
+	"time"
 
 	"mcgame-server/internal/gamedata/models"
 )
@@ -21,7 +24,7 @@ type SuitPropEntry struct {
 type DecoSuitPropResult struct {
 	ActName         string
 	SuitIdObj       map[string]interface{}
-	SuitProp        map[string]interface{}
+	SuitProp        []interface{}
 	ActArr          map[string]interface{}
 	ActFlag         bool
 	LinkProp        interface{}
@@ -105,7 +108,7 @@ func accumulateSuitProps(shows []*models.DecoShowTemplate) []SuitPropEntry {
 	return out
 }
 
-func buildSuitProps(shows []*models.DecoShowTemplate) map[string]interface{} {
+func buildSuitProps(shows []*models.DecoShowTemplate) []interface{} {
 	return buildIndexedPropMap(accumulateSuitProps(shows))
 }
 
@@ -113,15 +116,17 @@ func buildLinkProps(shows []*models.DecoShowTemplate, linkID int) []SuitPropEntr
 	return accumulateSuitProps(shows)
 }
 
-func buildIndexedPropMap(props []SuitPropEntry) map[string]interface{} {
-	m := make(map[string]interface{}, len(props))
-	for i, p := range props {
-		m[strconv.Itoa(i)] = map[string]interface{}{
+func buildIndexedPropMap(props []SuitPropEntry) []interface{} {
+	result := make([]interface{}, 0, len(props))
+
+	for _, p := range props {
+		result = append(result, map[string]interface{}{
 			"t":       p.T,
 			"propVal": p.PropVal,
-		}
+		})
 	}
-	return m
+
+	return result
 }
 
 func extractSuitName(shows []*models.DecoShowTemplate) string {
@@ -135,4 +140,95 @@ func extractSuitName(shows []*models.DecoShowTemplate) string {
 		}
 	}
 	return minID.Name
+}
+
+func (s *DecoHoleService) PopulateDecoSuitActivation(
+	ctx context.Context,
+	charID int64,
+	result *DecoSuitPropResult,
+	suitID, linkSuitID, linkID int,
+) error {
+	state, err := s.loadState(ctx, charID)
+	if err != nil {
+		return err
+	}
+
+	data, ok := s.gameDataMgr.(decoShowGameData)
+	if !ok {
+		return fmt.Errorf("deco: game data unavailable")
+	}
+
+	now := time.Now().UnixMilli()
+
+	active := make(map[int]map[int]int)
+
+	for position, hole := range state.Positions {
+		if hole == nil {
+			continue
+		}
+
+		shows, err := decoActivatedShows(hole)
+		if err != nil {
+			return err
+		}
+
+		for rawID, expiry := range shows {
+			if expiry != 1 && expiry <= now {
+				continue
+			}
+
+			id, err := strconv.Atoi(rawID)
+			if err != nil {
+				continue
+			}
+
+			tpl := data.GetDecoShow(id)
+			if tpl == nil || int(tpl.Position) != position {
+				continue
+			}
+
+			sid := int(tpl.SuitID)
+
+			if active[sid] == nil {
+				active[sid] = make(map[int]int)
+			}
+
+			active[sid][position] = id
+		}
+	}
+
+	result.ActArr = make(map[string]interface{})
+
+	for position, id := range active[suitID] {
+		result.ActArr[strconv.Itoa(position)] = id
+	}
+
+	result.ActFlag = len(active[suitID]) == 4
+
+	result.ActLinkSuitFlag =
+		linkSuitID > 0 &&
+			len(active[linkSuitID]) == 4
+
+	validLink := false
+
+	for _, id := range active[suitID] {
+		tpl := data.GetDecoShow(id)
+		if tpl != nil &&
+			int(tpl.LinkSuitID) == linkSuitID &&
+			int(tpl.LinkID) == linkID {
+			validLink = true
+			break
+		}
+	}
+
+	result.LinkFlag = validLink &&
+
+		linkID > 0 &&
+		suitID != linkSuitID &&
+		result.ActFlag &&
+		result.ActLinkSuitFlag &&
+		result.LinkProp != nil &&
+		result.LinkProp != "null"
+
+	return nil
 }

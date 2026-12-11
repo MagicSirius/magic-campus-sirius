@@ -40,6 +40,7 @@ func (s *Service) AggregateCharacterStatBonuses(ctx context.Context, charID int6
 
 	s.applyMountBonus(&bonuses, activeMount)
 	s.applyDecoHoleBonus(&bonuses, featureStates[domainfeature.FeatureDecoHole])
+	s.applyDecoShowBonuses(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 	s.applyFlatDecoRuneBonuses(&bonuses, featureStates[domainfeature.FeatureDecoHole])
 	s.applyMagicArrayBonus(&bonuses, featureStates[domainfeature.FeatureMagicArray])
 	applyPraBuffBonus(&bonuses, featureStates[domainfeature.FeaturePraBuff])

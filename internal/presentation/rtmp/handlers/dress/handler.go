@@ -59,17 +59,25 @@ func NewHandler(service *appdress.Service, characters characterReader, itemServi
 }
 
 func (h *Handler) SetDecoHoleService(svc *appdress.DecoHoleService) { h.decoHoleService = svc }
-func (h *Handler) SetGameDataManager(manager *gamedata.Manager) { h.gameData = manager }
-func (h *Handler) SetGlobalNotifier(notifier globalDressNotifier) { h.globalNotifier = notifier }
+func (h *Handler) SetGameDataManager(manager *gamedata.Manager)     { h.gameData = manager }
+func (h *Handler) SetGlobalNotifier(notifier globalDressNotifier)   { h.globalNotifier = notifier }
 
 func (h *Handler) announceRecipeDrops(ctx context.Context, charID int64, drops []appdress.RecipeDrop) {
-	if h == nil || h.globalNotifier == nil || h.characters == nil || h.gameData == nil || len(drops) == 0 { return }
+	if h == nil || h.globalNotifier == nil || h.characters == nil || h.gameData == nil || len(drops) == 0 {
+		return
+	}
 	char, err := h.characters.GetCharacter(ctx, charID)
-	if err != nil || char == nil || char.Name == "" { return }
+	if err != nil || char == nil || char.Name == "" {
+		return
+	}
 	for _, drop := range drops {
-		if drop.RecipeID <= 0 || drop.Num <= 0 { continue }
+		if drop.RecipeID <= 0 || drop.Num <= 0 {
+			continue
+		}
 		recipe := h.gameData.GetRecipe(int(drop.RecipeID))
-		if recipe == nil || recipe.Name == "" { continue }
+		if recipe == nil || recipe.Name == "" {
+			continue
+		}
 		for i := 0; i < drop.Num; i++ {
 			h.globalNotifier.BroadcastToAll("onSystemSay", "[Sistema] "+char.Name+" resgatou "+recipe.Name+".")
 		}
@@ -77,9 +85,13 @@ func (h *Handler) announceRecipeDrops(ctx context.Context, charID int64, drops [
 }
 
 func (h *Handler) announceNamedWardrobeReward(ctx context.Context, charID int64, itemName string, count int) {
-	if h == nil || h.globalNotifier == nil || h.characters == nil || itemName == "" || count <= 0 { return }
+	if h == nil || h.globalNotifier == nil || h.characters == nil || itemName == "" || count <= 0 {
+		return
+	}
 	char, err := h.characters.GetCharacter(ctx, charID)
-	if err != nil || char == nil || char.Name == "" { return }
+	if err != nil || char == nil || char.Name == "" {
+		return
+	}
 	for i := 0; i < count; i++ {
 		h.globalNotifier.BroadcastToAll("onSystemSay", "[Sistema] "+char.Name+" resgatou "+itemName+".")
 	}
@@ -104,64 +116,120 @@ func (h *Handler) RegisterHandlers(dispatcher *rtmp.RPCDispatcher) {
 	dispatcher.Register("setFakeFlyerDress", h.SetFakeFlyerDress)
 	dispatcher.Register("unsetFakeFlyerDress", h.UnsetFakeFlyerDress)
 	dispatcher.Register("getDecoSuitProp", h.GetDecoSuitProp)
+	dispatcher.Register("initDecoratePanel", h.InitDecoratePanel)
+	dispatcher.Register("changeShowLvl", h.ChangeShowLvl)
+	dispatcher.Register("activeDecoShow", h.ActiveDecoShow)
+	dispatcher.Register("updateActiveDecoShow", h.UpdateActiveDecoShow)
+	dispatcher.Register("showDecoShow", h.ShowDecoShow)
+	dispatcher.Register("hideDecoShow", h.HideDecoShow)
+	dispatcher.Register("equipOffDecoShow", h.EquipOffDecoShow)
+	dispatcher.Register("equipDecoShow", h.EquipDecoShow)
 	dispatcher.Register("addDecoHoleLevel", h.AddDecoHoleLevel)
 	dispatcher.Register("addDecoHoleLevelTenTimes", h.AddDecoHoleLevelTenTimes)
 }
 
 func (h *Handler) characterID(ctx *rtmp.RPCContext) (int64, bool) {
 	id, err := strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if err != nil { h.logger.Warn("dress: invalid character id", zap.String("character_id", ctx.CharacterID), zap.Error(err)); return 0, false }
+	if err != nil {
+		h.logger.Warn("dress: invalid character id", zap.String("character_id", ctx.CharacterID), zap.Error(err))
+		return 0, false
+	}
 	return id, true
 }
 
 func toInt64(v interface{}) (int64, bool) {
 	switch x := v.(type) {
-	case nil: return 0, false
-	case float64: if math.IsNaN(x) || math.IsInf(x, 0) { return 0, false }; return int64(x), true
-	case float32: return int64(x), true
-	case int: return int64(x), true
-	case int32: return int64(x), true
-	case int64: return x, true
-	case uint: return int64(x), true
-	case string: n, err := strconv.ParseInt(x, 10, 64); return n, err == nil
-	default: return 0, false
+	case nil:
+		return 0, false
+	case float64:
+		if math.IsNaN(x) || math.IsInf(x, 0) {
+			return 0, false
+		}
+		return int64(x), true
+	case float32:
+		return int64(x), true
+	case int:
+		return int64(x), true
+	case int32:
+		return int64(x), true
+	case int64:
+		return x, true
+	case uint:
+		return int64(x), true
+	case string:
+		n, err := strconv.ParseInt(x, 10, 64)
+		return n, err == nil
+	default:
+		return 0, false
 	}
 }
 
 func toBool(v interface{}) bool {
 	switch x := v.(type) {
-	case bool: return x
-	case float64: return x != 0
-	case int: return x != 0
-	case string: return x == "true" || x == "1"
-	default: return false
+	case bool:
+		return x
+	case float64:
+		return x != 0
+	case int:
+		return x != 0
+	case string:
+		return x == "true" || x == "1"
+	default:
+		return false
 	}
 }
 
 func toIDArray(v interface{}) []int64 {
-	if v == nil { return nil }
+	if v == nil {
+		return nil
+	}
 	switch arr := v.(type) {
 	case []interface{}:
-		out := make([]int64, 0, len(arr)); for _, it := range arr { if id, ok := toInt64(it); ok { out = append(out, id) } }; return out
-	case amf0.ECMAArray: return indexedIDArray(map[string]interface{}(arr))
-	case map[string]interface{}: return indexedIDArray(arr)
+		out := make([]int64, 0, len(arr))
+		for _, it := range arr {
+			if id, ok := toInt64(it); ok {
+				out = append(out, id)
+			}
+		}
+		return out
+	case amf0.ECMAArray:
+		return indexedIDArray(map[string]interface{}(arr))
+	case map[string]interface{}:
+		return indexedIDArray(arr)
 	}
 	return nil
 }
 
 func indexedIDArray(values map[string]interface{}) []int64 {
 	maxIdx := 0
-	for key := range values { if idx, err := strconv.Atoi(key); err == nil && idx >= maxIdx { maxIdx = idx + 1 } }
+	for key := range values {
+		if idx, err := strconv.Atoi(key); err == nil && idx >= maxIdx {
+			maxIdx = idx + 1
+		}
+	}
 	out := make([]int64, 0, maxIdx)
-	for idx := 0; idx < maxIdx; idx++ { val, ok := values[strconv.Itoa(idx)]; if !ok { continue }; if id, ok := toInt64(val); ok { out = append(out, id) } }
+	for idx := 0; idx < maxIdx; idx++ {
+		val, ok := values[strconv.Itoa(idx)]
+		if !ok {
+			continue
+		}
+		if id, ok := toInt64(val); ok {
+			out = append(out, id)
+		}
+	}
 	return out
 }
 
 func emptyDressInfoString(ctx context.Context) string { _ = ctx; return "{}" }
 
 func (h *Handler) handleServiceError(method string, charID int64, err error) (interface{}, error) {
-	if err == nil { return nil, nil }
-	if isClientFault(err) { h.logger.Debug("dress: client error", zap.String("method", method), zap.Int64("character_id", charID), zap.Error(err)); return nil, nil }
+	if err == nil {
+		return nil, nil
+	}
+	if isClientFault(err) {
+		h.logger.Debug("dress: client error", zap.String("method", method), zap.Int64("character_id", charID), zap.Error(err))
+		return nil, nil
+	}
 	h.logger.Error("dress: service error", zap.String("method", method), zap.Int64("character_id", charID), zap.Error(err))
 	return nil, nil
 }
@@ -175,10 +243,16 @@ func isClientFault(err error) bool {
 }
 
 func (h *Handler) sendAppearanceCallbackToSelfAndScene(ctx *rtmp.RPCContext, method string, payload map[string]interface{}) {
-	if h == nil || ctx == nil || ctx.Connection == nil { return }
+	if h == nil || ctx == nil || ctx.Connection == nil {
+		return
+	}
 	_ = ctx.Connection.SendCallback(method, payload)
-	if h.sceneManager == nil { return }
+	if h.sceneManager == nil {
+		return
+	}
 	roomID, _ := ctx.Connection.GetSceneInfo()
-	if roomID == 0 { return }
+	if roomID == 0 {
+		return
+	}
 	h.sceneManager.BroadcastToScene(ctx.Connection.GetChannelID(), roomID, ctx.ConnID, method, payload)
 }

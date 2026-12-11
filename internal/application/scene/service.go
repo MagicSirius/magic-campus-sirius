@@ -40,10 +40,13 @@ type Service struct {
 	prsAppearanceProvider interface {
 		EquippedFormID(context.Context, int64) (int, error)
 	}
+	decoAppearanceProvider interface {
+		DecoInfoWire(context.Context, int64) (map[string]interface{}, error)
+	}
 	gameDataManager *gamedata.Manager
 	logger          *zap.Logger
 
-	flyingMu        sync.RWMutex
+	flyingMu         sync.RWMutex
 	flyingCharacters map[int64]bool
 }
 
@@ -55,11 +58,11 @@ func NewService(
 	logger *zap.Logger,
 ) *Service {
 	return &Service{
-		charRepo:      charRepo,
-		npcRepo:       npcRepo,
-		sceneItemRepo: sceneItemRepo,
-		titleRepo:      titleRepo,
-		logger:         logger,
+		charRepo:         charRepo,
+		npcRepo:          npcRepo,
+		sceneItemRepo:    sceneItemRepo,
+		titleRepo:        titleRepo,
+		logger:           logger,
 		flyingCharacters: make(map[int64]bool),
 	}
 }
@@ -457,6 +460,37 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		}
 	}
 
+	decoInfo := map[string]interface{}{}
+
+	if s.decoAppearanceProvider != nil {
+		data, err := s.decoAppearanceProvider.DecoInfoWire(
+			context.Background(), char.ID,
+		)
+		if err == nil && data != nil {
+			for key, value := range data {
+				row, ok := value.(map[string]interface{})
+				if !ok {
+					continue
+				}
+
+				copyRow := make(map[string]interface{}, len(row))
+				for k, v := range row {
+					copyRow[k] = v
+				}
+
+				if copyRow["isShow"] == "0" {
+					copyRow["did"] = "0"
+				}
+
+				decoInfo[key] = copyRow
+			}
+		} else if err != nil && s.logger != nil {
+			s.logger.Warn("failed to resolve relic appearance",
+				zap.Int64("char_id", char.ID),
+				zap.Error(err))
+		}
+	}
+
 	result := map[string]interface{}{
 		"id":                char.ID,
 		"name":              char.Name,
@@ -485,7 +519,7 @@ func (s *Service) GetCharacterForClient(char *character.Character) map[string]in
 		"doubleFly":         false,
 		"broT":              "",
 		"ct":                "",
-		"decoInfo":          map[string]interface{}{},
+		"decoInfo":          decoInfo,
 		"fairy":             nil,
 		"inGroup":           false,
 		"leagueIcon":        nil,
@@ -624,4 +658,10 @@ func (s *Service) SetPRSAppearanceProvider(provider interface {
 	EquippedFormID(context.Context, int64) (int, error)
 }) {
 	s.prsAppearanceProvider = provider
+}
+
+func (s *Service) SetDecoAppearanceProvider(provider interface {
+	DecoInfoWire(context.Context, int64) (map[string]interface{}, error)
+}) {
+	s.decoAppearanceProvider = provider
 }

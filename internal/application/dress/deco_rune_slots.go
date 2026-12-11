@@ -45,6 +45,14 @@ func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPos
 	if tpl == nil || int(tpl.Position) != decoPosition {
 		return nil, fmt.Errorf("deco_hole: invalid hole template")
 	}
+
+	if !decoRuneSlotUnlocked(int(tpl.Level), slotIdx) {
+		return nil, fmt.Errorf(
+			"deco_hole: rune slot requires relic level %d",
+			decoRuneUnlockLevels[slotIdx/2],
+		)
+	}
+
 	hole.N++
 	hole.R[slotIdx] = runeID
 	if err := s.saveState(ctx, charID, state); err != nil {
@@ -72,6 +80,16 @@ func (s *DecoHoleService) ClearRuneSlot(ctx context.Context, charID int64, decoP
 			hole.N--
 		}
 	}
+
+	tpl := s.gameDataMgr.GetDecoHole(int(hole.Hid))
+	if tpl != nil {
+		if err := normalizeDecoRuneFlags(
+			hole, int(tpl.Level),
+		); err != nil {
+			return nil, 0, err
+		}
+	}
+
 	if err := s.saveState(ctx, charID, state); err != nil {
 		return nil, 0, err
 	}
