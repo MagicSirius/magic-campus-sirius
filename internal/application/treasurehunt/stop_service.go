@@ -3,8 +3,8 @@ package treasurehunt
 import (
 	"context"
 	"crypto/rand"
-	"math/big"
 	"fmt"
+	"math/big"
 )
 
 // ResolveStopAtomic resolves supported destinations under the character lock.
@@ -52,6 +52,7 @@ func resolveSupportedStop(state *State) error {
 			destination++
 		}
 		state.AtGridNum = destination
+		state.SettledRollID = state.PendingRoll.ID
 		state.PendingRoll = nil
 		return state.Validate()
 	}
@@ -61,6 +62,7 @@ func resolveSupportedStop(state *State) error {
 			return fmt.Errorf("treasure hunt: movement blocked")
 		}
 		state.AtGridNum = 1
+		state.SettledRollID = state.PendingRoll.ID
 		state.PendingRoll = nil
 		return state.Validate()
 	}
@@ -70,6 +72,7 @@ func resolveSupportedStop(state *State) error {
 			return err
 		}
 		state.AtGridNum = r.Destination
+		state.SettledRollID = state.PendingRoll.ID
 		state.PendingRoll = nil
 		return state.Validate()
 	}

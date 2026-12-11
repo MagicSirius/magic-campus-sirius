@@ -21,10 +21,10 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 	delete(data, "sthPenaltyExpiresAt")
 	delete(data, "sthPendingRoll")
 	delete(data, "sthCompletionId")
- delete(data, "sthCompletionReward")
- if treasureCompletionGameplayEnabled() && state.CompletionID != "" && state.CompletionReward != nil {
-  data["completion"] = map[string]interface{}{"id":state.CompletionID,"itemId":state.CompletionReward.ItemID,"materialLevel":state.CompletionReward.MaterialLevel}
- }
+	delete(data, "sthCompletionReward")
+	if treasureCompletionGameplayEnabled() && state.CompletionID != "" && state.CompletionReward != nil {
+		data["completion"] = map[string]interface{}{"id": state.CompletionID, "itemId": state.CompletionReward.ItemID, "materialLevel": state.CompletionReward.MaterialLevel}
+	}
 	canPlay := map[string]interface{}{
 		"flag": state.CanPlay,
 		"type": state.PenaltyType,
@@ -36,6 +36,15 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 }
 
 func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
+	if !treasureCompletionGameplayEnabled() &&
+		!secretTreasureHuntTestModeEnabled() {
+		return nil, fmt.Errorf("A Aventura Secreta está fechada")
+	}
+
+	if ctx == nil {
+		return nil, fmt.Errorf("secret treasure hunt: invalid context")
+	}
+
 	if h.treasureHuntSvc == nil {
 		return nil, fmt.Errorf("secret treasure hunt: service unavailable")
 	}
@@ -70,86 +79,116 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 	return nil, nil
 }
 
-
 // SetSTHIfCheck persists the client's normal/special-die auto-buy preference.
 func (h *Handler) SetSTHIfCheck(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-    if h.treasureHuntSvc == nil {
-        return nil, fmt.Errorf("secret treasure hunt: service unavailable")
-    }
-    _, charID, err := h.characterID(ctx, "setSTHIfCheck")
-    if err != nil {
-        return nil, err
-    }
-    if len(args) < 2 {
-        return nil, fmt.Errorf("setSTHIfCheck: expected die type and checkbox value")
-    }
-    dieType, ok := parseIntArg(args[0])
-    if !ok || (dieType != 1 && dieType != 2) {
-        return nil, fmt.Errorf("setSTHIfCheck: invalid die type")
-    }
-    enabled, ok := parseSTHCheckboxValue(args[1])
-    if !ok {
-        return nil, fmt.Errorf("setSTHIfCheck: invalid checkbox value")
-    }
+	if h.treasureHuntSvc == nil {
+		return nil, fmt.Errorf("secret treasure hunt: service unavailable")
+	}
+	_, charID, err := h.characterID(ctx, "setSTHIfCheck")
+	if err != nil {
+		return nil, err
+	}
+	if len(args) < 2 {
+		return nil, fmt.Errorf("setSTHIfCheck: expected die type and checkbox value")
+	}
+	dieType, ok := parseIntArg(args[0])
+	if !ok || (dieType != 1 && dieType != 2) {
+		return nil, fmt.Errorf("setSTHIfCheck: invalid die type")
+	}
+	enabled, ok := parseSTHCheckboxValue(args[1])
+	if !ok {
+		return nil, fmt.Errorf("setSTHIfCheck: invalid checkbox value")
+	}
 
-    requestContext := ctx.Context
-    if requestContext == nil {
-        requestContext = context.Background()
-    }
-    state, err := h.treasureHuntSvc.SetAutoBuyPreference(requestContext, charID, dieType, enabled)
-    if err != nil {
-        h.logger.Error("setSTHIfCheck: failed to persist checkbox preference",
-            zap.Int64("character_id", charID), zap.Int("die_type", dieType), zap.Error(err))
-        return nil, err
-    }
-    h.sendActivityCallback(ctx, "onSetSecTreaHuntIfCheck", map[string]interface{}{
-        "pt": state.Check["pt"],
-        "xy": state.Check["xy"],
-    })
-    return nil, nil
+	requestContext := ctx.Context
+	if requestContext == nil {
+		requestContext = context.Background()
+	}
+	state, err := h.treasureHuntSvc.SetAutoBuyPreference(requestContext, charID, dieType, enabled)
+	if err != nil {
+		h.logger.Error("setSTHIfCheck: failed to persist checkbox preference",
+			zap.Int64("character_id", charID), zap.Int("die_type", dieType), zap.Error(err))
+		return nil, err
+	}
+	h.sendActivityCallback(ctx, "onSetSecTreaHuntIfCheck", map[string]interface{}{
+		"pt": state.Check["pt"],
+		"xy": state.Check["xy"],
+	})
+	return nil, nil
 }
 
 func parseSTHCheckboxValue(value interface{}) (bool, bool) {
-    switch v := value.(type) {
-    case bool:
-        return v, true
-    case int:
-        if v == 0 || v == 1 { return v == 1, true }
-    case int32:
-        if v == 0 || v == 1 { return v == 1, true }
-    case int64:
-        if v == 0 || v == 1 { return v == 1, true }
-    case float64:
-        if v == 0 || v == 1 { return v == 1, true }
-    case string:
-        if v == "0" { return false, true }
-        if v == "1" { return true, true }
-    }
-    return false, false
+	switch v := value.(type) {
+	case bool:
+		return v, true
+	case int:
+		if v == 0 || v == 1 {
+			return v == 1, true
+		}
+	case int32:
+		if v == 0 || v == 1 {
+			return v == 1, true
+		}
+	case int64:
+		if v == 0 || v == 1 {
+			return v == 1, true
+		}
+	case float64:
+		if v == 0 || v == 1 {
+			return v == 1, true
+		}
+	case string:
+		if v == "0" {
+			return false, true
+		}
+		if v == "1" {
+			return true, true
+		}
+	}
+	return false, false
 }
-
 
 // BuySecTreaHuntSZ buys normal or special dice. Gold debit, dice balance and
 // Diamond EXP are committed together by the PostgreSQL repository.
 func (h *Handler) BuySecTreaHuntSZ(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
+	if !treasureCompletionGameplayEnabled() {
+		return nil, fmt.Errorf("A Aventura Secreta esta fechada")
+	}
+
+	if ctx == nil {
+		return nil, fmt.Errorf("secret treasure hunt: invalid context")
+	}
+
 	if h.treasureHuntSvc == nil || h.premiumService == nil {
 		return nil, fmt.Errorf("secret treasure hunt: purchase services unavailable")
 	}
 	_, charID, err := h.characterID(ctx, "buySecTreaHuntSZ")
-	if err != nil { return nil, err }
-	if len(args) < 2 { return nil, fmt.Errorf("buySecTreaHuntSZ: expected die type and quantity") }
+	if err != nil {
+		return nil, err
+	}
+	if len(args) < 2 {
+		return nil, fmt.Errorf("buySecTreaHuntSZ: expected die type and quantity")
+	}
 	dieType, ok := parseIntArg(args[0])
-	if !ok || (dieType != 1 && dieType != 2) { return nil, fmt.Errorf("buySecTreaHuntSZ: invalid die type") }
+	if !ok || (dieType != 1 && dieType != 2) {
+		return nil, fmt.Errorf("buySecTreaHuntSZ: invalid die type")
+	}
 	quantity, ok := parseIntArg(args[1])
-	if !ok || quantity < 1 || quantity > apptreasurehunt.MaxDicePurchases { return nil, fmt.Errorf("buySecTreaHuntSZ: invalid quantity") }
+	if !ok || quantity < 1 || quantity > apptreasurehunt.MaxDicePurchases {
+		return nil, fmt.Errorf("buySecTreaHuntSZ: invalid quantity")
+	}
 
 	requestContext := ctx.Context
-	if requestContext == nil { requestContext = context.Background() }
+	if requestContext == nil {
+		requestContext = context.Background()
+	}
 	var pmChange *appactivity.PMExpChange
 	state, _, err := h.treasureHuntSvc.PurchaseDice(requestContext, charID, dieType, quantity,
 		func(txCtx context.Context, characterID int64, goldSpent int64) error {
 			change, grantErr := h.premiumService.ChangePMExp(txCtx, characterID, goldSpent)
-			if grantErr != nil { return grantErr }
+			if grantErr != nil {
+				return grantErr
+			}
 			if change == nil || change.Delta != goldSpent {
 				return fmt.Errorf("secret treasure hunt: Diamond EXP grant mismatch")
 			}

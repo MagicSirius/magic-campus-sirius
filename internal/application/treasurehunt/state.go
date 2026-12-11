@@ -4,39 +4,41 @@
 package treasurehunt
 
 import (
-	"fmt"
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"time"
 )
 
 const (
-	BoardCellCount   = 103
-	MaxDicePurchases = 50
-	DailyFreeNormalDice = 25
+	BoardCellCount       = 103
+	MaxDicePurchases     = 50
+	DailyFreeNormalDice  = 25
 	DailyFreeSpecialDice = 2
-	NormalDieGoldPrice = 20
-	SpecialDieGoldPrice = 50
+	NormalDieGoldPrice   = 20
+	SpecialDieGoldPrice  = 50
 )
 
 type State struct {
- PenaltyExpiresAt string `json:"sthPenaltyExpiresAt,omitempty"`
- CompletionReward *ChestReward `json:"sthCompletionReward"`
- CompletionID string `json:"sthCompletionId"`
-	PendingRoll *PendingRoll `json:"sthPendingRoll"`
-	AtGridNum       int             `json:"atGridNum"`
-	PTSZNum         int             `json:"ptSZnum"`
-	XYSZNum         int             `json:"xySZnum"`
-	AllSZBuyNum     int             `json:"allSZBuyNum"`
-	Check           map[string]bool `json:"check"`
-	NullGridMapData map[int]int     `json:"nullGridMapData"`
-	HaveGo          []int           `json:"haveGo"`
-	Play            bool            `json:"play"`
-	CanPlay         bool            `json:"canPlay"`
-	PenaltyType     int             `json:"type"`
-	HelpRequest     *HelpRequest    `json:"sthHelpRequest"`
-	PenaltyID       string          `json:"sthPenaltyId"`
-	DailyResetDate  string          `json:"sthDailyResetDate"`
+	SettledRollID string `json:"-"`
+
+	PenaltyExpiresAt string          `json:"sthPenaltyExpiresAt,omitempty"`
+	CompletionReward *ChestReward    `json:"sthCompletionReward"`
+	CompletionID     string          `json:"sthCompletionId"`
+	PendingRoll      *PendingRoll    `json:"sthPendingRoll"`
+	AtGridNum        int             `json:"atGridNum"`
+	PTSZNum          int             `json:"ptSZnum"`
+	XYSZNum          int             `json:"xySZnum"`
+	AllSZBuyNum      int             `json:"allSZBuyNum"`
+	Check            map[string]bool `json:"check"`
+	NullGridMapData  map[int]int     `json:"nullGridMapData"`
+	HaveGo           []int           `json:"haveGo"`
+	Play             bool            `json:"play"`
+	CanPlay          bool            `json:"canPlay"`
+	PenaltyType      int             `json:"type"`
+	HelpRequest      *HelpRequest    `json:"sthHelpRequest"`
+	PenaltyID        string          `json:"sthPenaltyId"`
+	DailyResetDate   string          `json:"sthDailyResetDate"`
 }
 
 func NewState() *State {
@@ -65,9 +67,15 @@ func (s *State) Validate() error {
 	if s.PenaltyType < 0 || s.PenaltyType > 17 {
 		return fmt.Errorf("treasure hunt: invalid penalty type %d", s.PenaltyType)
 	}
-	if s.CompletionID != "" && (s.AtGridNum != BoardCellCount || s.PendingRoll != nil) { return fmt.Errorf("treasure hunt: invalid completion state") }
-	if s.CompletionReward != nil && (s.CompletionID == "" || !validCompletionReward(*s.CompletionReward)) { return fmt.Errorf("treasure hunt: invalid completion reward") }
-	if err := s.validatePendingRoll(); err != nil { return err }
+	if s.CompletionID != "" && (s.AtGridNum != BoardCellCount || s.PendingRoll != nil) {
+		return fmt.Errorf("treasure hunt: invalid completion state")
+	}
+	if s.CompletionReward != nil && (s.CompletionID == "" || !validCompletionReward(*s.CompletionReward)) {
+		return fmt.Errorf("treasure hunt: invalid completion reward")
+	}
+	if err := s.validatePendingRoll(); err != nil {
+		return err
+	}
 	for _, cell := range s.HaveGo {
 		if cell < 1 || cell > BoardCellCount {
 			return fmt.Errorf("treasure hunt: invalid visited cell %d", cell)
@@ -101,23 +109,23 @@ func (s *State) ToMap() map[string]interface{} {
 		haveGo[i] = cell
 	}
 	return map[string]interface{}{
-		"atGridNum":       s.AtGridNum,
-		"ptSZnum":         s.PTSZNum,
-		"xySZnum":         s.XYSZNum,
-		"allSZBuyNum":     s.AllSZBuyNum,
-		"check":           check,
-		"nullGridMapData": cells,
-		"haveGo":          haveGo,
-		"play":            s.Play,
-		"canPlay":         s.CanPlay,
-		"type":            s.PenaltyType,
-		"sthCompletionId": s.CompletionID,
- "sthCompletionReward": s.CompletionReward,
-		"sthPendingRoll": s.PendingRoll,
-		"sthPenaltyId": s.PenaltyID,
- "sthPenaltyExpiresAt": s.PenaltyExpiresAt,
-		"sthHelpRequest": s.HelpRequest,
-		"sthDailyResetDate": s.DailyResetDate,
+		"atGridNum":           s.AtGridNum,
+		"ptSZnum":             s.PTSZNum,
+		"xySZnum":             s.XYSZNum,
+		"allSZBuyNum":         s.AllSZBuyNum,
+		"check":               check,
+		"nullGridMapData":     cells,
+		"haveGo":              haveGo,
+		"play":                s.Play,
+		"canPlay":             s.CanPlay,
+		"type":                s.PenaltyType,
+		"sthCompletionId":     s.CompletionID,
+		"sthCompletionReward": s.CompletionReward,
+		"sthPendingRoll":      s.PendingRoll,
+		"sthPenaltyId":        s.PenaltyID,
+		"sthPenaltyExpiresAt": s.PenaltyExpiresAt,
+		"sthHelpRequest":      s.HelpRequest,
+		"sthDailyResetDate":   s.DailyResetDate,
 	}
 }
 
@@ -138,18 +146,38 @@ func FromMap(raw map[string]interface{}) (*State, error) {
 	}
 	s.PenaltyType = intValue(raw["type"])
 	s.PenaltyID, _ = raw["sthPenaltyId"].(string)
- s.PenaltyExpiresAt, _ = raw["sthPenaltyExpiresAt"].(string)
- s.CompletionID, _ = raw["sthCompletionId"].(string)
-	if v := raw["sthCompletionReward"]; v != nil { b,err:=json.Marshal(v); if err!=nil{return nil,err}; if err=json.Unmarshal(b,&s.CompletionReward);err!=nil{return nil,err} }
+	s.PenaltyExpiresAt, _ = raw["sthPenaltyExpiresAt"].(string)
+	s.CompletionID, _ = raw["sthCompletionId"].(string)
+	if v := raw["sthCompletionReward"]; v != nil {
+		b, err := json.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		if err = json.Unmarshal(b, &s.CompletionReward); err != nil {
+			return nil, err
+		}
+	}
 	if v := raw["sthPendingRoll"]; v != nil {
-		b, err := json.Marshal(v); if err != nil { return nil, err }; if err := json.Unmarshal(b, &s.PendingRoll); err != nil { return nil, err }
+		b, err := json.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(b, &s.PendingRoll); err != nil {
+			return nil, err
+		}
 	}
 	if v := raw["sthHelpRequest"]; v != nil {
 		b, err := json.Marshal(v)
-		if err != nil { return nil, err }
-		if err := json.Unmarshal(b, &s.HelpRequest); err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(b, &s.HelpRequest); err != nil {
+			return nil, err
+		}
 	}
-	if value, ok := raw["sthDailyResetDate"].(string); ok { s.DailyResetDate = value }
+	if value, ok := raw["sthDailyResetDate"].(string); ok {
+		s.DailyResetDate = value
+	}
 
 	if values, ok := raw["check"].(map[string]interface{}); ok {
 		for key, value := range values {
@@ -202,7 +230,9 @@ func (s *State) ApplyDailyReset(now time.Time) error {
 	if s == nil {
 		return fmt.Errorf("treasure hunt: nil state")
 	}
-	if err := s.ExpirePenalty(now); err != nil { return err }
+	if err := s.ExpirePenalty(now); err != nil {
+		return err
+	}
 	loc, err := time.LoadLocation("America/Sao_Paulo")
 	if err != nil {
 		return fmt.Errorf("treasure hunt: load business timezone: %w", err)
