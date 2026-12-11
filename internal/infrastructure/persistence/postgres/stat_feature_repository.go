@@ -118,6 +118,14 @@ func (r *StatFeatureRepository) UpsertCharacterFeatureState(ctx context.Context,
 		return pkgerrors.Wrap(err, "failed to upsert character stat feature state")
 	}
 
+	if !stored {
+		return fmt.Errorf(
+			"character %d: feature state %s was not stored",
+			state.CharacterID,
+			state.FeatureKey,
+		)
+	}
+
 	return nil
 }
 

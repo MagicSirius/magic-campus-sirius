@@ -6,6 +6,7 @@ package statfeature
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"time"
 
@@ -48,6 +49,7 @@ func (s *Service) AggregatePetBonuses(ctx context.Context, petID, characterID in
 		} else {
 			states := buildCharacterStateMap(characterStates)
 			s.applyPRSPetBonuses(&equipmentBonuses, states[domainfeature.FeaturePRS])
+			s.applyPetDecoRuneBonuses(&equipmentBonuses, states[domainfeature.FeatureDecoHole])
 		}
 	}
 
@@ -219,5 +221,56 @@ func applyPetSkillBonus(bonuses *domainpet.SkillStatBonuses, propID int, rawValu
 	switch propID {
 	case 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 25, 34:
 		bonuses.AddDirect(propID, value)
+	}
+}
+
+// applyPetDecoRuneBonuses aggregates equipped pet runes.
+func (s *Service) applyPetDecoRuneBonuses(bonuses *domainpet.EquipmentStatBonuses, state map[string]interface{}) {
+	if bonuses == nil || s.gameDataManager == nil {
+		return
+	}
+
+	positions := stateValueAsMap(state, "positions")
+
+	for pos := 1; pos <= 4; pos++ {
+		row, ok := positions[fmt.Sprint(pos)].(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		for slot := 2; slot <= 16; slot += 2 {
+			id, ok := intValue(row[fmt.Sprintf("r%d", slot)])
+			if !ok || id <= 0 {
+				continue
+			}
+
+			tpl := s.gameDataManager.GetDecoRune(id)
+			if tpl == nil || tpl.Kind != 2 || tpl.Level < 1 || tpl.Level > 20 {
+				continue
+			}
+
+			if tpl.Per == 0 {
+				switch int(tpl.Type) {
+				case 1, 4, 5, 6, 7, 11:
+					bonuses.AddFlat(int(tpl.Type), int(tpl.PropNum))
+				}
+			} else if tpl.Per == 1 {
+				value := float64(tpl.PropNum)
+				switch int(tpl.Type) {
+				case 14, 31, 61:
+					bonuses.AddFloat(int(tpl.Type), value/10000)
+				case 34:
+					bonuses.AddFinal("runeDeathImmune", value/100)
+				case 59:
+					bonuses.AddFinal("reduceHurt1", value/100)
+				case 60:
+					bonuses.AddFinal("reduceHurt2", value/100)
+				case 62:
+					bonuses.AddFinal("enhPhyHurt", value/100)
+				case 63:
+					bonuses.AddFinal("enhMagicHurt", value/100)
+				}
+			}
+		}
 	}
 }

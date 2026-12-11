@@ -70,8 +70,8 @@ import (
 	apptrade "mcgame-server/internal/application/trade"
 	appwarsprite "mcgame-server/internal/application/warsprite"
 	domainchar "mcgame-server/internal/domain/character"
+	"mcgame-server/internal/domain/collision"
 	"mcgame-server/internal/gamedata"
- "mcgame-server/internal/domain/collision"
 	"mcgame-server/internal/infrastructure/adminhttp"
 	"mcgame-server/internal/infrastructure/cache"
 	"mcgame-server/internal/infrastructure/config"
@@ -172,15 +172,17 @@ func main() {
 }
 
 func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) {
- var collisionRegistry *collision.Registry
- if os.Getenv("MCGAME_COLLISION_LOAD") == "1" {
-  registry, err := collision.LoadSWFCatalog(os.DirFS("collision"), "catalog.json", os.DirFS("frontend/s/res"))
-  if err != nil { log.Warn("Collision catalog unavailable; movement unchanged", zap.Error(err)) } else {
-   collisionRegistry = registry
-   _, known := registry.Lookup(1,1000,1000)
-   log.Info("Collision catalog diagnostic load complete", zap.Bool("map1_present",known))
-  }
- }
+	var collisionRegistry *collision.Registry
+	if os.Getenv("MCGAME_COLLISION_LOAD") == "1" {
+		registry, err := collision.LoadSWFCatalog(os.DirFS("collision"), "catalog.json", os.DirFS("frontend/s/res"))
+		if err != nil {
+			log.Warn("Collision catalog unavailable; movement unchanged", zap.Error(err))
+		} else {
+			collisionRegistry = registry
+			_, known := registry.Lookup(1, 1000, 1000)
+			log.Info("Collision catalog diagnostic load complete", zap.Bool("map1_present", known))
+		}
+	}
 
 	authDb, err := postgres.NewDatabase(cfg.AuthDatabase, log)
 	if err != nil {
@@ -631,9 +633,12 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	runeService := apprune.NewService(statFeatureRepo, log)
 	runeService.SetDecoRuneSlotWriter(decoHoleService)
+	runeService.SetTransactionRunner(gameDb)
 	runeService.SetRuneGameData(runeGameDataAdapter{gd: gameDataManager})
 	runeService.SetRuneCharProvider(runeCharProviderAdapter{repo: characterRepo})
 	runeRPCHandler := runehandler.NewHandler(runeService, log)
+	runeRPCHandler.SetPetPropertyProvider(petService)
+	runeRPCHandler.SetCharacterPropertyProviders(charService, itemService)
 	runeRPCHandler.RegisterHandlers(dispatcher)
 
 	stoneSealService := appstoneseal.NewService(statFeatureRepo, characterRepo, itemService, log)
@@ -1096,7 +1101,6 @@ func (a *playerCacheLoaderAdapter) LoadHotState(ctx context.Context, charID int6
 func (a *playerCacheLoaderAdapter) SaveAndEvictHotState(ctx context.Context, charID int64) error {
 	return a.cache.SaveAndEvictHotState(ctx, charID)
 }
-
 
 // splitCSV parses explicit comma-separated environment allow-lists.
 func splitCSV(value string) []string {

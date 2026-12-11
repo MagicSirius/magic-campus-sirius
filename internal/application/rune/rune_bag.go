@@ -54,6 +54,20 @@ func (s *Service) SaveRuneBag(ctx context.Context, charID int64, bag RuneBag) er
 }
 
 func (s *Service) RuneMove(ctx context.Context, charID int64, fromBagPos, toBagPos, bagType int) (RuneBag, error) {
+
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
+	var result RuneBag
+	err := s.runMutationTransaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.runeMoveTx(txCtx, charID, fromBagPos, toBagPos, bagType)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) runeMoveTx(ctx context.Context, charID int64, fromBagPos, toBagPos, bagType int) (RuneBag, error) {
 	if charID <= 0 {
 		return RuneBag{}, ErrInvalidCharacterID
 	}
@@ -124,6 +138,9 @@ func (s *Service) RuneMove(ctx context.Context, charID int64, fromBagPos, toBagP
 }
 
 func (s *Service) ArrangeRuneBag(ctx context.Context, charID int64, bagType int) (RuneBag, error) {
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
 	if charID <= 0 {
 		return RuneBag{}, ErrInvalidCharacterID
 	}

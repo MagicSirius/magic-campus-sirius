@@ -39,6 +39,8 @@ func (h *Handler) RuneSet(ctx *rtmp.RPCContext, args []interface{}) (interface{}
 		return nil, nil
 	}
 	h.pushRuneBagAfterMutation(ctx, charID)
+	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
+	h.refreshCharacterProperties(ctx.Context, ctx.Connection, charID)
 	return wire, nil
 }
 
@@ -67,6 +69,8 @@ func (h *Handler) RuneRemove(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, nil
 	}
 	h.pushRuneBagAfterMutation(ctx, charID)
+	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
+	h.refreshCharacterProperties(ctx.Context, ctx.Connection, charID)
 	return wire, nil
 }
 

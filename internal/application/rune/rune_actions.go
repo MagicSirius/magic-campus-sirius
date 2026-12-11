@@ -124,6 +124,20 @@ func bagKindForType(bagType int) int {
 }
 
 func (s *Service) RuneSet(ctx context.Context, charID int64, bagPos, holePos, bagType, decoPosition int) (map[string]interface{}, error) {
+
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
+	var result map[string]interface{}
+	err := s.runMutationTransaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.runeSetTx(txCtx, charID, bagPos, holePos, bagType, decoPosition)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) runeSetTx(ctx context.Context, charID int64, bagPos, holePos, bagType, decoPosition int) (map[string]interface{}, error) {
 	if charID <= 0 {
 		return nil, ErrInvalidCharacterID
 	}
@@ -183,6 +197,20 @@ func (s *Service) RuneSet(ctx context.Context, charID int64, bagPos, holePos, ba
 }
 
 func (s *Service) RuneRemove(ctx context.Context, charID int64, holePos, bagPos, bagType, decoPosition int) (map[string]interface{}, error) {
+
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
+	var result map[string]interface{}
+	err := s.runMutationTransaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.runeRemoveTx(txCtx, charID, holePos, bagPos, bagType, decoPosition)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) runeRemoveTx(ctx context.Context, charID int64, holePos, bagPos, bagType, decoPosition int) (map[string]interface{}, error) {
 	if charID <= 0 {
 		return nil, ErrInvalidCharacterID
 	}

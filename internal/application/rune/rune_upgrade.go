@@ -49,6 +49,20 @@ type ExchangeRuneResult struct {
 }
 
 func (s *Service) RuneUpLvl(ctx context.Context, charID int64) (*RuneUpLvlResult, error) {
+
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
+	var result *RuneUpLvlResult
+	err := s.runMutationTransaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.runeUpLvlTx(txCtx, charID)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) runeUpLvlTx(ctx context.Context, charID int64) (*RuneUpLvlResult, error) {
 	if charID <= 0 {
 		return nil, ErrInvalidCharacterID
 	}
@@ -106,6 +120,20 @@ func (s *Service) RuneUpLvl(ctx context.Context, charID int64) (*RuneUpLvlResult
 }
 
 func (s *Service) RuneResolve(ctx context.Context, charID int64, runeObj map[string]int, bagType int) (*RuneResolveResult, error) {
+
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
+	var result *RuneResolveResult
+	err := s.runMutationTransaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.runeResolveTx(txCtx, charID, runeObj, bagType)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) runeResolveTx(ctx context.Context, charID int64, runeObj map[string]int, bagType int) (*RuneResolveResult, error) {
 	if charID <= 0 {
 		return nil, ErrInvalidCharacterID
 	}
@@ -165,6 +193,20 @@ func (s *Service) RuneResolve(ctx context.Context, charID int64, runeObj map[str
 }
 
 func (s *Service) ExchangeRune(ctx context.Context, charID int64) (*ExchangeRuneResult, error) {
+
+	unlock := s.lockMutation(charID)
+	defer unlock()
+
+	var result *ExchangeRuneResult
+	err := s.runMutationTransaction(ctx, charID, func(txCtx context.Context) error {
+		var err error
+		result, err = s.exchangeRuneTx(txCtx, charID)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) exchangeRuneTx(ctx context.Context, charID int64) (*ExchangeRuneResult, error) {
 	if charID <= 0 {
 		return nil, ErrInvalidCharacterID
 	}
@@ -177,8 +219,9 @@ func (s *Service) ExchangeRune(ctx context.Context, charID int64) (*ExchangeRune
 	}
 
 	type conv struct {
-		runeID int
-		count  int
+		runeID  int
+		count   int
+		bagType int
 	}
 	produced := make([]conv, 0, len(chipBag))
 
@@ -198,6 +241,21 @@ func (s *Service) ExchangeRune(ctx context.Context, charID int64) (*ExchangeRune
 		if chip == nil || chip.RuneID <= 0 || chip.Num <= 0 {
 			continue
 		}
+		tpl := s.gameData.GetDecoRune(chip.RuneID)
+		if tpl == nil {
+			continue
+		}
+
+		bagType := BagTypeCha
+		switch tpl.Kind {
+		case 1:
+			bagType = BagTypeCha
+		case 2:
+			bagType = BagTypePet
+		default:
+			continue
+		}
+
 		makeCount := slot.Num / chip.Num
 		if makeCount <= 0 {
 			continue
@@ -210,7 +268,7 @@ func (s *Service) ExchangeRune(ctx context.Context, charID int64) (*ExchangeRune
 		} else {
 			delete(chipBag, k)
 		}
-		produced = append(produced, conv{runeID: chip.RuneID, count: makeCount})
+		produced = append(produced, conv{runeID: chip.RuneID, count: makeCount, bagType: bagType})
 	}
 
 	if len(produced) == 0 {
@@ -222,20 +280,47 @@ func (s *Service) ExchangeRune(ctx context.Context, charID int64) (*ExchangeRune
 		return &ExchangeRuneResult{ChipBag: chipBag, Bag: bag, Converted: 0, RuneExpNow: now}, nil
 	}
 
-	if saveErr := s.SaveChipBag(ctx, charID, chipBag); saveErr != nil {
-		return nil, fmt.Errorf("rune: persist chip bag before rune credit: %w", saveErr)
+	lastBag, err := s.GetRuneBag(ctx, charID)
+	if err != nil {
+		return nil, err
 	}
 
 	totalConverted := 0
-	var lastBag RuneBag
+
 	for _, p := range produced {
-		bag, addErr := s.AddRuneToBag(ctx, charID, BagTypeCha, p.runeID, p.count)
-		if addErr != nil {
-			s.logf("exchangeRune: chips consumed but rune credit failed")
-			return nil, fmt.Errorf("rune: credit rune from chip: %w", addErr)
+		target := bagByType(&lastBag, p.bagType)
+		stacked := false
+
+		for key, slot := range *target {
+			if slot.R == p.runeID {
+				slot.N += p.count
+				(*target)[key] = slot
+				stacked = true
+				break
+			}
 		}
-		lastBag = bag
+
+		if !stacked {
+			pos := firstFreeBagPos(*target)
+			if pos < 0 {
+				return nil, ErrBagFull
+			}
+
+			(*target)[strconv.Itoa(pos)] = RuneSlot{
+				N: p.count,
+				R: p.runeID,
+			}
+		}
+
 		totalConverted += p.count
+	}
+
+	if err := s.SaveChipBag(ctx, charID, chipBag); err != nil {
+		return nil, err
+	}
+
+	if err := s.SaveRuneBag(ctx, charID, lastBag); err != nil {
+		return nil, err
 	}
 
 	now := 0

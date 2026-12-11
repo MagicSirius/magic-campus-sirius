@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	domainfeature "mcgame-server/internal/domain/statfeature"
 
@@ -29,12 +30,18 @@ var (
 	ErrBagFull            = errors.New("rune: bag is full")
 )
 
+type TransactionRunner interface {
+	RunInCharacterTransaction(context.Context, int64, func(context.Context) error) error
+}
+
 type Service struct {
-	repo         domainfeature.Repository
-	logger       *zap.Logger
-	slotWriter   DecoRuneSlotWriter
-	gameData     RuneGameData
-	charProvider RuneCharProvider
+	txRunner      TransactionRunner
+	mutationLocks [256]sync.Mutex
+	repo          domainfeature.Repository
+	logger        *zap.Logger
+	slotWriter    DecoRuneSlotWriter
+	gameData      RuneGameData
+	charProvider  RuneCharProvider
 }
 
 func NewService(repo domainfeature.Repository, logger *zap.Logger) *Service {
@@ -284,4 +291,25 @@ func ValidateChipBag(bag map[string]ChipSlot) error {
 		}
 	}
 	return nil
+}
+
+func (s *Service) lockMutation(charID int64) func() {
+	lock := &s.mutationLocks[uint64(charID)%256]
+	lock.Lock()
+	return lock.Unlock
+}
+
+func (s *Service) SetTransactionRunner(runner TransactionRunner) {
+	s.txRunner = runner
+}
+
+func (s *Service) runMutationTransaction(
+	ctx context.Context,
+	charID int64,
+	fn func(context.Context) error,
+) error {
+	if s.txRunner == nil {
+		return fn(ctx)
+	}
+	return s.txRunner.RunInCharacterTransaction(ctx, charID, fn)
 }

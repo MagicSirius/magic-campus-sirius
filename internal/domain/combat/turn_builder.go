@@ -109,6 +109,11 @@ func (tp *TurnProcessor) buildDamageActions(
 			zap.Int("hit_index", hitIndex+1),
 			zap.Int("hit_count", attackCount))
 
+		if !result.IsMiss {
+			result.Damage = tp.legacyDeathSave(
+				actor, target, result.Damage)
+		}
+
 		hitAction := &BattleAction{
 			Round:          tp.battle.CurrentRound,
 			ActorID:        actor.ID,
@@ -326,6 +331,11 @@ func (tp *TurnProcessor) buildComboActions(
 
 	actions := make([]*BattleAction, 0, 4)
 
+	if !comboResult.IsMiss {
+		comboResult.Damage = tp.legacyDeathSave(
+			actor, target, comboResult.Damage)
+	}
+
 	comboHit := &BattleAction{
 		Round:          tp.battle.CurrentRound,
 		ActorID:        actor.ID,
@@ -419,6 +429,12 @@ func (tp *TurnProcessor) buildCounterActions(counterAttacker, originalAttacker *
 		TargetPosition: originalAttacker.Position,
 		ActionType:     ActionTypeMoveToTarget,
 	})
+
+	if !counterResult.IsMiss {
+		counterResult.Damage = tp.legacyDeathSave(
+			counterAttacker, originalAttacker,
+			counterResult.Damage)
+	}
 
 	counterHit := &BattleAction{
 		Round:          tp.battle.CurrentRound,

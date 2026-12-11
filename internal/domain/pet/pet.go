@@ -356,6 +356,19 @@ func (p *Pet) Effective() stats.EffectiveStats {
 		}
 		return int64(v) * 10
 	}
+
+	preciseRate := func(key string, fallback int) int64 {
+		if migrated {
+			return rate(fallback)
+		}
+
+		if value, ok := p.Property[key]; ok {
+			return int64(roundedIntValue(petStatNumberValue(value) * 10))
+		}
+
+		return rate(fallback)
+	}
+
 	finalBonusPermille := func(key string) int64 {
 		return int64(roundedIntValue(p.equipmentBonuses.Final[key] * 10))
 	}
@@ -365,10 +378,11 @@ func (p *Pet) Effective() stats.EffectiveStats {
 
 	es.Set(stats.PropCounter, rate(cs["counter"]))
 	es.Set(stats.PropCombo, rate(cs["combo"]))
-	es.Set(stats.PropDefy, rate(cs["praDef"]))
+	es.Set(stats.PropDefy,
+		rate(cs["praDef"])+preciseRate("finalDefy", 0))
 	es.Set(stats.PropMagDefy, rate(cs["praMagDef"]))
-	es.Set(stats.PropResistDefy, rate(cs["resiDefy"]))
-	es.Set(stats.PropResistCrit, rate(cs["resiCritical"]))
+	es.Set(stats.PropResistDefy, preciseRate("finalResiDefy", cs["resiDefy"]))
+	es.Set(stats.PropResistCrit, preciseRate("finalResiCritical", cs["resiCritical"]))
 
 	es.Set(stats.PropFinalPhysDmgUp, stats.PerMille+rate(cs["enhPhyHurt"])+finalBonusPermille("enhPhyHurt"))
 	es.Set(stats.PropFinalMagDmgUp, stats.PerMille+rate(cs["enhMagicHurt"])+finalBonusPermille("enhMagicHurt"))
@@ -378,12 +392,16 @@ func (p *Pet) Effective() stats.EffectiveStats {
 	es.Set(stats.PropPhysDmgCut, rate(cs["reduceHurt1"])+finalBonusPermille("reduceHurt1"))
 	es.Set(stats.PropMagDmgCut, rate(cs["reduceHurt2"])+finalBonusPermille("reduceHurt2"))
 
+	es.Set(stats.PropDeathImmune,
+		preciseRate("finalRebornRate", 0)+
+			finalBonusPermille("runeDeathImmune"))
+
 	return es
 }
 
 const (
 	DefaultPetLoyalty = 100
-	MaxPetLoyalty = 100
+	MaxPetLoyalty     = 100
 )
 
 func (p *Pet) Loyalty() int {
@@ -503,32 +521,32 @@ func (p *Pet) ToDTO() map[string]interface{} {
 	state := p.ClientState()
 
 	dto := map[string]interface{}{
-		"id":           p.ID,
-		"tid":          p.TemplateID,
-		"petName":      p.Name,
-		"level":        p.Level,
-		"exp":          p.ClientExperience(),
-		"upgradeNum":   p.UpgradeNum,
-		"growRateAdd":  p.GrowRateAdd,
-		"element":      domainelement.NormalizeClientElementID(p.Element),
-		"evolutionLv":  p.EvolutionLv,
-		"growRate":     p.GrowRate,
-		"currentHp":    p.CurrentHP,
-		"currentMp":    p.CurrentMP,
-		"hpMax":        p.MaxHP,
-		"mpMax":        p.MaxMP,
-		"attLastPoint": p.AttrPoints,
-		"attStrength":  petPropertyInt(p.Property, "finalStrength"),
-		"attAgility":   petPropertyInt(p.Property, "finalAgility"),
-		"attStamina":   petPropertyInt(p.Property, "finalStamina"),
+		"id":              p.ID,
+		"tid":             p.TemplateID,
+		"petName":         p.Name,
+		"level":           p.Level,
+		"exp":             p.ClientExperience(),
+		"upgradeNum":      p.UpgradeNum,
+		"growRateAdd":     p.GrowRateAdd,
+		"element":         domainelement.NormalizeClientElementID(p.Element),
+		"evolutionLv":     p.EvolutionLv,
+		"growRate":        p.GrowRate,
+		"currentHp":       p.CurrentHP,
+		"currentMp":       p.CurrentMP,
+		"hpMax":           p.MaxHP,
+		"mpMax":           p.MaxMP,
+		"attLastPoint":    p.AttrPoints,
+		"attStrength":     petPropertyInt(p.Property, "finalStrength"),
+		"attAgility":      petPropertyInt(p.Property, "finalAgility"),
+		"attStamina":      petPropertyInt(p.Property, "finalStamina"),
 		"attIntelligence": petPropertyInt(p.Property, "finalIntelligence"),
-		"attEnergy":    petPropertyInt(p.Property, "finalEnergy"),
-		"life":         fmt.Sprintf("%d", p.Life),
-		"cid":          p.CharacterID,
-		"binded":       fmt.Sprintf("%d", p.BindState()),
-		"close":        p.Loyalty(),
-		"state":        state,
-		"creatureData": creatureData,
+		"attEnergy":       petPropertyInt(p.Property, "finalEnergy"),
+		"life":            fmt.Sprintf("%d", p.Life),
+		"cid":             p.CharacterID,
+		"binded":          fmt.Sprintf("%d", p.BindState()),
+		"close":           p.Loyalty(),
+		"state":           state,
+		"creatureData":    creatureData,
 	}
 
 	// Basic Aptitudes

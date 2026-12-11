@@ -24,7 +24,7 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
 	es.Set(stats.PropCombo, int64(c.FinalCombo)*10)
 
-	es.Set(stats.PropDefy, int64(c.FinalPraDef*10))
+	es.Set(stats.PropDefy, int64((c.FinalPraDef+c.FinalDefy)*10))
 	es.Set(stats.PropMagDefy, int64(c.FinalPraMagDef*10))
 	es.Set(stats.PropResistDefy, int64(c.FinalResiDefy*10))
 	es.Set(stats.PropResistCrit, int64(c.FinalResiCritical*10))
