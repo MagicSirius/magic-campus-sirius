@@ -257,8 +257,20 @@ func (s *Service) applyPetDecoRuneBonuses(bonuses *domainpet.EquipmentStatBonuse
 			} else if tpl.Per == 1 {
 				value := float64(tpl.PropNum)
 				switch int(tpl.Type) {
+
+				case 8:
+					bonuses.AddFinal("runeHit", value/10000)
+				case 9:
+					bonuses.AddFinal("runeDodge", value/10000)
+				case 13:
+					bonuses.AddFinal("runeCritical", value/10000)
 				case 14, 31, 61:
 					bonuses.AddFloat(int(tpl.Type), value/10000)
+
+				case 32:
+					bonuses.AddFinal("runeDebuffHit", value/10000)
+				case 58:
+					bonuses.AddFinal("runeDebuffResist", value/10000)
 				case 34:
 					bonuses.AddFinal("runeDeathImmune", value/100)
 				case 59:

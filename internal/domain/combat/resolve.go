@@ -91,7 +91,9 @@ func computeHitCount(aStats *stats.EffectiveStats, sk *SkillInfo, isBasicPhys bo
 func resolveOneHit(def *Participant, aStats, dStats *stats.EffectiveStats, sk *SkillInfo, isBasicPhys, isMagic bool, rng *rand.Rand) HitResult {
 	r := HitResult{}
 
-	dodgeChancePM := stats.ClampPM(dStats.Get(stats.PropDodge) - aStats.Get(stats.PropAccuracy))
+	dodgeChancePM := stats.ClampPM(
+		dStats.Get(stats.PropDodge) - aStats.Get(stats.PropAccuracy) +
+			dStats.Get(stats.PropRuneDodge) - aStats.Get(stats.PropRuneAccuracy))
 	if stats.RollPerMille(rng, dodgeChancePM) {
 		r.IsMiss = true
 		return r

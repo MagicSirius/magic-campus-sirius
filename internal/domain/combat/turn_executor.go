@@ -6,6 +6,7 @@ package combat
 import (
 	"fmt"
 	"math/rand"
+	"mcgame-server/internal/domain/stats"
 
 	"go.uber.org/zap"
 
@@ -217,7 +218,7 @@ func (tp *TurnProcessor) participantWithStatusBonuses(participant *Participant) 
 }
 
 func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participant, info *SkillInfo) {
-	if actor == nil || info == nil || info.BuffID <= 0 || info.BuffRate <= 0 || rand.Float64() >= info.BuffRate {
+	if actor == nil || info == nil || info.BuffID <= 0 || info.BuffRate <= 0 {
 		return
 	}
 
@@ -239,10 +240,31 @@ func (tp *TurnProcessor) applySkillBuff(actor *Participant, targets []*Participa
 		buffTargets = []*Participant{actor}
 	}
 
+	roll := rand.Float64()
+	effectiveActor := tp.participantWithStatusBonuses(actor)
+
 	for _, target := range buffTargets {
 		if target == nil || !target.IsAlive {
 			continue
 		}
+
+		chance := info.BuffRate
+
+		if actor.Side != target.Side {
+			effectiveTarget := tp.participantWithStatusBonuses(target)
+
+			chance += float64(
+				effectiveActor.EffStats.Get(stats.PropDebuffHit)-
+					effectiveTarget.EffStats.Get(stats.PropResistDebuff),
+			) / 1000.0
+		}
+
+		chance = clampFloat(chance, 0, 1)
+
+		if roll >= chance {
+			continue
+		}
+
 		effect := NewStatusEffect(effectType, duration, 0, actor.ID)
 		effect.BuffID = info.BuffID
 		effect.StatModifiers = append([]BuffStatModifier(nil), info.BuffProperties...)

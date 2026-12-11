@@ -67,19 +67,19 @@ const (
 	CurrencyPetGuardOut = 200
 	CurrencyPetGuardIn  = 201
 
-	CurrencyWisdomCrystal = 213
-	CurrencyCouragePoint  = 214
+	CurrencyWisdomCrystal  = 213
+	CurrencyCouragePoint   = 214
 	CurrencyMysteryCrystal = 215
-	CurrencyDecoSilver    = 216
-	CurrencyRuneExp       = 217
-	CurrencyRebatePoint   = 218
-	CurrencyHeroScore2507 = 219
-	CurrencyYijieElement  = 220
-	CurrencyXmCandy24     = 221
-	CurrencyXcds2403p     = 222
-	CurrencyExPoint       = 223
-	CurrencyGenericPoint  = 224
-	CurrencyThreePvpPoint = 225
+	CurrencyDecoSilver     = 216
+	CurrencyRuneExp        = 217
+	CurrencyRebatePoint    = 218
+	CurrencyHeroScore2507  = 219
+	CurrencyYijieElement   = 220
+	CurrencyXmCandy24      = 221
+	CurrencyXcds2403p      = 222
+	CurrencyExPoint        = 223
+	CurrencyGenericPoint   = 224
+	CurrencyThreePvpPoint  = 225
 
 	CurrencyRealSoulStone   = 226
 	CurrencyRealSoulCrystal = 227
@@ -97,7 +97,7 @@ const (
 	CurrencyStoneSealPoint  = 239
 	CurrencyStarPnt         = 240
 	CurrencySpirituality    = 241
-	CurrencyExpBattle      = 242 // Private KV ID; Flash player field: expBattle
+	CurrencyExpBattle       = 242 // Private KV ID; Flash player field: expBattle
 )
 
 const (
@@ -167,10 +167,10 @@ type Character struct {
 	PMProcessData map[string]interface{}
 
 	// Currencies - Battle & Arena
-	ArenaPoints      int // ID 1 - Battle/Arena Points
+	ArenaPoints      int   // ID 1 - Battle/Arena Points
 	ExpBattle        int64 // ID 242 - Battle merit points used by profession/title progression
-	PetArenaPoint    int // ID 19 - Pet Arena Points
-	PetArenaActPoint int // ID 65 - Pet Arena Activity Points
+	PetArenaPoint    int   // ID 19 - Pet Arena Points
+	PetArenaActPoint int   // ID 65 - Pet Arena Activity Points
 
 	// Currencies - Medals
 	DogMedal      int // ID 2
@@ -332,6 +332,14 @@ type Character struct {
 	FinalPraMagDef      float64
 	FinalRage           float64
 	FinalRebornRate     int
+	RuneDeathImmune     float64 `json:"-"`
+	RuneHit             float64 `json:"-"`
+	RuneDodge           float64 `json:"-"`
+	RuneCritical        float64 `json:"-"`
+	RuneDebuffHit       float64 `json:"-"`
+	RuneDebuffResist    float64 `json:"-"`
+	RunePhysReduce      float64 `json:"-"`
+	RuneMagicReduce     float64 `json:"-"`
 	FinalReduceHurt1    int
 	FinalReduceHurt2    int
 	FinalResiConfusion  float64
@@ -977,17 +985,17 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"finalCombo":          c.FinalCombo,
 		"finalConfusion":      c.FinalConfusion,
 		"finalCounter":        c.FinalCounter,
-		"finalCritical":       c.FinalCritical,
+		"finalCritical":       c.FinalCritical + c.RuneCritical,
 		"finalCriticalDamage": c.FinalCriticalDamage,
 		"finalDebuffSuccRate": c.FinalDebuffSuccRate,
 		"finalDefence":        c.FinalDefence,
 		"finalDefy":           c.FinalDefy,
 		"finalDizzy":          c.FinalDizzy,
-		"finalDodge":          c.FinalDodge,
+		"finalDodge":          c.FinalDodge + c.RuneDodge,
 		"finalEnergy":         c.FinalEnergy,
 		"finalEnhMagicHurt":   c.FinalEnhMagicHurt,
 		"finalEnhPhyHurt":     c.FinalEnhPhyHurt,
-		"finalHit":            c.FinalHit,
+		"finalHit":            c.FinalHit + c.RuneHit,
 		"finalHp":             c.FinalHp,
 		"finalIntelligence":   c.FinalIntelligence,
 		"finalLight":          c.FinalLight,
@@ -999,7 +1007,7 @@ func (c *Character) ToDTO() map[string]interface{} {
 		"finalPraDef":         c.FinalPraDef,
 		"finalPraMagDef":      c.FinalPraMagDef,
 		"finalRage":           c.FinalRage,
-		"finalRebornRate":     c.FinalRebornRate,
+		"finalRebornRate":     float64(c.FinalRebornRate) + c.RuneDeathImmune,
 		"finalReduceHurt1":    c.FinalReduceHurt1,
 		"finalReduceHurt2":    c.FinalReduceHurt2,
 		"finalResiConfusion":  c.FinalResiConfusion,

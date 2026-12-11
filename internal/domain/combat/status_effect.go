@@ -242,7 +242,7 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 	effective.Set(stats.PropCounter, int64(computed.Counter)*10)
 	effective.Set(stats.PropSpeed, int64(computed.Speed))
 	effective.Set(stats.PropCombo, int64(computed.Combo)*10)
-	effective.Set(stats.PropCritRate, int64(computed.Critical)*10)
+
 	// Preserve fractional base attributes and apply modifiers once.
 	baseStats := participant.EffStats.All()
 	rateBase := func(id stats.PropID, fallback int64) int64 {
@@ -257,6 +257,7 @@ func (m *StatusEffectManager) ApplyStatModifiers(participant *Participant) *Part
 		return max(0, int64(math.Round(value*10)))
 	}
 
+	effective.Set(stats.PropCritRate, applyRate(stats.PropCritRate, 13, int64(participant.Critical)*10))
 	effective.Set(stats.PropDefy, applyRate(stats.PropDefy, 14, int64(participant.PraDef)*10))
 	effective.Set(stats.PropMagDefy, rateBase(stats.PropMagDefy, int64(participant.PraMagDef)*10))
 	effective.Set(stats.PropResistDefy, applyRate(stats.PropResistDefy, 61, int64(participant.ResiDefy)*10))

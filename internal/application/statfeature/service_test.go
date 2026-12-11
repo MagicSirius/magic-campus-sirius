@@ -571,9 +571,9 @@ func TestAggregatePetBonusesAppliesPRSFullTreeAndActivatedForms(t *testing.T) {
 		characterState: []*domainfeature.CharacterFeatureState{
 			{
 				CharacterID: 9,
-				FeatureKey: domainfeature.FeaturePRS,
+				FeatureKey:  domainfeature.FeaturePRS,
 				State: map[string]interface{}{
-					"tid": "2",
+					"tid":    "2",
 					"actArr": map[string]interface{}{"0": 11},
 					"actLimitObj": map[string]interface{}{
 						"12": time.Now().Add(time.Hour).UnixMilli(),
@@ -642,7 +642,6 @@ func loadTestManager(t *testing.T, tables map[string][]map[string]interface{}) *
 	return manager
 }
 
-
 func TestAggregateCharacterStatBonusesAppliesCumulativeExplorerMedalLevels(t *testing.T) {
 	repo := &testRepository{
 		characterState: []*domainfeature.CharacterFeatureState{
@@ -669,7 +668,6 @@ func TestAggregateCharacterStatBonusesAppliesCumulativeExplorerMedalLevels(t *te
 		t.Fatalf("cumulative explorer medal defy bonus = %v, want %v (0.135 + 0.090 normalized to percentage points)", got, want)
 	}
 }
-
 
 func TestExplorerMedalBonusesReachCharacterUPPPayload(t *testing.T) {
 	repo := &testRepository{
@@ -811,8 +809,21 @@ func TestAggregateCharacterSpecialDecoRuneBonusesPreserveFlashScaling(t *testing
 	for propID, want := range map[int]float64{
 		14: 0.025, 31: 0.125, 61: 0.05, 59: 2.5, 60: 3.5, 62: 4.5, 63: 5.5,
 	} {
+
 		prop := domainchar.NormalizeCharacterPropType(propID)
-		if prop == 0 { t.Fatalf("unknown rune property id %d", propID) }
-		if got := b.Float[prop]; got != want { t.Fatalf("property %d bonus = %v, want %v", propID, got, want) }
+
+		switch propID {
+		case 59:
+			prop = domainchar.PropRunePhysReduce
+		case 60:
+			prop = domainchar.PropRuneMagicReduce
+		}
+
+		if prop == 0 {
+			t.Fatalf("unknown rune property id %d", propID)
+		}
+		if got := b.Float[prop]; got != want {
+			t.Fatalf("property %d bonus = %v, want %v", propID, got, want)
+		}
 	}
 }

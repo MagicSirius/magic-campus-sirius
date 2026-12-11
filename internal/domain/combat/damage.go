@@ -64,7 +64,8 @@ func CalculateDamage(attacker, defender *Participant, sk *skill.SkillTemplate) *
 func calculateDamageWithRoll(attacker, defender *Participant, sk *skill.SkillTemplate, roll func() float64) *DamageResult {
 	result := &DamageResult{}
 
-	dodgeChance := float64(defender.Dodge-attacker.Hit) / 100.0
+	dodgeChance := float64(defender.Dodge-attacker.Hit)/100.0 +
+		float64(defender.EffStats.Get(stats.PropRuneDodge)-attacker.EffStats.Get(stats.PropRuneAccuracy))/1000.0
 	dodgeChance = clampFloat(dodgeChance, 0, MaxDodgeChance)
 
 	if roll() < dodgeChance {
@@ -123,7 +124,7 @@ func calculateDamageWithRoll(attacker, defender *Participant, sk *skill.SkillTem
 		damage *= (1.0 - redPct)
 	}
 
-	critChance := float64(attacker.Critical) / 100.0
+	critChance := legacyPreciseRate(attacker, stats.PropCritRate, attacker.Critical, 0)
 	critResist := legacyPreciseRate(defender, stats.PropResistCrit, defender.ResiCritical, 0)
 	effectiveCritChance := clampFloat(critChance-critResist, 0, MaxCritChance)
 
@@ -305,7 +306,8 @@ func CalculateDamageWithAccuracy(attacker, defender *Participant, sk *skill.Skil
 func calculateDamageWithAccuracyWithRoll(attacker, defender *Participant, sk *skill.SkillTemplate, accuracyModifier float64, roll func() float64) *DamageResult {
 	result := &DamageResult{}
 
-	dodgeChance := float64(defender.Dodge-attacker.Hit) / 100.0
+	dodgeChance := float64(defender.Dodge-attacker.Hit)/100.0 +
+		float64(defender.EffStats.Get(stats.PropRuneDodge)-attacker.EffStats.Get(stats.PropRuneAccuracy))/1000.0
 	if accuracyModifier < 1.0 && accuracyModifier > 0 {
 		dodgeChance += (1.0 - accuracyModifier)
 	}
@@ -367,7 +369,7 @@ func calculateDamageWithAccuracyWithRoll(attacker, defender *Participant, sk *sk
 		damage *= (1.0 - redPct)
 	}
 
-	critChance := float64(attacker.Critical) / 100.0
+	critChance := legacyPreciseRate(attacker, stats.PropCritRate, attacker.Critical, 0)
 	critResist := legacyPreciseRate(defender, stats.PropResistCrit, defender.ResiCritical, 0)
 	effectiveCritChance := clampFloat(critChance-critResist, 0, MaxCritChance)
 

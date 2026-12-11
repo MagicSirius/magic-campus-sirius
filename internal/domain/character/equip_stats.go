@@ -492,6 +492,41 @@ func (c *Character) addFlatBonus(propType, value int) {
 
 func (c *Character) addFloatBonus(propType int, value float64) {
 	switch propType {
+	case PropRunePhysReduce:
+		c.RunePhysReduce += value
+		return
+	case PropRuneMagicReduce:
+		c.RuneMagicReduce += value
+		return
+	}
+
+	switch propType {
+	case PropRuneDebuffHit:
+		c.RuneDebuffHit += value
+		return
+	case PropRuneDebuffResist:
+		c.RuneDebuffResist += value
+		return
+	}
+
+	switch propType {
+	case PropRuneHit:
+		c.RuneHit += value
+		return
+	case PropRuneDodge:
+		c.RuneDodge += value
+		return
+	case PropRuneCritical:
+		c.RuneCritical += value
+		return
+	}
+
+	if propType == PropRuneDeathImmune {
+		c.RuneDeathImmune += value
+		return
+	}
+
+	switch propType {
 	case PropDefy:
 		c.FinalDefy += value
 	case PropResiCritical:
@@ -607,3 +642,21 @@ func MakerSetBonuses(qualityType int) (hpPct, attackPct, magicAttackPct int) {
 func applyPct(base, pct int) int {
 	return base + (base * pct / 100)
 }
+
+const PropRuneDeathImmune = 34001
+
+const (
+	PropRuneHit      = 34002
+	PropRuneDodge    = 34003
+	PropRuneCritical = 34004
+)
+
+const (
+	PropRuneDebuffHit    = 34005
+	PropRuneDebuffResist = 34006
+)
+
+const (
+	PropRunePhysReduce  = 34007
+	PropRuneMagicReduce = 34008
+)

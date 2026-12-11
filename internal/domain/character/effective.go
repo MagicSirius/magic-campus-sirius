@@ -16,9 +16,13 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropMagDef, int64(c.MagicDefense))
 	es.Set(stats.PropAccuracy, int64(c.Hit))
 	es.Set(stats.PropDodge, int64(c.Dodge))
+	es.Add(stats.PropDebuffHit, stats.FromPercent(c.RuneDebuffHit))
+	es.Add(stats.PropResistDebuff, stats.FromPercent(c.RuneDebuffResist))
+	es.Set(stats.PropRuneAccuracy, stats.FromPercent(c.RuneHit))
+	es.Set(stats.PropRuneDodge, stats.FromPercent(c.RuneDodge))
 	es.Set(stats.PropSpeed, int64(c.Speed))
 
-	es.Set(stats.PropCritRate, int64(c.Critical)*10)
+	es.Set(stats.PropCritRate, stats.FromPercent(float64(c.Critical)+c.RuneCritical))
 	es.Set(stats.PropCritDmgBonus, int64(max(0, c.CriticalDmg-BaseCriticalDamagePercent))*10)
 
 	es.Set(stats.PropCounter, int64(c.FinalCounter)*10)
@@ -34,10 +38,10 @@ func (c *Character) Effective() stats.EffectiveStats {
 	es.Set(stats.PropFinalPhysDmgDown, 0)
 	es.Set(stats.PropFinalMagDmgDown, 0)
 
-	es.Set(stats.PropPhysDmgCut, int64(c.FinalReduceHurt1*10))
-	es.Set(stats.PropMagDmgCut, int64(c.FinalReduceHurt2*10))
+	es.Set(stats.PropPhysDmgCut, int64(c.FinalReduceHurt1*10)+stats.FromPercent(c.RunePhysReduce))
+	es.Set(stats.PropMagDmgCut, int64(c.FinalReduceHurt2*10)+stats.FromPercent(c.RuneMagicReduce))
 
-	es.Set(stats.PropDeathImmune, stats.FromPercent(float64(c.FinalRebornRate)))
+	es.Set(stats.PropDeathImmune, stats.FromPercent(float64(c.FinalRebornRate)+c.RuneDeathImmune))
 	es.Set(stats.PropBreakDeathImmune, int64(c.FinalBreakReborn*10))
 
 	es.Set(stats.PropStunAcc, int64(c.FinalDizzy*10))

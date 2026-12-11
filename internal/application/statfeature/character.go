@@ -382,18 +382,25 @@ func ApplyBuffTemplateBonus(bonuses *domainchar.EquipmentStatBonuses, template *
 	applyCharacterBuffTemplate(bonuses, template)
 }
 
- 
 // applyDecoHoleBonus uses only the current template of each decoration position.
 func (s *Service) applyDecoHoleBonus(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
-	if bonuses == nil || s.gameDataManager == nil { return }
+	if bonuses == nil || s.gameDataManager == nil {
+		return
+	}
 	positions := stateValueAsMap(state, "positions")
 	for pos := 1; pos <= 4; pos++ {
 		row, ok := positions[fmt.Sprint(pos)].(map[string]interface{})
-		if !ok { continue }
+		if !ok {
+			continue
+		}
 		id, ok := intValue(row["hid"])
-		if !ok || id <= 0 { continue }
+		if !ok || id <= 0 {
+			continue
+		}
 		tpl := s.gameDataManager.GetDecoHole(id)
-		if tpl == nil || int(tpl.Position) != pos || tpl.Level < 1 || tpl.Level > 50 { continue }
+		if tpl == nil || int(tpl.Position) != pos || tpl.Level < 1 || tpl.Level > 50 {
+			continue
+		}
 		applyCharacterPropBonus(bonuses, int(tpl.PropType1), tpl.PropNum1)
 		applyCharacterPropBonus(bonuses, int(tpl.PropType2), tpl.PropNum2)
 		applyCharacterPropBonus(bonuses, int(tpl.PropType3), tpl.PropNum3)
@@ -401,7 +408,7 @@ func (s *Service) applyDecoHoleBonus(bonuses *domainchar.EquipmentStatBonuses, s
 	}
 }
 
- // applyFlatDecoRuneBonuses projects confirmed flat character rune stats.
+// applyFlatDecoRuneBonuses projects confirmed flat character rune stats.
 func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonuses, state map[string]interface{}) {
 	if bonuses == nil || s.gameDataManager == nil {
 		return
@@ -427,11 +434,44 @@ func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonu
 				if tpl.Per == 0 {
 					applyCharacterPropBonus(bonuses, prop, tpl.PropNum)
 				}
+
+			case 8, 9, 13:
+				if tpl.Per == 1 {
+					ids := map[int]int{
+						8:  domainchar.PropRuneHit,
+						9:  domainchar.PropRuneDodge,
+						13: domainchar.PropRuneCritical,
+					}
+					bonuses.AddFloat(ids[prop], tpl.PropNum/10000)
+				}
 			case 14, 31, 61:
 				if tpl.Per == 1 {
 					bonuses.AddFloat(domainchar.NormalizeCharacterPropType(prop), tpl.PropNum/10000)
 				}
-			case 59, 60, 62, 63:
+
+			case 32:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.PropRuneDebuffHit, tpl.PropNum/10000)
+				}
+			case 58:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.PropRuneDebuffResist, tpl.PropNum/10000)
+				}
+			case 34:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.PropRuneDeathImmune, tpl.PropNum/100)
+				}
+
+			case 59:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.PropRunePhysReduce, tpl.PropNum/100)
+				}
+			case 60:
+				if tpl.Per == 1 {
+					bonuses.AddFloat(domainchar.PropRuneMagicReduce, tpl.PropNum/100)
+				}
+			case 62, 63:
+
 				if tpl.Per == 1 {
 					bonuses.AddFloat(domainchar.NormalizeCharacterPropType(prop), tpl.PropNum/100)
 				}

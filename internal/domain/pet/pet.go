@@ -373,7 +373,11 @@ func (p *Pet) Effective() stats.EffectiveStats {
 		return int64(roundedIntValue(p.equipmentBonuses.Final[key] * 10))
 	}
 
-	es.Set(stats.PropCritRate, rate(cs["critical"]))
+	es.Add(stats.PropDebuffHit, finalBonusPermille("runeDebuffHit"))
+	es.Add(stats.PropResistDebuff, finalBonusPermille("runeDebuffResist"))
+	es.Set(stats.PropRuneAccuracy, finalBonusPermille("runeHit"))
+	es.Set(stats.PropRuneDodge, finalBonusPermille("runeDodge"))
+	es.Set(stats.PropCritRate, rate(cs["critical"])+finalBonusPermille("runeCritical"))
 	es.Set(stats.PropCritDmgBonus, max(0, int64(cs["criticalDmg"])-stats.BaseCritDmgPercent)*10)
 
 	es.Set(stats.PropCounter, rate(cs["counter"]))
