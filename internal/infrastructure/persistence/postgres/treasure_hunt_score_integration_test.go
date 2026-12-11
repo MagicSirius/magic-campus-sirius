@@ -38,6 +38,7 @@ on player.secret_treasure_hunt_runs(period_id, character_id)
 where status = 'started';
 
 create table player.secret_treasure_hunt_movements (
+ settled_at timestamptz not null default now(),
             roll_id text primary key,
 run_id bigint not null references
     player.secret_treasure_hunt_runs(id),

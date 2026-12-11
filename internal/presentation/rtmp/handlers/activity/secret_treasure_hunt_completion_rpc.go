@@ -26,7 +26,8 @@ func parseTreasureCompletionID(args []interface{}) (string, bool) {
 }
 
 func (h *Handler) ClaimSecretTreasureHuntCompletion(ctx *rtmp.RPCContext, args []interface{}) (interface{}, error) {
-	if !treasureCompletionGameplayEnabled() {
+	if !secretTreasureHuntEnabled() ||
+		secretTreasureHuntTestModeEnabled() {
 		return nil, fmt.Errorf("secret treasure hunt: completion disabled")
 	}
 	if ctx == nil || h.treasureHuntSvc == nil || h.itemService == nil {

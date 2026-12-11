@@ -341,7 +341,7 @@ func (h *Handler) registerLegacyActivityBacklogHandlers(dispatcher *rtmp.RPCDisp
 		return legacyStarterResponse{response: false}
 	})
 	register("canEnterTreasureHunt", func(state legacyActivityState, args []interface{}) legacyStarterResponse {
-		return legacyStarterResponse{response: map[string]interface{}{"flag": false, "type": 0}}
+		return legacyStarterResponse{response: secretTreasureHuntEntryGatePayload()}
 	})
 }
 

@@ -134,9 +134,7 @@ func TestTreasureHuntRankingFinalization(t *testing.T) {
 	)
 
 	for i := 0; i < 2; i++ {
-		if err := repo.FinalizeTreasureHuntPeriod(
-			ctx, "sth-2026-12-07", now,
-		); err != nil {
+		if err := repo.FinalizeExpiredTreasureHuntPeriods(ctx, now); err != nil {
 			t.Fatal(err)
 		}
 	}

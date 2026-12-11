@@ -38,17 +38,30 @@ func (r *StatFeatureRepository) recordTreasureHuntMovement(
 	}
 
 	var periodID int64
+	var periodStatus string
+	var startsAt, endsAt time.Time
 
 	err = queryRow(ctx, r.db.pool, `
-        select id
+        select id, status, starts_at, ends_at
         from player.secret_treasure_hunt_periods
         where period_key = $1
-          and status = 'open'
+
         for share
-    `, roll.PeriodKey).Scan(&periodID)
+    `, roll.PeriodKey).Scan(&periodID, &periodStatus, &startsAt, &endsAt)
 
 	if err != nil {
 		return err
+	}
+
+	settledAt := time.Now().UTC()
+
+	if periodStatus != "open" ||
+		!settledAt.Before(endsAt) {
+		return nil
+	}
+
+	if settledAt.Before(startsAt) {
+		return fmt.Errorf("treasure hunt: period not started")
 	}
 
 	var runID int64
@@ -70,11 +83,11 @@ func (r *StatFeatureRepository) recordTreasureHuntMovement(
 	_, err = exec(ctx, r.db.pool, `
         insert into player.secret_treasure_hunt_movements
             (roll_id, period_id, character_id,
-             origin, destination, steps, score, run_id)
-        values ($1,$2,$3,$4,$5,$6,$7,$8)
+             origin, destination, steps, score, run_id, settled_at)
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
     `, roll.ID, periodID, charID,
 		roll.Origin, roll.Destination,
-		roll.Steps, points, runID)
+		roll.Steps, points, runID, settledAt)
 
 	if err != nil {
 		return err
@@ -84,7 +97,7 @@ func (r *StatFeatureRepository) recordTreasureHuntMovement(
 		state.CompletionID == roll.ID
 
 	if finished {
-		completedAt := time.Now().UTC()
+		completedAt := settledAt
 
 		tag, err := exec(ctx, r.db.pool, `
             update player.secret_treasure_hunt_runs

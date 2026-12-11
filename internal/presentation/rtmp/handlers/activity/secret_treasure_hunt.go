@@ -22,7 +22,10 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 	delete(data, "sthPendingRoll")
 	delete(data, "sthCompletionId")
 	delete(data, "sthCompletionReward")
-	if treasureCompletionGameplayEnabled() && state.CompletionID != "" && state.CompletionReward != nil {
+	if secretTreasureHuntEnabled() &&
+		!secretTreasureHuntTestModeEnabled() &&
+		state.CompletionID != "" &&
+		state.CompletionReward != nil {
 		data["completion"] = map[string]interface{}{"id": state.CompletionID, "itemId": state.CompletionReward.ItemID, "materialLevel": state.CompletionReward.MaterialLevel}
 	}
 	canPlay := map[string]interface{}{
@@ -36,7 +39,7 @@ func secretTreasureHuntInitialPayload(state *apptreasurehunt.State) (map[string]
 }
 
 func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{}) (interface{}, error) {
-	if !treasureCompletionGameplayEnabled() &&
+	if !secretTreasureHuntEnabled() &&
 		!secretTreasureHuntTestModeEnabled() {
 		return nil, fmt.Errorf("A Aventura Secreta está fechada")
 	}
@@ -69,7 +72,21 @@ func (h *Handler) GetSecretTreasureHuntData(ctx *rtmp.RPCContext, _ []interface{
 		return nil, err
 	}
 
+	recoveryOnly := !treasureCompletionGameplayEnabled() &&
+		!secretTreasureHuntTestModeEnabled()
+
+	if recoveryOnly &&
+		state.PendingRoll == nil &&
+		state.CompletionID == "" {
+		return nil, fmt.Errorf("A Aventura Secreta está fechada")
+	}
+
 	data, canPlay, autoPlay := secretTreasureHuntInitialPayload(state)
+
+	if recoveryOnly {
+		canPlay["flag"] = false
+		autoPlay["play"] = false
+	}
 	h.sendActivityCallback(ctx, "onGetData", data, canPlay, autoPlay)
 	if treasureCompletionGameplayEnabled() && !secretTreasureHuntTestModeEnabled() {
 		h.scheduleSTHPenalty(ctx, charID, state)
