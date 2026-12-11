@@ -93,6 +93,9 @@ func (h *Handler) RuneUpLvl(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 		return nil, nil
 	}
+	if result.Advanced && result.SpentExp > 0 {
+		h.pushRuneExp(ctx, charID, -result.SpentExp, result.RuneExpNow)
+	}
 	return apprune.RuneBagToWire(result.Bag), nil
 }
 
@@ -121,6 +124,9 @@ func (h *Handler) RuneResolve(ctx *rtmp.RPCContext, args []interface{}) (interfa
 	if ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onRuneBagUpdate", apprune.RuneBagToWire(result.Bag))
 	}
+	if result.GainedExp > 0 {
+		h.pushRuneExp(ctx, charID, result.GainedExp, result.RuneExpNow)
+	}
 	return nil, nil
 }
 
@@ -135,5 +141,21 @@ func (h *Handler) pushRuneBagAfterMutation(ctx *rtmp.RPCContext, charID int64) {
 	if err := ctx.Connection.SendCallback("onRuneBagUpdate", apprune.RuneBagToWire(bag)); err != nil {
 		h.logger.Warn("failed to push onRuneBagUpdate after socket mutation",
 			zap.Int64("character_id", charID), zap.Error(err))
+	}
+}
+
+func (h *Handler) pushRuneExp(ctx *rtmp.RPCContext, charID int64, delta, total int) {
+	if ctx.Connection == nil {
+		return
+	}
+	if err := ctx.Connection.SendCallback("onAddMoney",
+		float64(charID),
+		"runeExp",
+		float64(delta),
+		float64(total),
+	); err != nil {
+		h.logger.Warn("failed to refresh rune exp",
+			zap.Int64("character_id", charID),
+			zap.Error(err))
 	}
 }
