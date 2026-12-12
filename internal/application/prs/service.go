@@ -76,7 +76,7 @@ func (s *Service) SetTransactionRunner(runner TransactionRunner) {
 }
 
 type Service struct {
-	txRunner TransactionRunner
+	txRunner     TransactionRunner
 	pmExpService PMExperienceGrantor
 	featureRepo  domainfeature.Repository
 	charRepo     domainchar.Repository
@@ -123,7 +123,7 @@ func (s *Service) SetRandSource(src rand.Source) {
 }
 
 func (s *Service) loadState(ctx context.Context, charID int64) (*State, error) {
-	states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+	states, err := s.listPRSStates(ctx, charID)
 	if err != nil {
 		return nil, fmt.Errorf("prs: load feature states: %w", err)
 	}
@@ -217,14 +217,18 @@ func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]int
 func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.txRunner == nil { return s.addSoulTreeLvlLocked(ctx, charID) }
+	if s.txRunner == nil {
+		return s.addSoulTreeLvlLocked(ctx, charID)
+	}
 	var panel map[string]interface{}
 	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
 		var err error
 		panel, err = s.addSoulTreeLvlLocked(ctx, charID)
 		return err
 	})
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	return panel, nil
 }
 
@@ -263,7 +267,9 @@ func (s *Service) addSoulTreeLvlLocked(ctx context.Context, charID int64) (map[s
 	state.Tid = strconv.Itoa(nextTid)
 	if err := s.saveState(ctx, charID, state); err != nil {
 		*char = original
-		if s.txRunner != nil { return nil, err }
+		if s.txRunner != nil {
+			return nil, err
+		}
 		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
 			s.logger.Error("prs: failed to roll back soul stone after tree state save failure",
 				zap.Int64("char_id", charID), zap.Error(rollbackErr))
@@ -309,7 +315,9 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.txRunner == nil { return s.exchangeChipLocked(ctx, charID, chipID) }
+	if s.txRunner == nil {
+		return s.exchangeChipLocked(ctx, charID, chipID)
+	}
 	var state *State
 	var reward *ChipReward
 	err := s.txRunner.RunInCharacterTransaction(ctx, charID, func(ctx context.Context) error {
@@ -317,7 +325,9 @@ func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*
 		state, reward, err = s.exchangeChipLocked(ctx, charID, chipID)
 		return err
 	})
-	if err != nil { return nil, nil, err }
+	if err != nil {
+		return nil, nil, err
+	}
 	return state, reward, nil
 }
 
@@ -347,7 +357,9 @@ func (s *Service) exchangeChipLocked(ctx context.Context, charID int64, chipID i
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		*char = original
-		if s.txRunner != nil { return nil, nil, err }
+		if s.txRunner != nil {
+			return nil, nil, err
+		}
 		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
 			s.logger.Error("prs: failed to roll back soul crystals after fragment exchange save failure",
 				zap.Int64("char_id", charID), zap.Error(rollbackErr))
@@ -422,19 +434,27 @@ func consumeChips(bag map[int]ChipSlot, chipID, num int) bool {
 	return true
 }
 
- // ExpireOnlineForms persists expired forms and returns a panel only when state changed.
+// ExpireOnlineForms persists expired forms and returns a panel only when state changed.
 func (s *Service) ExpireOnlineForms(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var panel map[string]interface{}
 	run := func(ctx context.Context) error {
-		states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
-		if err != nil { return err }
+		states, err := s.listPRSStates(ctx, charID)
+		if err != nil {
+			return err
+		}
 		for _, st := range states {
-			if st == nil || st.FeatureKey != featureKey { continue }
+			if st == nil || st.FeatureKey != featureKey {
+				continue
+			}
 			state := stateFromMap(st.State)
-			if !state.expireForms(s.nowFn().UnixMilli()) { return nil }
-			if err := s.saveState(ctx, charID, state); err != nil { return err }
+			if !state.expireForms(s.nowFn().UnixMilli()) {
+				return nil
+			}
+			if err := s.saveState(ctx, charID, state); err != nil {
+				return err
+			}
 			panel = state.toWire()
 			return nil
 		}
@@ -443,14 +463,18 @@ func (s *Service) ExpireOnlineForms(ctx context.Context, charID int64) (map[stri
 	var err error
 	if s.txRunner != nil {
 		err = s.txRunner.RunInCharacterTransaction(ctx, charID, run)
-	} else { err = run(ctx) }
-	if err != nil { return nil, err }
+	} else {
+		err = run(ctx)
+	}
+	if err != nil {
+		return nil, err
+	}
 	return panel, nil
 }
 
 // EquippedFormID resolves the currently valid visual without writing state.
 func (s *Service) EquippedFormID(ctx context.Context, charID int64) (int, error) {
-	states, err := s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+	states, err := s.listPRSStates(ctx, charID)
 	if err != nil {
 		return 0, err
 	}
@@ -462,4 +486,13 @@ func (s *Service) EquippedFormID(ctx context.Context, charID int64) (int, error)
 		}
 	}
 	return 0, nil
+}
+
+func (s *Service) listPRSStates(ctx context.Context, charID int64) ([]*domainfeature.CharacterFeatureState, error) {
+	if repo, ok := s.featureRepo.(interface {
+		ListCharacterFeatureStatesByKey(context.Context, int64, string) ([]*domainfeature.CharacterFeatureState, error)
+	}); ok {
+		return repo.ListCharacterFeatureStatesByKey(ctx, charID, featureKey)
+	}
+	return s.featureRepo.ListCharacterFeatureStates(ctx, charID)
 }

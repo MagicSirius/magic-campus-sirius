@@ -97,6 +97,28 @@ func (r *StatFeatureRepository) ListCharacterFeatureStates(ctx context.Context, 
 	return states, nil
 }
 
+func (r *StatFeatureRepository) ListCharacterFeatureStatesByKey(ctx context.Context, charID int64, key string) ([]*statfeature.CharacterFeatureState, error) {
+	rows, err := query(ctx, r.db.pool,
+		"select feature_key, state from player.list_character_feature_states($1) where feature_key = $2",
+		charID, key)
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to load character feature")
+	}
+	defer rows.Close()
+
+	states := make([]*statfeature.CharacterFeatureState, 0, 1)
+	for rows.Next() {
+		state := &statfeature.CharacterFeatureState{CharacterID: charID}
+		var raw []byte
+		if err := rows.Scan(&state.FeatureKey, &raw); err != nil {
+			return nil, err
+		}
+		state.State = unmarshalFeatureState(raw)
+		states = append(states, state)
+	}
+	return states, rows.Err()
+}
+
 func (r *StatFeatureRepository) UpsertCharacterFeatureState(ctx context.Context, state *statfeature.CharacterFeatureState) error {
 	if state == nil {
 		return nil
