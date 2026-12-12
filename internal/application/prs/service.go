@@ -172,13 +172,23 @@ func (s *Service) loadEligibleChar(ctx context.Context, charID int64) (*domainch
 }
 
 func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interface{}, error) {
+	started := time.Now()
 	s.mu.Lock()
+	wait := time.Since(started)
 	defer s.mu.Unlock()
+	stateStarted := time.Now()
 	state, err := s.loadState(ctx, charID)
+	stateElapsed := time.Since(stateStarted)
 	if err != nil {
 		return nil, err
 	}
-	return s.panelWire(ctx, charID, state)
+	wireStarted := time.Now()
+	panel, err := s.panelWire(ctx, charID, state)
+	s.logger.Info("prs panel stages", zap.Int64("char_id", charID),
+		zap.Duration("lock_wait", wait),
+		zap.Duration("state_load", stateElapsed),
+		zap.Duration("panel_wire", time.Since(wireStarted)))
+	return panel, err
 }
 
 func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (map[string]interface{}, error) {
