@@ -72,6 +72,7 @@ type TitleDataProvider interface {
 }
 
 type Handler struct {
+	runeRecovery        RuneRecovery
 	authService         *appauth.Service
 	charService         *appchar.Service
 	itemService         *appitem.Service

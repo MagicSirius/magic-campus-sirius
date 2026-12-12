@@ -238,6 +238,7 @@ func (s *Service) applyPetDecoRuneBonuses(bonuses *domainpet.EquipmentStatBonuse
 			continue
 		}
 
+		seenRuneTypes := make(map[int]bool)
 		for slot := 2; slot <= 16; slot += 2 {
 			id, ok := intValue(row[fmt.Sprintf("r%d", slot)])
 			if !ok || id <= 0 {
@@ -248,6 +249,17 @@ func (s *Service) applyPetDecoRuneBonuses(bonuses *domainpet.EquipmentStatBonuse
 			if tpl == nil || tpl.Kind != 2 || tpl.Level < 1 || tpl.Level > 20 {
 				continue
 			}
+			runeType := int(tpl.Type)
+			switch runeType {
+			case 1, 4, 5, 6, 7, 11:
+				if tpl.Per != 0 {
+					continue
+				}
+			}
+			if seenRuneTypes[runeType] {
+				continue
+			}
+			seenRuneTypes[runeType] = true
 
 			if tpl.Per == 0 {
 				switch int(tpl.Type) {

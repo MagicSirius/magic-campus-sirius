@@ -53,6 +53,29 @@ func (s *DecoHoleService) SetRuneSlot(ctx context.Context, charID int64, decoPos
 		)
 	}
 
+	runeTpl := s.gameDataMgr.GetDecoRune(runeID)
+	if runeTpl == nil {
+		return nil, fmt.Errorf("runa invalida")
+	}
+
+	for idx, equippedID := range hole.R {
+		if equippedID <= 0 || idx%2 != slotIdx%2 {
+			continue
+		}
+
+		equippedTpl := s.gameDataMgr.GetDecoRune(equippedID)
+		if equippedTpl == nil {
+			return nil, fmt.Errorf("runa equipada invalida")
+		}
+
+		if equippedTpl.Kind == runeTpl.Kind &&
+			equippedTpl.Type == runeTpl.Type {
+			return nil, fmt.Errorf(
+				"Já existe uma runa deste tipo equipada nesta relíquia!",
+			)
+		}
+	}
+
 	hole.N++
 	hole.R[slotIdx] = runeID
 	if err := s.saveState(ctx, charID, state); err != nil {

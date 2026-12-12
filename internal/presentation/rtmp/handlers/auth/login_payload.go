@@ -25,6 +25,16 @@ import (
 
 func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *character.Character) map[string]interface{} {
 	charID := char.ID
+	if h.runeRecovery != nil {
+		recovered, err := h.runeRecovery.RecoverDuplicateRunes(ctx, charID)
+		if err != nil {
+			h.logger.Warn("Rune recovery failed",
+				zap.Error(err))
+		} else if recovered > 0 {
+			h.logger.Info("Duplicate runes recovered",
+				zap.Int("count", recovered))
+		}
+	}
 	if h.itemService != nil {
 		h.itemService.ApplyCharacterElementState(ctx, char)
 	}

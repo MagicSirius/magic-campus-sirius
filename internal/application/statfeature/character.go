@@ -420,6 +420,7 @@ func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonu
 		if !ok {
 			continue
 		}
+		seenRuneTypes := make(map[int]bool)
 		for slot := 1; slot <= 16; slot += 2 {
 			id, ok := intValue(row[fmt.Sprintf("r%d", slot)])
 			if !ok || id <= 0 {
@@ -429,6 +430,18 @@ func (s *Service) applyFlatDecoRuneBonuses(bonuses *domainchar.EquipmentStatBonu
 			if tpl == nil || tpl.Kind != 1 || tpl.Level < 1 || tpl.Level > 20 {
 				continue
 			}
+			runeType := int(tpl.Type)
+			switch runeType {
+			case 1, 4, 5, 6, 7, 11:
+				if tpl.Per != 0 {
+					continue
+				}
+			}
+			if seenRuneTypes[runeType] {
+				continue
+			}
+			seenRuneTypes[runeType] = true
+
 			prop := int(tpl.Type)
 			switch prop {
 			case 1, 4, 5, 6, 7, 11:

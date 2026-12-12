@@ -316,3 +316,7 @@ func TestDecoHoleTenTimes(t *testing.T) {
 		})
 	}
 }
+
+func (s *stubDecoHoleGameData) GetDecoRune(id int) *models.DecoRuneTemplate {
+	return &models.DecoRuneTemplate{}
+}

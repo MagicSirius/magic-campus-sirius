@@ -73,6 +73,7 @@ type DecoHoleService struct {
 
 type decoHoleGameData interface {
 	GetDecoHole(id int) *models.DecoHoleTemplate
+	GetDecoRune(id int) *models.DecoRuneTemplate
 }
 
 func NewDecoHoleService(
