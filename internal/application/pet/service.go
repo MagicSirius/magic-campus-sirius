@@ -9,8 +9,8 @@ import (
 	"context"
 
 	"mcgame-server/internal/application/activity"
-	"mcgame-server/internal/domain/character"
 	appevents "mcgame-server/internal/application/events"
+	"mcgame-server/internal/domain/character"
 	domainitem "mcgame-server/internal/domain/item"
 	domainpet "mcgame-server/internal/domain/pet"
 	"mcgame-server/internal/gamedata"
@@ -31,8 +31,8 @@ type Service struct {
 	soulProvider         PetSoulProvider
 	gameDataManager      *gamedata.Manager
 	logger               *zap.Logger
-	pmExpService          PMExperienceGrantor
-	eventBus              *appevents.Bus
+	pmExpService         PMExperienceGrantor
+	eventBus             *appevents.Bus
 }
 
 const (
@@ -976,17 +976,29 @@ func pSkillBonuses(p *domainpet.Pet) domainpet.SkillStatBonuses {
 	return p.SkillBonuses()
 }
 
- // PRSPropertySnapshots recalculates all owned pets for client refresh without saving vitals.
+// PRSPropertySnapshots recalculates all owned pets for client refresh without saving vitals.
 func (s *Service) PRSPropertySnapshots(ctx context.Context, charID int64) ([]map[string]interface{}, error) {
+	if provider, ok := s.featureBonusProvider.(interface {
+		WithPetRefreshState(context.Context, int64) context.Context
+	}); ok {
+		ctx = provider.WithPetRefreshState(ctx, charID)
+	}
+
 	pets, err := s.petRepo.FindByCharacterID(ctx, charID)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	result := make([]map[string]interface{}, 0, len(pets))
 	for _, p := range pets {
-		if p == nil { continue }
+		if p == nil {
+			continue
+		}
 		copyPet := *p
 		s.enrichPetPreservingVitals(ctx, &copyPet)
 		dto := copyPet.ToDTO()
-		if data, ok := dto["data"].(map[string]interface{}); ok { dto = data }
+		if data, ok := dto["data"].(map[string]interface{}); ok {
+			dto = data
+		}
 		if prop, ok := dto["property"]; ok {
 			result = append(result, map[string]interface{}{"id": p.ID, "s": prop})
 		}

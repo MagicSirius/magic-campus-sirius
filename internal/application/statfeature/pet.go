@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"sync"
 	"time"
 
 	domainpet "mcgame-server/internal/domain/pet"
@@ -15,6 +16,42 @@ import (
 
 	"go.uber.org/zap"
 )
+
+type petRefreshContextKey struct{}
+
+type petRefreshState struct {
+	mu          sync.Mutex
+	characterID int64
+	states      []*domainfeature.CharacterFeatureState
+	loaded      bool
+}
+
+func (s *Service) WithPetRefreshState(ctx context.Context, characterID int64) context.Context {
+	return context.WithValue(ctx, petRefreshContextKey{}, &petRefreshState{
+		characterID: characterID,
+	})
+}
+
+func (s *Service) loadPetOwnerStates(ctx context.Context, characterID int64) ([]*domainfeature.CharacterFeatureState, error) {
+	cached, ok := ctx.Value(petRefreshContextKey{}).(*petRefreshState)
+	if !ok || cached.characterID != characterID {
+		return s.repo.ListCharacterFeatureStates(ctx, characterID)
+	}
+
+	cached.mu.Lock()
+	defer cached.mu.Unlock()
+
+	if cached.loaded {
+		return cached.states, nil
+	}
+
+	states, err := s.repo.ListCharacterFeatureStates(ctx, characterID)
+	if err == nil {
+		cached.states = states
+		cached.loaded = true
+	}
+	return states, err
+}
 
 func (s *Service) AggregatePetBonuses(ctx context.Context, petID, characterID int64) (domainpet.EquipmentStatBonuses, domainpet.SkillStatBonuses) {
 	equipmentBonuses := domainpet.NewEquipmentStatBonuses()
@@ -38,7 +75,7 @@ func (s *Service) AggregatePetBonuses(ctx context.Context, petID, characterID in
 	s.applyPetStoneBonuses(&skillBonuses, featureStates[domainfeature.FeaturePetStone])
 
 	if characterID > 0 {
-		characterStates, err := s.repo.ListCharacterFeatureStates(ctx, characterID)
+		characterStates, err := s.loadPetOwnerStates(ctx, characterID)
 		if err != nil {
 			if s.logger != nil {
 				s.logger.Warn("Failed to load character PRS state for pet bonuses",
