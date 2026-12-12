@@ -2,11 +2,12 @@
 //
 // Collection rules recovered from the original Divine Beast Soul client and the
 // game's published system guide:
-// - free collection: one Collection Guide, 10% fragment chance;
-// - paid collection: 148 gold, 25 Soul Stones, 20% fragment chance;
-// - a failed paid draw grants 148 Soul Crystals;
-// - six paid draws cost 888 gold, grant 25 stones each, guarantee at least one
-//   fragment, and award no more than three fragments.
+//   - free collection: one Collection Guide, 10% fragment chance;
+//   - paid collection: 148 gold, 25 Soul Stones, 20% fragment chance;
+//   - a failed paid draw grants 148 Soul Crystals;
+//   - six paid draws cost 888 gold, grant 25 stones each, guarantee at least one
+//     fragment, and award no more than three fragments.
+//
 // Fragment identity weights are not present in TBL_PRS_CHIP, so the existing
 // tunable chipDrawWeights table remains the only unverified distribution assumption.
 package prs
@@ -23,21 +24,21 @@ import (
 )
 
 const (
-	goldCollectCost          = 148
-	goldCollectSixCost       = 888
-	goldCollectSixQty        = 6
-	maxFragmentsPerSixDraw   = 3
-	freeFragmentChance       = 10
-	paidFragmentChance       = 20
-	soulStonesPerCollection  = 25
-	soulCrystalsPerMiss      = 148
+	goldCollectCost         = 148
+	goldCollectSixCost      = 888
+	goldCollectSixQty       = 6
+	maxFragmentsPerSixDraw  = 3
+	freeFragmentChance      = 10
+	paidFragmentChance      = 20
+	soulStonesPerCollection = 25
+	soulCrystalsPerMiss     = 148
 	collectionGuidePerFree  = 1
 )
 
 var (
-	ErrInsufficientGold = errors.New("prs: não há ouro suficiente")
+	ErrInsufficientGold  = errors.New("prs: não há ouro suficiente")
 	ErrNoCollectionGuide = errors.New("prs: não há Orvalhos de Coleta suficientes")
-	ErrNoChipPool = errors.New("prs: não há fragmentos cadastrados para sorteio")
+	ErrNoChipPool        = errors.New("prs: não há fragmentos cadastrados para sorteio")
 )
 
 var chipDrawWeights = map[int]int{
@@ -74,7 +75,7 @@ func (s *Service) drawChip() (int, bool) {
 	if total <= 0 {
 		return 0, false
 	}
-	roll := s.rng.Intn(total)
+	roll := s.randomIntn(total)
 	for _, wc := range pool {
 		roll -= wc.weight
 		if roll < 0 {
@@ -85,7 +86,7 @@ func (s *Service) drawChip() (int, bool) {
 }
 
 func (s *Service) drawChipWithChance(chance int) (int, bool, error) {
-	if s.rng.Intn(100) >= chance {
+	if s.randomIntn(100) >= chance {
 		return 0, false, nil
 	}
 	id, ok := s.drawChip()
@@ -103,8 +104,9 @@ func (s *Service) chipTableID(chipID int) int {
 }
 
 func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []ChipReward, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if s.txRunner == nil {
 		return s.FreeCollectLocked(ctx, charID)
 	}
@@ -115,7 +117,9 @@ func (s *Service) FreeCollect(ctx context.Context, charID int64) (*State, []Chip
 		state, rewards, err = s.FreeCollectLocked(ctx, charID)
 		return err
 	})
-	if err != nil { return nil, nil, err }
+	if err != nil {
+		return nil, nil, err
+	}
 	return state, rewards, nil
 }
 
@@ -165,8 +169,9 @@ func (s *Service) GoldCollectThree(ctx context.Context, charID int64) (*State, [
 }
 
 func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, guaranteeOne bool) (*State, []ChipReward, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if s.txRunner == nil {
 		return s.goldCollectLocked(ctx, charID, cost, qty, guaranteeOne)
 	}
@@ -177,7 +182,9 @@ func (s *Service) goldCollect(ctx context.Context, charID int64, cost, qty int, 
 		state, rewards, err = s.goldCollectLocked(ctx, charID, cost, qty, guaranteeOne)
 		return err
 	})
-	if err != nil { return nil, nil, err }
+	if err != nil {
+		return nil, nil, err
+	}
 	return state, rewards, nil
 }
 
@@ -231,10 +238,14 @@ func (s *Service) goldCollectLocked(ctx context.Context, charID int64, cost, qty
 	if err := s.commitCollection(ctx, charID, char, int64(cost), 0, qty*soulStonesPerCollection, misses*soulCrystalsPerMiss, state); err != nil {
 		return nil, nil, err
 	}
-	if s.txRunner != nil && s.pmExpService == nil { return nil, nil, fmt.Errorf("prs: diamond experience service unavailable") }
+	if s.txRunner != nil && s.pmExpService == nil {
+		return nil, nil, fmt.Errorf("prs: diamond experience service unavailable")
+	}
 	if s.pmExpService != nil {
 		if _, err := s.pmExpService.ChangePMExp(ctx, charID, int64(cost)); err != nil {
-			if s.txRunner != nil { return nil, nil, fmt.Errorf("prs: grant diamond experience: %w", err) }
+			if s.txRunner != nil {
+				return nil, nil, fmt.Errorf("prs: grant diamond experience: %w", err)
+			}
 			s.logger.Error("prs: failed to grant diamond experience", zap.Int64("char_id", charID), zap.Int("gold_spent", cost), zap.Error(err))
 		}
 	}
@@ -267,7 +278,9 @@ func (s *Service) commitCollection(ctx context.Context, charID int64, char *doma
 	}
 	if err := s.saveState(ctx, charID, state); err != nil {
 		*char = original
-		if s.txRunner != nil { return err }
+		if s.txRunner != nil {
+			return err
+		}
 		if rollbackErr := s.charRepo.Update(ctx, char); rollbackErr != nil && s.logger != nil {
 			s.logger.Error("prs: failed to roll back collection currencies after state save failure",
 				zap.Int64("char_id", charID), zap.Error(rollbackErr))

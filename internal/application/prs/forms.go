@@ -22,8 +22,9 @@ var ErrItemConsumerUnavailable = errors.New("prs: serviço de consumo de itens i
 var ErrNotActivated = errors.New("prs: forma não ativada ou expirada")
 
 func (s *Service) ActiveShow(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if s.txRunner == nil {
 		return s.activeShowLocked(ctx, charID, showID)
 	}
@@ -76,8 +77,9 @@ func (s *Service) activeShowLocked(ctx context.Context, charID int64, showID int
 }
 
 func (s *Service) ActiveShowSpe(ctx context.Context, charID int64, showID int) (map[string]interface{}, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if s.txRunner == nil {
 		return s.activeShowSpeLocked(ctx, charID, showID)
 	}
@@ -133,8 +135,9 @@ func (s *Service) activeShowSpeLocked(ctx context.Context, charID int64, showID 
 }
 
 func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if _, err := s.loadEligibleChar(ctx, charID); err != nil {
 		return 0, err
 	}
@@ -161,8 +164,9 @@ func (s *Service) ReplaceShow(ctx context.Context, charID int64, showID int) (in
 }
 
 func (s *Service) CancelShow(ctx context.Context, charID int64) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return 0, err
@@ -176,8 +180,9 @@ func (s *Service) CancelShow(ctx context.Context, charID int64) (int, error) {
 }
 
 func (s *Service) UpdateActiveShow(ctx context.Context, charID int64, _ []int) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	_, err := s.loadState(ctx, charID)
 	return err
 }

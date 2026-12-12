@@ -22,8 +22,9 @@ func (s *Service) SwapChipTimes(ctx context.Context, charID int64) (*State, []Ch
 }
 
 func (s *Service) swap(ctx context.Context, charID int64, all bool) (*State, []ChipReward, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 
 	if _, total := s.drawPool(); total <= 0 {
 		return nil, nil, ErrNoChipPool

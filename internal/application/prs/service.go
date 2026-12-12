@@ -82,7 +82,8 @@ type Service struct {
 	charRepo     domainchar.Repository
 	gameData     *gamedata.Manager
 	logger       *zap.Logger
-	mu           sync.Mutex
+	charLocks    [256]sync.Mutex
+	rngMu        sync.Mutex
 	rng          *rand.Rand
 	nowFn        func() time.Time
 	itemConsumer ItemConsumer
@@ -119,6 +120,8 @@ func (s *Service) SetRandSource(src rand.Source) {
 	if src == nil {
 		return
 	}
+	s.rngMu.Lock()
+	defer s.rngMu.Unlock()
 	s.rng = rand.New(src)
 }
 
@@ -173,9 +176,10 @@ func (s *Service) loadEligibleChar(ctx context.Context, charID int64) (*domainch
 
 func (s *Service) GetPanel(ctx context.Context, charID int64) (map[string]interface{}, error) {
 	started := time.Now()
-	s.mu.Lock()
+	lock := s.characterLock(charID)
+	lock.Lock()
 	wait := time.Since(started)
-	defer s.mu.Unlock()
+	defer lock.Unlock()
 	stateStarted := time.Now()
 	state, err := s.loadState(ctx, charID)
 	stateElapsed := time.Since(stateStarted)
@@ -205,8 +209,9 @@ func (s *Service) panelWire(ctx context.Context, charID int64, state *State) (ma
 }
 
 func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	state, err := s.loadState(ctx, charID)
 	if err != nil {
 		return nil, err
@@ -215,8 +220,9 @@ func (s *Service) ChipBagWire(ctx context.Context, charID int64) (map[string]int
 }
 
 func (s *Service) AddSoulTreeLvl(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if s.txRunner == nil {
 		return s.addSoulTreeLvlLocked(ctx, charID)
 	}
@@ -280,8 +286,9 @@ func (s *Service) addSoulTreeLvlLocked(ctx context.Context, charID int64) (map[s
 }
 
 func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, direction int) (*State, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if fromPos <= 0 || toPos <= 0 {
 		return nil, ErrInvalidArgs
 	}
@@ -313,8 +320,9 @@ func (s *Service) MoveChip(ctx context.Context, charID int64, fromPos, toPos, di
 }
 
 func (s *Service) ExchangeChip(ctx context.Context, charID int64, chipID int) (*State, *ChipReward, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	if s.txRunner == nil {
 		return s.exchangeChipLocked(ctx, charID, chipID)
 	}
@@ -436,8 +444,9 @@ func consumeChips(bag map[int]ChipSlot, chipID, num int) bool {
 
 // ExpireOnlineForms persists expired forms and returns a panel only when state changed.
 func (s *Service) ExpireOnlineForms(ctx context.Context, charID int64) (map[string]interface{}, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	lock := s.characterLock(charID)
+	lock.Lock()
+	defer lock.Unlock()
 	var panel map[string]interface{}
 	run := func(ctx context.Context) error {
 		states, err := s.listPRSStates(ctx, charID)
@@ -495,4 +504,14 @@ func (s *Service) listPRSStates(ctx context.Context, charID int64) ([]*domainfea
 		return repo.ListCharacterFeatureStatesByKey(ctx, charID, featureKey)
 	}
 	return s.featureRepo.ListCharacterFeatureStates(ctx, charID)
+}
+
+func (s *Service) characterLock(charID int64) *sync.Mutex {
+	return &s.charLocks[uint64(charID)%uint64(len(s.charLocks))]
+}
+
+func (s *Service) randomIntn(n int) int {
+	s.rngMu.Lock()
+	defer s.rngMu.Unlock()
+	return s.rng.Intn(n)
 }
