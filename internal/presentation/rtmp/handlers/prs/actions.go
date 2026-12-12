@@ -17,7 +17,9 @@ func (h *Handler) InitPanel(ctx *rtmp.RPCContext, args []interface{}) (interface
 	if !ok {
 		return emptyPanel(), nil
 	}
+	started := time.Now()
 	data, err := h.service.GetPanel(ctx.Context, charID)
+	h.logger.Info("prs panel load", zap.Int64("char_id", charID), zap.Duration("elapsed", time.Since(started)))
 	if err != nil {
 		h.logger.Error("initPRSPanel failed", zap.Int64("char_id", charID), zap.Error(err))
 		return emptyPanel(), nil
@@ -30,13 +32,13 @@ func (h *Handler) AddSoulTreeLvl(ctx *rtmp.RPCContext, args []interface{}) (inte
 	if !ok {
 		return nil, nil
 	}
-	_, err := h.service.AddSoulTreeLvl(ctx.Context, charID)
+	panel, err := h.service.AddSoulTreeLvl(ctx.Context, charID)
 	if err != nil {
 		h.logger.Warn("addSoulTreeLvl failed", zap.Int64("char_id", charID), zap.Error(err))
 		h.notifyPRSError(ctx, err)
 		return nil, nil
 	}
-	h.pushPanelRefresh(ctx, charID)
+	h.pushPanelData(ctx, panel)
 	h.refreshPetProperties(ctx.Context, ctx.Connection, charID)
 	return nil, nil
 }
@@ -190,6 +192,10 @@ func (h *Handler) pushPanelRefresh(ctx *rtmp.RPCContext, charID int64) {
 		h.logger.Warn("failed to refresh PRS panel stats", zap.Int64("char_id", charID), zap.Error(err))
 		return
 	}
+	h.pushPanelData(ctx, panel)
+}
+
+func (h *Handler) pushPanelData(ctx *rtmp.RPCContext, panel map[string]interface{}) {
 	h.push(ctx, "updatePRSPanel", panel)
 	h.push(ctx, "onUPP", map[string]interface{}{
 		"gold": panel["gold"],
