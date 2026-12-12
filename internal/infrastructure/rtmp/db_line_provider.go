@@ -33,7 +33,7 @@ func (p *DBLineProvider) GetLineList(ctx context.Context) ([]map[string]interfac
 		}
 
 		out = append(out, map[string]interface{}{
-			"id":      line.ID,
+			"id":      line.ID - 1,
 			"name":    line.Name,
 			"url":     line.URL,
 			"clients": clients,

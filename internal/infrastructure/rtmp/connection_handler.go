@@ -157,6 +157,12 @@ func (c *Connection) handleGlobalConnect(cmd *rtmpmsg.NetConnectionConnect) erro
 func (c *Connection) handleSceneConnect(cmd *rtmpmsg.NetConnectionConnect) error {
 	connectType, username, password, timeStr, bySession, lineID, characterID := c.parseSceneCredentials(cmd.ExtraArgs)
 
+	if lineID < 0 || lineID > 7 {
+		return NewConnectionRejectError(ErrClassify6, "invalid line ID")
+	}
+
+	lineID++
+
 	c.mutex.Lock()
 	c.session.Username = username
 	c.currentChannelID = lineID

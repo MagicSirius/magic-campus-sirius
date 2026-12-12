@@ -82,6 +82,10 @@ func (h *Handler) ChangeLine(ctx *rtmp.RPCContext, args []interface{}) (interfac
 		return nil, pkgerrors.ErrInvalidArgs
 	}
 
+	if newLineID < 0 || newLineID > 7 {
+		return nil, pkgerrors.ErrInvalidArgs
+	}
+	newLineID++
 	oldChannelID := ctx.Connection.GetChannelID()
 	mapID, charID := ctx.Connection.GetSceneInfo()
 
@@ -138,7 +142,7 @@ func (h *Handler) ChangeLine(ctx *rtmp.RPCContext, args []interface{}) (interfac
 			zap.Int("new_channel", newLineID))
 	}
 
-	if err := ctx.Connection.SendCallback("onChangeLine", newLineID); err != nil {
+	if err := ctx.Connection.SendCallback("onChangeLine", newLineID-1); err != nil {
 		h.logger.Error("Failed to send onChangeLine callback",
 			zap.Uint32("conn_id", ctx.ConnID),
 			zap.Error(err))
