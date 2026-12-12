@@ -6,9 +6,9 @@
 package auth
 
 import (
-	"mcgame-server/internal/gamedata/models"
 	"context"
 	"fmt"
+	"mcgame-server/internal/gamedata/models"
 	"strconv"
 	"time"
 
@@ -162,6 +162,8 @@ func (h *Handler) buildOnChooseCharactorPayload(ctx context.Context, char *chara
 	hpMax := propInt(cProp["finalHp"], char.MaxHP)
 	mpMax := propInt(cProp["finalMp"], char.MaxMP)
 	spMax := propInt(cProp["finalSp"], char.MaxSP)
+	char.SyncToEffectiveMax(hpMax, mpMax)
+
 	pmLevel := char.CurrentPMLevel(time.Now())
 
 	mCrystalInfo := h.buildMCrystalInfoJSON(ctx, charID)
@@ -481,7 +483,6 @@ func (h *Handler) buildTBagLogin(char *character.Character, items []*domainitem.
 	}
 	return h.itemService.BuildTBagPayload(char, items)
 }
-
 
 // applyEquipmentSetPanelState mirrors the server-derived equipment set state
 // into cData, which is the initial character object consumed by the legacy Flash UI.

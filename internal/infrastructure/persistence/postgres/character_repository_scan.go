@@ -114,7 +114,11 @@ func hydrateCharacterState(char *character.Character, petGuardDataJSON []byte, b
 	}
 
 	char.NormalizeAttributePoints()
-	char.RefreshRuntimeStats()
+	// Preserve persisted vitals until effective bonuses are resolved.
+	char.RecalculateStats()
+	if char.CurrentSP > char.MaxSP {
+		char.CurrentSP = char.MaxSP
+	}
 }
 
 func marshalPetGuardData(data map[string]interface{}) []byte {
