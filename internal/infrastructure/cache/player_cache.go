@@ -34,7 +34,7 @@ const (
 
 type PlayerCache struct {
 	// Serialize database snapshots with atomic inventory operations.
-	persistenceMu sync.Mutex
+	persistenceMu  sync.Mutex
 	activeSessions map[int64]*PlayerData
 	hotStates      map[int64]*HotStateBuffer
 	mu             sync.RWMutex
@@ -392,47 +392,8 @@ func (c *PlayerCache) SaveAllDirty(ctx context.Context) (*center.SaveStats, erro
 		}
 	}
 
-
-	// Hot combat vitals are held separately from PlayerData. Persist them
-	// independently so a process restart does not depend on Redis surviving.
-	c.mu.RLock()
-	hotStateIDs := make([]int64, 0, len(c.hotStates))
-	for id := range c.hotStates {
-		hotStateIDs = append(hotStateIDs, id)
-	}
-	c.mu.RUnlock()
-
-	for _, charID := range hotStateIDs {
-		c.mu.RLock()
-		buf := c.hotStates[charID]
-		c.mu.RUnlock()
-		if buf == nil {
-			continue
-		}
-
-		state := buf.Snapshot()
-		if state == nil {
-			continue
-		}
-
-		char, err := c.charRepo.FindByID(ctx, charID)
-		if err != nil {
-			c.logger.Error("Failed to load character before persisting hot-state vitals",
-				zap.Int64("character_id", charID), zap.Error(err))
-			continue
-		}
-		if char == nil {
-			continue
-		}
-
-		if err := c.charRepo.UpdateStats(ctx, charID, int(state.CurrentHP), int(state.CurrentMP), char.CurrentSP); err != nil {
-			c.logger.Error("Failed to persist hot-state vitals",
-				zap.Int64("character_id", charID), zap.Error(err))
-			continue
-		}
-		stats.DirtyCount++
-		stats.SavedCount++
-	}
+	// PostgreSQL owns character vitals.
+	// Never overwrite persisted HP/MP with stale hot-state snapshots.
 
 	return stats, nil
 }
@@ -925,19 +886,9 @@ func (c *PlayerCache) SaveAndEvictHotState(ctx context.Context, charID int64) er
 				zap.Int64("char_id", charID),
 				zap.Error(err))
 		}
-		// Persist transient vitals before deleting the hot state from Redis.
-		state := buf.Get()
-		if state != nil {
-			char, err := c.charRepo.FindByID(ctx, charID)
-			if err != nil {
-				return fmt.Errorf("load character vitals before hot-state eviction: %w", err)
-			}
-			if char != nil {
-				if err := c.charRepo.UpdateStats(ctx, charID, int(state.CurrentHP), int(state.CurrentMP), char.CurrentSP); err != nil {
-					return fmt.Errorf("persist character vitals before hot-state eviction: %w", err)
-				}
-			}
-		}
+
+		// Hot state is a cache, not an authoritative vitals source.
+
 	}
 
 	if err := DeleteHotStateFromRedis(ctx, c.redisClient, charID); err != nil {
@@ -958,7 +909,6 @@ func (c *PlayerCache) GetHotStateIDs() []int64 {
 	}
 	return ids
 }
-
 
 // InvalidatePlayer drops committed snapshots so the next read reloads the
 // authoritative PostgreSQL state instead of serving a stale in-memory/Redis copy.
