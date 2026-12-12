@@ -8,6 +8,7 @@ import (
 )
 
 type StopResult struct {
+	Encounter bool
 	Event     int
 	Value     int
 	Granted   *domainitem.Item
@@ -43,6 +44,13 @@ func (s *Service) ResolveStopCallbackAtomic(ctx context.Context, charID int64, i
 			result.Value = state.CompletionReward.ItemID
 			return nil
 		}
+
+		if event >= 7 && event <= 10 {
+			result.Encounter = true
+			result.Event = event
+			return nil
+		}
+
 		if r.Reward != nil {
 			if inventory == nil || (event != 4 && event != 5) {
 				return fmt.Errorf("treasure hunt: chest inventory unavailable")

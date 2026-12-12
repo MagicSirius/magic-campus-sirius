@@ -26,6 +26,13 @@ func (h *Handler) AfterSTHPlayerStop(ctx *rtmp.RPCContext, args []interface{}) (
 	if err != nil {
 		return nil, err
 	}
+
+	if result.Encounter {
+		return nil, h.startTreasureHuntEncounter(
+			ctx, requestContext, charID, state, result.Event,
+		)
+	}
+
 	if result.Granted != nil && ctx.Connection != nil {
 		_ = ctx.Connection.SendCallback("onAddCharactorSlot", result.Granted.ToDTO())
 	}
