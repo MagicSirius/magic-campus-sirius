@@ -341,6 +341,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			}
 
 			return nil
+			return err
 		},
 	)
 

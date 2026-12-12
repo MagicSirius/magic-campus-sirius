@@ -27,6 +27,23 @@ func (h *Handler) AfterSTHPlayerStop(ctx *rtmp.RPCContext, args []interface{}) (
 		return nil, err
 	}
 
+	if result.Event == 0 && state != nil &&
+		state.PendingRoll == nil {
+
+		data, canPlay, autoPlay :=
+			secretTreasureHuntInitialPayload(state)
+
+		h.sendActivityCallback(
+			ctx, "onGetData", data, canPlay, autoPlay,
+		)
+
+		if state.PenaltyType != 0 {
+			h.scheduleSTHPenalty(ctx, charID, state)
+		}
+
+		return nil, nil
+	}
+
 	if result.Encounter {
 		return nil, h.startTreasureHuntEncounter(
 			ctx, requestContext, charID, state, result.Event,
