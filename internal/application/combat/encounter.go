@@ -6,8 +6,8 @@ package combat
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"slices"
+	"strconv"
 
 	"mcgame-server/internal/domain/character"
 	"mcgame-server/internal/domain/combat"
@@ -362,6 +362,21 @@ func (s *Service) BuildCreatureTemplateAtLevel(ctx context.Context, charID int64
 }
 
 func (s *Service) StartPVEBattleWithRoster(ctx context.Context, charIDs []int64, mapID, channelID int, npcTemplates []NPCTemplateData, playerInFront bool) (*combat.Battle, error) {
+	return s.startPVEBattleWithRoster(
+		ctx, charIDs, mapID, channelID,
+		npcTemplates, playerInFront, nil,
+	)
+}
+
+func (s *Service) startPVEBattleWithRoster(
+	ctx context.Context,
+	charIDs []int64,
+	mapID, channelID int,
+	npcTemplates []NPCTemplateData,
+	playerInFront bool,
+	configure func(*combat.Battle),
+) (*combat.Battle, error) {
+
 	if len(charIDs) == 0 || len(npcTemplates) == 0 {
 		return nil, pkgerrors.ErrInvalidInput
 	}
@@ -377,6 +392,10 @@ func (s *Service) StartPVEBattleWithRoster(ctx context.Context, charIDs []int64,
 	}
 
 	battle := combat.NewBattle(combat.BattleTypePVE, mapID)
+	if configure != nil {
+		configure(battle)
+	}
+
 	battle.ChannelID = channelID
 	playerPositions, petPositions := playerBattlePositions(playerInFront)
 	if len(roster) > len(playerPositions) {
@@ -553,23 +572,63 @@ func (s *Service) StartPVEBattleWithMultipleEnemies(ctx context.Context, charID 
 	return s.StartPVEBattleWithRoster(ctx, []int64{charID}, mapID, channelID, npcTemplates, playerInFront)
 }
 
-
 // battlePetSkillIDs copies positive learned IDs from the persisted pet skill slots.
 func battlePetSkillIDs(p *domainpet.Pet) []int {
-	if p == nil || p.Property == nil { return nil }
+	if p == nil || p.Property == nil {
+		return nil
+	}
 	ids := make([]int, 0, 15)
 	for slot := 1; slot <= 15; slot++ {
 		value := p.Property[fmt.Sprintf("skill%d", slot)]
 		var id int
 		switch v := value.(type) {
-		case int: id = v
-		case int32: id = int(v)
-		case int64: id = int(v)
-		case float64: id = int(v)
-		case float32: id = int(v)
-		case string: id, _ = strconv.Atoi(v)
+		case int:
+			id = v
+		case int32:
+			id = int(v)
+		case int64:
+			id = int(v)
+		case float64:
+			id = int(v)
+		case float32:
+			id = int(v)
+		case string:
+			id, _ = strconv.Atoi(v)
 		}
-		if id > 0 { ids = append(ids, id) }
+		if id > 0 {
+			ids = append(ids, id)
+		}
 	}
 	return ids
+}
+
+func (s *Service) StartTreasureHuntBattle(
+	ctx context.Context,
+	charID int64,
+	mapID, channelID int,
+	rollID string,
+	encounterType int,
+	enemies []NPCTemplateData,
+	playerInFront bool,
+) (*combat.Battle, error) {
+	if charID <= 0 || len(rollID) != 32 ||
+		encounterType < 7 || encounterType > 10 ||
+		len(enemies) == 0 {
+		return nil, pkgerrors.ErrInvalidInput
+	}
+
+	return s.startPVEBattleWithRoster(
+		ctx,
+		[]int64{charID},
+		mapID,
+		channelID,
+		enemies,
+		playerInFront,
+		func(battle *combat.Battle) {
+			battle.SuppressStandardRewards = true
+			battle.TreasureHuntCharacterID = charID
+			battle.TreasureHuntRollID = rollID
+			battle.TreasureHuntEncounterType = encounterType
+		},
+	)
 }

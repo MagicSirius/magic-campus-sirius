@@ -58,7 +58,14 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 	existingBattle, _ := h.combatService.GetPlayerBattle(characterID)
 	if existingBattle != nil && existingBattle.IsActive() {
 		if shouldResolveDefeatedPlayerBattle(existingBattle, characterID) {
-			h.combatService.EndBattle(ctx.Context, existingBattle, combatdomain.SideEnemy)
+			if h.combatService.EndBattle(
+				ctx.Context, existingBattle, combatdomain.SideEnemy,
+			) == nil {
+				return map[string]interface{}{
+					"success":  true,
+					"inBattle": true,
+				}, nil
+			}
 			if h.battleService != nil {
 				h.battleService.ClearBattleDeadlines(existingBattle.ID)
 			}
@@ -171,7 +178,7 @@ func (h *Handler) CheckBattleOnMove(ctx *rtmp.RPCContext, args []interface{}) (i
 				}
 				template := appcombat.CalculateCreatureStats(creature, level)
 				template = appcombat.NormalizeEncounterTemplateForPlayer(template, char.Level)
-								template.Exp = int(mc.Exp)
+				template.Exp = int(mc.Exp)
 				template.ExpMulti = mc.ExpMulti
 				template.BossFlag = int(mc.BossFlag)
 				template.WithCloud = int(mc.WithCloud)

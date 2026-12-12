@@ -119,7 +119,7 @@ type Participant struct {
 	ExpReward    int
 	OwnerID      int64
 	// PetSkillIDs contains skills learned in the pet's persisted skill1..skill15 slots.
-	PetSkillIDs  []int
+	PetSkillIDs []int
 
 	Star          int
 	WeaponResCode int64
@@ -129,7 +129,7 @@ type Participant struct {
 	PetColor      int
 
 	DeathImmuneUsed bool
-	EffStats         stats.EffectiveStats
+	EffStats        stats.EffectiveStats
 }
 
 func NewParticipant(id, name string, side Side, isNPC bool) *Participant {
@@ -157,11 +157,16 @@ func (p *Participant) Heal(amount int) {
 	}
 }
 
-
 // HasPetSkill reports whether a pet has the requested learned skill.
 func (p *Participant) HasPetSkill(skillID int) bool {
-	if p == nil || p.EntityType != ParticipantTypePet || skillID <= 0 { return false }
-	for _, learnedID := range p.PetSkillIDs { if learnedID == skillID { return true } }
+	if p == nil || p.EntityType != ParticipantTypePet || skillID <= 0 {
+		return false
+	}
+	for _, learnedID := range p.PetSkillIDs {
+		if learnedID == skillID {
+			return true
+		}
+	}
 	return false
 }
 
@@ -598,6 +603,15 @@ type BattleWatcher interface {
 }
 
 type Battle struct {
+	treasureHuntFinalizeMu sync.Mutex
+
+	treasureHuntOutcomeSet bool
+	treasureHuntOutcome    Side
+
+	TreasureHuntCharacterID   int64
+	TreasureHuntRollID        string
+	TreasureHuntEncounterType int
+
 	ID                       string
 	BattleType               BattleType
 	SuppressStandardRewards  bool
@@ -836,7 +850,9 @@ func (b *Battle) AddAction(action *BattleAction) {
 func (b *Battle) TryMarkBossDailyRefundProcessed() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.BossDailyRefundProcessed { return false }
+	if b.BossDailyRefundProcessed {
+		return false
+	}
 	b.BossDailyRefundProcessed = true
 	return true
 }
@@ -1088,4 +1104,32 @@ func (b *Battle) BroadcastToWatchers(method string, data interface{}) {
 			b.RemoveWatcher(w)
 		}
 	}
+}
+
+// PreserveTreasureHuntOutcome keeps the first terminal outcome
+// immutable across persistence retries.
+func (b *Battle) PreserveTreasureHuntOutcome(winner Side) Side {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if !b.treasureHuntOutcomeSet {
+		b.treasureHuntOutcome = winner
+		b.treasureHuntOutcomeSet = true
+	}
+
+	return b.treasureHuntOutcome
+}
+
+func (b *Battle) PendingTreasureHuntOutcome() (Side, bool) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+
+	return b.treasureHuntOutcome,
+		b.treasureHuntOutcomeSet && b.Result == nil
+}
+
+// LockTreasureHuntFinalization serializes encounter finalization.
+func (b *Battle) LockTreasureHuntFinalization() func() {
+	b.treasureHuntFinalizeMu.Lock()
+	return b.treasureHuntFinalizeMu.Unlock
 }

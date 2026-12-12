@@ -14,6 +14,8 @@ type PeriodFinalizer interface {
 }
 
 type Scheduler struct {
+	recoverResults func(context.Context) error
+
 	reconcile func(context.Context) error
 
 	repo     PeriodFinalizer
@@ -37,6 +39,13 @@ func NewScheduler(
 	}
 }
 
+func (s *Scheduler) WithEncounterRecovery(
+	recoverResults func(context.Context) error,
+) *Scheduler {
+	s.recoverResults = recoverResults
+	return s
+}
+
 func (s *Scheduler) WithReconciler(
 	reconcile func(context.Context) error,
 ) *Scheduler {
@@ -52,6 +61,15 @@ func (s *Scheduler) Tick(
 		return fmt.Errorf(
 			"treasure hunt: scheduler unavailable",
 		)
+	}
+
+	if s.recoverResults != nil {
+		if err := s.recoverResults(ctx); err != nil {
+			return fmt.Errorf(
+				"treasure hunt: encounter recovery failed: %w",
+				err,
+			)
+		}
 	}
 
 	if err := s.repo.FinalizeExpiredTreasureHuntPeriods(ctx, now); err != nil {

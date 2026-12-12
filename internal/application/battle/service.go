@@ -70,6 +70,8 @@ type deadlineEntry struct {
 }
 
 type Service struct {
+	treasureHuntRecoveryNotifier func(*combat.Battle)
+
 	battleRepo     BattleRepositoryInterface
 	timeoutHandler TurnTimeoutHandler
 	battleFinisher BattleFinisher
@@ -237,6 +239,10 @@ func (s *Service) checkTurnTimeouts(ctx context.Context) {
 		}
 
 		if s.timeoutHandler != nil {
+			if _, pending := battle.PendingTreasureHuntOutcome(); pending {
+				continue
+			}
+
 			result, err := s.timeoutHandler.HandleTurnTimeout(ctx, battle, t.participantID)
 			if err != nil {
 				s.logger.Warn("Failed to handle turn timeout",
@@ -263,6 +269,10 @@ func (s *Service) ProcessPendingRound(ctx context.Context, battle *combat.Battle
 		return nil
 	}
 
+	if _, pending := battle.PendingTreasureHuntOutcome(); pending {
+		return nil
+	}
+
 	result, err := s.timeoutHandler.HandleTurnTimeout(ctx, battle, participantID)
 	if err != nil {
 		return err
@@ -281,7 +291,11 @@ func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Bat
 	}
 
 	if s.battleFinisher != nil {
-		s.battleFinisher.EndBattle(ctx, battle, result.Winner)
+		if s.battleFinisher.EndBattle(
+			ctx, battle, result.Winner,
+		) == nil {
+			return
+		}
 	} else if battle.Result == nil {
 		battle.End(&combat.BattleResult{
 			WinnerSide:       result.Winner,
@@ -296,6 +310,11 @@ func (s *Service) finalizeTimedOutBattle(ctx context.Context, battle *combat.Bat
 }
 
 func (s *Service) sendTimeoutBattlePlayList(conn ConnectionSender, battle *combat.Battle, result *combat.RoundResult) {
+	if battle.TreasureHuntRollID != "" &&
+		result.BattleEnded && battle.Result == nil {
+		return
+	}
+
 	playbackRounds := combat.BuildPlaybackRounds(result.Actions)
 
 	if result.BattleEnded {
@@ -354,11 +373,49 @@ func (s *Service) cleanupStaleBattles(ctx context.Context) {
 	cleanedUp := 0
 
 	for _, battle := range battles {
+
+		if battle.TreasureHuntRollID != "" {
+			if winner, pending := battle.PendingTreasureHuntOutcome(); pending {
+				if s.battleFinisher != nil {
+					if s.battleFinisher.EndBattle(
+						ctx, battle, winner,
+					) != nil {
+						battle.SetRoundComplete()
+						s.ClearBattleDeadlines(battle.ID)
+						s.notifyTreasureHuntRecovery(battle)
+
+					}
+				}
+				continue
+			}
+		}
+
 		if battle.StartedAt == nil {
 			continue
 		}
 
 		if now.Sub(*battle.StartedAt) > s.config.StaleTimeout {
+			if battle.TreasureHuntRollID != "" {
+				if s.battleFinisher != nil {
+					winner := combat.SideEnemy
+
+					if ended, resolved := battle.CheckVictory(); ended {
+						winner = resolved
+					}
+
+					if s.battleFinisher.EndBattle(
+						ctx, battle, winner,
+					) != nil {
+						battle.SetRoundComplete()
+						s.ClearBattleDeadlines(battle.ID)
+						s.notifyTreasureHuntRecovery(battle)
+
+						cleanedUp++
+					}
+				}
+				continue
+			}
+
 			battle.Cancel()
 			if err := s.battleRepo.Remove(battle.ID); err != nil {
 				s.logger.Warn("Failed to remove stale battle",
@@ -415,4 +472,19 @@ func splitKey(key string) []string {
 		}
 	}
 	return []string{key}
+}
+
+// SetTreasureHuntRecoveryNotifier configures recovered battle notifications.
+func (s *Service) SetTreasureHuntRecoveryNotifier(
+	notifier func(*combat.Battle),
+) {
+	s.treasureHuntRecoveryNotifier = notifier
+}
+
+func (s *Service) notifyTreasureHuntRecovery(
+	battle *combat.Battle,
+) {
+	if s.treasureHuntRecoveryNotifier != nil {
+		s.treasureHuntRecoveryNotifier(battle)
+	}
 }

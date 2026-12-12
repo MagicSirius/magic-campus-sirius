@@ -8,6 +8,8 @@ import (
 )
 
 type PendingRoll struct {
+	BattleID string `json:"battleId,omitempty"`
+
 	RunID int64 `json:"runId,omitempty"`
 
 	PeriodKey  string `json:"periodKey,omitempty"`

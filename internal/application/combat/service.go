@@ -44,26 +44,30 @@ type EquipmentStatsProvider interface {
 }
 
 type Service struct {
-	battleRepo         combat.BattleRepository
-	battleLogRepo      combat.BattleLogRepository
-	skillRepo          skill.Repository
-	charRepo           character.Repository
-	npcRepo            npc.Repository
-	petRepo            domainpet.Repository
-	equipStatsProvider EquipmentStatsProvider
+	treasureHuntResultHandler func(
+		context.Context, *combat.Battle, bool,
+	) error
+
+	battleRepo            combat.BattleRepository
+	battleLogRepo         combat.BattleLogRepository
+	skillRepo             skill.Repository
+	charRepo              character.Repository
+	npcRepo               npc.Repository
+	petRepo               domainpet.Repository
+	equipStatsProvider    EquipmentStatsProvider
 	monsterTuningProvider MonsterTuningProvider
 	rewardTuningProvider  RewardTuningProvider
-	itemService        *appitem.Service
-	petService         *apppet.Service
-	questService       *appquest.Service
-	catchHandler       combat.CatchHandler
-	scheduleBoss       *appsb.Service
-	bossLoot           *appbossloot.Service
-	logger             *zap.Logger
-	gamedataManager    *gamedata.Manager
-	gamedataManagerMu  sync.RWMutex
-	endedBattleMu      sync.RWMutex
-	endedBattles       map[string]*endedBattleCacheEntry
+	itemService           *appitem.Service
+	petService            *apppet.Service
+	questService          *appquest.Service
+	catchHandler          combat.CatchHandler
+	scheduleBoss          *appsb.Service
+	bossLoot              *appbossloot.Service
+	logger                *zap.Logger
+	gamedataManager       *gamedata.Manager
+	gamedataManagerMu     sync.RWMutex
+	endedBattleMu         sync.RWMutex
+	endedBattles          map[string]*endedBattleCacheEntry
 }
 
 type endedBattleCacheEntry struct {
@@ -248,8 +252,7 @@ func (s *Service) resolveDefeatedPlayerBattle(ctx context.Context, charID int64,
 		winner = resolvedWinner
 	}
 
-	s.EndBattle(ctx, battle, winner)
-	return true
+	return s.EndBattle(ctx, battle, winner) != nil
 }
 
 func (s *Service) HandleCharacterDisconnect(ctx context.Context, charID int64) (string, bool, error) {
@@ -296,7 +299,11 @@ func (s *Service) HandleCharacterDisconnect(ctx context.Context, charID int64) (
 		winner = resolvedWinner
 	}
 
-	s.EndBattle(ctx, battle, winner)
+	if s.EndBattle(ctx, battle, winner) == nil {
+		return battle.ID, false, fmt.Errorf(
+			"battle result persistence pending",
+		)
+	}
 
 	s.logger.Info("Active battle ended due to character disconnect",
 		zap.Int64("character_id", charID),
@@ -493,8 +500,17 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	}
 	// Battle results are immutable once finalized. This guard also prevents
 	// repeated battlePlayEnd/disconnect cleanup from granting quest credit twice.
+	if battle.TreasureHuntRollID != "" {
+		unlock := battle.LockTreasureHuntFinalization()
+		defer unlock()
+	}
+
 	if battle.Result != nil {
 		return battle.Result
+	}
+
+	if battle.TreasureHuntRollID != "" {
+		winner = battle.PreserveTreasureHuntOutcome(winner)
 	}
 
 	result := &combat.BattleResult{
@@ -524,33 +540,56 @@ func (s *Service) EndBattle(ctx context.Context, battle *combat.Battle, winner c
 	}
 
 	if !battle.SuppressStandardRewards {
-	 s.applyCharacterRewards(ctx, battle, result)
-	 s.applyQuestKillProgress(ctx, battle, winner)
-	 if winner == combat.SidePlayer && s.questService != nil {
-		for _, participant := range survivingRewardParticipants(battle) {
-			if participant == nil || participant.EntityType != combat.ParticipantTypeCharacter {
-				continue
-			}
-			if err := s.questService.OnBattleWon(ctx, participant.EntityID, int(battle.BattleType)); err != nil {
-				s.logger.Warn("Failed to update quest progress after battle victory",
-					zap.Int64("character_id", participant.EntityID),
-					zap.Int("battle_type", int(battle.BattleType)),
-					zap.Error(err))
+		s.applyCharacterRewards(ctx, battle, result)
+		s.applyQuestKillProgress(ctx, battle, winner)
+		if winner == combat.SidePlayer && s.questService != nil {
+			for _, participant := range survivingRewardParticipants(battle) {
+				if participant == nil || participant.EntityType != combat.ParticipantTypeCharacter {
+					continue
+				}
+				if err := s.questService.OnBattleWon(ctx, participant.EntityID, int(battle.BattleType)); err != nil {
+					s.logger.Warn("Failed to update quest progress after battle victory",
+						zap.Int64("character_id", participant.EntityID),
+						zap.Int("battle_type", int(battle.BattleType)),
+						zap.Error(err))
+				}
 			}
 		}
-	}
-	 s.applyPetRewards(ctx, battle, result)
-	 s.applyPetLifeDrain(ctx, battle)
-	 s.ApplyItemDrops(ctx, battle, result)
-	 s.ApplyBossLootDrops(ctx, battle, result)
-	 s.applyCaughtPetRewards(ctx, battle, result)
+		s.applyPetRewards(ctx, battle, result)
+		s.applyPetLifeDrain(ctx, battle)
+		s.ApplyItemDrops(ctx, battle, result)
+		s.ApplyBossLootDrops(ctx, battle, result)
+		s.applyCaughtPetRewards(ctx, battle, result)
 	} else {
-	 result.ExpReward = 0
-	 result.MoneyReward = 0
-	 result.ItemRewards = []combat.ItemDrop{}
-	 result.PetRewards = []combat.PetReward{}
-	 result.CurrencyRewards = []combat.CurrencyDrop{}
-	 result.CharacterRewards = make(map[int64]*combat.CharacterReward)
+		result.ExpReward = 0
+		result.MoneyReward = 0
+		result.ItemRewards = []combat.ItemDrop{}
+		result.PetRewards = []combat.PetReward{}
+		result.CurrencyRewards = []combat.CurrencyDrop{}
+		result.CharacterRewards = make(map[int64]*combat.CharacterReward)
+	}
+
+	if battle.TreasureHuntRollID != "" {
+		if s.treasureHuntResultHandler == nil {
+			s.logger.Error(
+				"Secret treasure hunt result handler unavailable",
+				zap.String("battle_id", battle.ID),
+			)
+			return nil
+		}
+
+		if err := s.treasureHuntResultHandler(
+			ctx,
+			battle,
+			winner == combat.SidePlayer,
+		); err != nil {
+			s.logger.Error(
+				"Failed to persist secret treasure hunt result",
+				zap.String("battle_id", battle.ID),
+				zap.Error(err),
+			)
+			return nil
+		}
 	}
 
 	battle.End(result)
@@ -701,4 +740,10 @@ func (s *Service) GetNPCInteraction(ctx context.Context, charID int64, npcID int
 		"dialogId": npcEntity.DialogID,
 		"options":  options,
 	}, nil
+}
+
+func (s *Service) SetTreasureHuntResultHandler(
+	handler func(context.Context, *combat.Battle, bool) error,
+) {
+	s.treasureHuntResultHandler = handler
 }

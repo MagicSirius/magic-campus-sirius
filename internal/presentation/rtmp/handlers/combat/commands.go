@@ -123,6 +123,10 @@ func (h *Handler) BattleUpdateCmd(ctx *rtmp.RPCContext, args []interface{}) (int
 			zap.Int("arg_count", len(args)))
 	}
 
+	if _, pending := battle.PendingTreasureHuntOutcome(); pending {
+		return waitingBattleUpdateResponse(battle, nil), nil
+	}
+
 	pendingCommands := mergeBattleCommands(battle.GetPendingCommands(), commands)
 	if len(pendingCommands) > 0 {
 		for _, command := range pendingCommands {
@@ -189,7 +193,11 @@ func (h *Handler) BattleUpdateCmd(ctx *rtmp.RPCContext, args []interface{}) (int
 
 	if result.BattleEnded {
 		if battle.Result == nil {
-			h.combatService.EndBattle(ctx.Context, battle, result.Winner)
+			if h.combatService.EndBattle(
+				ctx.Context, battle, result.Winner,
+			) == nil {
+				return waitingBattleUpdateResponse(battle, nil), nil
+			}
 		}
 		battleResult := 0
 		if result.PlayerFled {

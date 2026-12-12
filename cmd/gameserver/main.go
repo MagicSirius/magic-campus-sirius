@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"fmt"
+	combatdomain "mcgame-server/internal/domain/combat"
 	"net/http"
 	"os"
 	"os/signal"
@@ -309,6 +310,40 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 
 	combatService := appcombat.NewService(battleRepo, battleLogRepo, skillRepo, characterRepo, npcRepo, petRepo, log)
 	combatService.SetGameDataManager(gameDataManager)
+
+	combatService.SetTreasureHuntResultHandler(
+		func(ctx context.Context, battle *combatdomain.Battle, victory bool) error {
+			if battle == nil {
+				return fmt.Errorf("treasure hunt: missing battle")
+			}
+
+			if err := statFeatureRepo.RecordTreasureHuntEncounterResult(
+				ctx,
+				battle.TreasureHuntCharacterID,
+				battle.TreasureHuntRollID,
+				battle.ID,
+				battle.TreasureHuntEncounterType,
+				victory,
+			); err != nil {
+				return err
+			}
+
+			if err := statFeatureRepo.ProcessTreasureHuntEncounterResult(
+				ctx,
+				battle.TreasureHuntCharacterID,
+				battle.ID,
+			); err != nil {
+				log.Error(
+					"Secret treasure hunt result pending recovery",
+					zap.String("battle_id", battle.ID),
+					zap.Error(err),
+				)
+			}
+
+			return nil
+		},
+	)
+
 	combatService.SetMonsterTuningProvider(configStore)
 	combatService.SetRewardTuningProvider(configStore)
 	combatService.SetEquipmentStatsProvider(itemService)
@@ -316,7 +351,7 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	timeoutHandler.SetSkillGetter(appcombat.NewGamedataSkillAdapter(gameDataManager))
 	battleService := appbattle.NewService(battleRepo, timeoutHandler, appbattle.DefaultConfig(), log)
 	battleService.SetBattleFinisher(combatService)
-	battleService.Start(ctx)
+
 	petService := apppet.NewService(petRepo, log)
 	petService.SetEventBus(eventBus)
 	petService.SetCharacterRepository(characterRepo)
@@ -350,6 +385,67 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 	dispatcher := rtmp.NewRPCDispatcher(log)
 
 	rtmpServer := rtmp.NewServer(cfg.RTMP, log, dispatcher)
+
+	battleService.SetTreasureHuntRecoveryNotifier(
+		func(battle *combatdomain.Battle) {
+			if battle == nil || battle.Result == nil {
+				return
+			}
+
+			for _, participant := range battle.Participants {
+				if participant.Side != combatdomain.SidePlayer ||
+					participant.EntityType != combatdomain.ParticipantTypeCharacter ||
+					participant.EntityID != battle.TreasureHuntCharacterID {
+					continue
+				}
+
+				conn := rtmpServer.GetConnectionByCharacterID(
+					participant.ID,
+				)
+
+				if conn == nil || conn.GetBattleID() != battle.ID {
+					continue
+				}
+
+				winType := 0
+
+				if battle.Result.WinnerSide == combatdomain.SidePlayer {
+					winType = 1
+				}
+
+				playback := []interface{}{
+					[]map[string]interface{}{
+						{
+							"end":    true,
+							"type":   winType,
+							"result": 1,
+						},
+					},
+				}
+
+				if err := conn.SendCallback(
+					"onBattlePlayList", playback,
+				); err != nil {
+					log.Warn(
+						"Failed to notify recovered treasure hunt battle",
+						zap.Error(err),
+					)
+					continue
+				}
+
+				_ = conn.SendCallback(
+					"onUPP",
+					map[string]interface{}{
+						"currentHp": participant.CurrentHP,
+						"currentMp": participant.CurrentMP,
+					},
+				)
+			}
+		},
+	)
+
+	battleService.Start(ctx)
+
 	achievementService.SetNotifier(rtmpServer)
 	achievementService.SetGlobalNotifier(rtmpServer)
 	achievementService.SetCharacterNameResolver(characterRepo)
@@ -366,10 +462,14 @@ func runGameServer(cfg *config.Config, log *zap.Logger, mode config.ServerMode) 
 			time.Minute,
 			func(err error) {
 				log.Error(
-					"Secret treasure hunt finalization failed",
+					"Secret treasure hunt scheduler failed",
 					zap.Error(err),
 				)
 			},
+		)
+
+		sthScheduler.WithEncounterRecovery(
+			statFeatureRepo.RecoverTreasureHuntEncounterResults,
 		)
 
 		sthScheduler.WithReconciler(

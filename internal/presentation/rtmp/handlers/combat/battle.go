@@ -323,7 +323,13 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		if !ended {
 			winner = combatdomain.SideEnemy
 		}
-		h.combatService.EndBattle(ctx.Context, battle, winner)
+		if h.combatService.EndBattle(
+			ctx.Context, battle, winner,
+		) == nil {
+			return nil, fmt.Errorf(
+				"Resultado da batalha pendente de processamento",
+			)
+		}
 	}
 
 	if battle.BossDailyCharacterID > 0 && battle.Result != nil && battle.Result.WinnerSide != combatdomain.SidePlayer && h.bossDailyService != nil && battle.TryMarkBossDailyRefundProcessed() {
@@ -412,10 +418,10 @@ func (h *Handler) EndBattle(ctx *rtmp.RPCContext, args []interface{}) (interface
 		}
 	}
 	characterID, _ = strconv.ParseInt(ctx.CharacterID, 10, 64)
-	if h.eventBus != nil {
+	if h.eventBus != nil && !battle.SuppressStandardRewards {
 		h.eventBus.EmitBattleEnded(ctx.Context, characterID, int(battle.BattleType), result.WinnerSide == combatdomain.SidePlayer)
 	}
-	if h.eventBus != nil && result.WinnerSide == combatdomain.SidePlayer &&
+	if h.eventBus != nil && !battle.SuppressStandardRewards && result.WinnerSide == combatdomain.SidePlayer &&
 		(battle.BattleType == combatdomain.BattleTypePVE || battle.BattleType == combatdomain.BattleTypeBoss) {
 		seenCreatures := make(map[int64]bool)
 		for _, participant := range battle.Participants {
